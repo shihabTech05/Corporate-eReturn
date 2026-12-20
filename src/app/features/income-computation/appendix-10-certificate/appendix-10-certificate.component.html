@@ -152,8 +152,7 @@
                 <thead>
                   <tr>
                     <th scope="col" class="text-center">Particulars</th>
-                    <th scope="col" class="text-end" style="width: 180px;">Amount</th>
-                    <th scope="col" class="text-end" style="width: 180px;">Total</th>
+                    <th scope="col" colspan="2" class="text-center" style="width: 340px;">Amount</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -192,8 +191,8 @@
 
                   <tr>
                     <td class="ps-4">Less: Allowable Entertainment Expenses</td>
-                    <td class="text-end er-tabular">{{ data.allowableEntertainment | bdCurrency }}</td>
                     <td class="text-end"></td>
+                    <td class="text-end er-tabular">{{ data.allowableEntertainment | bdCurrency }}</td>
                   </tr>
                 </tbody>
                 <tfoot>
