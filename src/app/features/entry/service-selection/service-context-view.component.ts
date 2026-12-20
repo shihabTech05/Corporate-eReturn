@@ -228,7 +228,7 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
               <div>
                 <div class="fw-semibold text-dark">Appendix 10 Certificate</div>
                 <div class="small text-secondary">
-                  Tax Deducted / Collected at Source (TDS / TCS) &amp; Section 166 verification certificate
+                  Certificate of Income Computation under Section 73 of the Income Tax Act, 2023
                 </div>
               </div>
               <er-button
@@ -293,7 +293,7 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
             <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
               <div>
                 <div class="fw-semibold text-dark">3. Income Computation Sheet &amp; Appendix 10</div>
-                <div class="small text-secondary">Reconcile taxable income, TDS/TCS credits, and Appendix 10 verification certificate</div>
+                <div class="small text-secondary">Review business income adjustments and preview the Appendix 10 Certificate of Income Computation</div>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <er-button label="Income Computation" icon="bi-calculator" variant="secondary" size="sm" (clicked)="goIncomeComputation()" />

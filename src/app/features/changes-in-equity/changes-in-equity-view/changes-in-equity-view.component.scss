@@ -67,7 +67,8 @@
   left: 0;
   z-index: 2;
   background-color: var(--er-bg-surface);
-  box-shadow: 2px 0 4px rgba(15, 23, 42, 0.05);
+  border-right: 1px solid var(--er-border);
+  box-shadow: 3px 0 6px rgba(15, 23, 42, 0.06);
 }
 
 .er-sticky-right {
@@ -75,7 +76,8 @@
   right: 0;
   z-index: 2;
   background-color: var(--er-bg-surface);
-  box-shadow: -2px 0 4px rgba(15, 23, 42, 0.05);
+  border-left: 1px solid var(--er-border-strong);
+  box-shadow: -4px 0 8px rgba(15, 23, 42, 0.08);
 }
 
 .er-eq-head-row .er-sticky-left,

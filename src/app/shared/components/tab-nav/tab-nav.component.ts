@@ -18,7 +18,11 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
           (change)="onMobileSelect($event)"
         >
           @for (tab of tabs; track tab.id) {
-            <option [value]="tab.id" [disabled]="tab.disabled">
+            <option
+              [value]="tab.id"
+              [selected]="tab.id === activeTabId"
+              [disabled]="tab.disabled"
+            >
               {{ tab.label }}{{ tab.disabled ? ' (Upcoming batch)' : '' }}
             </option>
           }

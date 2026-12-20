@@ -8,7 +8,9 @@ import { StatusVariant } from '../../../core/models/ui.models';
   imports: [CommonModule],
   template: `
     <span class="er-badge d-inline-flex align-items-center gap-1" [ngClass]="'er-badge--' + variant">
-      <i [class]="'bi ' + resolvedIcon" aria-hidden="true"></i>
+      @if (resolvedIcon) {
+        <i [class]="'bi ' + resolvedIcon" aria-hidden="true"></i>
+      }
       <span>{{ label }}</span>
     </span>
   `,
@@ -75,7 +77,7 @@ export class StatusBadgeComponent {
       case 'info':
         return 'bi-info-circle-fill';
       default:
-        return 'bi-dot';
+        return '';
     }
   }
 }
