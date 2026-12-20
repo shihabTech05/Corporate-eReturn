@@ -1,7 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
-import { StorageService } from '../../core/state/storage.service';
+import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
+import {
+  makeWorkspaceSliceKey,
+  resolveWorkspaceSlice,
+} from '../../core/state/workspace-slice.rules';
 import { BusinessStateService } from '../business/business-state.service';
 import {
   DEFAULT_REPORT_FORMATTING,
@@ -23,11 +27,28 @@ export class AuditorReportStateService {
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
-  private readonly reportsMapSignal = signal<Readonly<Record<string, AuditorReportRecord>>>({
-    ...INITIAL_AUDITOR_REPORTS,
-  });
+  private readonly reportsMapSignal = signal<Readonly<Record<string, AuditorReportRecord>>>({});
 
   readonly lastSavedNotice = signal<string | null>(null);
+
+  private isValidReportShape(candidate: unknown): candidate is AuditorReportRecord {
+    if (!candidate || typeof candidate !== 'object') {
+      return false;
+    }
+    const obj = candidate as Partial<AuditorReportRecord>;
+    return (
+      typeof obj.businessId === 'string' &&
+      typeof obj.sections === 'object' &&
+      obj.sections !== null &&
+      Array.isArray(obj.signatories) &&
+      typeof obj.formatting === 'object' &&
+      obj.formatting !== null
+    );
+  }
+
+  private sliceKeyFor(bizId: string): string {
+    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  }
 
   private storageKeyFor(bizId: string): string {
     return this.storage.makeKey('auditor_report', bizId, this.shell.selectedAssessmentYear());
@@ -38,25 +59,48 @@ export class AuditorReportStateService {
     if (!biz) {
       return null;
     }
-    const persisted = this.storage.read<AuditorReportRecord>(this.storageKeyFor(biz.id));
-    if (persisted) {
-      return persisted;
-    }
-    const existing = this.reportsMapSignal()[biz.id];
-    if (existing) {
-      return existing;
-    }
-    return {
-      businessId: biz.id,
-      hasReport: false,
-      isDraft: true,
-      updatedAtLabel: 'Not yet created',
-      formatting: { ...DEFAULT_REPORT_FORMATTING },
-      sections: { ...EMPTY_REPORT_SECTIONS },
-      signatories: [],
-      attachment: null,
-    };
+    const ay = this.shell.selectedAssessmentYear();
+    const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
+    const storageKey = this.storage.makeKey('auditor_report', biz.id, ay);
+
+    return resolveWorkspaceSlice<AuditorReportRecord>({
+      sliceKey,
+      storageKey,
+      memoryStore: this.reportsMapSignal(),
+      readStorage: (k) => this.storage.read<AuditorReportRecord>(k),
+      isValidShape: (c): c is AuditorReportRecord => this.isValidReportShape(c),
+      createDefault: () => {
+        const seeded = INITIAL_AUDITOR_REPORTS[biz.id];
+        if (seeded) {
+          return {
+            ...seeded,
+            sections: { ...seeded.sections },
+            formatting: { ...seeded.formatting },
+            signatories: seeded.signatories.map((s) => ({ ...s })),
+          };
+        }
+        return {
+          businessId: biz.id,
+          hasReport: false,
+          isDraft: true,
+          updatedAtLabel: 'Not yet created',
+          formatting: { ...DEFAULT_REPORT_FORMATTING },
+          sections: { ...EMPTY_REPORT_SECTIONS },
+          signatories: [],
+          attachment: null,
+        };
+      },
+    });
   });
+
+  persistCurrent(): StorageWriteResult {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeReport();
+    if (!biz || !current) {
+      return { ok: true };
+    }
+    return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
 
   saveReport(
     businessId: string,
@@ -65,7 +109,7 @@ export class AuditorReportStateService {
     formatting: AuditorReportFormatting,
     asDraft: boolean,
     attachment?: AuditorReportAttachmentMeta | null,
-  ): AuditorReportRecord {
+  ): { readonly record: AuditorReportRecord; readonly writeResult: StorageWriteResult } {
     const timestamp = new Date().toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
@@ -95,25 +139,34 @@ export class AuditorReportStateService {
       attachment: attachment ?? null,
     };
 
+    const sliceKey = this.sliceKeyFor(businessId);
     this.reportsMapSignal.update((current) => ({
       ...current,
-      [businessId]: record,
+      [sliceKey]: record,
     }));
-    this.storage.write(this.storageKeyFor(businessId), record);
+    const writeResult = this.storage.write(this.storageKeyFor(businessId), record);
 
-    const notice = asDraft
-      ? 'Auditor’s report draft saved in local browser storage.'
-      : 'Auditor’s report updated in local browser storage.';
-    this.lastSavedNotice.set(notice);
-    this.toast.show(
-      asDraft ? 'Report draft saved' : 'Auditor’s report saved',
-      'success',
-      asDraft
-        ? 'Your draft is stored in local browser storage for review.'
-        : 'Overview and Full Report View now reflect your latest edits.',
-    );
+    if (writeResult.ok) {
+      const notice = asDraft
+        ? 'Auditor’s report draft saved in local browser storage.'
+        : 'Auditor’s report updated in local browser storage.';
+      this.lastSavedNotice.set(notice);
+      this.toast.show(
+        asDraft ? 'Report draft saved' : 'Auditor’s report saved',
+        'success',
+        asDraft
+          ? 'Your draft is stored in local browser storage for review.'
+          : 'Overview and Full Report View now reflect your latest edits.',
+      );
+    } else {
+      const warnMsg =
+        writeResult.error ??
+        'Auditor’s report updated in memory, but browser storage write failed.';
+      this.lastSavedNotice.set(warnMsg);
+      this.toast.show('Storage warning', 'warning', warnMsg);
+    }
 
-    return record;
+    return { record, writeResult };
   }
 
   clearSavedNotice(): void {

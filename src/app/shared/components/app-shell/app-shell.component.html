@@ -291,11 +291,11 @@
         <button
           type="button"
           class="er-dock-item"
-          [class.is-active]="shell.activeSidebarId() === 'income-computation'"
-          [attr.aria-current]="shell.activeSidebarId() === 'income-computation' ? 'page' : null"
-          (click)="onDockNav('income-computation')"
+          [class.is-active]="shell.activeSidebarId() === 'audited-accounts'"
+          [attr.aria-current]="shell.activeSidebarId() === 'audited-accounts' ? 'page' : null"
+          (click)="onDockNav('report')"
         >
-          <i class="bi bi-calculator" aria-hidden="true"></i>
+          <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
           <span>Report</span>
         </button>
       </div>

@@ -1,8 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
-import { StorageService } from '../../core/state/storage.service';
+import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
-import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
+import {
+  makeWorkspaceSliceKey,
+  resolveEffectiveIncomePeriod,
+  resolveWorkspaceSlice,
+} from '../../core/state/workspace-slice.rules';
 import { StatementManageFieldOption } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
 import {
@@ -25,9 +29,19 @@ export class ChangesInEquityStateService {
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
-  private readonly store = signal<Readonly<Record<string, ChangesInEquityWorkspaceData>>>({
-    'biz-padma': createPadmaChangesInEquityData('biz-padma'),
-  });
+  private readonly store = signal<Readonly<Record<string, ChangesInEquityWorkspaceData>>>({});
+
+  private isValidWorkspaceShape(candidate: unknown): candidate is ChangesInEquityWorkspaceData {
+    if (!candidate || typeof candidate !== 'object') {
+      return false;
+    }
+    const obj = candidate as Partial<ChangesInEquityWorkspaceData>;
+    return Array.isArray(obj.columns) && Array.isArray(obj.rows) && !!obj.priorYearValues;
+  }
+
+  private sliceKeyFor(bizId: string): string {
+    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  }
 
   private storageKeyFor(bizId: string): string {
     return this.storage.makeKey('cie', bizId, this.shell.selectedAssessmentYear());
@@ -38,19 +52,33 @@ export class ChangesInEquityStateService {
     if (!biz) {
       return null;
     }
-    const mem = this.store()[biz.id];
-    const persisted = !mem ? this.storage.read<ChangesInEquityWorkspaceData>(this.storageKeyFor(biz.id)) : null;
-    const base =
-      mem ??
-      persisted ??
-      (biz.hasSuppliedFinancialDataset
-        ? createPadmaChangesInEquityData(biz.id)
-        : createEmptyChangesInEquityData(biz.id));
-    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
-    return base.currentPeriodLabel === periods.currentPeriodLabel &&
-      base.priorPeriodLabel === periods.priorPeriodLabel
+    const ay = this.shell.selectedAssessmentYear();
+    const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
+    const storageKey = this.storage.makeKey('cie', biz.id, ay);
+    const base = resolveWorkspaceSlice<ChangesInEquityWorkspaceData>({
+      sliceKey,
+      storageKey,
+      memoryStore: this.store(),
+      readStorage: (k) => this.storage.read<ChangesInEquityWorkspaceData>(k),
+      isValidShape: (c): c is ChangesInEquityWorkspaceData => this.isValidWorkspaceShape(c),
+      createDefault: () =>
+        biz.hasSuppliedFinancialDataset
+          ? createPadmaChangesInEquityData(biz.id)
+          : createEmptyChangesInEquityData(biz.id),
+    });
+    const period = resolveEffectiveIncomePeriod(
+      ay,
+      biz.financialYearEnd,
+      this.shell.getAssessmentDraft(biz.id, ay),
+    );
+    return base.currentPeriodLabel === period.currentPeriodLabel &&
+      base.priorPeriodLabel === period.priorPeriodLabel
       ? base
-      : { ...base, ...periods };
+      : {
+          ...base,
+          currentPeriodLabel: period.currentPeriodLabel,
+          priorPeriodLabel: period.priorPeriodLabel,
+        };
   });
 
   readonly totals = computed<EquityTotalsSummary | null>(() => {
@@ -62,18 +90,28 @@ export class ChangesInEquityStateService {
 
   private updateActiveWorkspace(
     updater: (current: ChangesInEquityWorkspaceData) => ChangesInEquityWorkspaceData,
-  ): void {
+  ): StorageWriteResult {
     const biz = this.businessState.selectedBusiness();
     const current = this.activeData();
     if (!biz || !current) {
-      return;
+      return { ok: true };
     }
+    const sliceKey = this.sliceKeyFor(biz.id);
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
-      [biz.id]: next,
+      [sliceKey]: next,
     }));
-    this.storage.write(this.storageKeyFor(biz.id), next);
+    return this.storage.write(this.storageKeyFor(biz.id), next);
+  }
+
+  persistCurrent(): StorageWriteResult {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return { ok: true };
+    }
+    return this.storage.write(this.storageKeyFor(biz.id), current);
   }
 
   updateCellValue(rowId: string, colId: string, signedAmount: number): void {
@@ -243,20 +281,29 @@ export class ChangesInEquityStateService {
     );
   }
 
-  saveDraft(): void {
+  saveDraft(): StorageWriteResult {
     const formattedTime = new Date().toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
     });
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       lastSavedAt: formattedTime,
     }));
-    this.toast.show(
-      'Changes in Equity draft saved',
-      'success',
-      `Saved in local in-memory workspace at ${formattedTime}.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Changes in Equity draft saved',
+        'success',
+        `Saved in browser storage at ${formattedTime}.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Could not save Changes in Equity to browser storage. Changes remain in memory.',
+      );
+    }
+    return writeRes;
   }
 }

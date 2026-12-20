@@ -1,8 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
-import { StorageService } from '../../core/state/storage.service';
+import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
-import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
+import {
+  makeWorkspaceSliceKey,
+  resolveEffectiveIncomePeriod,
+  resolveWorkspaceSlice,
+} from '../../core/state/workspace-slice.rules';
 import {
   StatementAccountRow,
   StatementBreakdownSavePayload,
@@ -25,9 +29,19 @@ export class CashFlowStateService {
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
-  private readonly store = signal<Readonly<Record<string, CashFlowWorkspaceData>>>({
-    'biz-padma': createPadmaCashFlowData('biz-padma'),
-  });
+  private readonly store = signal<Readonly<Record<string, CashFlowWorkspaceData>>>({});
+
+  private isValidWorkspaceShape(candidate: unknown): candidate is CashFlowWorkspaceData {
+    if (!candidate || typeof candidate !== 'object') {
+      return false;
+    }
+    const obj = candidate as Partial<CashFlowWorkspaceData>;
+    return Array.isArray(obj.groups) && obj.groups.length > 0;
+  }
+
+  private sliceKeyFor(bizId: string): string {
+    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  }
 
   private storageKeyFor(bizId: string): string {
     return this.storage.makeKey('cf', bizId, this.shell.selectedAssessmentYear());
@@ -38,19 +52,33 @@ export class CashFlowStateService {
     if (!biz) {
       return null;
     }
-    const mem = this.store()[biz.id];
-    const persisted = !mem ? this.storage.read<CashFlowWorkspaceData>(this.storageKeyFor(biz.id)) : null;
-    const base =
-      mem ??
-      persisted ??
-      (biz.hasSuppliedFinancialDataset
-        ? createPadmaCashFlowData(biz.id)
-        : createEmptyCashFlowData(biz.id));
-    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
-    return base.currentPeriodLabel === periods.currentPeriodLabel &&
-      base.priorPeriodLabel === periods.priorPeriodLabel
+    const ay = this.shell.selectedAssessmentYear();
+    const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
+    const storageKey = this.storage.makeKey('cf', biz.id, ay);
+    const base = resolveWorkspaceSlice<CashFlowWorkspaceData>({
+      sliceKey,
+      storageKey,
+      memoryStore: this.store(),
+      readStorage: (k) => this.storage.read<CashFlowWorkspaceData>(k),
+      isValidShape: (c): c is CashFlowWorkspaceData => this.isValidWorkspaceShape(c),
+      createDefault: () =>
+        biz.hasSuppliedFinancialDataset
+          ? createPadmaCashFlowData(biz.id)
+          : createEmptyCashFlowData(biz.id),
+    });
+    const period = resolveEffectiveIncomePeriod(
+      ay,
+      biz.financialYearEnd,
+      this.shell.getAssessmentDraft(biz.id, ay),
+    );
+    return base.currentPeriodLabel === period.currentPeriodLabel &&
+      base.priorPeriodLabel === period.priorPeriodLabel
       ? base
-      : { ...base, ...periods };
+      : {
+          ...base,
+          currentPeriodLabel: period.currentPeriodLabel,
+          priorPeriodLabel: period.priorPeriodLabel,
+        };
   });
 
   readonly totals = computed<CashFlowTotalsSummary | null>(() => {
@@ -70,18 +98,28 @@ export class CashFlowStateService {
 
   private updateActiveWorkspace(
     updater: (current: CashFlowWorkspaceData) => CashFlowWorkspaceData,
-  ): void {
+  ): StorageWriteResult {
     const biz = this.businessState.selectedBusiness();
     const current = this.activeData();
     if (!biz || !current) {
-      return;
+      return { ok: true };
     }
+    const sliceKey = this.sliceKeyFor(biz.id);
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
-      [biz.id]: next,
+      [sliceKey]: next,
     }));
-    this.storage.write(this.storageKeyFor(biz.id), next);
+    return this.storage.write(this.storageKeyFor(biz.id), next);
+  }
+
+  persistCurrent(): StorageWriteResult {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return { ok: true };
+    }
+    return this.storage.write(this.storageKeyFor(biz.id), current);
   }
 
   updateRowAmount(
@@ -242,9 +280,9 @@ export class CashFlowStateService {
     }
   }
 
-  saveBreakdown(payload: StatementBreakdownSavePayload): void {
+  saveBreakdown(payload: StatementBreakdownSavePayload): StorageWriteResult {
     let targetLabel = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       groups: data.groups.map((group) => {
@@ -281,12 +319,21 @@ export class CashFlowStateService {
     }));
 
     if (targetLabel) {
-      this.toast.show(
-        payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
-        'success',
-        `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
+          'success',
+          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local browser storage.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Updated "${targetLabel}" in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   unlinkNote(groupId: CashFlowGroupId, rowId: string): void {
@@ -355,21 +402,30 @@ export class CashFlowStateService {
     return matched;
   }
 
-  saveDraft(): void {
+  saveDraft(): StorageWriteResult {
     const formattedTime = new Date().toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
     });
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       lastSavedAt: formattedTime,
     }));
-    this.toast.show(
-      'Cash Flow draft saved',
-      'success',
-      `Saved in local in-memory workspace at ${formattedTime}.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Cash Flow draft saved',
+        'success',
+        `Saved in browser storage at ${formattedTime}.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Could not save Cash Flow to browser storage. Changes remain in memory.',
+      );
+    }
+    return writeRes;
   }
 
   getGroupById(groupId: CashFlowGroupId): CashFlowGroup | null {

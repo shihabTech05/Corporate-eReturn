@@ -8,6 +8,7 @@ import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
 
 @Component({
@@ -42,6 +43,13 @@ export class ServiceSelectionComponent {
   protected readonly primaryCategory = computed(() => {
     const cats = this.businessState.selectedBusiness()?.categories ?? [];
     return cats.length ? cats.join(', ') : 'Uncategorized';
+  });
+
+  protected readonly effectivePeriod = computed(() => {
+    const biz = this.businessState.selectedBusiness();
+    const ay = this.shell.selectedAssessmentYear();
+    const draft = this.shell.getAssessmentDraft(biz?.id ?? null, ay);
+    return resolveEffectiveIncomePeriod(ay, biz?.financialYearEnd ?? null, draft);
   });
 
   onYearChange(event: Event): void {

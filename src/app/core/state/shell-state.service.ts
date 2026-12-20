@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { StorageService } from './storage.service';
+import { StorageService, StorageWriteResult } from './storage.service';
 
 export interface RevisionDraft {
   readonly businessId: string;
@@ -20,6 +20,7 @@ export interface AssessmentDraft {
   readonly businessLocation: 'City Corporation' | 'EPZ' | 'Others' | '';
   readonly hasTaxableIncome: 'yes' | 'no' | '';
   readonly incomeHeads: readonly string[];
+  readonly incomeSourceFlags?: readonly string[];
   readonly incomeSources: string;
   readonly isFullyTaxExempt: 'yes' | 'no' | '';
   readonly hasCsrDonation: 'yes' | 'no' | '';
@@ -90,7 +91,7 @@ export class ShellStateService {
     }
   }
 
-  private persist(): boolean {
+  private persist(): StorageWriteResult {
     const snapshot: PersistedShellSnapshot = {
       selectedAssessmentYear: this.selectedAssessmentYear(),
       lastAuditedTabByBusiness: { ...this.lastAuditedTabByBusiness() },
@@ -98,7 +99,7 @@ export class ShellStateService {
       assessmentDrafts: { ...this.assessmentDrafts() },
       lastDraftSavedAt: this.lastDraftSavedAt(),
     };
-    return this.storage.write(this.storageKey, snapshot).ok;
+    return this.storage.write(this.storageKey, snapshot);
   }
 
   toggleSidebarCollapse(): void {
@@ -151,25 +152,23 @@ export class ShellStateService {
     return AUDITED_TAB_LABELS[this.getLastAuditedTab(businessId)] ?? 'Balance sheet';
   }
 
-  markDraftSaved(): { ok: boolean; error?: string } {
+  markDraftSaved(): StorageWriteResult {
     const now = new Date();
     const formatted = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const prev = this.lastDraftSavedAt();
     this.lastDraftSavedAt.set(`Saved at ${formatted}`);
-    const res = this.storage.write<PersistedShellSnapshot>(this.storageKey, {
-      selectedAssessmentYear: this.selectedAssessmentYear(),
-      lastAuditedTabByBusiness: { ...this.lastAuditedTabByBusiness() },
-      revisionDrafts: { ...this.revisionDrafts() },
-      assessmentDrafts: { ...this.assessmentDrafts() },
-      lastDraftSavedAt: `Saved at ${formatted}`,
-    });
+    const res = this.persist();
     if (!res.ok) {
       this.lastDraftSavedAt.set(prev);
     }
     return res;
   }
 
-  saveRevisionDraft(businessId: string, originalReturnRef: string, reason: string): RevisionDraft {
+  saveRevisionDraft(
+    businessId: string,
+    originalReturnRef: string,
+    reason: string,
+  ): { readonly draft: RevisionDraft; readonly writeResult: StorageWriteResult } {
     const now = new Date();
     const formatted = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const ay = this.selectedAssessmentYear();
@@ -184,10 +183,9 @@ export class ShellStateService {
     this.revisionDrafts.update((map) => ({
       ...map,
       [compositeKey]: draft,
-      [businessId]: draft,
     }));
-    this.persist();
-    return draft;
+    const writeResult = this.persist();
+    return { draft, writeResult };
   }
 
   getRevisionDraft(businessId: string | null | undefined): RevisionDraft | null {
@@ -195,23 +193,24 @@ export class ShellStateService {
       return null;
     }
     const ay = this.selectedAssessmentYear();
-    return this.revisionDrafts()[`${businessId}::${ay}`] ?? this.revisionDrafts()[businessId] ?? null;
+    const exact = this.revisionDrafts()[`${businessId}::${ay}`];
+    if (exact) {
+      return exact;
+    }
+    const legacy = this.revisionDrafts()[businessId];
+    if (legacy && (!legacy.assessmentYear || legacy.assessmentYear === ay)) {
+      return legacy;
+    }
+    return null;
   }
 
-  saveAssessmentDraft(draft: AssessmentDraft): { ok: boolean; error?: string } {
+  saveAssessmentDraft(draft: AssessmentDraft): StorageWriteResult {
     const key = `${draft.businessId}::${draft.assessmentYear}`;
     this.assessmentDrafts.update((map) => ({
       ...map,
       [key]: draft,
     }));
-    const res = this.storage.write<PersistedShellSnapshot>(this.storageKey, {
-      selectedAssessmentYear: this.selectedAssessmentYear(),
-      lastAuditedTabByBusiness: { ...this.lastAuditedTabByBusiness() },
-      revisionDrafts: { ...this.revisionDrafts() },
-      assessmentDrafts: { ...this.assessmentDrafts() },
-      lastDraftSavedAt: this.lastDraftSavedAt(),
-    });
-    return res;
+    return this.persist();
   }
 
   getAssessmentDraft(businessId: string | null | undefined, assessmentYear?: string): AssessmentDraft | null {

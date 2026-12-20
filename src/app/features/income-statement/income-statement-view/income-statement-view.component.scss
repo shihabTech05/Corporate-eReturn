@@ -117,7 +117,7 @@
 
   &:hover {
     border-color: var(--er-primary);
-    background-color: #e4eef4;
+    background-color: var(--er-primary-soft);
   }
 }
 
@@ -169,8 +169,8 @@
 }
 
 .er-is-final-total {
-  background: linear-gradient(90deg, #e5f3f9 0%, #c8e3f0 100%);
-  border: 1px solid #b5d5e6;
+  background-color: var(--er-primary-soft);
+  border: 1px solid #c6daf7;
   border-left: 4px solid var(--er-primary);
 }
 

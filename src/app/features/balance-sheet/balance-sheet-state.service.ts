@@ -1,8 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
-import { StorageService } from '../../core/state/storage.service';
+import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
-import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
+import {
+  makeWorkspaceSliceKey,
+  resolveEffectiveIncomePeriod,
+  resolveWorkspaceSlice,
+} from '../../core/state/workspace-slice.rules';
 import { BusinessStateService } from '../business/business-state.service';
 import {
   createEmptyBalanceSheetData,
@@ -29,9 +33,19 @@ export class BalanceSheetStateService {
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
-  private readonly store = signal<Readonly<Record<string, BalanceSheetWorkspaceData>>>({
-    'biz-padma': createPadmaBalanceSheetData('biz-padma'),
-  });
+  private readonly store = signal<Readonly<Record<string, BalanceSheetWorkspaceData>>>({});
+
+  private isValidWorkspaceShape(candidate: unknown): candidate is BalanceSheetWorkspaceData {
+    if (!candidate || typeof candidate !== 'object') {
+      return false;
+    }
+    const obj = candidate as Partial<BalanceSheetWorkspaceData>;
+    return Array.isArray(obj.groups) && obj.groups.length > 0;
+  }
+
+  private sliceKeyFor(bizId: string): string {
+    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  }
 
   private storageKeyFor(bizId: string): string {
     return this.storage.makeKey('bs', bizId, this.shell.selectedAssessmentYear());
@@ -42,19 +56,33 @@ export class BalanceSheetStateService {
     if (!biz) {
       return null;
     }
-    const mem = this.store()[biz.id];
-    const persisted = !mem ? this.storage.read<BalanceSheetWorkspaceData>(this.storageKeyFor(biz.id)) : null;
-    const base =
-      mem ??
-      persisted ??
-      (biz.hasSuppliedFinancialDataset
-        ? createPadmaBalanceSheetData(biz.id)
-        : createEmptyBalanceSheetData(biz.id));
-    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
-    return base.currentPeriodLabel === periods.currentPeriodLabel &&
-      base.priorPeriodLabel === periods.priorPeriodLabel
+    const ay = this.shell.selectedAssessmentYear();
+    const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
+    const storageKey = this.storage.makeKey('bs', biz.id, ay);
+    const base = resolveWorkspaceSlice<BalanceSheetWorkspaceData>({
+      sliceKey,
+      storageKey,
+      memoryStore: this.store(),
+      readStorage: (k) => this.storage.read<BalanceSheetWorkspaceData>(k),
+      isValidShape: (c): c is BalanceSheetWorkspaceData => this.isValidWorkspaceShape(c),
+      createDefault: () =>
+        biz.hasSuppliedFinancialDataset
+          ? createPadmaBalanceSheetData(biz.id)
+          : createEmptyBalanceSheetData(biz.id),
+    });
+    const period = resolveEffectiveIncomePeriod(
+      ay,
+      biz.financialYearEnd,
+      this.shell.getAssessmentDraft(biz.id, ay),
+    );
+    return base.currentPeriodLabel === period.currentPeriodLabel &&
+      base.priorPeriodLabel === period.priorPeriodLabel
       ? base
-      : { ...base, ...periods };
+      : {
+          ...base,
+          currentPeriodLabel: period.currentPeriodLabel,
+          priorPeriodLabel: period.priorPeriodLabel,
+        };
   });
 
   readonly totals = computed<BalanceSheetTotalsSummary | null>(() => {
@@ -74,18 +102,28 @@ export class BalanceSheetStateService {
 
   private updateActiveWorkspace(
     updater: (current: BalanceSheetWorkspaceData) => BalanceSheetWorkspaceData,
-  ): void {
+  ): StorageWriteResult {
     const biz = this.businessState.selectedBusiness();
     const current = this.activeData();
     if (!biz || !current) {
-      return;
+      return { ok: true };
     }
+    const sliceKey = this.sliceKeyFor(biz.id);
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
-      [biz.id]: next,
+      [sliceKey]: next,
     }));
-    this.storage.write(this.storageKeyFor(biz.id), next);
+    return this.storage.write(this.storageKeyFor(biz.id), next);
+  }
+
+  persistCurrent(): StorageWriteResult {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return { ok: true };
+    }
+    return this.storage.write(this.storageKeyFor(biz.id), current);
   }
 
   updateRowAmount(
@@ -285,9 +323,9 @@ export class BalanceSheetStateService {
     }
   }
 
-  saveNotesBreakdown(payload: NotesBreakdownSavePayload): void {
+  saveNotesBreakdown(payload: NotesBreakdownSavePayload): StorageWriteResult {
     let targetLabel = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       groups: data.groups.map((group) => {
@@ -340,32 +378,50 @@ export class BalanceSheetStateService {
     }));
 
     if (targetLabel) {
-      this.toast.show(
-        payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
-        'success',
-        `Updated "${targetLabel}" (Note ${payload.noteNumber.trim() || 'unassigned'}) in local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
+          'success',
+          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim() || 'unassigned'}) in local browser storage.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Updated "${targetLabel}" in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
-  saveDraft(): void {
+  saveDraft(): StorageWriteResult {
     const now = new Date();
     const formattedTime = now.toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
     });
 
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       lastSavedAt: formattedTime,
     }));
 
-    this.toast.show(
-      'Balance Sheet draft saved',
-      'success',
-      `Saved in local in-memory workspace at ${formattedTime}.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Balance Sheet draft saved',
+        'success',
+        `Saved in browser storage at ${formattedTime}.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Could not save Balance Sheet to browser storage. Changes remain in memory.',
+      );
+    }
+    return writeRes;
   }
 
   getGroupById(groupId: BalanceSheetGroupId): BalanceSheetGroup | null {

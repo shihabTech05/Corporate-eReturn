@@ -17,6 +17,7 @@ export interface StorageWriteResult {
 @Injectable({ providedIn: 'root' })
 export class StorageService {
   readonly lastError = { message: null as string | null };
+  private readonly failedWrites = new Map<string, string>();
 
   makeKey(slice: string, businessId?: string | null, assessmentYear?: string | null): string {
     const parts = [STORAGE_PREFIX + slice];
@@ -27,6 +28,14 @@ export class StorageService {
       parts.push(encodeURIComponent(assessmentYear));
     }
     return parts.join('::');
+  }
+
+  getFailedWriteError(key: string): string | null {
+    return this.failedWrites.get(key) ?? null;
+  }
+
+  hasFailedWrite(key: string): boolean {
+    return this.failedWrites.has(key);
   }
 
   read<T>(key: string): T | null {
@@ -57,8 +66,10 @@ export class StorageService {
   write<T>(key: string, data: T): StorageWriteResult {
     try {
       if (typeof window === 'undefined' || !window.localStorage) {
-        this.lastError.message = 'Browser storage is unavailable in this session.';
-        return { ok: false, error: this.lastError.message };
+        const message = 'Browser storage is unavailable in this session.';
+        this.lastError.message = message;
+        this.failedWrites.set(key, message);
+        return { ok: false, error: message };
       }
       const envelope: StorageEnvelope<T> = {
         version: STORAGE_SCHEMA_VERSION,
@@ -67,13 +78,15 @@ export class StorageService {
       };
       window.localStorage.setItem(key, JSON.stringify(envelope));
       this.lastError.message = null;
+      this.failedWrites.delete(key);
       return { ok: true };
     } catch (err) {
       const message =
         err instanceof DOMException && err.name === 'QuotaExceededError'
-          ? 'Browser storage is full. Changes remain in memory for this session.'
+          ? 'Browser storage is full (QuotaExceededError). Changes remain in memory for this session.'
           : 'Unable to save to browser storage. Changes remain in memory for this session.';
       this.lastError.message = message;
+      this.failedWrites.set(key, message);
       return { ok: false, error: message };
     }
   }
@@ -83,6 +96,7 @@ export class StorageService {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(key);
       }
+      this.failedWrites.delete(key);
     } catch {
       // Ignore storage removal errors
     }

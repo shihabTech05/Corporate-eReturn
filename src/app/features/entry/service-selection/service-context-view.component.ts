@@ -271,10 +271,57 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
           />
         </section>
       } @else {
-        <er-assessment-wizard
-          (completed)="goAuditedAccounts()"
-          (cancelled)="goHome()"
-        />
+        @if (businessState.selectedBusiness(); as biz) {
+          <section class="er-card p-3 mb-3" aria-label="Company overview links">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div>
+                <div class="small fw-semibold text-dark">Company Overview · {{ biz.name }}</div>
+                <div class="small text-secondary">
+                  Jump directly to any return module for AY {{ shell.selectedAssessmentYear() }}
+                </div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <er-button
+                  label="Audited Accounts"
+                  icon="bi-journal-check"
+                  variant="secondary"
+                  size="sm"
+                  (clicked)="goAuditedAccounts()"
+                />
+                <er-button
+                  label="Income Computation Sheet"
+                  icon="bi-calculator"
+                  variant="secondary"
+                  size="sm"
+                  (clicked)="goIncomeComputation()"
+                />
+                <er-button
+                  label="Appendix 10 Certificate"
+                  icon="bi-patch-check"
+                  variant="secondary"
+                  size="sm"
+                  (clicked)="goAppendix10()"
+                />
+              </div>
+            </div>
+          </section>
+
+          <er-assessment-wizard
+            (completed)="goAuditedAccounts()"
+            (cancelled)="goHome()"
+          />
+        } @else {
+          <section class="er-card p-3">
+            <er-empty-state
+              title="Select a business first"
+              description="Add or select an active business in Manage Business before configuring your Regular eReturn assessment."
+              icon="bi-building-exclamation"
+              actionLabel="Manage Business"
+              actionIcon="bi-gear"
+              (actionClicked)="goBusinesses()"
+            />
+          </section>
+        }
       }
     </div>
   `,
@@ -368,11 +415,19 @@ export class ServiceContextViewComponent {
       return;
     }
 
-    this.shell.saveRevisionDraft(biz.id, ref, reason);
+    const { writeResult } = this.shell.saveRevisionDraft(biz.id, ref, reason);
+    if (!writeResult.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeResult.error ?? 'Revision draft kept in memory only; browser storage write failed.',
+      );
+      return;
+    }
     this.toast.show(
       'Revised return draft saved',
       'success',
-      `Saved U/S-180(2) revision draft (${ref}) in local prototype session.`,
+      `Saved U/S-180(2) revision draft (${ref}) in browser storage.`,
     );
     void this.router.navigate(['/tax-record']);
   }

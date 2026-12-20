@@ -69,11 +69,41 @@ export class BusinessStateService {
     this.shell.activeBusinessId.set(active ? active.id : '');
   }
 
-  private persist(): void {
-    this.storage.write<PersistedBusinessState>(this.storageKey, {
+  private persist(): { readonly ok: boolean; readonly error?: string } {
+    return this.storage.write<PersistedBusinessState>(this.storageKey, {
       businesses: [...this.businessesSignal()],
       selectedBusinessId: this.selectedIdSignal(),
     });
+  }
+
+  updateFinancialYearEnd(
+    id: string,
+    financialYearEnd: string,
+  ): { readonly ok: boolean; readonly error?: string } {
+    const trimmed = financialYearEnd.trim();
+    if (!trimmed) {
+      return { ok: false, error: 'Financial year end date is required.' };
+    }
+    const existing = this.businessesSignal().find((item) => item.id === id);
+    if (!existing) {
+      return { ok: false, error: 'Business record not found.' };
+    }
+    if (existing.financialYearEnd === trimmed) {
+      return { ok: true };
+    }
+    const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    this.businessesSignal.update((current) =>
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              financialYearEnd: trimmed,
+              updatedAtLabel: `Updated locally at ${timeLabel}`,
+            }
+          : item,
+      ),
+    );
+    return this.persist();
   }
 
   selectBusiness(id: string): BusinessRecord | null {

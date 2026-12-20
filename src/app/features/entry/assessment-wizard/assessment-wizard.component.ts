@@ -4,14 +4,20 @@ import {
   ElementRef,
   EventEmitter,
   Input,
-  OnInit,
   Output,
+  computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
+import {
+  aggregateSaveResults,
+  deriveAssessmentYearPresets,
+  isValidIsoDate,
+} from '../../../core/state/workspace-slice.rules';
 import { BusinessStateService } from '../../business/business-state.service';
 
 export const ASSESSEE_STATUS_OPTIONS: readonly string[] = [
@@ -36,9 +42,16 @@ export const LOCATION_OPTIONS: readonly ('City Corporation' | 'EPZ' | 'Others')[
 export const TAXABLE_INCOME_HEADS: readonly string[] = [
   'Income from Business',
   'Income from Rent',
+  'Income from Agriculture',
   'Capital Gains',
   'Income from Financial Assets',
   'Income from Other Sources',
+];
+
+export const INCOME_SOURCE_FLAGS: readonly string[] = [
+  'Income Earned outside Bangladesh',
+  'Any income from JV',
+  'Any income from subsidiary or associated income',
 ];
 
 @Component({
@@ -94,7 +107,7 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                   [class.is-selected]="periodPreset() === 'july-june'"
                   (click)="selectPreset('july-june')"
                 >
-                  July – June (01 Jul 2025 – 30 Jun 2026)
+                  {{ presets().julyJune.label }}
                 </button>
                 <button
                   type="button"
@@ -102,7 +115,7 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                   [class.is-selected]="periodPreset() === 'jan-dec'"
                   (click)="selectPreset('jan-dec')"
                 >
-                  January – December (01 Jan 2026 – 31 Dec 2026)
+                  {{ presets().janDec.label }}
                 </button>
                 <button
                   type="button"
@@ -258,6 +271,22 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                       </label>
                     }
                   </div>
+
+                  <div class="small fw-semibold mb-2">Additional income source declarations</div>
+                  <div class="d-flex flex-wrap gap-2 mb-3">
+                    @for (flag of incomeSourceFlagOptions; track flag) {
+                      <label class="er-wiz-check">
+                        <input
+                          type="checkbox"
+                          class="form-check-input me-2"
+                          [checked]="incomeSourceFlags().includes(flag)"
+                          (change)="toggleIncomeSourceFlag(flag)"
+                        />
+                        <span>{{ flag }}</span>
+                      </label>
+                    }
+                  </div>
+
                   @if (errorMap()['incomeHeads']; as err) {
                     <div class="invalid-feedback d-block mb-2">{{ err }}</div>
                   }
@@ -374,6 +403,11 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                       — {{ incomeHeads().join(', ') }}
                     }
                   </div>
+                  @if (hasTaxableIncome() === 'yes' && incomeSourceFlags().length) {
+                    <div class="small text-secondary">
+                      Additional sources: {{ incomeSourceFlags().join(', ') }}
+                    </div>
+                  }
                   <div class="small text-secondary">
                     Fully tax-exempt: <strong class="text-capitalize">{{ isFullyTaxExempt() }}</strong> ·
                     CSR donation u/ 6th Sch. Part 2: <strong class="text-capitalize">{{ hasCsrDonation() }}</strong>
@@ -522,7 +556,7 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
     `,
   ],
 })
-export class AssessmentWizardComponent implements OnInit {
+export class AssessmentWizardComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   private readonly toast = inject(ToastService);
@@ -535,26 +569,52 @@ export class AssessmentWizardComponent implements OnInit {
   protected readonly statusOptions = ASSESSEE_STATUS_OPTIONS;
   protected readonly locationOptions = LOCATION_OPTIONS;
   protected readonly incomeHeadOptions = TAXABLE_INCOME_HEADS;
+  protected readonly incomeSourceFlagOptions = INCOME_SOURCE_FLAGS;
+
+  protected readonly presets = computed(() =>
+    deriveAssessmentYearPresets(this.shell.selectedAssessmentYear())
+  );
 
   protected readonly step = signal<number>(1);
   protected readonly periodPreset = signal<'july-june' | 'jan-dec' | 'custom'>('july-june');
-  protected readonly incomeFromDate = signal<string>('2025-07-01');
-  protected readonly incomeToDate = signal<string>('2026-06-30');
+  protected readonly incomeFromDate = signal<string>('');
+  protected readonly incomeToDate = signal<string>('');
   protected readonly assesseeStatus = signal<string>('Company');
   protected readonly isPublicCompany = signal<boolean>(false);
-  protected readonly businessLocation = signal<'City Corporation' | 'EPZ' | 'Others' | ''>('City Corporation');
+  protected readonly businessLocation = signal<'City Corporation' | 'EPZ' | 'Others' | ''>(
+    'City Corporation'
+  );
   protected readonly hasTaxableIncome = signal<'yes' | 'no' | ''>('yes');
   protected readonly incomeHeads = signal<string[]>(['Income from Business']);
+  protected readonly incomeSourceFlags = signal<string[]>([]);
   protected readonly incomeSources = signal<string>('');
   protected readonly isFullyTaxExempt = signal<'yes' | 'no' | ''>('no');
   protected readonly hasCsrDonation = signal<'yes' | 'no' | ''>('no');
   protected readonly selectedBusinessId = signal<string>('');
   protected readonly errorMap = signal<Record<string, string>>({});
 
-  ngOnInit(): void {
-    const biz = this.businessState.selectedBusiness();
-    this.selectedBusinessId.set(biz?.id ?? this.businessState.businesses()[0]?.id ?? '');
-    const saved = this.shell.getAssessmentDraft(biz?.id);
+  private lastHydratedContext = '';
+
+  constructor() {
+    effect(() => {
+      const ay = this.shell.selectedAssessmentYear();
+      const biz = this.businessState.selectedBusiness();
+      const bizId = biz?.id ?? this.businessState.businesses()[0]?.id ?? '';
+      const ctxKey = `${bizId}::${ay}`;
+      if (ctxKey === this.lastHydratedContext) {
+        return;
+      }
+      this.lastHydratedContext = ctxKey;
+      this.hydrateForContext(bizId, ay);
+    });
+  }
+
+  private hydrateForContext(bizId: string, ay: string): void {
+    this.selectedBusinessId.set(bizId);
+    this.errorMap.set({});
+    const ayPresets = deriveAssessmentYearPresets(ay);
+    const saved = this.shell.getAssessmentDraft(bizId || null, ay);
+
     if (saved) {
       this.periodPreset.set(saved.periodPreset);
       this.incomeFromDate.set(saved.incomeFromDate);
@@ -564,23 +624,38 @@ export class AssessmentWizardComponent implements OnInit {
       this.businessLocation.set(saved.businessLocation);
       this.hasTaxableIncome.set(saved.hasTaxableIncome);
       this.incomeHeads.set([...saved.incomeHeads]);
+      this.incomeSourceFlags.set([...(saved.incomeSourceFlags ?? [])]);
       this.incomeSources.set(saved.incomeSources);
       this.isFullyTaxExempt.set(saved.isFullyTaxExempt);
       this.hasCsrDonation.set(saved.hasCsrDonation);
-      if (this.startAtReview && saved.completed) {
-        this.step.set(4);
-      }
+      this.step.set(this.startAtReview && saved.completed ? 4 : 1);
+      return;
     }
+
+    this.periodPreset.set('july-june');
+    this.incomeFromDate.set(ayPresets.julyJune.fromDate);
+    this.incomeToDate.set(ayPresets.julyJune.toDate);
+    this.assesseeStatus.set('Company');
+    this.isPublicCompany.set(false);
+    this.businessLocation.set('City Corporation');
+    this.hasTaxableIncome.set('yes');
+    this.incomeHeads.set(['Income from Business']);
+    this.incomeSourceFlags.set([]);
+    this.incomeSources.set('');
+    this.isFullyTaxExempt.set('no');
+    this.hasCsrDonation.set('no');
+    this.step.set(1);
   }
 
   selectPreset(preset: 'july-june' | 'jan-dec' | 'custom'): void {
     this.periodPreset.set(preset);
+    const ayPresets = this.presets();
     if (preset === 'july-june') {
-      this.incomeFromDate.set('2025-07-01');
-      this.incomeToDate.set('2026-06-30');
+      this.incomeFromDate.set(ayPresets.julyJune.fromDate);
+      this.incomeToDate.set(ayPresets.julyJune.toDate);
     } else if (preset === 'jan-dec') {
-      this.incomeFromDate.set('2026-01-01');
-      this.incomeToDate.set('2026-12-31');
+      this.incomeFromDate.set(ayPresets.janDec.fromDate);
+      this.incomeToDate.set(ayPresets.janDec.toDate);
     }
     this.clearError('incomeFromDate');
     this.clearError('incomeToDate');
@@ -598,6 +673,7 @@ export class AssessmentWizardComponent implements OnInit {
     this.hasTaxableIncome.set(choice);
     if (choice === 'no') {
       this.incomeHeads.set([]);
+      this.incomeSourceFlags.set([]);
       this.incomeSources.set('');
       this.clearError('incomeHeads');
     }
@@ -610,6 +686,16 @@ export class AssessmentWizardComponent implements OnInit {
       this.incomeHeads.set(current.filter((h) => h !== head));
     } else {
       this.incomeHeads.set([...current, head]);
+    }
+    this.clearError('incomeHeads');
+  }
+
+  toggleIncomeSourceFlag(flag: string): void {
+    const current = this.incomeSourceFlags();
+    if (current.includes(flag)) {
+      this.incomeSourceFlags.set(current.filter((f) => f !== flag));
+    } else {
+      this.incomeSourceFlags.set([...current, flag]);
     }
     this.clearError('incomeHeads');
   }
@@ -647,7 +733,14 @@ export class AssessmentWizardComponent implements OnInit {
     if (!this.validateStep(current)) {
       return;
     }
-    this.saveCurrentDraft(false);
+    const res = this.saveCurrentDraft(false);
+    if (!res.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        res.error ?? 'Assessment progress kept in memory.'
+      );
+    }
     this.step.set(current + 1);
   }
 
@@ -664,16 +757,28 @@ export class AssessmentWizardComponent implements OnInit {
     if (!this.validateStep(1) || !this.validateStep(2) || !this.validateStep(3)) {
       return;
     }
-    const targetBizId = this.selectedBusinessId();
+    const targetBizId = this.selectedBusinessId() || this.businessState.selectedBusiness()?.id || '';
+    const writeEntries = [];
     if (targetBizId) {
       this.businessState.selectBusiness(targetBizId);
+      const fyRes = this.businessState.updateFinancialYearEnd(targetBizId, this.incomeToDate());
+      writeEntries.push({ slice: 'Business Profile', result: fyRes });
     }
-    const res = this.saveCurrentDraft(true);
-    if (res.ok) {
+    const draftRes = this.saveCurrentDraft(true);
+    writeEntries.push({ slice: 'Assessment Setup', result: draftRes });
+
+    const aggregated = aggregateSaveResults(writeEntries);
+    if (!aggregated.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        aggregated.error ?? 'Assessment confirmed in memory only; browser storage write failed.'
+      );
+    } else {
       this.toast.show(
         'Assessment confirmed',
         'success',
-        'Proceeding to Audited Accounts workspace.'
+        `Income period ${this.incomeFromDate()} to ${this.incomeToDate()} applied to Audited Accounts.`
       );
     }
     this.completed.emit();
@@ -682,18 +787,20 @@ export class AssessmentWizardComponent implements OnInit {
   private validateStep(stepNum: number): boolean {
     const errors: Record<string, string> = {};
     if (stepNum === 1) {
-      if (!this.incomeFromDate()) {
+      const from = this.incomeFromDate().trim();
+      const to = this.incomeToDate().trim();
+      if (!from) {
         errors['incomeFromDate'] = 'Start date is required.';
+      } else if (!isValidIsoDate(from)) {
+        errors['incomeFromDate'] = 'Enter a valid start date (YYYY-MM-DD).';
       }
-      if (!this.incomeToDate()) {
+      if (!to) {
         errors['incomeToDate'] = 'End date is required.';
+      } else if (!isValidIsoDate(to)) {
+        errors['incomeToDate'] = 'Enter a valid end date (YYYY-MM-DD).';
       }
-      if (
-        this.incomeFromDate() &&
-        this.incomeToDate() &&
-        this.incomeFromDate() >= this.incomeToDate()
-      ) {
-        errors['incomeToDate'] = 'End date must be after start date.';
+      if (isValidIsoDate(from) && isValidIsoDate(to) && from > to) {
+        errors['incomeToDate'] = 'End date must be on or after start date.';
       }
     } else if (stepNum === 2) {
       if (!this.assesseeStatus()) {
@@ -705,8 +812,12 @@ export class AssessmentWizardComponent implements OnInit {
     } else if (stepNum === 3) {
       if (!this.hasTaxableIncome()) {
         errors['hasTaxableIncome'] = 'Select Yes or No.';
-      } else if (this.hasTaxableIncome() === 'yes' && this.incomeHeads().length === 0) {
-        errors['incomeHeads'] = 'Select at least one head of income.';
+      } else if (
+        this.hasTaxableIncome() === 'yes' &&
+        this.incomeHeads().length === 0 &&
+        this.incomeSourceFlags().length === 0
+      ) {
+        errors['incomeHeads'] = 'Select at least one head of income or source declaration.';
       }
       if (!this.isFullyTaxExempt()) {
         errors['isFullyTaxExempt'] = 'Select Yes or No.';
@@ -753,6 +864,7 @@ export class AssessmentWizardComponent implements OnInit {
       businessLocation: this.businessLocation(),
       hasTaxableIncome: this.hasTaxableIncome(),
       incomeHeads: [...this.incomeHeads()],
+      incomeSourceFlags: [...this.incomeSourceFlags()],
       incomeSources: this.incomeSources(),
       isFullyTaxExempt: this.isFullyTaxExempt(),
       hasCsrDonation: this.hasCsrDonation(),

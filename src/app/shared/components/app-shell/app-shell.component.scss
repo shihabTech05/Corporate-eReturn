@@ -17,12 +17,13 @@
 // Desktop V13 Centered 2-Column Layout
 .er-v13-container {
   max-width: 1510px;
+  min-height: 100vh;
   margin: 0 auto;
   padding: 22px;
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr);
   gap: 32px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .er-v13-sidebar {
@@ -31,6 +32,8 @@
   gap: 16px;
   position: sticky;
   top: 22px;
+  align-self: start;
+  min-height: calc(100vh - 44px);
 }
 
 // 1. White 100px Logo Card
@@ -188,6 +191,7 @@
 
 // 3. White Nav Card
 .er-nav-card {
+  flex: 1 1 auto;
   background: var(--er-bg-surface);
   border: 1px solid var(--er-border);
   border-radius: var(--er-radius-lg);
@@ -199,6 +203,7 @@
 }
 
 .er-v13-nav-item {
+  position: relative;
   appearance: none;
   border: 0;
   background: transparent;
@@ -213,6 +218,7 @@
   gap: 8px;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
   transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover:not(.is-active) {
@@ -224,6 +230,17 @@
     background-color: var(--er-primary-soft);
     color: var(--er-primary);
     font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background-color: var(--er-primary);
+    }
   }
 }
 

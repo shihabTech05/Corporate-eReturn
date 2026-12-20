@@ -75,8 +75,9 @@
   }
 }
 
-// Mobile banner hidden on desktop
-.er-mobile-banner {
+// Mobile banner & mobile-only draft header hidden on desktop
+.er-mobile-banner,
+.er-hero-mobile-head {
   display: none;
 }
 
@@ -282,8 +283,9 @@
     position: relative;
     height: 285px;
     border-radius: 20px;
+    border: 1px solid rgba(124, 59, 94, 0.28);
     overflow: hidden;
-    box-shadow: var(--er-shadow-sm);
+    box-shadow: var(--er-shadow-xs);
   }
 
   .er-banner-svg {
@@ -298,38 +300,42 @@
     position: relative;
     z-index: 1;
     height: 100%;
-    padding: 20px 18px 16px;
+    padding: 20px 16px 14px;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: 12px;
-    background: linear-gradient(180deg, rgba(44, 22, 43, 0.05) 0%, rgba(44, 22, 43, 0.34) 44%, rgba(44, 22, 43, 0.72) 100%);
   }
 
-  .er-banner-eyebrow {
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-    letter-spacing: 0.02em;
+  .er-banner-heading-group {
+    max-width: 265px;
   }
 
   .er-banner-title {
-    font-size: 1.5rem;
+    font-size: 1.48rem;
     font-weight: 700;
-    color: #ffffff;
-    line-height: 1.2;
-    max-width: 260px;
+    color: #4a1942;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
+  .er-banner-subtitle {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #6d3b63;
+  }
+
   .er-banner-tray {
-    background: rgba(255, 255, 255, 0.86);
+    background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
     border-radius: 16px;
     padding: 8px;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+    box-shadow: 0 4px 16px rgba(74, 25, 66, 0.1);
   }
 
   .er-tray-btn {
@@ -355,50 +361,71 @@
     border: 1.5px solid var(--er-primary);
   }
 
-  // Mobile white draft card
+  // Mobile white draft card (V13: business name + amber Draft badge + pale-blue Continue row)
   .er-hero-card {
     background: var(--er-bg-surface);
     border: 1px solid var(--er-border);
     border-radius: 18px;
-    padding: 18px;
+    padding: 16px;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 12px;
   }
 
-  .er-hero-graphic {
+  .er-hero-graphic,
+  .er-hero-desktop-only {
     display: none;
   }
 
-  .er-hero-title {
-    font-size: 1.22rem;
+  .er-hero-mobile-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
   }
 
-  .er-hero-subtitle {
-    font-size: 0.88rem;
-    margin-bottom: 14px;
+  .er-mobile-draft-biz {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--er-ink);
+    line-height: 1.25;
+  }
+
+  .er-mobile-draft-meta {
+    font-size: 0.8rem;
+    color: var(--er-ink-muted);
   }
 
   .er-hero-actions {
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
   }
 
   .er-hero-continue-btn {
-    justify-content: center;
-    background: var(--er-primary);
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(40, 93, 168, 0.22);
+    justify-content: space-between;
+    background: var(--er-primary-soft);
+    color: var(--er-primary);
+    border: 1px solid #d5e3f8;
+    border-radius: 12px;
+    box-shadow: none;
+    padding: 10px 16px;
     min-height: 44px;
 
     &:hover {
-      background: var(--er-primary-dark);
+      background: var(--er-primary-tint);
+      color: var(--er-primary-dark);
     }
   }
 
   .er-hero-secondary-btn {
-    min-height: 44px;
+    min-height: 42px;
+    border-radius: 12px;
+    border-color: var(--er-border);
+    color: var(--er-ink-secondary);
     text-align: center;
+    font-size: 0.84rem;
   }
 
   .er-quick-head {

@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
+import { ShellStateService } from '../../../core/state/shell-state.service';
+import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -7,7 +9,6 @@ import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { AuditedAccountsNoteRegistryService } from '../../audited-accounts/audited-accounts-note-registry.service';
 import { StatementAccountRow } from '../../audited-accounts/shared/statement-line.models';
 import { BalanceSheetStateService } from '../../balance-sheet/balance-sheet-state.service';
-import { deriveStatementPeriodLabels } from '../../../core/utils/financial-rules';
 import {
   BalanceSheetAccountRow,
   BalanceSheetGroupId,
@@ -60,6 +61,7 @@ export interface FullViewNoteEntry {
   styleUrl: './auditor-report-full-view.component.scss',
 })
 export class AuditorReportFullViewComponent {
+  protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly reportState = inject(AuditorReportStateService);
   protected readonly bsState = inject(BalanceSheetStateService);
@@ -74,8 +76,18 @@ export class AuditorReportFullViewComponent {
 
   protected readonly activeSectionId = signal<string>('section-auditors-report');
 
+  protected readonly effectivePeriod = computed(() => {
+    const biz = this.businessState.selectedBusiness();
+    const ay = this.shell.selectedAssessmentYear();
+    return resolveEffectiveIncomePeriod(
+      ay,
+      biz?.financialYearEnd,
+      this.shell.getAssessmentDraft(biz?.id, ay),
+    );
+  });
+
   protected readonly formattedReportDate = computed(() =>
-    formatAuditReportDate(this.businessState.selectedBusiness()?.financialYearEnd, 'fullView'),
+    formatAuditReportDate(this.effectivePeriod().toDate, 'fullView'),
   );
 
   protected readonly statementPeriodLabels = computed(() => {
@@ -86,7 +98,11 @@ export class AuditorReportFullViewComponent {
         priorPeriodLabel: bs.priorPeriodLabel,
       };
     }
-    return deriveStatementPeriodLabels(this.businessState.selectedBusiness()?.financialYearEnd);
+    const eff = this.effectivePeriod();
+    return {
+      currentPeriodLabel: eff.currentPeriodLabel,
+      priorPeriodLabel: eff.priorPeriodLabel,
+    };
   });
 
   protected readonly flattenedNotes = computed<readonly FullViewNoteEntry[]>(() => {

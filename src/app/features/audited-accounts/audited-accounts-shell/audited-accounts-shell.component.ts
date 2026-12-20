@@ -5,6 +5,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../../core/models/ui.models';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
+import {
+  aggregateSaveResults,
+  resolveEffectiveIncomePeriod,
+  SliceWriteCheck,
+} from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -16,12 +21,17 @@ import {
 } from '../../auditor-report/auditor-report-editor/auditor-report-editor-modal.component';
 import { AuditorReportFullViewComponent } from '../../auditor-report/auditor-report-full-view/auditor-report-full-view.component';
 import { AuditorReportOverviewComponent } from '../../auditor-report/auditor-report-overview/auditor-report-overview.component';
+import { BalanceSheetStateService } from '../../balance-sheet/balance-sheet-state.service';
 import { BalanceSheetViewComponent } from '../../balance-sheet/balance-sheet-view/balance-sheet-view.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { CashFlowStateService } from '../../cash-flow/cash-flow-state.service';
 import { CashFlowViewComponent } from '../../cash-flow/cash-flow-view/cash-flow-view.component';
+import { ChangesInEquityStateService } from '../../changes-in-equity/changes-in-equity-state.service';
 import { ChangesInEquityViewComponent } from '../../changes-in-equity/changes-in-equity-view/changes-in-equity-view.component';
+import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
 import { IncomeStatementViewComponent } from '../../income-statement/income-statement-view/income-statement-view.component';
+import { NotesStateService } from '../../notes/notes-state.service';
 import { NotesViewComponent } from '../../notes/notes-view/notes-view.component';
 import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-registry.service';
 
@@ -51,6 +61,11 @@ export class AuditedAccountsShellComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly auditorReportState = inject(AuditorReportStateService);
+  protected readonly balanceSheetState = inject(BalanceSheetStateService);
+  protected readonly incomeStatementState = inject(IncomeStatementStateService);
+  protected readonly cashFlowState = inject(CashFlowStateService);
+  protected readonly changesInEquityState = inject(ChangesInEquityStateService);
+  protected readonly notesState = inject(NotesStateService);
   protected readonly noteRegistry = inject(AuditedAccountsNoteRegistryService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -93,6 +108,16 @@ export class AuditedAccountsShellComponent {
   ];
 
   protected readonly activeBusiness = computed(() => this.businessState.selectedBusiness());
+
+  protected readonly effectivePeriod = computed(() => {
+    const biz = this.activeBusiness();
+    const ay = this.shell.selectedAssessmentYear();
+    return resolveEffectiveIncomePeriod(
+      ay,
+      biz?.financialYearEnd,
+      this.shell.getAssessmentDraft(biz?.id, ay),
+    );
+  });
 
   protected readonly activeTabIndex = computed(() => {
     const idx = this.tabs.findIndex((t) => t.id === this.activeTabId());
@@ -172,11 +197,33 @@ export class AuditedAccountsShellComponent {
   }
 
   saveDraft(): void {
-    const res = this.shell.markDraftSaved();
-    if (res.ok) {
+    const checks: SliceWriteCheck[] = [
+      { slice: 'Balance sheet', ...this.balanceSheetState.persistCurrent() },
+      { slice: 'Income statement', ...this.incomeStatementState.persistCurrent() },
+      { slice: 'Cash flow statement', ...this.cashFlowState.persistCurrent() },
+      { slice: 'Changes in equity', ...this.changesInEquityState.persistCurrent() },
+      { slice: 'Notes', ...this.notesState.persistCurrent() },
+      { slice: "Auditor's report", ...this.auditorReportState.persistCurrent() },
+    ];
+    const sliceAggregate = aggregateSaveResults(checks);
+    if (!sliceAggregate.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        sliceAggregate.error ?? 'Could not save one or more statement drafts. Changes remain in memory.',
+      );
+      return;
+    }
+
+    const shellRes = this.shell.markDraftSaved();
+    if (shellRes.ok) {
       this.toast.show('Draft saved', 'success', 'Workspace progress saved in browser storage.');
     } else {
-      this.toast.show('Storage warning', 'warning', res.error ?? 'Changes kept in memory.');
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        shellRes.error ?? 'Could not save workspace metadata. Changes remain in memory.',
+      );
     }
   }
 

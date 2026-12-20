@@ -150,8 +150,15 @@ export class AppShellComponent {
     this.navItemSelected.emit(item);
   }
 
-  onDockNav(target: 'home' | 'tax-record' | 'income-computation'): void {
+  onDockNav(target: 'home' | 'tax-record' | 'report'): void {
     this.mobileMenuOpen.set(false);
+    if (target === 'report') {
+      this.shell.setActiveSidebar('audited-accounts');
+      void this.router.navigate(['/audited-accounts'], {
+        queryParams: { tab: 'auditor-report-view' },
+      });
+      return;
+    }
     this.shell.setActiveSidebar(target);
     void this.router.navigate([target === 'home' ? '/home' : `/${target}`]);
   }

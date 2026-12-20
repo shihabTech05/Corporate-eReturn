@@ -134,12 +134,14 @@ export function buildComputationManageFieldOptions(
 }
 
 /**
- * Derives readable certificate period dates from financialYearEnd (YYYY-MM-DD)
- * and assessmentYear (YYYY-YYYY). Matches "12. Appen 10 Certificate.png" formatting.
+ * Derives readable certificate period dates from financialYearEnd (YYYY-MM-DD),
+ * assessmentYear (YYYY-YYYY), and optional explicit incomeFromDate (YYYY-MM-DD).
+ * Matches "12. Appen 10 Certificate.png" formatting while supporting Jan–Dec and custom ranges.
  */
 export function deriveCertificatePeriods(
   financialYearEnd: string | undefined,
   assessmentYear: string | undefined,
+  incomeFromDate?: string | undefined,
 ): {
   endOfIncomeYear: string;
   incomeFinancialYear: string;
@@ -163,7 +165,16 @@ export function deriveCertificatePeriods(
     year: 'numeric',
   });
   const endYear = parsed.getFullYear();
-  const incomeFinancialYear = `${endYear - 1}-${endYear}`;
+
+  const rawFrom = (incomeFromDate || '').trim();
+  const parsedFrom = rawFrom ? new Date(`${rawFrom}T00:00:00`) : null;
+  let incomeFinancialYear: string;
+  if (parsedFrom && !Number.isNaN(parsedFrom.getTime())) {
+    const startYear = parsedFrom.getFullYear();
+    incomeFinancialYear = startYear === endYear ? `${endYear}` : `${startYear}-${endYear}`;
+  } else {
+    incomeFinancialYear = `${endYear - 1}-${endYear}`;
+  }
 
   return {
     endOfIncomeYear,

@@ -87,22 +87,22 @@
 }
 
 .er-eq-period-bar-row .er-period-cell {
-  background-color: #cde2e8;
-  border-bottom: 1px solid var(--er-border-strong);
+  background-color: #f0f3f8;
+  border-bottom: 1px solid var(--er-border);
   padding: 0.6rem 0.75rem;
 }
 
 .er-eq-prior-bar-row .er-prior-cell {
-  background-color: #f3f6f8;
-  border-top: 1px solid var(--er-border-strong);
+  background-color: #f6f7f9;
+  border-top: 1px solid var(--er-border);
   border-bottom: 1px solid var(--er-border);
   padding: 0.65rem 0.75rem;
 }
 
 .er-eq-total-row .er-total-cell {
-  background-color: #e4f2f8;
-  border-top: 1px solid #b5d5e6;
-  border-bottom: 1px solid #b5d5e6;
+  background-color: var(--er-primary-soft);
+  border-top: 1px solid #c6daf7;
+  border-bottom: 1px solid #c6daf7;
   padding: 0.65rem 0.75rem;
 }
 
@@ -179,8 +179,8 @@
 }
 
 .er-eq-mobile-period-bar {
-  background-color: #cde2e8;
-  border: 1px solid var(--er-border-strong);
+  background-color: #f0f3f8;
+  border: 1px solid var(--er-border);
   border-radius: var(--er-radius-sm);
   padding: 0.65rem 0.85rem;
 }
@@ -192,7 +192,7 @@
 }
 
 .er-eq-mobile-prior-bar {
-  background-color: #f3f6f8;
+  background-color: #f6f7f9;
   border: 1px solid var(--er-border);
   border-radius: var(--er-radius-sm);
 }

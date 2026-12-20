@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
 import { ShellStateService } from '../../../core/state/shell-state.service';
+import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
@@ -32,12 +33,16 @@ export class Appendix10CertificateComponent {
 
   protected readonly language = signal<'en' | 'bn'>('en');
 
-  protected readonly periodMeta = computed(() =>
-    deriveCertificatePeriods(
-      this.businessState.selectedBusiness()?.financialYearEnd,
-      this.shell.selectedAssessmentYear(),
-    ),
-  );
+  protected readonly periodMeta = computed(() => {
+    const biz = this.businessState.selectedBusiness();
+    const ay = this.shell.selectedAssessmentYear();
+    const effective = resolveEffectiveIncomePeriod(
+      ay,
+      biz?.financialYearEnd,
+      this.shell.getAssessmentDraft(biz?.id, ay),
+    );
+    return deriveCertificatePeriods(effective.toDate, ay, effective.fromDate);
+  });
 
   setLanguage(lang: 'en' | 'bn'): void {
     this.language.set(lang);

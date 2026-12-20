@@ -4,11 +4,18 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
+import {
+  aggregateSaveResults,
+  resolveEffectiveIncomePeriod,
+  SliceWriteCheck,
+} from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
 import { Appendix10CertificateComponent } from '../appendix-10-certificate/appendix-10-certificate.component';
+import { IncomeComputationStateService } from '../income-computation-state.service';
 import { IncomeComputationViewComponent } from '../income-computation-view/income-computation-view.component';
 
 export type IncomeComputationSubTab = 'computation' | 'appendix-10';
@@ -30,6 +37,8 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
 export class IncomeComputationShellComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
+  private readonly icState = inject(IncomeComputationStateService);
+  private readonly incomeStatementState = inject(IncomeStatementStateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -39,6 +48,15 @@ export class IncomeComputationShellComponent {
   protected readonly nestedOverlayOpen = signal<boolean>(false);
 
   protected readonly activeBusiness = computed(() => this.businessState.selectedBusiness());
+  protected readonly effectivePeriod = computed(() => {
+    const biz = this.activeBusiness();
+    const ay = this.shell.selectedAssessmentYear();
+    return resolveEffectiveIncomePeriod(
+      ay,
+      biz?.financialYearEnd,
+      this.shell.getAssessmentDraft(biz?.id, ay),
+    );
+  });
   protected readonly progressPercent = computed(() =>
     this.activeSubTab() === 'computation' ? 89 : 100
   );
@@ -65,6 +83,20 @@ export class IncomeComputationShellComponent {
   }
 
   saveDraft(): void {
+    const checks: SliceWriteCheck[] = [
+      { slice: 'Income computation', ...this.icState.persistCurrent() },
+      { slice: 'Income statement', ...this.incomeStatementState.persistCurrent() },
+    ];
+    const aggregate = aggregateSaveResults(checks);
+    if (!aggregate.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        aggregate.error ?? 'Could not save computation draft to browser storage. Changes remain in memory.',
+      );
+      return;
+    }
+
     const res = this.shell.markDraftSaved();
     if (res.ok) {
       this.toast.show('Draft saved', 'success', 'Income computation draft saved in browser storage.');

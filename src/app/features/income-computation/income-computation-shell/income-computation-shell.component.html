@@ -21,7 +21,7 @@
               <span class="d-none d-sm-inline" aria-hidden="true">·</span>
               <span>AY {{ shell.selectedAssessmentYear() }}</span>
               <span class="d-none d-md-inline" aria-hidden="true">·</span>
-              <span class="d-none d-md-inline">FY end {{ biz.financialYearEnd }}</span>
+              <span class="d-none d-md-inline">FY end {{ effectivePeriod().toDate }}</span>
             </div>
           } @else {
             <div class="er-ws-company">Income Computation Sheet</div>
@@ -50,6 +50,8 @@
         <button
           type="button"
           class="er-ws-action-btn er-ws-action-btn--save"
+          aria-label="Save draft"
+          title="Save draft"
           (click)="saveDraft()"
         >
           <i class="bi bi-bookmark-check" aria-hidden="true"></i>

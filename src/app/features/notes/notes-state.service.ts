@@ -1,8 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
-import { StorageService } from '../../core/state/storage.service';
+import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
-import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
+import {
+  makeWorkspaceSliceKey,
+  resolveEffectiveIncomePeriod,
+  resolveWorkspaceSlice,
+} from '../../core/state/workspace-slice.rules';
 import { BusinessStateService } from '../business/business-state.service';
 import { createEmptyNotesData, createPadmaNotesData } from './notes.mock-data';
 import { NoteEditorPayload, NotesWorkspaceData, StandaloneNoteItem } from './notes.models';
@@ -14,9 +18,19 @@ export class NotesStateService {
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
-  private readonly store = signal<Readonly<Record<string, NotesWorkspaceData>>>({
-    'biz-padma': createPadmaNotesData('biz-padma'),
-  });
+  private readonly store = signal<Readonly<Record<string, NotesWorkspaceData>>>({});
+
+  private isValidWorkspaceShape(candidate: unknown): candidate is NotesWorkspaceData {
+    if (!candidate || typeof candidate !== 'object') {
+      return false;
+    }
+    const obj = candidate as Partial<NotesWorkspaceData>;
+    return Array.isArray(obj.notes);
+  }
+
+  private sliceKeyFor(bizId: string): string {
+    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  }
 
   private storageKeyFor(bizId: string): string {
     return this.storage.makeKey('notes', bizId, this.shell.selectedAssessmentYear());
@@ -27,35 +41,57 @@ export class NotesStateService {
     if (!biz) {
       return null;
     }
-    const mem = this.store()[biz.id];
-    const persisted = !mem
-      ? this.storage.read<NotesWorkspaceData>(this.storageKeyFor(biz.id))
-      : null;
-    const base =
-      mem ??
-      persisted ??
-      (biz.hasSuppliedFinancialDataset ? createPadmaNotesData(biz.id) : createEmptyNotesData(biz.id));
-    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
-    return base.currentPeriodLabel === periods.currentPeriodLabel &&
-      base.priorPeriodLabel === periods.priorPeriodLabel
+    const ay = this.shell.selectedAssessmentYear();
+    const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
+    const storageKey = this.storage.makeKey('notes', biz.id, ay);
+    const base = resolveWorkspaceSlice<NotesWorkspaceData>({
+      sliceKey,
+      storageKey,
+      memoryStore: this.store(),
+      readStorage: (k) => this.storage.read<NotesWorkspaceData>(k),
+      isValidShape: (c): c is NotesWorkspaceData => this.isValidWorkspaceShape(c),
+      createDefault: () =>
+        biz.hasSuppliedFinancialDataset ? createPadmaNotesData(biz.id) : createEmptyNotesData(biz.id),
+    });
+    const period = resolveEffectiveIncomePeriod(
+      ay,
+      biz.financialYearEnd,
+      this.shell.getAssessmentDraft(biz.id, ay),
+    );
+    return base.currentPeriodLabel === period.currentPeriodLabel &&
+      base.priorPeriodLabel === period.priorPeriodLabel
       ? base
-      : { ...base, ...periods };
+      : {
+          ...base,
+          currentPeriodLabel: period.currentPeriodLabel,
+          priorPeriodLabel: period.priorPeriodLabel,
+        };
   });
 
   private updateActiveWorkspace(
     updater: (current: NotesWorkspaceData) => NotesWorkspaceData,
-  ): void {
+  ): StorageWriteResult {
     const biz = this.businessState.selectedBusiness();
     const current = this.activeData();
     if (!biz || !current) {
-      return;
+      return { ok: true };
     }
+    const sliceKey = this.sliceKeyFor(biz.id);
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
-      [biz.id]: next,
+      [sliceKey]: next,
     }));
-    this.storage.write(this.storageKeyFor(biz.id), next);
+    return this.storage.write(this.storageKeyFor(biz.id), next);
+  }
+
+  persistCurrent(): StorageWriteResult {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return { ok: true };
+    }
+    return this.storage.write(this.storageKeyFor(biz.id), current);
   }
 
   createStandaloneNote(payload: NoteEditorPayload): string {
@@ -71,16 +107,24 @@ export class NotesStateService {
       generalRows: payload.generalRows.map((g) => ({ ...g })),
     };
 
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       notes: [...data.notes, newItem],
     }));
 
-    this.toast.show(
-      'Note created',
-      'success',
-      `Added Note ${newItem.noteNumber} — ${newItem.title} in local UI state.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Note created',
+        'success',
+        `Added Note ${newItem.noteNumber} — ${newItem.title} in browser storage.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? `Added Note ${newItem.noteNumber} in memory, but browser storage write failed.`,
+      );
+    }
     return id;
   }
 
@@ -88,7 +132,7 @@ export class NotesStateService {
     if (!payload.id) {
       return;
     }
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       notes: data.notes.map((n) =>
         n.id === payload.id
@@ -106,11 +150,19 @@ export class NotesStateService {
       ),
     }));
 
-    this.toast.show(
-      'Note updated',
-      'success',
-      `Saved changes to Note ${payload.noteNumber.trim()} — ${payload.title.trim()} in local UI state.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Note updated',
+        'success',
+        `Saved changes to Note ${payload.noteNumber.trim()} — ${payload.title.trim()} in browser storage.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Note updated in memory, but browser storage write failed.',
+      );
+    }
   }
 
   deleteStandaloneNote(noteId: string): void {

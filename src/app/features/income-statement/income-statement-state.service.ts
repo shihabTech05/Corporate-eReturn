@@ -1,8 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
-import { StorageService } from '../../core/state/storage.service';
+import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
-import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
+import {
+  makeWorkspaceSliceKey,
+  resolveEffectiveIncomePeriod,
+  resolveWorkspaceSlice,
+} from '../../core/state/workspace-slice.rules';
 import {
   StatementAccountRow,
   StatementBreakdownSavePayload,
@@ -33,9 +37,19 @@ export class IncomeStatementStateService {
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
-  private readonly store = signal<Readonly<Record<string, IncomeStatementWorkspaceData>>>({
-    'biz-padma': createPadmaIncomeStatementData('biz-padma'),
-  });
+  private readonly store = signal<Readonly<Record<string, IncomeStatementWorkspaceData>>>({});
+
+  private isValidWorkspaceShape(candidate: unknown): candidate is IncomeStatementWorkspaceData {
+    if (!candidate || typeof candidate !== 'object') {
+      return false;
+    }
+    const obj = candidate as Partial<IncomeStatementWorkspaceData>;
+    return Array.isArray(obj.blocks) && obj.blocks.length > 0 && !!obj.terminology;
+  }
+
+  private sliceKeyFor(bizId: string): string {
+    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  }
 
   private storageKeyFor(bizId: string): string {
     return this.storage.makeKey('is', bizId, this.shell.selectedAssessmentYear());
@@ -46,22 +60,36 @@ export class IncomeStatementStateService {
     if (!biz) {
       return null;
     }
-    const mem = this.store()[biz.id];
-    const persisted = !mem ? this.storage.read<IncomeStatementWorkspaceData>(this.storageKeyFor(biz.id)) : null;
+    const ay = this.shell.selectedAssessmentYear();
+    const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
+    const storageKey = this.storage.makeKey('is', biz.id, ay);
     const isServiceOnly = biz.categories.length === 1 && biz.categories[0] === 'Service';
-    const base =
-      mem ??
-      persisted ??
-      (biz.hasSuppliedFinancialDataset
-        ? createPadmaIncomeStatementData(biz.id)
-        : isServiceOnly
-          ? createServiceIncomeStatementData(biz.id)
-          : createEmptyIncomeStatementData(biz.id));
-    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
-    return base.currentPeriodLabel === periods.currentPeriodLabel &&
-      base.priorPeriodLabel === periods.priorPeriodLabel
+    const base = resolveWorkspaceSlice<IncomeStatementWorkspaceData>({
+      sliceKey,
+      storageKey,
+      memoryStore: this.store(),
+      readStorage: (k) => this.storage.read<IncomeStatementWorkspaceData>(k),
+      isValidShape: (c): c is IncomeStatementWorkspaceData => this.isValidWorkspaceShape(c),
+      createDefault: () =>
+        biz.hasSuppliedFinancialDataset
+          ? createPadmaIncomeStatementData(biz.id)
+          : isServiceOnly
+            ? createServiceIncomeStatementData(biz.id)
+            : createEmptyIncomeStatementData(biz.id),
+    });
+    const period = resolveEffectiveIncomePeriod(
+      ay,
+      biz.financialYearEnd,
+      this.shell.getAssessmentDraft(biz.id, ay),
+    );
+    return base.currentPeriodLabel === period.currentPeriodLabel &&
+      base.priorPeriodLabel === period.priorPeriodLabel
       ? base
-      : { ...base, ...periods };
+      : {
+          ...base,
+          currentPeriodLabel: period.currentPeriodLabel,
+          priorPeriodLabel: period.priorPeriodLabel,
+        };
   });
 
   readonly totals = computed<IncomeStatementTotalsSummary | null>(() => {
@@ -81,18 +109,28 @@ export class IncomeStatementStateService {
 
   private updateActiveWorkspace(
     updater: (current: IncomeStatementWorkspaceData) => IncomeStatementWorkspaceData,
-  ): void {
+  ): StorageWriteResult {
     const biz = this.businessState.selectedBusiness();
     const current = this.activeData();
     if (!biz || !current) {
-      return;
+      return { ok: true };
     }
+    const sliceKey = this.sliceKeyFor(biz.id);
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
-      [biz.id]: next,
+      [sliceKey]: next,
     }));
-    this.storage.write(this.storageKeyFor(biz.id), next);
+    return this.storage.write(this.storageKeyFor(biz.id), next);
+  }
+
+  persistCurrent(): StorageWriteResult {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return { ok: true };
+    }
+    return this.storage.write(this.storageKeyFor(biz.id), current);
   }
 
   updateTerminology(terminology: IncomeStatementTerminology): void {
@@ -267,9 +305,9 @@ export class IncomeStatementStateService {
     }
   }
 
-  saveBreakdown(payload: StatementBreakdownSavePayload): void {
+  saveBreakdown(payload: StatementBreakdownSavePayload): StorageWriteResult {
     let targetLabel = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       blocks: data.blocks.map((block) => {
@@ -306,12 +344,21 @@ export class IncomeStatementStateService {
     }));
 
     if (targetLabel) {
-      this.toast.show(
-        payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
-        'success',
-        `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
+          'success',
+          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local browser storage.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Updated "${targetLabel}" in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   unlinkNote(blockId: IncomeStatementBlockId, rowId: string): void {
@@ -381,21 +428,30 @@ export class IncomeStatementStateService {
     return matched;
   }
 
-  saveDraft(): void {
+  saveDraft(): StorageWriteResult {
     const formattedTime = new Date().toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
     });
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       lastSavedAt: formattedTime,
     }));
-    this.toast.show(
-      'Income Statement draft saved',
-      'success',
-      `Saved in local in-memory workspace at ${formattedTime}.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Income Statement draft saved',
+        'success',
+        `Saved in browser storage at ${formattedTime}.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Could not save Income Statement to browser storage. Changes remain in memory.',
+      );
+    }
+    return writeRes;
   }
 
   getBlockById(blockId: IncomeStatementBlockId): IncomeStatementBlock | null {

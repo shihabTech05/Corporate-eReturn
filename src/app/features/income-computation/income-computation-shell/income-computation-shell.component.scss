@@ -15,6 +15,7 @@
 
 .er-ic-topbar-inner {
   max-width: 1420px;
+  min-height: 72px;
   margin: 0 auto;
   padding: 12px 22px;
   display: flex;
@@ -88,7 +89,7 @@
 }
 
 .er-ws-progress-track {
-  height: 3px;
+  height: 4px;
   width: 100%;
   background: var(--er-border);
 }
