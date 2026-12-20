@@ -16,6 +16,7 @@ import { AppShellComponent } from './shared/components/app-shell/app-shell.compo
     <er-app-shell
       [navItems]="navItems"
       (navItemSelected)="onNavSelected($event)"
+      (returnChoiceSelected)="onReturnChoiceSelected($event)"
       (assessmentYearChanged)="onYearChanged($event)"
     >
       <router-outlet />
@@ -56,25 +57,38 @@ export class AppComponent {
     void this.router.navigate([target]);
   }
 
+  onReturnChoiceSelected(choice: 'regular-return' | 'audited-accounts'): void {
+    if (choice === 'regular-return') {
+      void this.router.navigate(['/regular-return']);
+    } else {
+      void this.router.navigate(['/audited-accounts']);
+    }
+  }
+
   onYearChanged(year: string): void {
     this.toast.show(
       `Assessment Year ${year}`,
       'info',
-      'Workspace header updated for the selected assessment year.'
+      'Portal updated for the selected assessment year.'
     );
   }
 
   private syncSidebarWithUrl(url: string): void {
+    const isWorkspace = url.startsWith('/audited-accounts') || url.startsWith('/income-computation');
+    this.shell.isWorkspaceRoute.set(isWorkspace);
+
     if (url.startsWith('/income-computation')) {
       this.shell.activeSidebarId.set('income-computation');
-    } else if (url.startsWith('/audited-accounts') || url.startsWith('/businesses') || url.startsWith('/design-system')) {
-      this.shell.activeSidebarId.set('audited-accounts');
-    } else if (url.startsWith('/regular-return')) {
-      this.shell.activeSidebarId.set('regular-return');
     } else if (url.startsWith('/revised-return')) {
       this.shell.activeSidebarId.set('revised-return');
     } else if (url.startsWith('/tax-record')) {
       this.shell.activeSidebarId.set('tax-record');
+    } else if (url.startsWith('/regular-return')) {
+      this.shell.activeSidebarId.set('home');
+    } else if (url.startsWith('/audited-accounts')) {
+      this.shell.activeSidebarId.set('home');
+    } else if (url.startsWith('/businesses') || url.startsWith('/design-system')) {
+      this.shell.activeSidebarId.set('home');
     } else {
       this.shell.activeSidebarId.set('home');
     }

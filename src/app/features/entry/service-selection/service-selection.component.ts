@@ -1,13 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
@@ -21,8 +19,6 @@ import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
     BusinessListComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
-    PageHeaderComponent,
-    StatusBadgeComponent,
   ],
   templateUrl: './service-selection.component.html',
   styleUrl: './service-selection.component.scss',
@@ -34,11 +30,39 @@ export class ServiceSelectionComponent {
   private readonly toast = inject(ToastService);
 
   protected readonly services = ENTRY_QUICK_SERVICES;
+  protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
 
+  protected readonly lastTabLabel = computed(() => {
+    const activeId = this.businessState.selectedBusiness()?.id ?? null;
+    return this.shell.getLastAuditedTabLabel(activeId);
+  });
+
+  protected readonly primaryCategory = computed(() => {
+    const cats = this.businessState.selectedBusiness()?.categories ?? [];
+    return cats.length ? cats.join(', ') : 'Uncategorized';
+  });
+
+  onYearChange(event: Event): void {
+    const select = event.target as HTMLSelectElement | null;
+    if (select?.value) {
+      this.shell.setAssessmentYear(select.value);
+      this.toast.show(
+        `Assessment Year ${select.value}`,
+        'info',
+        'Dashboard updated for the selected assessment year.'
+      );
+    }
+  }
+
+  openRegularReturn(): void {
+    void this.router.navigate(['/regular-return']);
+  }
+
   openAuditedAccounts(): void {
-    if (!this.businessState.selectedBusiness()) {
+    const active = this.businessState.selectedBusiness();
+    if (!active) {
       this.toast.show(
         'Select a business first',
         'warning',
@@ -47,15 +71,14 @@ export class ServiceSelectionComponent {
       void this.router.navigate(['/businesses']);
       return;
     }
-    void this.router.navigate(['/audited-accounts']);
+    const lastTab = this.shell.getLastAuditedTab(active.id);
+    void this.router.navigate(['/audited-accounts'], {
+      queryParams: { tab: lastTab },
+    });
   }
 
   openManageBusinessPage(): void {
     void this.router.navigate(['/businesses']);
-  }
-
-  openDesignSystem(): void {
-    void this.router.navigate(['/design-system']);
   }
 
   onServiceClick(service: EntryServiceCard): void {
@@ -64,6 +87,10 @@ export class ServiceSelectionComponent {
 
   onBusinessOpenedFromDrawer(): void {
     this.manageDrawerOpen.set(false);
-    void this.router.navigate(['/audited-accounts']);
+    const active = this.businessState.selectedBusiness();
+    const lastTab = this.shell.getLastAuditedTab(active?.id ?? null);
+    void this.router.navigate(['/audited-accounts'], {
+      queryParams: { tab: lastTab },
+    });
   }
 }

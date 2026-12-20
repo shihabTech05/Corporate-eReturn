@@ -241,3 +241,70 @@ export function createEmptyCashFlowData(businessId: string): CashFlowWorkspaceDa
     ],
   };
 }
+
+/**
+ * V13 illustrative dataset for Padma Textiles Ltd.
+ * Operating 4M/3M, Investing -4M/-2M, Financing 1M/0 -> Net change 1M/1M;
+ * Opening 4M/3M, Exchange 0/0 -> Closing 5M/4M (matches BS Bank 4M/3M + Cash in hand 1M/1M).
+ */
+export function createPadmaCashFlowData(businessId: string): CashFlowWorkspaceData {
+  return {
+    businessId,
+    currentPeriodLabel: '30 JUN 2026',
+    priorPeriodLabel: '01 JUL 2025',
+    isDraft: true,
+    lastSavedAt: null,
+    groups: [
+      {
+        id: 'operating',
+        code: 'A',
+        title: 'A. Cash flows from operating activities',
+        totalLabel: 'Total Cash flows from operating activities',
+        aggregateCurrent: 4000000,
+        aggregatePrior: 3000000,
+        usesAggregateSummary: true,
+        rows: [],
+      },
+      {
+        id: 'investing',
+        code: 'B',
+        title: 'B. Cash flows from investing activities',
+        totalLabel: 'Total Cash flows from investing activities',
+        aggregateCurrent: -4000000,
+        aggregatePrior: -2000000,
+        usesAggregateSummary: true,
+        rows: [],
+      },
+      {
+        id: 'financing',
+        code: 'C',
+        title: 'C. Cash flows from financing activities',
+        totalLabel: 'Total Cash flows from financing activities',
+        aggregateCurrent: 1000000,
+        aggregatePrior: 0,
+        usesAggregateSummary: true,
+        rows: [],
+      },
+      {
+        id: 'opening-cash',
+        code: 'E',
+        title: 'E. Opening cash and cash equivalents',
+        totalLabel: 'Total Opening cash and cash equivalents',
+        aggregateCurrent: 4000000,
+        aggregatePrior: 3000000,
+        usesAggregateSummary: true,
+        rows: [],
+      },
+      {
+        id: 'exchange-effect',
+        code: 'F',
+        title: 'F. Effect of exchange rate fluctuations',
+        totalLabel: 'Total Effect of exchange rate fluctuations',
+        aggregateCurrent: 0,
+        aggregatePrior: 0,
+        usesAggregateSummary: true,
+        rows: [],
+      },
+    ],
+  };
+}

@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { AssessmentWizardComponent } from '../assessment-wizard/assessment-wizard.component';
 
 type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
 
@@ -21,6 +22,7 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
     CommonModule,
     ReactiveFormsModule,
     AppButtonComponent,
+    AssessmentWizardComponent,
     EmptyStateComponent,
     FormFieldComponent,
     PageHeaderComponent,
@@ -269,47 +271,9 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
           />
         </section>
       } @else {
-        <section class="er-card overflow-hidden mb-3" aria-labelledby="er-reg-schedules-heading">
-          <div class="er-section-bar">
-            <h2 id="er-reg-schedules-heading" class="h6 fw-semibold mb-0">
-              Regular e-Return — Corporate Filing Schedules
-            </h2>
-          </div>
-          <div class="list-group list-group-flush">
-            <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-              <div>
-                <div class="fw-semibold text-dark">1. Entity &amp; Assessment Setup</div>
-                <div class="small text-secondary">Select corporate taxpayer entity, FY End, and incorporation details</div>
-              </div>
-              <er-button label="Manage Business" icon="bi-gear" variant="secondary" size="sm" (clicked)="goBusinesses()" />
-            </div>
-            <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-              <div>
-                <div class="fw-semibold text-dark">2. Audited Accounts &amp; Statements</div>
-                <div class="small text-secondary">Prepare Auditor's Report, Balance Sheet, Income Statement, Cash Flow, Changes in Equity, and Notes</div>
-              </div>
-              <er-button label="Open Audited Accounts" icon="bi-journal-check" variant="secondary" size="sm" (clicked)="goAuditedAccounts()" />
-            </div>
-            <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-              <div>
-                <div class="fw-semibold text-dark">3. Income Computation Sheet &amp; Appendix 10</div>
-                <div class="small text-secondary">Review business income adjustments and preview the Appendix 10 Certificate of Income Computation</div>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <er-button label="Income Computation" icon="bi-calculator" variant="secondary" size="sm" (clicked)="goIncomeComputation()" />
-                <er-button label="Appendix 10" icon="bi-patch-check" variant="quiet" size="sm" (clicked)="goAppendix10()" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <er-validation-message
-          mode="banner"
-          variant="info"
-          title="Regular e-Return — UI Prototype Scope"
-          message="Final NBR return transmission is outside this frontend-only prototype. All schedules and financial statements can be prepared across the sections above."
-          actionLabel="Open Audited Accounts"
-          (actionClicked)="goAuditedAccounts()"
+        <er-assessment-wizard
+          (completed)="goAuditedAccounts()"
+          (cancelled)="goHome()"
         />
       }
     </div>
@@ -357,7 +321,7 @@ export class ServiceContextViewComponent {
       case 'revised-return':
         return 'Revised Return U/S-180(2)';
       default:
-        return 'Regular e-Return';
+        return 'Regular eReturn';
     }
   }
 

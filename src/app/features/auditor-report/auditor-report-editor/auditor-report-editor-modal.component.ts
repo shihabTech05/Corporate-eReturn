@@ -24,8 +24,10 @@ import { ValidationMessageComponent } from '../../../shared/components/validatio
 import {
   DEFAULT_REPORT_FORMATTING,
   EMPTY_REPORT_SECTIONS,
+  SIMULATED_SIGNATORY_DIRECTORY,
 } from '../auditor-report.mock-data';
 import {
+  AuditorReportAttachmentMeta,
   AuditorReportFormatting,
   AuditorReportRecord,
   AuditorReportSections,
@@ -44,6 +46,7 @@ import {
   applyToolbarCommandToText,
   formatAuditReportDate,
   hasUnsavedReportChanges,
+  resolveSimulatedSignatory,
   validateReportDetails,
   validateSignatories,
 } from '../auditor-report.rules';
@@ -63,6 +66,7 @@ export interface AuditorReportSavePayload {
   readonly signatories: readonly AuditorSignatory[];
   readonly formatting: AuditorReportFormatting;
   readonly asDraft: boolean;
+  readonly attachment?: AuditorReportAttachmentMeta | null;
 }
 
 @Component({
@@ -112,6 +116,12 @@ export class AuditorReportEditorModalComponent implements OnChanges {
   protected readonly formatting = signal<AuditorReportFormatting>({ ...DEFAULT_REPORT_FORMATTING });
   protected readonly blockStyle = signal<ReportBlockStyle>('normal');
   protected readonly toolbarAnnouncement = signal<string>('');
+  protected readonly attachment = signal<AuditorReportAttachmentMeta | null>(null);
+  protected readonly attachmentNotice = signal<string | null>(null);
+  protected readonly pendingTxtImport = signal<{ fileName: string; content: string; sizeBytes: number } | null>(null);
+  protected readonly lookupFeedback = signal<
+    Readonly<Record<string, { tone: 'success' | 'info' | 'warning'; message: string }>>
+  >({});
 
   private activeTextareaEl: HTMLTextAreaElement | null = null;
   private baselineSnapshot: Pick<
@@ -205,6 +215,14 @@ export class AuditorReportEditorModalComponent implements OnChanges {
     this.activeSectionKey.set('opinionIntro');
     this.activeTextareaEl = null;
     this.toolbarAnnouncement.set('');
+    this.attachment.set(this.report?.attachment ? { ...this.report.attachment } : null);
+    this.attachmentNotice.set(
+      this.report?.attachment?.fileType === 'pdf'
+        ? `Filename "${this.report.attachment.fileName}" is stored for reference; PDF file bytes are not persisted in this local UI prototype.`
+        : null,
+    );
+    this.pendingTxtImport.set(null);
+    this.lookupFeedback.set({});
 
     this.baselineSnapshot = {
       sections: { ...sourceSections },
@@ -328,10 +346,131 @@ export class AuditorReportEditorModalComponent implements OnChanges {
   }
 
   protected removeSignatoryRow(index: number): void {
+    const id = this.signatoriesArray.at(index)?.controls.id.value;
     this.signatoriesArray.removeAt(index);
+    if (id) {
+      this.lookupFeedback.update((map) => {
+        const next = { ...map };
+        delete next[id];
+        return next;
+      });
+    }
     if (this.step2Attempted()) {
       this.onSignatoryInput();
     }
+  }
+
+  protected lookupSignatory(index: number): void {
+    const group = this.signatoriesArray.at(index);
+    if (!group) {
+      return;
+    }
+    const raw = group.getRawValue();
+    const result = resolveSimulatedSignatory(
+      raw.designation,
+      raw.tin,
+      SIMULATED_SIGNATORY_DIRECTORY,
+      this.getCurrentSignatories(),
+      index,
+    );
+    if (result.found && result.name) {
+      group.controls.name.setValue(result.name);
+      this.onSignatoryInput();
+    }
+    this.lookupFeedback.update((map) => ({
+      ...map,
+      [raw.id]: {
+        tone: result.found ? (result.isProvisional ? 'info' : 'success') : 'warning',
+        message: result.message,
+      },
+    }));
+  }
+
+  protected getRowLookupFeedback(index: number): { tone: 'success' | 'info' | 'warning'; message: string } | null {
+    const id = this.signatoriesArray.at(index)?.controls.id.value;
+    return id ? (this.lookupFeedback()[id] ?? null) : null;
+  }
+
+  protected onAttachmentSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+
+    const lower = file.name.toLowerCase();
+    const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
+    const isTxt = lower.endsWith('.txt') || file.type.startsWith('text/plain');
+
+    if (!isPdf && !isTxt) {
+      this.attachmentNotice.set('Only local .pdf or .txt files are supported.');
+      return;
+    }
+
+    if (isPdf) {
+      this.attachment.set({
+        fileName: file.name,
+        fileType: 'pdf',
+        sizeBytes: file.size,
+      });
+      this.attachmentNotice.set(
+        `Attached PDF reference "${file.name}". Only the filename is persisted in local browser storage; file contents are not uploaded or stored.`,
+      );
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result.trim() : '';
+      if (!content) {
+        this.attachmentNotice.set(`"${file.name}" is empty and was not imported.`);
+        return;
+      }
+      this.pendingTxtImport.set({
+        fileName: file.name,
+        content,
+        sizeBytes: file.size,
+      });
+    };
+    reader.onerror = () => {
+      this.attachmentNotice.set(`Could not read "${file.name}". Please retry.`);
+    };
+    reader.readAsText(file);
+  }
+
+  protected confirmTxtImport(): void {
+    const pending = this.pendingTxtImport();
+    if (!pending) {
+      return;
+    }
+    this.form.controls.sections.controls.opinionIntro.setValue(pending.content);
+    this.onSectionInput();
+    this.attachment.set({
+      fileName: pending.fileName,
+      fileType: 'txt',
+      sizeBytes: pending.sizeBytes,
+    });
+    this.attachmentNotice.set(
+      `Imported text from "${pending.fileName}" into Opinion — Introduction.`,
+    );
+    this.pendingTxtImport.set(null);
+  }
+
+  protected cancelTxtImport(): void {
+    this.pendingTxtImport.set(null);
+  }
+
+  protected clearAttachment(): void {
+    this.attachment.set(null);
+    this.attachmentNotice.set(null);
+  }
+
+  protected formatFileSize(bytes: number): string {
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+    return `${(bytes / 1024).toFixed(1)} KB`;
   }
 
   protected goToStep(targetStep: 1 | 2 | 3): void {
@@ -394,6 +533,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
       signatories,
       formatting: { ...this.formatting() },
       asDraft: true,
+      attachment: this.attachment(),
     });
   }
 
@@ -412,6 +552,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
       signatories: this.getCurrentSignatories(),
       formatting: { ...this.formatting() },
       asDraft: false,
+      attachment: this.attachment(),
     });
   }
 

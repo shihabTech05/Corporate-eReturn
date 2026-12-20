@@ -4,6 +4,7 @@ import {
   ACI_SUPPLIED_AUDITOR_REPORT,
   DEFAULT_REPORT_FORMATTING,
   EMPTY_REPORT_SECTIONS,
+  SIMULATED_SIGNATORY_DIRECTORY,
 } from './auditor-report.mock-data';
 import {
   applyBlockStyleToSelection,
@@ -11,6 +12,7 @@ import {
   formatAuditReportDate,
   hasUnsavedReportChanges,
   parseFormattedBlocks,
+  resolveSimulatedSignatory,
   validateReportDetails,
   validateSignatories,
 } from './auditor-report.rules';
@@ -119,4 +121,41 @@ test('hasUnsavedReportChanges detects section, signatory, and formatting edits a
     }),
     true,
   );
+});
+
+test('resolveSimulatedSignatory resolves MD, Signing Director, provisional CA (DVC/TIN), no-match, and duplicate checks', () => {
+  const md = resolveSimulatedSignatory('Managing Director', '100000000001', SIMULATED_SIGNATORY_DIRECTORY, [], 0);
+  assert.equal(md.found, true);
+  assert.equal(md.name, 'Nasim Rahman');
+  assert.equal(md.isProvisional, false);
+
+  const sd = resolveSimulatedSignatory('Signing Director', '100000000002', SIMULATED_SIGNATORY_DIRECTORY, [], 0);
+  assert.equal(sd.found, true);
+  assert.equal(sd.name, 'Tania Alam');
+
+  const caDvc = resolveSimulatedSignatory('Chartered Accountant', 'dvc-1001', SIMULATED_SIGNATORY_DIRECTORY, [], 0);
+  assert.equal(caDvc.found, true);
+  assert.equal(caDvc.name, 'Sadia Karim');
+  assert.equal(caDvc.isProvisional, true);
+
+  const caTin = resolveSimulatedSignatory('Chartered Accountant', '100000000003', SIMULATED_SIGNATORY_DIRECTORY, [], 0);
+  assert.equal(caTin.found, true);
+  assert.equal(caTin.name, 'Sadia Karim');
+  assert.equal(caTin.isProvisional, true);
+
+  const noMatch = resolveSimulatedSignatory('Managing Director', '999999999999', SIMULATED_SIGNATORY_DIRECTORY, [], 0);
+  assert.equal(noMatch.found, false);
+
+  const dup = resolveSimulatedSignatory(
+    'Managing Director',
+    '100000000001',
+    SIMULATED_SIGNATORY_DIRECTORY,
+    [
+      { id: 's1', designation: 'Managing Director', tin: '100000000001', name: 'Nasim Rahman' },
+      { id: 's2', designation: 'Managing Director', tin: '100000000001', name: '' },
+    ],
+    1,
+  );
+  assert.equal(dup.found, false);
+  assert.match(dup.message, /already added/i);
 });

@@ -1,128 +1,226 @@
-<div class="er-audited-shell">
-  <div class="mb-2 er-shell-print-hide">
-    <er-button
-      label="Return to Dashboard"
-      icon="bi-arrow-left"
-      variant="quiet"
-      size="sm"
-      (clicked)="returnToDashboard()"
-    />
-  </div>
+<div class="er-workspace">
+  <!-- Full-Screen Workspace Header -->
+  <header class="er-workspace-topbar er-shell-print-hide">
+    <div class="er-workspace-topbar-inner">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <button
+          type="button"
+          class="er-ws-back-btn"
+          (click)="returnToDashboard()"
+          aria-label="Return to Dashboard"
+        >
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline">Return to Dashboard</span>
+        </button>
 
-  <!-- Header matching staging.etaxnbr.gov.bd screenshots -->
-  <div class="er-shell-print-hide">
-    <er-page-header
-      [title]="workspaceTitle"
-      [subtitle]="
-        'Assessment Year ' +
-        shell.selectedAssessmentYear() +
-        (activeBusiness() ? ' · FY End ' + activeBusiness()!.financialYearEnd : '') +
-        ' · Audited Accounts Workspace'
-      "
-    >
-      <div page-actions class="d-flex flex-wrap align-items-center gap-2">
-        <er-button
-          label="Income Computation Sheet"
-          icon="bi-calculator"
-          variant="secondary"
-          size="sm"
-          (clicked)="openIncomeComputation()"
-        />
-        <er-button
-          label="Manage Business"
-          icon="bi-gear"
-          variant="secondary"
-          size="sm"
-          (clicked)="manageDrawerOpen.set(true)"
-        />
+        <div class="er-ws-identity min-w-0">
+          @if (activeBusiness(); as biz) {
+            <div class="er-ws-company text-truncate">{{ biz.name }}</div>
+            <div class="er-ws-meta">
+              <span class="d-none d-sm-inline">{{ biz.categories.join(', ') }}</span>
+              <span class="d-none d-sm-inline" aria-hidden="true">·</span>
+              <span>AY {{ shell.selectedAssessmentYear() }}</span>
+              <span class="d-none d-md-inline" aria-hidden="true">·</span>
+              <span class="d-none d-md-inline">FY end {{ biz.financialYearEnd }}</span>
+            </div>
+          } @else {
+            <div class="er-ws-company">Audited Accounts</div>
+            <div class="er-ws-meta">AY {{ shell.selectedAssessmentYear() }}</div>
+          }
+        </div>
       </div>
-    </er-page-header>
 
-    <!-- All 7 Audited Accounts tabs enabled (Batches 2–6 complete) -->
-    <er-tab-nav
-      [tabs]="tabs"
-      [activeTabId]="activeTabId()"
-      ariaLabel="Audited accounts sections"
-      (tabSelected)="activeTabId.set($event)"
-    />
-  </div>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
+          class="er-ws-action-btn d-none d-md-inline-flex"
+          (click)="manageDrawerOpen.set(true)"
+        >
+          <i class="bi bi-building-gear" aria-hidden="true"></i>
+          <span>Manage business</span>
+        </button>
+        <button
+          type="button"
+          class="er-ws-action-btn er-ws-action-btn--save"
+          (click)="saveDraft()"
+        >
+          <i class="bi bi-bookmark-check" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline">Save draft</span>
+        </button>
+        <button
+          type="button"
+          class="er-ws-close-btn"
+          aria-label="Close workspace and return to Dashboard"
+          (click)="returnToDashboard()"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
 
-  @if (activeBusiness(); as biz) {
-    @if (!biz.hasSuppliedFinancialDataset && activeTabId() === 'auditor-report') {
-      <div class="mb-3 er-shell-print-hide">
-        <er-validation-message
-          mode="banner"
-          variant="warning"
-          title="No supplied financial statement dataset for this entity"
-          message="The supplied screenshots only include financial statement figures and report text for ACI PLC (consolidated). Figures from ACI PLC are not copied onto this business."
-          actionLabel="Switch Business"
+    <!-- Slim Blue Progress Line -->
+    <div class="er-ws-progress-track" aria-hidden="true">
+      <div class="er-ws-progress-fill" [style.width.%]="progressPercent()"></div>
+    </div>
+  </header>
+
+  <div class="er-workspace-body">
+    <!-- White Rounded Pill Tab Strip -->
+    <div class="er-workspace-tabs er-shell-print-hide">
+      <div class="er-ws-pill-strip d-none d-md-flex" role="tablist" aria-label="Audited accounts sections">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="er-ws-pill-tab"
+            [class.is-active]="activeTabId() === tab.id"
+            [attr.aria-selected]="activeTabId() === tab.id"
+            (click)="selectTab(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <!-- Mobile Section Picker (<= 767px) -->
+      <div class="d-md-none d-flex align-items-center gap-2">
+        <label for="er-ws-mobile-tab" class="visually-hidden">Audited accounts section</label>
+        <select
+          id="er-ws-mobile-tab"
+          class="form-select er-ws-mobile-select"
+          [value]="activeTabId()"
+          (change)="onMobileTabChange($event)"
+        >
+          @for (tab of tabs; track tab.id) {
+            <option [value]="tab.id" [selected]="activeTabId() === tab.id">{{ tab.label }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="er-ws-action-btn flex-shrink-0"
+          aria-label="Manage business"
+          (click)="manageDrawerOpen.set(true)"
+        >
+          <i class="bi bi-building-gear" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Statement / Report Content -->
+    <div class="er-workspace-content">
+      @if (activeBusiness(); as biz) {
+        @if (!biz.hasSuppliedFinancialDataset && activeTabId() === 'auditor-report') {
+          <div class="mb-3 er-shell-print-hide">
+            <er-validation-message
+              mode="banner"
+              variant="info"
+              title="Blank working statements for this business"
+              message="Pre-populated illustrative figures are provided for Padma Textiles Ltd. only. Enter figures directly for this entity."
+              actionLabel="Switch Business"
+              (actionClicked)="manageDrawerOpen.set(true)"
+            />
+          </div>
+        }
+
+        @switch (activeTabId()) {
+          @case ('auditor-report') {
+            <er-auditor-report-overview
+              (editRequested)="openReportEditor()"
+              (fullViewRequested)="selectTab('auditor-report-view')"
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+            />
+          }
+          @case ('balance-sheet') {
+            <er-balance-sheet-view
+              [allNoteAssignments]="noteRegistry.allNoteAssignments()"
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+              (continueRequested)="selectTab('income-statement')"
+            />
+          }
+          @case ('income-statement') {
+            <er-income-statement-view
+              [allNoteAssignments]="noteRegistry.allNoteAssignments()"
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+              (continueRequested)="selectTab('cashflow')"
+            />
+          }
+          @case ('cashflow') {
+            <er-cash-flow-view
+              [allNoteAssignments]="noteRegistry.allNoteAssignments()"
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+              (continueRequested)="selectTab('changes-in-equity')"
+            />
+          }
+          @case ('changes-in-equity') {
+            <er-changes-in-equity-view
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+              (continueRequested)="selectTab('notes')"
+            />
+          }
+          @case ('notes') {
+            <er-notes-view
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+              (navigateToTabRequested)="selectTab($event)"
+            />
+          }
+          @case ('auditor-report-view') {
+            <er-auditor-report-full-view
+              (editRequested)="openReportEditor()"
+              (backToOverviewRequested)="selectTab('auditor-report')"
+              (manageBusinessRequested)="manageDrawerOpen.set(true)"
+            />
+          }
+        }
+      } @else {
+        <er-empty-state
+          title="No business selected for Audited Accounts"
+          description="Select or add a business in Manage Business to configure this Audited Accounts workspace."
+          icon="bi-building-exclamation"
+          actionLabel="Open Manage Business"
+          actionIcon="bi-gear"
           (actionClicked)="manageDrawerOpen.set(true)"
         />
-      </div>
-    }
+      }
+    </div>
+  </div>
 
-    @switch (activeTabId()) {
-      @case ('auditor-report') {
-        <er-auditor-report-overview
-          (editRequested)="openReportEditor()"
-          (fullViewRequested)="activeTabId.set('auditor-report-view')"
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-        />
-      }
-      @case ('balance-sheet') {
-        <er-balance-sheet-view
-          [allNoteAssignments]="noteRegistry.allNoteAssignments()"
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (continueRequested)="activeTabId.set('income-statement')"
-        />
-      }
-      @case ('income-statement') {
-        <er-income-statement-view
-          [allNoteAssignments]="noteRegistry.allNoteAssignments()"
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (continueRequested)="activeTabId.set('cashflow')"
-        />
-      }
-      @case ('cashflow') {
-        <er-cash-flow-view
-          [allNoteAssignments]="noteRegistry.allNoteAssignments()"
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (continueRequested)="activeTabId.set('changes-in-equity')"
-        />
-      }
-      @case ('changes-in-equity') {
-        <er-changes-in-equity-view
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (continueRequested)="activeTabId.set('notes')"
-        />
-      }
-      @case ('notes') {
-        <er-notes-view
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (navigateToTabRequested)="activeTabId.set($event)"
-        />
-      }
-      @case ('auditor-report-view') {
-        <er-auditor-report-full-view
-          (editRequested)="openReportEditor()"
-          (backToOverviewRequested)="activeTabId.set('auditor-report')"
-          (manageBusinessRequested)="manageDrawerOpen.set(true)"
-        />
-      }
-    }
-  } @else {
-    <er-empty-state
-      title="No business selected for Audited Accounts"
-      description="Select or add a business in Manage Business to configure this Audited Accounts workspace."
-      icon="bi-building-exclamation"
-      actionLabel="Open Manage Business"
-      actionIcon="bi-gear"
-      (actionClicked)="manageDrawerOpen.set(true)"
-    />
-  }
+  <!-- Sticky Workspace Footer -->
+  <footer class="er-workspace-footer er-shell-print-hide">
+    <div class="er-workspace-footer-inner">
+      <div class="er-ws-step-context d-none d-sm-flex align-items-center gap-2">
+        <span class="fw-semibold text-dark">Step {{ activeTabIndex() + 1 }} of {{ tabs.length + 2 }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ activeTabLabel() }}</span>
+        @if (shell.lastDraftSavedAt(); as savedAt) {
+          <span aria-hidden="true">·</span>
+          <span class="text-muted">{{ savedAt }}</span>
+        }
+      </div>
+
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <button
+          type="button"
+          class="er-ws-foot-btn er-ws-foot-btn--prev"
+          (click)="goPreviousStep()"
+        >
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span>Previous</span>
+        </button>
+        <button
+          type="button"
+          class="er-ws-foot-btn er-ws-foot-btn--next"
+          (click)="goNextStep()"
+        >
+          <span class="d-none d-md-inline">{{ nextStepLabel() }}</span>
+          <span class="d-md-none">Next</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </footer>
 </div>
 
-<!-- 3-Step Add/Edit Audit Report Modal (Desktop modal / Mobile full-height sheet) -->
+<!-- 3-Step Add/Edit Audit Report Modal -->
 <er-auditor-report-editor-modal
   [open]="reportEditorOpen()"
   [report]="auditorReportState.activeReport()"
@@ -132,7 +230,7 @@
   (saved)="onReportSaved($event)"
 />
 
-<!-- Manage Business Drawer matching 1. Manage Business.png overlay pattern -->
+<!-- Manage Business Drawer -->
 <er-detail-drawer
   [open]="manageDrawerOpen()"
   title="Manage Business"

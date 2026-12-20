@@ -1,4 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ShellStateService } from '../../core/state/shell-state.service';
+import { StorageService } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
 import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
 import {
@@ -7,7 +9,7 @@ import {
   StatementManageFieldOption,
 } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
-import { createAciCashFlowData, createEmptyCashFlowData } from './cash-flow.mock-data';
+import { createEmptyCashFlowData, createPadmaCashFlowData } from './cash-flow.mock-data';
 import {
   CashFlowGroup,
   CashFlowGroupId,
@@ -19,21 +21,30 @@ import { calculateCashFlowTotals, isCashFlowRowComputed } from './cash-flow.rule
 @Injectable({ providedIn: 'root' })
 export class CashFlowStateService {
   private readonly businessState = inject(BusinessStateService);
+  private readonly shell = inject(ShellStateService);
+  private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, CashFlowWorkspaceData>>>({
-    'biz-aci': createAciCashFlowData('biz-aci'),
+    'biz-padma': createPadmaCashFlowData('biz-padma'),
   });
+
+  private storageKeyFor(bizId: string): string {
+    return this.storage.makeKey('cf', bizId, this.shell.selectedAssessmentYear());
+  }
 
   readonly activeData = computed<CashFlowWorkspaceData | null>(() => {
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
     }
+    const mem = this.store()[biz.id];
+    const persisted = !mem ? this.storage.read<CashFlowWorkspaceData>(this.storageKeyFor(biz.id)) : null;
     const base =
-      this.store()[biz.id] ??
+      mem ??
+      persisted ??
       (biz.hasSuppliedFinancialDataset
-        ? createAciCashFlowData(biz.id)
+        ? createPadmaCashFlowData(biz.id)
         : createEmptyCashFlowData(biz.id));
     const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
     return base.currentPeriodLabel === periods.currentPeriodLabel &&
@@ -70,6 +81,7 @@ export class CashFlowStateService {
       ...map,
       [biz.id]: next,
     }));
+    this.storage.write(this.storageKeyFor(biz.id), next);
   }
 
   updateRowAmount(

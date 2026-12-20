@@ -51,6 +51,12 @@ export interface AuditorSignatory {
   readonly name: string;
 }
 
+export interface AuditorReportAttachmentMeta {
+  readonly fileName: string;
+  readonly fileType: 'pdf' | 'txt';
+  readonly sizeBytes: number;
+}
+
 export interface AuditorReportRecord {
   readonly businessId: string;
   readonly hasReport: boolean;
@@ -59,6 +65,22 @@ export interface AuditorReportRecord {
   readonly formatting: AuditorReportFormatting;
   readonly isDraft: boolean;
   readonly updatedAtLabel: string;
+  readonly attachment?: AuditorReportAttachmentMeta | null;
+}
+
+export interface SignatoryLookupEntry {
+  readonly designation: SignatoryDesignation;
+  readonly identifier: string;
+  readonly altIdentifier?: string;
+  readonly name: string;
+  readonly isProvisional?: boolean;
+}
+
+export interface SignatoryLookupResult {
+  readonly found: boolean;
+  readonly name?: string;
+  readonly isProvisional?: boolean;
+  readonly message: string;
 }
 
 export interface ReportSectionValidationErrors {

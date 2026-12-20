@@ -1,8 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, HostListener, Input, Output, inject } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
+import { Router } from '@angular/router';
 import { SidebarNavItem } from '../../../core/models/ui.models';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastContainerComponent } from '../toast-container/toast-container.component';
+
+export type ReturnMenuChoice = 'regular-return' | 'audited-accounts';
 
 @Component({
   selector: 'er-app-shell',
@@ -13,34 +26,103 @@ import { ToastContainerComponent } from '../toast-container/toast-container.comp
 })
 export class AppShellComponent {
   protected readonly shell = inject(ShellStateService);
+  private readonly router = inject(Router);
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
+
+  @ViewChild('desktopMenuTrigger') desktopMenuTrigger?: ElementRef<HTMLButtonElement>;
+  @ViewChild('mobileDockTrigger') mobileDockTrigger?: ElementRef<HTMLButtonElement>;
 
   @Input({ required: true }) navItems: readonly SidebarNavItem[] = [];
   @Input() assessmentYears: readonly string[] = ['2026-2027', '2025-2026', '2024-2025'];
 
   @Output() navItemSelected = new EventEmitter<SidebarNavItem>();
+  @Output() returnChoiceSelected = new EventEmitter<ReturnMenuChoice>();
   @Output() assessmentYearChanged = new EventEmitter<string>();
 
-  protected expandedGroupIds = new Set<string>(['submission']);
+  protected expandedGroupIds = new Set<string>([]);
+  protected readonly desktopMenuOpen = signal<boolean>(false);
+  protected readonly mobileMenuOpen = signal<boolean>(false);
 
-  get taxpayerInitials(): string {
-    return this.shell
-      .taxpayerDisplayName()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('');
+  goHome(): void {
+    this.desktopMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
+    this.shell.closeMobileSidebar();
+    this.shell.setActiveSidebar('home');
+    void this.router.navigate(['/home']);
   }
 
-  onMenuToggle(): void {
-    if (window.innerWidth < 992) {
-      if (this.shell.mobileSidebarOpen()) {
-        this.shell.closeMobileSidebar();
+  toggleDesktopReturnMenu(): void {
+    const next = !this.desktopMenuOpen();
+    this.desktopMenuOpen.set(next);
+    if (next) {
+      queueMicrotask(() => {
+        const first = this.hostRef.nativeElement.querySelector(
+          '.er-return-menu--desktop [role="menuitem"]'
+        ) as HTMLButtonElement | null;
+        first?.focus();
+      });
+    }
+  }
+
+  toggleMobileReturnMenu(): void {
+    const next = !this.mobileMenuOpen();
+    this.mobileMenuOpen.set(next);
+    if (next) {
+      queueMicrotask(() => {
+        const first = this.hostRef.nativeElement.querySelector(
+          '.er-return-menu--dock [role="menuitem"]'
+        ) as HTMLButtonElement | null;
+        first?.focus();
+      });
+    }
+  }
+
+  selectReturnChoice(choice: ReturnMenuChoice, source: 'desktop' | 'dock' | 'drawer'): void {
+    this.desktopMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
+    this.shell.closeMobileSidebar();
+    this.returnChoiceSelected.emit(choice);
+    if (source === 'desktop') {
+      this.desktopMenuTrigger?.nativeElement?.focus();
+    } else if (source === 'dock') {
+      this.mobileDockTrigger?.nativeElement?.focus();
+    }
+  }
+
+  onReturnMenuKeydown(event: KeyboardEvent, source: 'desktop' | 'dock'): void {
+    const selector =
+      source === 'desktop'
+        ? '.er-return-menu--desktop [role="menuitem"]'
+        : '.er-return-menu--dock [role="menuitem"]';
+    const items = Array.from(
+      this.hostRef.nativeElement.querySelectorAll(selector)
+    ) as HTMLButtonElement[];
+    if (!items.length) {
+      return;
+    }
+
+    const activeIdx = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(activeIdx + 1) % items.length].focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(activeIdx - 1 + items.length) % items.length].focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0].focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1].focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (source === 'desktop') {
+        this.desktopMenuOpen.set(false);
+        this.desktopMenuTrigger?.nativeElement?.focus();
       } else {
-        this.shell.openMobileSidebar();
+        this.mobileMenuOpen.set(false);
+        this.mobileDockTrigger?.nativeElement?.focus();
       }
-    } else {
-      this.shell.toggleSidebarCollapse();
     }
   }
 
@@ -62,8 +144,16 @@ export class AppShellComponent {
       return;
     }
 
+    this.desktopMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
     this.shell.setActiveSidebar(item.id);
     this.navItemSelected.emit(item);
+  }
+
+  onDockNav(target: 'home' | 'tax-record' | 'income-computation'): void {
+    this.mobileMenuOpen.set(false);
+    this.shell.setActiveSidebar(target);
+    void this.router.navigate([target === 'home' ? '/home' : `/${target}`]);
   }
 
   onYearChange(event: Event): void {
@@ -74,8 +164,34 @@ export class AppShellComponent {
     }
   }
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Node | null;
+    if (!target) {
+      return;
+    }
+    const desktopWrap = this.hostRef.nativeElement.querySelector('.er-return-trigger-wrap--desktop');
+    if (this.desktopMenuOpen() && desktopWrap && !desktopWrap.contains(target)) {
+      this.desktopMenuOpen.set(false);
+    }
+    const dockWrap = this.hostRef.nativeElement.querySelector('.er-return-trigger-wrap--dock');
+    if (this.mobileMenuOpen() && dockWrap && !dockWrap.contains(target)) {
+      this.mobileMenuOpen.set(false);
+    }
+  }
+
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.desktopMenuOpen()) {
+      this.desktopMenuOpen.set(false);
+      this.desktopMenuTrigger?.nativeElement?.focus();
+      return;
+    }
+    if (this.mobileMenuOpen()) {
+      this.mobileMenuOpen.set(false);
+      this.mobileDockTrigger?.nativeElement?.focus();
+      return;
+    }
     if (this.shell.mobileSidebarOpen()) {
       this.shell.closeMobileSidebar();
     }

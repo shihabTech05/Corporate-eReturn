@@ -342,3 +342,156 @@ export function createEmptyIncomeStatementData(businessId: string): IncomeStatem
     ],
   };
 }
+
+/**
+ * V13 illustrative dataset for Padma Textiles Ltd.
+ * Revenue 20M/17M, COGS -12M/-10M, Admin -3M/-3M, Finance -1M/-1M,
+ * WPPF -0.2M/-0.2M -> PBT 3.8M/2.8M; Tax -1.8M/-1.3M -> PAT 2M/1.5M.
+ */
+export function createPadmaIncomeStatementData(businessId: string): IncomeStatementWorkspaceData {
+  return {
+    businessId,
+    currentPeriodLabel: '30 JUN 2026',
+    priorPeriodLabel: '01 JUL 2025',
+    terminology: { ...DEFAULT_INCOME_TERMINOLOGY },
+    isDraft: true,
+    lastSavedAt: null,
+    blocks: [
+      {
+        id: 'revenue-cogs',
+        title: 'Revenue & Cost of Sales',
+        subtotalLabel: 'Gross Profit',
+        rows: [
+          {
+            id: 'is-revenue',
+            label: 'Revenue',
+            noteNumber: '17',
+            noteName: 'Revenue',
+            noteDescription: 'Net sales of woven and knit textile products during the year.',
+            defaultSign: '+',
+            currentAmount: 20000000,
+            priorAmount: 17000000,
+            calculationEnabled: false,
+            locked: true,
+            generalRows: [],
+          },
+          {
+            id: 'is-cogs',
+            label: 'Cost of Goods Sold/ Cost of Service',
+            noteNumber: '18',
+            noteName: 'Cost of goods sold',
+            noteDescription: 'Raw materials consumed, direct labour, and factory overhead.',
+            defaultSign: '-',
+            currentAmount: -12000000,
+            priorAmount: -10000000,
+            calculationEnabled: false,
+            locked: true,
+            generalRows: [],
+          },
+        ],
+      },
+      {
+        id: 'operating',
+        title: 'Operating Income & Expenses',
+        subtotalLabel: 'Operating Profit',
+        rows: [
+          {
+            id: 'is-admin-exp',
+            label: 'Administration',
+            noteNumber: '19',
+            noteName: 'Administration',
+            noteDescription: 'Head office salaries, rent, depreciation, and audit fee.',
+            defaultSign: '-',
+            currentAmount: -3000000,
+            priorAmount: -3000000,
+            calculationEnabled: false,
+            generalRows: [],
+          },
+        ],
+      },
+      {
+        id: 'financial',
+        title: 'Financial & Investment Items',
+        subtotalLabel: 'Profit Before Contribution To Wppf',
+        rows: [
+          {
+            id: 'is-fin-expense',
+            label: 'Finance costs',
+            noteNumber: '',
+            noteName: 'Finance costs',
+            noteDescription: 'Interest expense on long-term loans and bank charges.',
+            defaultSign: '-',
+            currentAmount: -1000000,
+            priorAmount: -1000000,
+            calculationEnabled: false,
+            generalRows: [],
+          },
+        ],
+      },
+      {
+        id: 'wppf',
+        title: 'Workers Profit Participation Fund',
+        subtotalLabel: 'Profit Before Tax',
+        rows: [
+          {
+            id: 'is-wppf',
+            label: 'WPPF',
+            noteNumber: '',
+            noteName: 'WPPF',
+            noteDescription: 'Statutory 5% contribution to Workers Profit Participation Fund.',
+            defaultSign: '-',
+            currentAmount: -200000,
+            priorAmount: -200000,
+            calculationEnabled: false,
+            generalRows: [],
+          },
+        ],
+      },
+      {
+        id: 'tax',
+        title: 'Income Tax',
+        subtotalLabel: 'Profit After Tax',
+        rows: [
+          {
+            id: 'is-income-tax',
+            label: 'Income tax',
+            noteNumber: '',
+            noteName: 'Income tax',
+            noteDescription: 'Current and deferred income tax expense for the year.',
+            defaultSign: '-',
+            currentAmount: -1800000,
+            priorAmount: -1300000,
+            calculationEnabled: false,
+            generalRows: [],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Blank Income Statement using Service terminology (Shapla Consulting Ltd.).
+ */
+export function createServiceIncomeStatementData(businessId: string): IncomeStatementWorkspaceData {
+  const base = createEmptyIncomeStatementData(businessId);
+  return {
+    ...base,
+    terminology: {
+      revenueLabel: 'Service income',
+      costOfSalesLabel: 'Cost of services',
+    },
+    blocks: base.blocks.map((block) =>
+      block.id !== 'revenue-cogs'
+        ? block
+        : {
+            ...block,
+            rows: block.rows.map((r) =>
+              r.id.startsWith('is-rev-')
+                ? { ...r, label: 'Service income', noteName: 'Service income' }
+                : { ...r, label: 'Cost of services', noteName: 'Cost of services' },
+            ),
+          },
+    ),
+  };
+}

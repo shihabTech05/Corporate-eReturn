@@ -1,68 +1,139 @@
-<div class="er-ic-shell">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-print-hide">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <er-button
-        label="Return to Dashboard"
-        icon="bi-arrow-left"
-        variant="quiet"
-        size="sm"
-        (clicked)="returnToDashboard()"
-      />
-      <er-button
-        label="Audited Accounts"
-        icon="bi-journal-check"
-        variant="quiet"
-        size="sm"
-        (clicked)="openAuditedAccounts()"
-      />
+<div class="er-ic-workspace">
+  <!-- Full-Screen Workspace Header -->
+  <header class="er-ic-topbar er-print-hide">
+    <div class="er-ic-topbar-inner">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <button
+          type="button"
+          class="er-ws-back-btn"
+          (click)="returnToDashboard()"
+          aria-label="Return to Dashboard"
+        >
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline">Return to Dashboard</span>
+        </button>
+
+        <div class="min-w-0">
+          @if (activeBusiness(); as biz) {
+            <div class="er-ws-company text-truncate">{{ biz.name }}</div>
+            <div class="er-ws-meta">
+              <span class="d-none d-sm-inline">{{ biz.categories.join(', ') }}</span>
+              <span class="d-none d-sm-inline" aria-hidden="true">·</span>
+              <span>AY {{ shell.selectedAssessmentYear() }}</span>
+              <span class="d-none d-md-inline" aria-hidden="true">·</span>
+              <span class="d-none d-md-inline">FY end {{ biz.financialYearEnd }}</span>
+            </div>
+          } @else {
+            <div class="er-ws-company">Income Computation Sheet</div>
+            <div class="er-ws-meta">AY {{ shell.selectedAssessmentYear() }}</div>
+          }
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
+          class="er-ws-action-btn d-none d-md-inline-flex"
+          (click)="openAuditedAccounts()"
+        >
+          <i class="bi bi-journal-check" aria-hidden="true"></i>
+          <span>Audited accounts</span>
+        </button>
+        <button
+          type="button"
+          class="er-ws-action-btn d-none d-lg-inline-flex"
+          (click)="manageDrawerOpen.set(true)"
+        >
+          <i class="bi bi-building-gear" aria-hidden="true"></i>
+          <span>Manage business</span>
+        </button>
+        <button
+          type="button"
+          class="er-ws-action-btn er-ws-action-btn--save"
+          (click)="saveDraft()"
+        >
+          <i class="bi bi-bookmark-check" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline">Save draft</span>
+        </button>
+        <button
+          type="button"
+          class="er-ws-close-btn"
+          aria-label="Close workspace and return to Dashboard"
+          (click)="returnToDashboard()"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
 
-    <er-button
-      label="Manage Business"
-      icon="bi-gear"
-      variant="secondary"
-      size="sm"
-      (clicked)="manageDrawerOpen.set(true)"
-    />
+    <div class="er-ws-progress-track" aria-hidden="true">
+      <div class="er-ws-progress-fill" [style.width.%]="progressPercent()"></div>
+    </div>
+  </header>
+
+  <div class="er-ic-body">
+    <!-- White Rounded Pill Sub-Tab Strip -->
+    <nav class="d-flex justify-content-center mb-3 er-print-hide" aria-label="Income Computation sections">
+      <div class="er-ic-pill-strip" role="tablist" aria-label="Income Computation views">
+        <button
+          type="button"
+          role="tab"
+          class="er-ic-pill-tab"
+          [class.is-active]="activeSubTab() === 'computation'"
+          [attr.aria-selected]="activeSubTab() === 'computation'"
+          (click)="activeSubTab.set('computation')"
+        >
+          Income computation sheet
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="er-ic-pill-tab"
+          [class.is-active]="activeSubTab() === 'appendix-10'"
+          [attr.aria-selected]="activeSubTab() === 'appendix-10'"
+          (click)="activeSubTab.set('appendix-10')"
+        >
+          Appendix 10 certificate
+        </button>
+      </div>
+    </nav>
+
+    @if (activeSubTab() === 'computation') {
+      <er-income-computation-view
+        (manageBusinessRequested)="manageDrawerOpen.set(true)"
+        (openCertificateRequested)="activeSubTab.set('appendix-10')"
+      />
+    } @else {
+      <er-appendix-10-certificate
+        (manageBusinessRequested)="manageDrawerOpen.set(true)"
+        (backToComputationRequested)="activeSubTab.set('computation')"
+      />
+    }
   </div>
 
-  <!-- Centered Top Sub-Tab Toggle matching Screenshots 11 & 12 -->
-  <nav class="d-flex justify-content-center mb-3 er-print-hide" aria-label="Income Computation sections">
-    <div class="btn-group er-ic-subtabs" role="tablist" aria-label="Income Computation views">
-      <button
-        type="button"
-        role="tab"
-        class="btn btn-sm er-ic-subtab-btn"
-        [class.is-active]="activeSubTab() === 'computation'"
-        [attr.aria-selected]="activeSubTab() === 'computation'"
-        (click)="activeSubTab.set('computation')"
-      >
-        Income Computation Sheet
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="btn btn-sm er-ic-subtab-btn"
-        [class.is-active]="activeSubTab() === 'appendix-10'"
-        [attr.aria-selected]="activeSubTab() === 'appendix-10'"
-        (click)="activeSubTab.set('appendix-10')"
-      >
-        Appendix 10 Certificate
-      </button>
-    </div>
-  </nav>
+  <!-- Sticky Footer -->
+  <footer class="er-ic-footer er-print-hide">
+    <div class="er-ic-footer-inner">
+      <div class="er-ws-step-context d-none d-sm-flex align-items-center gap-2">
+        <span class="fw-semibold text-dark">
+          Step {{ activeSubTab() === 'computation' ? '8' : '9' }} of 9
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{{ activeSubTab() === 'computation' ? 'Income computation sheet' : 'Appendix 10 certificate' }}</span>
+      </div>
 
-  @if (activeSubTab() === 'computation') {
-    <er-income-computation-view
-      (manageBusinessRequested)="manageDrawerOpen.set(true)"
-      (openCertificateRequested)="activeSubTab.set('appendix-10')"
-    />
-  } @else {
-    <er-appendix-10-certificate
-      (manageBusinessRequested)="manageDrawerOpen.set(true)"
-      (backToComputationRequested)="activeSubTab.set('computation')"
-    />
-  }
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <button type="button" class="er-ws-foot-btn er-ws-foot-btn--prev" (click)="goPrevious()">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span>Previous</span>
+        </button>
+        <button type="button" class="er-ws-foot-btn er-ws-foot-btn--next" (click)="goNext()">
+          <span>{{ activeSubTab() === 'computation' ? 'Next: Appendix 10' : 'Return to Dashboard' }}</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </footer>
 </div>
 
 <er-detail-drawer

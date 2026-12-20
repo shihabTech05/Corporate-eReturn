@@ -1,27 +1,40 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ShellStateService } from '../../core/state/shell-state.service';
+import { StorageService } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
 import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
 import { BusinessStateService } from '../business/business-state.service';
-import { createAciNotesData, createEmptyNotesData } from './notes.mock-data';
+import { createEmptyNotesData, createPadmaNotesData } from './notes.mock-data';
 import { NoteEditorPayload, NotesWorkspaceData, StandaloneNoteItem } from './notes.models';
 
 @Injectable({ providedIn: 'root' })
 export class NotesStateService {
   private readonly businessState = inject(BusinessStateService);
+  private readonly shell = inject(ShellStateService);
+  private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, NotesWorkspaceData>>>({
-    'biz-aci': createAciNotesData('biz-aci'),
+    'biz-padma': createPadmaNotesData('biz-padma'),
   });
+
+  private storageKeyFor(bizId: string): string {
+    return this.storage.makeKey('notes', bizId, this.shell.selectedAssessmentYear());
+  }
 
   readonly activeData = computed<NotesWorkspaceData | null>(() => {
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
     }
+    const mem = this.store()[biz.id];
+    const persisted = !mem
+      ? this.storage.read<NotesWorkspaceData>(this.storageKeyFor(biz.id))
+      : null;
     const base =
-      this.store()[biz.id] ??
-      (biz.hasSuppliedFinancialDataset ? createAciNotesData(biz.id) : createEmptyNotesData(biz.id));
+      mem ??
+      persisted ??
+      (biz.hasSuppliedFinancialDataset ? createPadmaNotesData(biz.id) : createEmptyNotesData(biz.id));
     const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
     return base.currentPeriodLabel === periods.currentPeriodLabel &&
       base.priorPeriodLabel === periods.priorPeriodLabel
@@ -42,6 +55,7 @@ export class NotesStateService {
       ...map,
       [biz.id]: next,
     }));
+    this.storage.write(this.storageKeyFor(biz.id), next);
   }
 
   createStandaloneNote(payload: NoteEditorPayload): string {

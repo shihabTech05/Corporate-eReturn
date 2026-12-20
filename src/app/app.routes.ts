@@ -36,7 +36,7 @@ export const APP_ROUTES: Routes = [
     path: 'regular-return',
     component: ServiceContextViewComponent,
     data: { mode: 'regular-return' },
-    title: 'Regular e-Return — Corporate eReturn',
+    title: 'Regular eReturn — Corporate eReturn',
   },
   {
     path: 'revised-return',

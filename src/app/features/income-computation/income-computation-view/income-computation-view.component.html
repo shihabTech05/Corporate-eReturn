@@ -15,11 +15,11 @@
 
           <div class="d-flex flex-wrap align-items-center gap-2">
             <er-button
-              label="Copy Statement Amounts"
-              icon="bi-arrow-down-circle"
-              variant="secondary"
+              label="Edit Income Statement"
+              icon="bi-box-arrow-up-right"
+              variant="quiet"
               size="sm"
-              (clicked)="copyStatementAmounts()"
+              (clicked)="openIncomeStatement()"
             />
             <er-status-badge
               [label]="'Income From Business: ' + (totals.incomeFromBusiness | bdCurrency)"
@@ -101,48 +101,39 @@
           </div>
 
           <div class="p-3 d-flex flex-column gap-2">
-            <!-- Starting Row 1: Business Sell/Receipt (Turnover) -->
-            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
-              <label class="er-ic-row-label mb-0" for="er-ic-turnover">
-                Business Sell/Receipt (Turnover)
-              </label>
+            <!-- Starting Row 1: Business Sell/Receipt (Turnover) — Live read-only link -->
+            <div class="er-ic-row er-ic-row--linked d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+              <div>
+                <div class="er-ic-row-label mb-0">Business Sell/Receipt (Turnover)</div>
+                <div class="small text-secondary">Linked live from Income Statement</div>
+              </div>
               <div class="er-ic-amount-col">
-                <input
+                <div
                   id="er-ic-turnover"
-                  type="text"
-                  inputmode="numeric"
-                  class="form-control form-control-sm text-end er-tabular"
-                  [value]="data.turnover | bdCurrency"
-                  (change)="onTurnoverChange($event)"
-                />
+                  class="er-ic-linked-value text-end er-tabular fw-semibold"
+                  aria-label="Turnover linked live from Income Statement"
+                >
+                  {{ data.turnover | bdCurrency }}
+                </div>
               </div>
             </div>
 
-            <!-- Starting Row 2: Net Profit Before Tax As Per Statement Of Comprehensive Income -->
-            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
-              <label class="er-ic-row-label mb-0" for="er-ic-net-profit">
-                Net Profit Before Tax As Per Statement Of Comprehensive Income
-              </label>
+            <!-- Starting Row 2: Net Profit Before Tax — Live read-only link -->
+            <div class="er-ic-row er-ic-row--linked d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+              <div>
+                <div class="er-ic-row-label mb-0">
+                  Net Profit Before Tax As Per Statement Of Comprehensive Income
+                </div>
+                <div class="small text-secondary">Linked live from Income Statement</div>
+              </div>
               <div class="er-ic-amount-col">
-                <div class="input-group input-group-sm er-ic-signed-group">
-                  <button
-                    type="button"
-                    class="btn er-ic-sign-btn"
-                    [class.is-neg]="data.netProfitSign === '-'"
-                    aria-label="Toggle sign for Net Profit Before Tax"
-                    (click)="icState.toggleNetProfitSign()"
-                  >
-                    {{ data.netProfitSign }}
-                  </button>
-                  <input
-                    id="er-ic-net-profit"
-                    type="text"
-                    inputmode="numeric"
-                    class="form-control text-end er-tabular"
-                    [class.text-danger]="data.netProfitBeforeTax < 0"
-                    [value]="formatSignedDisplay(data.netProfitBeforeTax, data.netProfitSign)"
-                    (change)="onNetProfitChange($event)"
-                  />
+                <div
+                  id="er-ic-net-profit"
+                  class="er-ic-linked-value text-end er-tabular fw-semibold"
+                  [class.text-danger]="data.netProfitBeforeTax < 0"
+                  aria-label="Net Profit Before Tax linked live from Income Statement"
+                >
+                  {{ formatSignedDisplay(data.netProfitBeforeTax, data.netProfitSign) }}
                 </div>
               </div>
             </div>

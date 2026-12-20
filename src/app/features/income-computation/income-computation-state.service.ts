@@ -1,4 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ShellStateService } from '../../core/state/shell-state.service';
+import { StorageService } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
 import { StatementManageFieldOption } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
@@ -18,23 +20,52 @@ import { calculateIncomeComputationTotals } from './income-computation.rules';
 export class IncomeComputationStateService {
   private readonly businessState = inject(BusinessStateService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
+  private readonly shell = inject(ShellStateService);
+  private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, IncomeComputationWorkspaceData>>>({});
+
+  private storageKeyFor(bizId: string): string {
+    return this.storage.makeKey('income_comp', bizId, this.shell.selectedAssessmentYear());
+  }
+
+  readonly liveIncomeStatementLink = computed<{
+    readonly turnover: number;
+    readonly netProfitBeforeTax: number;
+  }>(() => {
+    const isData = this.incomeStatementState.activeData();
+    const isTotals = this.incomeStatementState.totals();
+    if (!isData || !isTotals) {
+      return { turnover: 0, netProfitBeforeTax: 0 };
+    }
+    const revRow = isData.blocks[0]?.rows[0];
+    return {
+      turnover: revRow ? revRow.currentAmount : 0,
+      netProfitBeforeTax: isTotals.profitBeforeTax.current,
+    };
+  });
 
   readonly activeData = computed<IncomeComputationWorkspaceData | null>(() => {
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
     }
-    const existing = this.store()[biz.id];
-    if (existing) {
-      return existing.taxpayerName === biz.name
-        ? existing
-        : { ...existing, taxpayerName: biz.name };
-    }
-    const defaultTin = biz.hasSuppliedFinancialDataset ? '196297769500' : '100000000010';
-    return createComputationWorkspaceData(biz.id, biz.name, defaultTin);
+    const mem = this.store()[biz.id];
+    const persisted = !mem
+      ? this.storage.read<IncomeComputationWorkspaceData>(this.storageKeyFor(biz.id))
+      : null;
+    const defaultTin = biz.hasSuppliedFinancialDataset ? '100000000010' : '100000000020';
+    const base = mem ?? persisted ?? createComputationWorkspaceData(biz.id, biz.name, defaultTin);
+    const linked = this.liveIncomeStatementLink();
+
+    return {
+      ...base,
+      taxpayerName: biz.name,
+      turnover: linked.turnover,
+      netProfitBeforeTax: linked.netProfitBeforeTax,
+      netProfitSign: linked.netProfitBeforeTax < 0 ? '-' : '+',
+    };
   });
 
   readonly totals = computed<ComputationTotalsSummary | null>(() => {
@@ -55,6 +86,7 @@ export class IncomeComputationStateService {
       ...map,
       [biz.id]: next,
     }));
+    this.storage.write(this.storageKeyFor(biz.id), next);
   }
 
   updateProfessional(patch: Partial<ComputationProfessionalInfo>): void {

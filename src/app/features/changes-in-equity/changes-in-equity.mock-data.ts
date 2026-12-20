@@ -311,3 +311,71 @@ export function createEmptyChangesInEquityData(businessId: string): ChangesInEqu
     },
   };
 }
+
+/**
+ * V13 illustrative dataset for Padma Textiles Ltd.
+ * Columns: Share capital, Share premium, Retained earnings, Capital reserve.
+ * Opening: 10M, 0, 3M, 0 (13M); Profit after tax: +2M to Retained earnings; Closing: 15M.
+ */
+export function createPadmaChangesInEquityData(businessId: string): ChangesInEquityWorkspaceData {
+  return {
+    businessId,
+    currentPeriodLabel: '30 JUN 2026',
+    priorPeriodLabel: '01 JUL 2025',
+    isDraft: true,
+    lastSavedAt: null,
+    columns: [
+      {
+        id: 'share-capital',
+        label: 'Share capital',
+        description: 'Issued, subscribed, and paid-up ordinary share capital.',
+        locked: true,
+      },
+      {
+        id: 'share-premium',
+        label: 'Share premium',
+        description: 'Premium received on issuance of ordinary shares above nominal value.',
+        locked: true,
+      },
+      {
+        id: 'retained-earnings',
+        label: 'Retained earnings',
+        description: 'Accumulated undistributed profits or losses retained in the business.',
+      },
+      {
+        id: 'capital-reserve',
+        label: 'Capital reserve',
+        description: 'Non-distributable reserve arising from capital transactions or amalgamation.',
+      },
+    ],
+    rows: [
+      {
+        id: 'padma-eq-opening',
+        label: 'Opening balance',
+        locked: true,
+        values: {
+          'share-capital': 10000000,
+          'share-premium': 0,
+          'retained-earnings': 3000000,
+          'capital-reserve': 0,
+        },
+      },
+      {
+        id: 'padma-eq-pat',
+        label: 'Profit/(loss) after tax',
+        values: {
+          'share-capital': 0,
+          'share-premium': 0,
+          'retained-earnings': 2000000,
+          'capital-reserve': 0,
+        },
+      },
+    ],
+    priorYearValues: {
+      'share-capital': 10000000,
+      'share-premium': 0,
+      'retained-earnings': 3000000,
+      'capital-reserve': 0,
+    },
+  };
+}

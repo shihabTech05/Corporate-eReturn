@@ -111,6 +111,62 @@ export const FULL_REPORT_INDEX_ITEMS: readonly FullReportIndexItem[] = [
   },
 ];
 
+export const SIMULATED_SIGNATORY_DIRECTORY = [
+  {
+    designation: 'Managing Director' as const,
+    identifier: '100000000001',
+    name: 'Nasim Rahman',
+  },
+  {
+    designation: 'Signing Director' as const,
+    identifier: '100000000002',
+    name: 'Tania Alam',
+  },
+  {
+    designation: 'Chartered Accountant' as const,
+    identifier: 'DVC-1001',
+    altIdentifier: '100000000003',
+    name: 'Sadia Karim',
+    isProvisional: true,
+  },
+];
+
+export const PADMA_AUDITOR_REPORT: AuditorReportRecord = {
+  businessId: 'biz-padma',
+  hasReport: true,
+  isDraft: true,
+  updatedAtLabel: 'Illustrative seed draft',
+  formatting: { ...DEFAULT_REPORT_FORMATTING },
+  sections: {
+    opinionIntro:
+      'We have audited the financial statements of Padma Textiles Ltd. (the "Company"), which comprise the statement of financial position as at 30 June 2026, and the statement of profit or loss and other comprehensive income, statement of changes in equity and statement of cash flows for the year then ended, and notes to the financial statements, including a summary of significant accounting policies.',
+    opinionConclusion:
+      'In our opinion, the accompanying financial statements give a true and fair view of the financial position of the Company as at 30 June 2026, and of its financial performance and its cash flows for the year then ended in accordance with International Financial Reporting Standards (IFRSs).',
+    basisForOpinion:
+      "We conducted our audit in accordance with International Standards on Auditing (ISAs). We are independent of the Company in accordance with the IESBA Code of Ethics and ICAB Bye-Laws, and we believe that the audit evidence we have obtained is sufficient and appropriate to provide a basis for our opinion.",
+    keyAuditMatters:
+      '1. Carrying value of Property, Plant and Equipment (PPE)\nPPE represents a significant portion of total assets (BDT 12,000,000). We verified additions, disposals, and depreciation calculations against supporting invoices and the fixed asset register.',
+    otherLegalAndRegulatory:
+      'In accordance with the Companies Act, 1994, we report that proper books of account have been kept by the Company and the financial statements are in agreement with the books of account.',
+  },
+  signatories: [
+    {
+      id: 'sig-padma-ca',
+      designation: 'Chartered Accountant',
+      tin: 'DVC-1001',
+      name: 'Sadia Karim',
+    },
+    {
+      id: 'sig-padma-md',
+      designation: 'Managing Director',
+      tin: '100000000001',
+      name: 'Nasim Rahman',
+    },
+  ],
+  attachment: null,
+};
+
 export const INITIAL_AUDITOR_REPORTS: Readonly<Record<string, AuditorReportRecord>> = {
+  'biz-padma': PADMA_AUDITOR_REPORT,
   'aci-plc': ACI_SUPPLIED_AUDITOR_REPORT,
 };

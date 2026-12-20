@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ToastService } from '../../../core/state/toast.service';
 import { formatBdCurrency, parseCurrencyInput } from '../../../core/utils/financial-rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
@@ -44,6 +45,7 @@ import {
 export class IncomeComputationViewComponent {
   protected readonly businessState = inject(BusinessStateService);
   protected readonly icState = inject(IncomeComputationStateService);
+  private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
   @Output() manageBusinessRequested = new EventEmitter<void>();
@@ -230,8 +232,10 @@ export class IncomeComputationViewComponent {
     });
   }
 
-  copyStatementAmounts(): void {
-    this.icState.copyFromIncomeStatement();
+  openIncomeStatement(): void {
+    void this.router.navigate(['/audited-accounts'], {
+      queryParams: { tab: 'income-statement' },
+    });
   }
 
   saveDraft(): void {

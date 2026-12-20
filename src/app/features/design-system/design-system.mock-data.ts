@@ -17,11 +17,6 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     icon: 'bi-file-earmark-arrow-up',
     children: [
       {
-        id: 'regular-return',
-        label: 'Regular e-Return',
-        icon: 'bi-file-text',
-      },
-      {
         id: 'revised-return',
         label: 'Revised Return U/S-180(2)',
         icon: 'bi-file-earmark-diff',
@@ -32,11 +27,6 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     id: 'tax-record',
     label: 'Tax Record',
     icon: 'bi-folder2-open',
-  },
-  {
-    id: 'audited-accounts',
-    label: 'Audited Accounts',
-    icon: 'bi-journal-check',
   },
   {
     id: 'income-computation',

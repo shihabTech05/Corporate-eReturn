@@ -154,7 +154,7 @@ import {
         flex-shrink: 0;
       }
 
-      @media (max-width: 767.98px) {
+      @media (max-width: 760px) {
         .er-drawer-panel,
         .er-drawer-panel--wide,
         .er-drawer-panel--xl,
@@ -163,16 +163,22 @@ import {
         .er-drawer-panel--modal.er-drawer-panel--wide,
         .er-drawer-panel--modal.er-drawer-panel--xl,
         .er-drawer-panel--modal.er-drawer-panel--xxl {
-          top: 0;
+          top: auto;
           left: 0;
           right: 0;
           bottom: 0;
           transform: none;
           width: 100vw;
-          height: 100dvh;
-          max-height: 100dvh;
-          border: 0;
-          border-radius: 0;
+          height: auto;
+          max-height: 92dvh;
+          border: 1px solid var(--er-border);
+          border-bottom: 0;
+          border-radius: 22px 22px 0 0;
+          overflow: hidden;
+        }
+
+        .er-drawer-header {
+          padding: 0.9rem 1rem 0.75rem;
         }
 
         .er-drawer-body {
@@ -180,7 +186,7 @@ import {
         }
 
         .er-drawer-footer {
-          padding: 0.75rem 1rem;
+          padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
         }
 
         .er-drawer-close {

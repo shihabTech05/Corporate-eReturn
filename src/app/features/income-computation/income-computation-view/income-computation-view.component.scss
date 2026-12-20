@@ -23,6 +23,20 @@
   color: var(--er-ink);
 }
 
+.er-ic-row--linked {
+  background-color: var(--er-primary-tint);
+  border-color: var(--er-info-border);
+}
+
+.er-ic-linked-value {
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--er-radius-xs);
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  font-size: 0.9rem;
+  color: var(--er-ink);
+}
+
 .er-ic-amount-col {
   width: 100%;
 

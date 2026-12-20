@@ -107,10 +107,14 @@ export function computePpeRow(row: PpeBreakdownRow): PpeComputedRow {
   const safeAccum = Number.isFinite(row.accumulatedDepreciation) ? row.accumulatedDepreciation : 0;
   const safeRate = Number.isFinite(row.depreciationRate) ? row.depreciationRate : 0;
 
-  const total = safeOpening + safeAddition - safeDisposal;
+  // V13 illustrative formula:
+  // base = opening + additions - accumulatedDepreciation - disposal
+  // charge = round2(base * rate / 100)
+  // closing = base - charge
+  const total = safeOpening + safeAddition - safeAccum - safeDisposal;
   const clampedRate = Math.min(100, Math.max(0, safeRate));
-  const depreciationCharged = Math.round(total * (clampedRate / 100));
-  const closingWdv = total - depreciationCharged;
+  const depreciationCharged = Math.round(total * (clampedRate / 100) * 100) / 100;
+  const closingWdv = Math.round((total - depreciationCharged) * 100) / 100;
 
   return {
     id: row.id,
@@ -496,4 +500,32 @@ export function findPopulatedRemovedFields(
   options: readonly ManageFieldOption[],
 ): readonly ManageFieldOption[] {
   return options.filter((opt) => opt.isExistingRow && !opt.checked && opt.hasValues);
+}
+
+/**
+ * Computes total cash & bank balance on the Balance Sheet (Cash at bank + Cash in hand,
+ * or Cash and cash equivalents) for cross-statement reconciliation against Cash Flow closing cash.
+ */
+export function getBalanceSheetCashTotal(
+  groups: readonly BalanceSheetGroup[],
+): { current: number; prior: number; hasCashLine: boolean } {
+  let current = 0;
+  let prior = 0;
+  let hasCashLine = false;
+  for (const group of groups) {
+    for (const row of group.rows) {
+      const key = row.label.trim().toLowerCase();
+      if (
+        key === 'cash at bank' ||
+        key === 'cash in hand' ||
+        key === 'cash and cash equivalents'
+      ) {
+        const eff = getEffectiveRowAmounts(row);
+        current += eff.current;
+        prior += eff.prior;
+        hasCashLine = true;
+      }
+    }
+  }
+  return { current, prior, hasCashLine };
 }

@@ -99,6 +99,48 @@
           </div>
         }
 
+        <!-- Local PDF / TXT Attach (UI-only prototype) -->
+        <div class="er-attach-bar d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 p-2 px-3 mb-3">
+          <div class="small">
+            <span class="fw-semibold text-dark d-block">Attach signed report copy (.pdf or .txt)</span>
+            <span class="text-secondary">
+              PDF stores filename reference only. TXT asks for confirmation before importing into Opinion — Introduction.
+            </span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            <label class="btn btn-sm btn-er-secondary mb-0 er-attach-label">
+              <i class="bi bi-paperclip me-1" aria-hidden="true"></i>
+              <span>Choose file</span>
+              <input
+                type="file"
+                accept=".pdf,.txt,application/pdf,text/plain"
+                class="visually-hidden"
+                aria-label="Attach PDF or TXT auditor report file"
+                (change)="onAttachmentSelected($event)"
+              />
+            </label>
+            @if (attachment(); as fileMeta) {
+              <span class="er-attach-chip d-inline-flex align-items-center gap-2 small">
+                <i class="bi" [class.bi-file-earmark-pdf]="fileMeta.fileType === 'pdf'" [class.bi-file-earmark-text]="fileMeta.fileType === 'txt'" aria-hidden="true"></i>
+                <span class="text-truncate" style="max-width: 180px">{{ fileMeta.fileName }}</span>
+                <span class="text-secondary">({{ formatFileSize(fileMeta.sizeBytes) }})</span>
+                <button
+                  type="button"
+                  class="btn-close btn-close-sm er-attach-remove"
+                  aria-label="Remove attached file"
+                  (click)="clearAttachment()"
+                ></button>
+              </span>
+            }
+          </div>
+        </div>
+
+        @if (attachmentNotice(); as note) {
+          <div class="mb-3">
+            <er-validation-message mode="banner" variant="info" [message]="note" />
+          </div>
+        }
+
         <!-- Formatting Toolbar matching "3. Auditor's Report-Modal.png" -->
         <div
           class="er-editor-toolbar d-flex flex-wrap align-items-center gap-1 p-2 mb-3"
@@ -433,7 +475,7 @@
           <er-validation-message
             mode="banner"
             variant="info"
-            message="Chartered Accountant identifier lookup (TIN vs DVC Number) is pending business confirmation. Enter the identifier manually as a normal UI field."
+            message="Simulated local lookup: Managing Director TIN 100000000001, Signing Director TIN 100000000002, Chartered Accountant DVC-1001 or TIN 100000000003 (provisional — TIN vs DVC format pending confirmation)."
           />
         </div>
 
@@ -493,20 +535,40 @@
                     </td>
                     <td>
                       <label class="visually-hidden" [attr.for]="'er-sig-tin-' + i">
-                        Signatory {{ i + 1 }} TIN
+                        Signatory {{ i + 1 }} TIN or DVC
                       </label>
-                      <input
-                        [id]="'er-sig-tin-' + i"
-                        type="text"
-                        class="form-control form-control-sm"
-                        [class.is-invalid]="!!getRowError(i).tin"
-                        formControlName="tin"
-                        [attr.aria-invalid]="!!getRowError(i).tin"
-                        placeholder="e.g. 123123123123"
-                        (input)="onSignatoryInput()"
-                      />
+                      <div class="input-group input-group-sm">
+                        <input
+                          [id]="'er-sig-tin-' + i"
+                          type="text"
+                          class="form-control"
+                          [class.is-invalid]="!!getRowError(i).tin"
+                          formControlName="tin"
+                          [attr.aria-invalid]="!!getRowError(i).tin"
+                          placeholder="TIN or DVC"
+                          (input)="onSignatoryInput()"
+                        />
+                        <button
+                          type="button"
+                          class="btn btn-er-secondary er-lookup-btn"
+                          [attr.aria-label]="'Lookup signatory ' + (i + 1)"
+                          (click)="lookupSignatory(i)"
+                        >
+                          Lookup
+                        </button>
+                      </div>
                       @if (getRowError(i).tin; as err) {
                         <er-validation-message mode="inline" variant="danger" [message]="err" />
+                      }
+                      @if (getRowLookupFeedback(i); as fb) {
+                        <div
+                          class="small mt-1"
+                          [class.text-success]="fb.tone === 'success'"
+                          [class.text-primary]="fb.tone === 'info'"
+                          [class.text-warning]="fb.tone === 'warning'"
+                        >
+                          {{ fb.message }}
+                        </div>
                       }
                     </td>
                     <td>
@@ -582,21 +644,41 @@
                 </er-form-field>
 
                 <er-form-field
-                  label="TIN"
+                  label="TIN / DVC Identifier"
                   [controlId]="'er-mob-sig-tin-' + i"
                   [required]="true"
                   [error]="getRowError(i).tin || null"
                 >
-                  <input
-                    [id]="'er-mob-sig-tin-' + i"
-                    type="text"
-                    class="form-control"
-                    [class.is-invalid]="!!getRowError(i).tin"
-                    formControlName="tin"
-                    placeholder="e.g. 123123123123"
-                    (input)="onSignatoryInput()"
-                  />
+                  <div class="input-group">
+                    <input
+                      [id]="'er-mob-sig-tin-' + i"
+                      type="text"
+                      class="form-control"
+                      [class.is-invalid]="!!getRowError(i).tin"
+                      formControlName="tin"
+                      placeholder="e.g. 100000000001 or DVC-1001"
+                      (input)="onSignatoryInput()"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-er-secondary"
+                      [attr.aria-label]="'Lookup signatory ' + (i + 1)"
+                      (click)="lookupSignatory(i)"
+                    >
+                      Lookup
+                    </button>
+                  </div>
                 </er-form-field>
+                @if (getRowLookupFeedback(i); as fb) {
+                  <div
+                    class="small mb-2"
+                    [class.text-success]="fb.tone === 'success'"
+                    [class.text-primary]="fb.tone === 'info'"
+                    [class.text-warning]="fb.tone === 'warning'"
+                  >
+                    {{ fb.message }}
+                  </div>
+                }
 
                 <er-form-field
                   label="Name"
@@ -750,4 +832,15 @@
   variant="destructive"
   (confirmed)="confirmDiscard()"
   (cancelled)="keepEditing()"
+/>
+
+<er-confirm-dialog
+  [open]="pendingTxtImport() !== null"
+  title="Import TXT into Opinion?"
+  [message]="pendingTxtImport() ? 'Replace the Opinion — Introduction text with the contents of &quot;' + pendingTxtImport()!.fileName + '&quot;?' : ''"
+  confirmLabel="Import Text"
+  cancelLabel="Cancel"
+  variant="primary"
+  (confirmed)="confirmTxtImport()"
+  (cancelled)="cancelTxtImport()"
 />

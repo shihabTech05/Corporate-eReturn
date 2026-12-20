@@ -105,6 +105,32 @@ export function createAciNotesData(businessId: string): NotesWorkspaceData {
 }
 
 /**
+ * V13 illustrative Notes workspace for Padma Textiles Ltd.
+ * Starts with 1 Basis of preparation.
+ */
+export function createPadmaNotesData(businessId: string): NotesWorkspaceData {
+  return {
+    businessId,
+    currentPeriodLabel: '30 JUN 2026',
+    priorPeriodLabel: '01 JUL 2025',
+    lastSavedAt: null,
+    notes: [
+      {
+        id: 'note-padma-1',
+        noteNumber: '1',
+        title: 'Basis of preparation',
+        parentId: null,
+        description:
+          'These financial statements of Padma Textiles Ltd. have been prepared in accordance with International Financial Reporting Standards (IFRSs), the Companies Act, 1994, and applicable tax reporting guidelines in Bangladesh. The statements are presented in Bangladeshi Taka (BDT) and prepared under the historical cost convention.',
+        currentAmount: 0,
+        priorAmount: 0,
+        generalRows: [],
+      },
+    ],
+  };
+}
+
+/**
  * Clean blank Notes workspace for non-ACI businesses.
  */
 export function createEmptyNotesData(businessId: string): NotesWorkspaceData {

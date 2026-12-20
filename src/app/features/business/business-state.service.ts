@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ShellStateService } from '../../core/state/shell-state.service';
+import { StorageService } from '../../core/state/storage.service';
 import { INITIAL_BUSINESS_RECORDS } from './business.mock-data';
 import { BusinessFormInput, BusinessRecord } from './business.models';
 import { resolveActiveBusinessAfterDelete, validateBusinessForm } from './business.rules';
@@ -10,13 +11,16 @@ export interface BusinessMutationResult {
   readonly errorMessage?: string;
 }
 
-/**
- * Local in-memory UI state service for Manage Business.
- * Prototype-only mock state; not durable server persistence.
- */
+interface PersistedBusinessState {
+  readonly businesses: BusinessRecord[];
+  readonly selectedBusinessId: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BusinessStateService {
   private readonly shell = inject(ShellStateService);
+  private readonly storage = inject(StorageService);
+  private readonly storageKey = this.storage.makeKey('businesses');
 
   private readonly businessesSignal = signal<readonly BusinessRecord[]>([
     ...INITIAL_BUSINESS_RECORDS,
@@ -40,6 +44,38 @@ export class BusinessStateService {
     return this.businessesSignal().find((item) => item.id === id) ?? null;
   });
 
+  constructor() {
+    this.hydrate();
+  }
+
+  private hydrate(): void {
+    const saved = this.storage.read<PersistedBusinessState>(this.storageKey);
+    if (!saved || !Array.isArray(saved.businesses)) {
+      const first = this.businessesSignal()[0];
+      if (first) {
+        this.shell.activeBusinessName.set(first.name);
+        this.shell.activeBusinessId.set(first.id);
+      }
+      return;
+    }
+    this.businessesSignal.set(saved.businesses);
+    const validSelected =
+      saved.selectedBusinessId && saved.businesses.some((b) => b.id === saved.selectedBusinessId)
+        ? saved.selectedBusinessId
+        : (saved.businesses[0]?.id ?? null);
+    this.selectedIdSignal.set(validSelected);
+    const active = saved.businesses.find((b) => b.id === validSelected) ?? null;
+    this.shell.activeBusinessName.set(active ? active.name : 'No Business Selected');
+    this.shell.activeBusinessId.set(active ? active.id : '');
+  }
+
+  private persist(): void {
+    this.storage.write<PersistedBusinessState>(this.storageKey, {
+      businesses: [...this.businessesSignal()],
+      selectedBusinessId: this.selectedIdSignal(),
+    });
+  }
+
   selectBusiness(id: string): BusinessRecord | null {
     const match = this.businessesSignal().find((item) => item.id === id) ?? null;
     if (!match) {
@@ -47,7 +83,9 @@ export class BusinessStateService {
     }
     this.selectedIdSignal.set(match.id);
     this.shell.activeBusinessName.set(match.name);
+    this.shell.activeBusinessId.set(match.id);
     this.lastSavedNoticeSignal.set(`Active business switched to "${match.name}".`);
+    this.persist();
     return match;
   }
 
@@ -76,9 +114,11 @@ export class BusinessStateService {
     if (!this.selectedIdSignal()) {
       this.selectedIdSignal.set(record.id);
       this.shell.activeBusinessName.set(record.name);
+      this.shell.activeBusinessId.set(record.id);
     }
     this.errorStateSignal.set(null);
     this.lastSavedNoticeSignal.set(`Added "${record.name}" to your local business list.`);
+    this.persist();
     return { ok: true, record };
   }
 
@@ -116,6 +156,7 @@ export class BusinessStateService {
     }
     this.errorStateSignal.set(null);
     this.lastSavedNoticeSignal.set(`Saved changes for "${updated.name}".`);
+    this.persist();
     return { ok: true, record: updated };
   }
 
@@ -137,7 +178,9 @@ export class BusinessStateService {
 
     const nextActive = remaining.find((b) => b.id === nextActiveId) ?? null;
     this.shell.activeBusinessName.set(nextActive ? nextActive.name : 'No Business Selected');
+    this.shell.activeBusinessId.set(nextActive ? nextActive.id : '');
     this.lastSavedNoticeSignal.set(`Removed "${target.name}" from the local business list.`);
+    this.persist();
     return target;
   }
 
@@ -146,8 +189,10 @@ export class BusinessStateService {
     const first = INITIAL_BUSINESS_RECORDS[0];
     this.selectedIdSignal.set(first?.id ?? null);
     this.shell.activeBusinessName.set(first?.name ?? 'No Business Selected');
+    this.shell.activeBusinessId.set(first?.id ?? '');
     this.errorStateSignal.set(null);
     this.lastSavedNoticeSignal.set('Sample businesses restored.');
+    this.persist();
   }
 
   simulateLoadError(): void {

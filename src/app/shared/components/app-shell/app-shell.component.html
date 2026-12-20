@@ -1,147 +1,199 @@
 <a class="er-skip-link" href="#main-content">Skip to main content</a>
 
-<div class="er-shell d-flex flex-column min-vh-100">
-  <!-- Persistent Top Header -->
-  <header class="er-topbar d-flex align-items-center justify-content-between gap-2 px-3">
-    <div class="d-flex align-items-center gap-3 min-w-0">
-      <div class="er-brand d-inline-flex flex-column" aria-label="eReturn Corporate Portal">
+<div class="er-v13-shell min-vh-100" [class.er-v13-shell--workspace]="shell.isWorkspaceRoute()">
+  @if (!shell.isWorkspaceRoute()) {
+    <!-- Mobile / Small Tablet Sticky Header (<= 760px) -->
+    <header class="er-mobile-header">
+      <button
+        type="button"
+        class="er-brand-btn"
+        aria-label="Go to eReturn Home"
+        (click)="goHome()"
+      >
         <span class="er-brand-wordmark">
           e<span class="er-brand-r">R<span class="er-brand-dot" aria-hidden="true"></span></span>eturn
         </span>
-        <span class="er-brand-underline" aria-hidden="true"></span>
-      </div>
-
-      <button
-        type="button"
-        class="btn btn-sm btn-er-quiet er-menu-toggle"
-        [attr.aria-label]="shell.mobileSidebarOpen() ? 'Close navigation menu' : 'Toggle navigation menu'"
-        [attr.aria-expanded]="shell.mobileSidebarOpen() || !shell.sidebarCollapsed()"
-        (click)="onMenuToggle()"
-      >
-        <i class="bi bi-list fs-5" aria-hidden="true"></i>
       </button>
-    </div>
 
-    <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
-      <div class="d-flex align-items-center gap-2">
-        <label
-          for="er-assessment-year"
-          class="d-none d-md-inline small fw-medium text-secondary mb-0 text-nowrap"
-        >
-          Assessment Year
-        </label>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
         <select
-          id="er-assessment-year"
-          class="form-select form-select-sm er-year-select"
+          id="er-mobile-ay"
+          class="form-select form-select-sm er-mobile-ay-select"
           aria-label="Assessment Year"
           [value]="shell.selectedAssessmentYear()"
           (change)="onYearChange($event)"
         >
           @for (year of assessmentYears; track year) {
-            <option [value]="year">{{ year }}</option>
+            <option [value]="year">AY {{ year }}</option>
           }
         </select>
-      </div>
 
-      <div class="d-flex align-items-center gap-2 ps-md-2 er-user-chip">
-        <span class="d-none d-lg-inline er-user-name">{{ shell.taxpayerDisplayName() }}</span>
-        <span class="er-avatar d-inline-flex align-items-center justify-content-center" aria-hidden="true">
-          {{ taxpayerInitials }}
-        </span>
+        <button
+          type="button"
+          class="er-mobile-menu-btn"
+          [attr.aria-label]="shell.mobileSidebarOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+          [attr.aria-expanded]="shell.mobileSidebarOpen()"
+          (click)="shell.mobileSidebarOpen() ? shell.closeMobileSidebar() : shell.openMobileSidebar()"
+        >
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
       </div>
-    </div>
-  </header>
+    </header>
+  }
 
-  <!-- Body: Sidebar + Main Viewport -->
-  <div class="er-shell-body d-flex flex-grow-1 position-relative">
-    <!-- Desktop Collapsible Sidebar -->
-    <aside
-      class="er-sidebar d-none d-lg-flex flex-column justify-content-between"
-      [class.is-collapsed]="shell.sidebarCollapsed()"
-      aria-label="Primary portal navigation"
-    >
-      <nav class="er-nav-list py-2">
-        @for (item of navItems; track item.id) {
-          <div class="er-nav-group">
-            <button
-              type="button"
-              class="er-nav-item w-100 d-flex align-items-center justify-content-between gap-2"
-              [class.is-active]="shell.activeSidebarId() === item.id"
-              [attr.aria-current]="shell.activeSidebarId() === item.id ? 'page' : null"
-              [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
-              [attr.title]="shell.sidebarCollapsed() ? item.label : null"
-              (click)="onNavClick(item)"
+  <!-- Desktop V13 Centered 2-Column Layout (or single full-width workspace column) -->
+  <div [class]="shell.isWorkspaceRoute() ? 'er-workspace-fullscreen-inner' : 'er-v13-container'">
+    @if (!shell.isWorkspaceRoute()) {
+      <!-- Desktop Sidebar (252px, exact 3-element V13 order) -->
+      <aside class="er-v13-sidebar" aria-label="Primary portal navigation">
+        <!-- 1. White 100px Logo Card -->
+        <button
+          type="button"
+          class="er-logo-card"
+          aria-label="eReturn Home"
+          (click)="goHome()"
+        >
+          <span class="er-brand-wordmark er-brand-wordmark--desktop">
+            e<span class="er-brand-r">R<span class="er-brand-dot" aria-hidden="true"></span></span>eturn
+          </span>
+        </button>
+
+        <!-- 2. Full-Width 52px Blue My Tax Return Button + 2-Option Dropdown -->
+        <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
+          <button
+            #desktopMenuTrigger
+            type="button"
+            class="er-my-return-btn w-100"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="desktopMenuOpen()"
+            (click)="toggleDesktopReturnMenu()"
+          >
+            <span class="d-inline-flex align-items-center gap-2">
+              <i class="bi bi-plus-circle" aria-hidden="true"></i>
+              <span>My Tax Return</span>
+            </span>
+            <i
+              class="bi"
+              [class.bi-chevron-up]="desktopMenuOpen()"
+              [class.bi-chevron-down]="!desktopMenuOpen()"
+              aria-hidden="true"
+            ></i>
+          </button>
+
+          @if (desktopMenuOpen()) {
+            <div
+              class="er-return-menu er-return-menu--desktop"
+              role="menu"
+              aria-label="My Tax Return options"
+              (keydown)="onReturnMenuKeydown($event, 'desktop')"
             >
-              <span class="d-inline-flex align-items-center gap-2 min-w-0">
-                <i [class]="'bi ' + item.icon + ' er-nav-icon flex-shrink-0'" aria-hidden="true"></i>
-                @if (!shell.sidebarCollapsed()) {
-                  <span class="er-nav-label">{{ item.label }}</span>
+              <button
+                type="button"
+                role="menuitem"
+                class="er-return-menu-item"
+                (click)="selectReturnChoice('regular-return', 'desktop')"
+              >
+                <span class="er-return-menu-icon">
+                  <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                </span>
+                <span class="text-start">
+                  <span class="d-block fw-semibold">Regular eReturn</span>
+                  <span class="d-block er-return-menu-sub">Assessment details &amp; return setup</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="er-return-menu-item"
+                (click)="selectReturnChoice('audited-accounts', 'desktop')"
+              >
+                <span class="er-return-menu-icon">
+                  <i class="bi bi-journal-check" aria-hidden="true"></i>
+                </span>
+                <span class="text-start">
+                  <span class="d-block fw-semibold">Audited Account</span>
+                  <span class="d-block er-return-menu-sub">Open audited statements workspace</span>
+                </span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- 3. White Nav Card (exact 4 items) -->
+        <nav class="er-nav-card" aria-label="Portal sections">
+          @for (item of navItems; track item.id) {
+            <div class="er-nav-group">
+              <button
+                type="button"
+                class="er-v13-nav-item w-100"
+                [class.is-active]="shell.activeSidebarId() === item.id"
+                [attr.aria-current]="shell.activeSidebarId() === item.id ? 'page' : null"
+                [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
+                (click)="onNavClick(item)"
+              >
+                <span class="d-inline-flex align-items-center gap-3 min-w-0">
+                  <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
+                  <span class="er-v13-nav-label">{{ item.label }}</span>
+                </span>
+                @if (item.children?.length) {
+                  <i
+                    class="bi small"
+                    [class.bi-chevron-down]="isGroupExpanded(item.id)"
+                    [class.bi-chevron-right]="!isGroupExpanded(item.id)"
+                    aria-hidden="true"
+                  ></i>
                 }
-              </span>
-              @if (!shell.sidebarCollapsed() && item.children?.length) {
-                <i
-                  class="bi small"
-                  [class.bi-chevron-down]="isGroupExpanded(item.id)"
-                  [class.bi-chevron-right]="!isGroupExpanded(item.id)"
-                  aria-hidden="true"
-                ></i>
+              </button>
+
+              @if (item.children?.length && isGroupExpanded(item.id)) {
+                <div class="er-v13-subnav-list">
+                  @for (child of item.children; track child.id) {
+                    <button
+                      type="button"
+                      class="er-v13-subnav-item w-100 text-start"
+                      [class.is-active]="shell.activeSidebarId() === child.id"
+                      [attr.aria-current]="shell.activeSidebarId() === child.id ? 'page' : null"
+                      (click)="onNavClick(child)"
+                    >
+                      {{ child.label }}
+                    </button>
+                  }
+                </div>
               }
-            </button>
+            </div>
+          }
+        </nav>
+      </aside>
+    }
 
-            @if (!shell.sidebarCollapsed() && item.children?.length && isGroupExpanded(item.id)) {
-              <div class="er-subnav-list">
-                @for (child of item.children; track child.id) {
-                  <button
-                    type="button"
-                    class="er-subnav-item w-100 text-start"
-                    [class.is-active]="shell.activeSidebarId() === child.id"
-                    (click)="onNavClick(child)"
-                  >
-                    {{ child.label }}
-                  </button>
-                }
-              </div>
-            }
-          </div>
-        }
-      </nav>
+    <!-- Single Permanent Main Content Slot -->
+    <main id="main-content" class="er-v13-main min-w-0 flex-grow-1" tabindex="-1">
+      <ng-content></ng-content>
+    </main>
+  </div>
 
-      <button
-        type="button"
-        class="er-collapse-bar d-flex align-items-center justify-content-end px-3"
-        [attr.aria-label]="shell.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        (click)="shell.toggleSidebarCollapse()"
-      >
-        <i
-          class="bi"
-          [class.bi-chevron-left]="!shell.sidebarCollapsed()"
-          [class.bi-chevron-right]="shell.sidebarCollapsed()"
-          aria-hidden="true"
-        ></i>
-      </button>
-    </aside>
+  @if (!shell.isWorkspaceRoute()) {
 
-    <!-- Mobile Navigation Drawer (< 992px) -->
+    <!-- Mobile Navigation Drawer (<= 760px) -->
     @if (shell.mobileSidebarOpen()) {
       <div
-        class="er-mobile-nav-backdrop d-lg-none"
+        class="er-mobile-nav-backdrop"
         (click)="shell.closeMobileSidebar()"
         aria-hidden="true"
       ></div>
       <aside
-        class="er-mobile-nav d-lg-none d-flex flex-column"
+        class="er-mobile-nav d-flex flex-column"
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation menu"
       >
         <div class="er-mobile-nav-header d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
-          <div class="min-w-0">
-            <div class="fw-semibold text-dark text-truncate">{{ shell.taxpayerDisplayName() }}</div>
-            <div class="small text-secondary">AY {{ shell.selectedAssessmentYear() }}</div>
-          </div>
+          <span class="er-brand-wordmark">
+            e<span class="er-brand-r">R<span class="er-brand-dot" aria-hidden="true"></span></span>eturn
+          </span>
           <button
             type="button"
-            class="btn btn-sm btn-er-quiet er-touch-target"
+            class="er-mobile-close-btn"
             aria-label="Close navigation menu"
             (click)="shell.closeMobileSidebar()"
           >
@@ -149,16 +201,39 @@
           </button>
         </div>
 
+        <div class="p-3 border-bottom">
+          <div class="small fw-semibold text-secondary mb-2">My Tax Return</div>
+          <div class="d-grid gap-2">
+            <button
+              type="button"
+              class="btn btn-er-secondary d-flex align-items-center justify-content-between px-3 py-2"
+              (click)="selectReturnChoice('regular-return', 'drawer')"
+            >
+              <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>Regular eReturn</span>
+              <i class="bi bi-chevron-right small" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary rounded-pill d-flex align-items-center justify-content-between px-3 py-2"
+              (click)="selectReturnChoice('audited-accounts', 'drawer')"
+            >
+              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>Audited Account</span>
+              <i class="bi bi-chevron-right small" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
         <nav class="p-2 flex-grow-1 overflow-auto">
           @for (item of navItems; track item.id) {
             <button
               type="button"
-              class="er-nav-item er-nav-item--mobile w-100 d-flex align-items-center justify-content-between gap-2 mb-1"
+              class="er-v13-nav-item er-v13-nav-item--mobile w-100 mb-1"
               [class.is-active]="shell.activeSidebarId() === item.id"
+              [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
               (click)="onNavClick(item)"
             >
-              <span class="d-inline-flex align-items-center gap-2">
-                <i [class]="'bi ' + item.icon + ' er-nav-icon'" aria-hidden="true"></i>
+              <span class="d-inline-flex align-items-center gap-3">
+                <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
                 <span>{{ item.label }}</span>
               </span>
               @if (item.children?.length) {
@@ -172,11 +247,11 @@
             </button>
 
             @if (item.children?.length && isGroupExpanded(item.id)) {
-              <div class="er-subnav-list mb-2">
+              <div class="er-v13-subnav-list mb-2">
                 @for (child of item.children; track child.id) {
                   <button
                     type="button"
-                    class="er-subnav-item er-subnav-item--mobile w-100 text-start"
+                    class="er-v13-subnav-item er-v13-subnav-item--mobile w-100 text-start"
                     [class.is-active]="shell.activeSidebarId() === child.id"
                     (click)="onNavClick(child)"
                   >
@@ -190,24 +265,94 @@
       </aside>
     }
 
-    <!-- Main Workspace Column -->
-    <div class="er-workspace-col d-flex flex-column flex-grow-1 min-w-0">
-      <main id="main-content" class="er-main flex-grow-1" tabindex="-1">
-        <ng-content></ng-content>
-      </main>
+    <!-- Mobile Floating Bottom Capsule Dock (<= 760px) -->
+    <nav class="er-mobile-dock" aria-label="Quick navigation dock">
+      <div class="er-dock-capsule">
+        <button
+          type="button"
+          class="er-dock-item"
+          [class.is-active]="shell.activeSidebarId() === 'home'"
+          [attr.aria-current]="shell.activeSidebarId() === 'home' ? 'page' : null"
+          (click)="onDockNav('home')"
+        >
+          <i class="bi bi-house-door" aria-hidden="true"></i>
+          <span>Home</span>
+        </button>
+        <button
+          type="button"
+          class="er-dock-item"
+          [class.is-active]="shell.activeSidebarId() === 'tax-record'"
+          [attr.aria-current]="shell.activeSidebarId() === 'tax-record' ? 'page' : null"
+          (click)="onDockNav('tax-record')"
+        >
+          <i class="bi bi-folder2-open" aria-hidden="true"></i>
+          <span>Records</span>
+        </button>
+        <button
+          type="button"
+          class="er-dock-item"
+          [class.is-active]="shell.activeSidebarId() === 'income-computation'"
+          [attr.aria-current]="shell.activeSidebarId() === 'income-computation' ? 'page' : null"
+          (click)="onDockNav('income-computation')"
+        >
+          <i class="bi bi-calculator" aria-hidden="true"></i>
+          <span>Report</span>
+        </button>
+      </div>
 
-      <!-- Subtle Portal Footer matching screenshots -->
-      <footer class="er-footer d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 px-3 py-2">
-        <span class="er-footer-copy text-center text-md-start">
-          Copyright &copy; 2026. National Board of Revenue. All rights reserved.
-        </span>
-        <span class="er-footer-dev d-inline-flex align-items-center gap-1">
-          <span class="text-secondary">Developed by</span>
-          <strong class="text-dark">Synesis IT</strong>
-        </span>
-      </footer>
-    </div>
-  </div>
+      <div class="er-return-trigger-wrap er-return-trigger-wrap--dock position-relative">
+        @if (mobileMenuOpen()) {
+          <div
+            class="er-return-menu er-return-menu--dock"
+            role="menu"
+            aria-label="My Tax Return options"
+            (keydown)="onReturnMenuKeydown($event, 'dock')"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              class="er-return-menu-item"
+              (click)="selectReturnChoice('regular-return', 'dock')"
+            >
+              <span class="er-return-menu-icon">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+              </span>
+              <span class="text-start">
+                <span class="d-block fw-semibold">Regular eReturn</span>
+                <span class="d-block er-return-menu-sub">Assessment details</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              class="er-return-menu-item"
+              (click)="selectReturnChoice('audited-accounts', 'dock')"
+            >
+              <span class="er-return-menu-icon">
+                <i class="bi bi-journal-check" aria-hidden="true"></i>
+              </span>
+              <span class="text-start">
+                <span class="d-block fw-semibold">Audited Account</span>
+                <span class="d-block er-return-menu-sub">Audited workspace</span>
+              </span>
+            </button>
+          </div>
+        }
+
+        <button
+          #mobileDockTrigger
+          type="button"
+          class="er-dock-return-btn"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          (click)="toggleMobileReturnMenu()"
+        >
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          <span>Return</span>
+        </button>
+      </div>
+    </nav>
+  }
 </div>
 
 <er-toast-container />

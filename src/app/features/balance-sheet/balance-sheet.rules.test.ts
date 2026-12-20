@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createAciBalanceSheetData } from './balance-sheet.mock-data';
+import {
+  createAciBalanceSheetData,
+  createPadmaBalanceSheetData,
+} from './balance-sheet.mock-data';
 import {
   buildManageFieldOptions,
   calculateBalanceSheetTotals,
@@ -11,6 +14,7 @@ import {
   checkDuplicateBalanceSheetNote,
   computePpeRow,
   findPopulatedRemovedFields,
+  getBalanceSheetCashTotal,
   inferBreakdownKindFromLabel,
   isRowComputedFromChildren,
   validateBankLoanRows,
@@ -19,25 +23,31 @@ import {
 } from './balance-sheet.rules';
 
 describe('balance-sheet.rules: totals, reconciliation, and parent-child calculation', () => {
-  it('matches exact supplied ACI PLC totals and detects the supplied reconciliation mismatch', () => {
+  it('computes ACI PLC totals under the V13 PPE formula (subtracting accumulated depreciation) and detects reconciliation mismatch', () => {
     const aci = createAciBalanceSheetData('biz-aci');
     const summary = calculateBalanceSheetTotals(aci.groups);
+    const aciPpeAccumulated = aci.groups[0].rows[0].ppeRows.reduce(
+      (sum, r) => sum + r.accumulatedDepreciation,
+      0,
+    );
 
-    assert.equal(summary.groupTotals['non-current-asset'].current, 41333655749);
+    assert.equal(summary.groupTotals['non-current-asset'].current, 41333655749 - aciPpeAccumulated);
     assert.equal(summary.groupTotals['non-current-asset'].prior, 36679359863);
-    assert.equal(summary.totalAssetsCurrent, 93382781724);
+    assert.equal(summary.totalAssetsCurrent, 93382781724 - aciPpeAccumulated);
     assert.equal(summary.totalAssetsPrior, 83093466749);
     assert.equal(summary.totalEquityAndLiabilitiesCurrent, 103986240053);
     assert.equal(summary.totalEquityAndLiabilitiesPrior, 94094730857);
     assert.equal(summary.currentReconciliation.isBalanced, false);
-    assert.equal(summary.currentReconciliation.difference, -10603458329);
+    assert.equal(summary.currentReconciliation.difference, -10603458329 - aciPpeAccumulated);
   });
 
   it('flips reconciliation to balanced when Total Assets equals Total Equity + Total Liabilities', () => {
     const aci = createAciBalanceSheetData('biz-aci');
+    const initial = calculateBalanceSheetTotals(aci.groups);
+    const delta = -initial.currentReconciliation.difference;
     const adjustedGroups = aci.groups.map((g) =>
       g.id === 'current-asset'
-        ? { ...g, aggregateCurrent: g.aggregateCurrent + 10603458329 }
+        ? { ...g, aggregateCurrent: g.aggregateCurrent + delta }
         : g,
     );
     const summary = calculateBalanceSheetTotals(adjustedGroups);
@@ -103,14 +113,18 @@ describe('balance-sheet.rules: duplicate note mapping', () => {
 });
 
 describe('balance-sheet.rules: PPE calculation, depreciation rate, and Other property type', () => {
-  it('computes PPE row totals and depreciation charge accurately and matches ACI Note 8 totals', () => {
+  it('computes PPE row totals and depreciation charge accurately using the V13 formula', () => {
     const aci = createAciBalanceSheetData('biz-aci');
     const ppeRow = aci.groups[0].rows.find((r) => r.id === 'nca-ppe')!;
     const totals = calculatePpeScheduleTotals(ppeRow.ppeRows);
+    const aciAccumulated = ppeRow.ppeRows.reduce((sum, r) => sum + r.accumulatedDepreciation, 0);
 
     assert.equal(totals.openingWdv, 33811986126);
-    assert.equal(totals.closingWdv, 37761072494);
+    assert.equal(totals.closingWdv, 37761072494 - aciAccumulated);
 
+    // base = 800,000 + 200,000 - 950,000 - 100,000 = -50,000
+    // charge = round2(-50,000 * 10 / 100) = -5,000
+    // closing = -50,000 - (-5,000) = -45,000
     const sample = computePpeRow({
       id: 't1',
       propertyType: 'Other',
@@ -123,9 +137,9 @@ describe('balance-sheet.rules: PPE calculation, depreciation rate, and Other pro
       disposal: 100000,
       depreciationRate: 10,
     });
-    assert.equal(sample.total, 900000);
-    assert.equal(sample.depreciationCharged, 90000);
-    assert.equal(sample.closingWdv, 810000);
+    assert.equal(sample.total, -50000);
+    assert.equal(sample.depreciationCharged, -5000);
+    assert.equal(sample.closingWdv, -45000);
     assert.equal(sample.exceedsOpeningWdv, true);
   });
 
@@ -359,5 +373,71 @@ describe('balance-sheet.rules: specialized Cash at bank, Long-term loan, and Sha
     assert.equal(errors['valid-no-tin'], undefined);
     assert.ok(errors['bad-tin']?.tin);
     assert.ok(errors['missing-name']?.name);
+  });
+});
+
+describe('balance-sheet.rules: Padma Textiles Ltd. V13 seed dataset', () => {
+  it('reconciles at 26,000,000 / 21,000,000 with Buildings 8.1M + Machinery 3.9M = 12M and Cash total 5M / 4M', () => {
+    const padma = createPadmaBalanceSheetData('biz-padma');
+    const summary = calculateBalanceSheetTotals(padma.groups);
+
+    assert.equal(summary.totalAssetsCurrent, 26000000);
+    assert.equal(summary.totalAssetsPrior, 21000000);
+    assert.equal(summary.totalEquityAndLiabilitiesCurrent, 26000000);
+    assert.equal(summary.totalEquityAndLiabilitiesPrior, 21000000);
+    assert.equal(summary.currentReconciliation.isBalanced, true);
+    assert.equal(summary.priorReconciliation.isBalanced, true);
+
+    const ppeRow = padma.groups[0].rows.find((r) => r.id === 'nca-ppe')!;
+    const bld = computePpeRow(ppeRow.ppeRows[0]);
+    const mach = computePpeRow(ppeRow.ppeRows[1]);
+    assert.equal(bld.closingWdv, 8100000);
+    assert.equal(mach.closingWdv, 3900000);
+    assert.equal(bld.closingWdv + mach.closingWdv, 12000000);
+
+    const cash = getBalanceSheetCashTotal(padma.groups);
+    assert.equal(cash.hasCashLine, true);
+    assert.equal(cash.current, 5000000);
+    assert.equal(cash.prior, 4000000);
+  });
+
+  it('flags -100,000 reconciliation discrepancy when BRAC Bank drops from 2.5M to 2.4M and rejects 111% PPE rate', () => {
+    const padma = createPadmaBalanceSheetData('biz-padma');
+    const modifiedGroups = padma.groups.map((g) =>
+      g.id !== 'current-asset'
+        ? g
+        : {
+            ...g,
+            rows: g.rows.map((r) =>
+              r.id !== 'ca-bank'
+                ? r
+                : {
+                    ...r,
+                    bankLoanRows: (r.bankLoanRows ?? []).map((b) =>
+                      b.id === 'padma-bank-1' ? { ...b, currentMagnitude: 2400000 } : b,
+                    ),
+                  },
+            ),
+          },
+    );
+    const summary = calculateBalanceSheetTotals(modifiedGroups);
+    assert.equal(summary.currentReconciliation.isBalanced, false);
+    assert.equal(summary.currentReconciliation.difference, -100000);
+
+    const rateErrors = validatePpeRows([
+      {
+        id: 'rate-111',
+        propertyType: 'Furniture and fittings',
+        customPropertyType: '',
+        description: 'Invalid rate',
+        value: 100000,
+        openingWdv: 100000,
+        addition: 0,
+        accumulatedDepreciation: 0,
+        disposal: 0,
+        depreciationRate: 111,
+      },
+    ]);
+    assert.ok(rateErrors['rate-111']?.depreciationRate);
   });
 });

@@ -1,82 +1,173 @@
-<div class="er-entry">
-  <er-page-header
-    eyebrow="Corporate eReturn Portal"
-    title="Dashboard & Service Selection"
-    [subtitle]="'Assessment Year ' + shell.selectedAssessmentYear() + ' · Select a service or manage your business profile'"
-  >
-    <div page-actions class="d-flex flex-wrap align-items-center gap-2">
-      <er-button
-        label="Manage Business"
-        icon="bi-gear"
-        variant="secondary"
-        size="sm"
-        (clicked)="manageDrawerOpen.set(true)"
-      />
-      <er-button
-        label="Open Audited Accounts"
-        icon="bi-arrow-right"
-        iconPosition="end"
-        variant="primary"
-        size="sm"
-        [disabled]="!businessState.selectedBusiness()"
-        disabledReason="Select or add a business first"
-        (clicked)="openAuditedAccounts()"
-      />
+<div class="er-dashboard">
+  <!-- Desktop Header Row (> 760px) -->
+  <header class="er-dash-header">
+    <div class="min-w-0">
+      <h1 class="er-dash-title mb-1">Dashboard</h1>
+      @if (businessState.selectedBusiness(); as active) {
+        <div class="er-dash-meta d-flex flex-wrap align-items-center gap-2">
+          <span class="fw-semibold text-dark">{{ active.name }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ primaryCategory() }}</span>
+          <span aria-hidden="true">·</span>
+          <span>FY end {{ active.financialYearEnd }}</span>
+          <button
+            type="button"
+            class="er-switch-link"
+            (click)="manageDrawerOpen.set(true)"
+          >
+            Switch business
+          </button>
+        </div>
+      }
     </div>
-  </er-page-header>
 
-  <!-- Active Business Context Card -->
+    <div class="er-ay-pill-wrap flex-shrink-0">
+      <label for="er-dash-ay" class="er-ay-pill-label">Assessment year</label>
+      <select
+        id="er-dash-ay"
+        class="form-select er-ay-pill-select"
+        [value]="shell.selectedAssessmentYear()"
+        (change)="onYearChange($event)"
+      >
+        @for (year of assessmentYears; track year) {
+          <option [value]="year">{{ year }}</option>
+        }
+      </select>
+    </div>
+  </header>
+
+  <!-- Mobile / Small Tablet Illustrated Banner (<= 760px) -->
+  <section class="er-mobile-banner" aria-label="Manage your corporate return">
+    <svg
+      class="er-banner-svg"
+      viewBox="0 0 430 285"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="erBannerSky" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6e365c" />
+          <stop offset="52%" stop-color="#9e5a7f" />
+          <stop offset="100%" stop-color="#c9a5c7" />
+        </linearGradient>
+        <linearGradient id="erBannerGlow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f7d6e6" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#f7d6e6" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="430" height="285" fill="url(#erBannerSky)" />
+      <circle cx="348" cy="70" r="58" fill="url(#erBannerGlow)" />
+      <!-- Subtle skyline -->
+      <rect x="24" y="138" width="28" height="90" rx="2" fill="#572a4a" opacity="0.55" />
+      <rect x="58" y="118" width="24" height="110" rx="2" fill="#572a4a" opacity="0.4" />
+      <rect x="336" y="128" width="32" height="100" rx="2" fill="#572a4a" opacity="0.45" />
+      <rect x="374" y="144" width="34" height="84" rx="2" fill="#572a4a" opacity="0.55" />
+      <!-- Jatiya Sangsad (Parliament) inspired geometric silhouette -->
+      <g fill="#4d2442" opacity="0.7">
+        <polygon points="108,225 130,136 168,128 190,225" />
+        <polygon points="240,225 262,128 300,136 322,225" />
+        <rect x="166" y="118" width="98" height="107" rx="3" />
+      </g>
+      <g fill="#e6c4da" opacity="0.32">
+        <circle cx="215" cy="166" r="18" />
+        <polygon points="134,198 148,162 162,198" />
+        <polygon points="268,198 282,162 296,198" />
+      </g>
+      <!-- Bangladesh flag (positioned clear of headline text) -->
+      <line x1="26" y1="22" x2="26" y2="108" stroke="#f3dce9" stroke-width="2.2" opacity="0.88" />
+      <rect x="27" y="25" width="42" height="26" rx="2" fill="#006a4e" />
+      <circle cx="46" cy="38" r="7.5" fill="#f42a41" />
+      <!-- Floating financial document card (upper-right corner) -->
+      <g transform="translate(324, 18) rotate(7)">
+        <rect width="70" height="86" rx="9" fill="#ffffff" opacity="0.92" />
+        <rect x="12" y="16" width="32" height="5" rx="2.5" fill="#285da8" />
+        <rect x="12" y="29" width="46" height="4" rx="2" fill="#cbd5e1" />
+        <rect x="12" y="40" width="40" height="4" rx="2" fill="#cbd5e1" />
+        <rect x="12" y="51" width="44" height="4" rx="2" fill="#cbd5e1" />
+        <rect x="12" y="64" width="18" height="13" rx="3" fill="#eaf1fd" />
+        <path d="M15 71 l3.5 3.5 l7 -7" fill="none" stroke="#166534" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <!-- Soft greenery hills -->
+      <path d="M0 218 Q85 190 175 215 T360 205 T430 212 L430 285 L0 285 Z" fill="#3a2039" opacity="0.55" />
+      <path d="M0 232 Q110 212 220 228 T430 220 L430 285 L0 285 Z" fill="#2c162b" opacity="0.72" />
+    </svg>
+
+    <div class="er-banner-content">
+      <div class="er-banner-eyebrow">Corporate eReturn · AY {{ shell.selectedAssessmentYear() }}</div>
+      <h1 class="er-banner-title mb-0">Manage your corporate return</h1>
+
+      <div class="er-banner-tray">
+        <button
+          type="button"
+          class="er-tray-btn er-tray-btn--plum"
+          (click)="openRegularReturn()"
+        >
+          Regular eReturn
+        </button>
+        <button
+          type="button"
+          class="er-tray-btn er-tray-btn--blue"
+          (click)="openAuditedAccounts()"
+        >
+          Audited Account
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Primary Hero Card (Desktop pale-blue gradient + Mobile white draft card) -->
   @if (businessState.selectedBusiness(); as active) {
-    <section class="er-card er-entity-card p-3 p-md-4 mb-3" aria-label="Selected business summary">
-      <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
-        <div class="min-w-0">
-          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-            <span class="small fw-semibold text-uppercase text-secondary">Selected Business</span>
-            <er-status-badge label="In Progress" variant="warning" icon="bi-clock-history" />
-          </div>
-          <h2 class="h5 fw-bold mb-2 text-dark">{{ active.name }}</h2>
-          <div class="d-flex flex-wrap gap-1 mb-2">
-            @for (cat of active.categories; track cat) {
-              <span class="er-sector-chip">{{ cat }}</span>
-            }
-          </div>
-          <div class="small text-secondary d-flex flex-wrap gap-3">
-            <span>
-              <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>
-              Financial year end: <strong>{{ active.financialYearEnd }}</strong>
-            </span>
-            <span>
-              <i class="bi bi-building-check me-1" aria-hidden="true"></i>
-              Basis: <strong>{{ active.statementBasis === 'consolidated' ? 'Consolidated' : 'Separate' }}</strong>
-            </span>
-            <span>
-              <i class="bi bi-briefcase me-1" aria-hidden="true"></i>
-              Total businesses: <strong>{{ businessState.businesses().length }}</strong>
-            </span>
-          </div>
+    <section class="er-hero-card" aria-label="Active audited accounts draft">
+      <div class="er-hero-left">
+        <div class="er-hero-status">
+          <span class="er-status-amber">In progress</span>
         </div>
+        <h2 class="er-hero-title">Audited Accounts</h2>
+        <p class="er-hero-subtitle">
+          Continue from <strong>{{ lastTabLabel() }}</strong>
+          <span class="er-hero-company-inline"> · {{ active.name }}</span>
+        </p>
 
-        <div class="er-hero-actions d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-shrink-0">
-          <er-button
-            label="Switch Business"
-            icon="bi-arrow-left-right"
-            variant="secondary"
-            size="md"
-            (clicked)="manageDrawerOpen.set(true)"
-          />
-          <er-button
-            label="Continue to Audited Accounts"
-            icon="bi-arrow-right"
-            iconPosition="end"
-            variant="primary"
-            size="md"
-            (clicked)="openAuditedAccounts()"
-          />
+        <div class="er-hero-actions">
+          <button
+            type="button"
+            class="er-hero-continue-btn"
+            (click)="openAuditedAccounts()"
+          >
+            <span>Continue</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="er-hero-secondary-btn"
+            (click)="manageDrawerOpen.set(true)"
+          >
+            Manage business
+          </button>
         </div>
+      </div>
+
+      <!-- Original inline SVG illustration: overlapping sheets, chart, checkmark -->
+      <div class="er-hero-graphic" aria-hidden="true">
+        <svg viewBox="0 0 260 190" fill="none" class="er-hero-svg">
+          <rect x="28" y="34" width="128" height="142" rx="16" fill="#dce8fb" transform="rotate(-7 28 34)" />
+          <rect x="74" y="18" width="142" height="154" rx="16" fill="#ffffff" stroke="#c6daf7" stroke-width="2" />
+          <rect x="94" y="42" width="58" height="9" rx="4.5" fill="#285da8" opacity="0.9" />
+          <rect x="94" y="61" width="100" height="6" rx="3" fill="#dce3ed" />
+          <rect x="94" y="74" width="84" height="6" rx="3" fill="#e6ecf3" />
+          <!-- Mini financial bar chart -->
+          <rect x="96" y="118" width="16" height="32" rx="4" fill="#c6daf7" />
+          <rect x="120" y="102" width="16" height="48" rx="4" fill="#89b1e8" />
+          <rect x="144" y="110" width="16" height="40" rx="4" fill="#4f81c7" />
+          <rect x="168" y="90" width="16" height="60" rx="4" fill="#285da8" />
+          <!-- Reconciled check badge -->
+          <circle cx="212" cy="48" r="22" fill="#ecfdf3" stroke="#bbf7d0" stroke-width="2" />
+          <path d="M202 48.5l6.5 6.5 14-14" stroke="#166534" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       </div>
     </section>
   } @else {
-    <div class="mb-3">
+    <div class="mb-4">
       <er-empty-state
         title="No business selected"
         description="Add or restore a business in Manage Business to enter the Audited Accounts workspace."
@@ -88,59 +179,34 @@
     </div>
   }
 
-  <!-- Quick Access Services List (V13 Entry Pattern) -->
-  <section class="er-card overflow-hidden mb-3" aria-labelledby="er-services-heading">
-    <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <h2 id="er-services-heading" class="h6 fw-semibold mb-0">Corporate eReturn Services</h2>
-      <span class="small text-dark">AY {{ shell.selectedAssessmentYear() }}</span>
+  <!-- Quick Access Card (Exact 3 V13 items) -->
+  <section class="er-card er-quick-card" aria-labelledby="er-quick-access-heading">
+    <div class="er-quick-head">
+      <h2 id="er-quick-access-heading" class="er-quick-title mb-0">Quick access</h2>
     </div>
 
-    <div class="list-group list-group-flush">
+    <div class="er-quick-list">
       @for (service of services; track service.id) {
         <button
           type="button"
-          class="list-group-item list-group-item-action er-service-row d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 p-3 text-start"
+          class="er-quick-row"
           (click)="onServiceClick(service)"
         >
-          <div class="d-flex align-items-start gap-3 min-w-0">
-            <span class="er-service-icon d-inline-flex align-items-center justify-content-center flex-shrink-0">
-              <i [class]="'bi ' + service.icon" aria-hidden="true"></i>
-            </span>
-            <div class="min-w-0">
-              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span class="fw-semibold text-dark">{{ service.title }}</span>
-                <er-status-badge [label]="service.statusLabel" [variant]="service.statusVariant" />
-              </div>
-              <p class="small text-secondary mb-0">{{ service.description }}</p>
-            </div>
-          </div>
-
-          <span class="er-service-cta d-inline-flex align-items-center gap-1 flex-shrink-0">
-            <span>{{ service.actionLabel }}</span>
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          <span class="er-quick-icon">
+            <i [class]="'bi ' + service.icon" aria-hidden="true"></i>
           </span>
+          <span class="er-quick-body text-start">
+            <span class="er-quick-row-title d-block">{{ service.title }}</span>
+            <span class="er-quick-row-desc d-block">{{ service.description }}</span>
+          </span>
+          <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
         </button>
       }
     </div>
   </section>
-
-  <!-- Preserved Batch 0 Design System Reference Link -->
-  <div class="er-card p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2">
-    <div class="small text-secondary">
-      <strong class="text-dark">UI Foundation Reference:</strong>
-      Review shared Batch 0 components, accessibility patterns, and financial validation rules.
-    </div>
-    <er-button
-      label="Open Design System Showcase"
-      icon="bi-palette"
-      variant="quiet"
-      size="sm"
-      (clicked)="openDesignSystem()"
-    />
-  </div>
 </div>
 
-<!-- Quick Manage Business Drawer from Entry Dashboard -->
+<!-- Quick Manage Business Drawer -->
 <er-detail-drawer
   [open]="manageDrawerOpen()"
   title="Manage Business"

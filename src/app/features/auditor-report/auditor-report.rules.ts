@@ -11,6 +11,9 @@ import {
   ReportToolbarCommand,
   SIGNATORY_DESIGNATIONS,
   SignatoriesValidationResult,
+  SignatoryDesignation,
+  SignatoryLookupEntry,
+  SignatoryLookupResult,
   SignatoryRowValidationErrors,
 } from './auditor-report.models';
 
@@ -407,4 +410,76 @@ export function hasUnsavedReportChanges(
   }
 
   return false;
+}
+
+/**
+ * Simulated client-side lookup against the local prototype directory.
+ * Does NOT make any network request or verify against real government/ICAB registries.
+ */
+export function resolveSimulatedSignatory(
+  designation: SignatoryDesignation | '',
+  rawIdentifier: string,
+  directory: readonly SignatoryLookupEntry[],
+  existingSignatories: readonly AuditorSignatory[],
+  currentIndex: number,
+): SignatoryLookupResult {
+  const normalized = rawIdentifier.trim().toUpperCase();
+  if (!designation) {
+    return {
+      found: false,
+      message: 'Select a designation first, then retry lookup.',
+    };
+  }
+  if (!normalized) {
+    return {
+      found: false,
+      message:
+        designation === 'Chartered Accountant'
+          ? 'Enter a DVC or TIN (e.g. DVC-1001 or 100000000003) and retry lookup.'
+          : 'Enter a 12-digit TIN and retry lookup.',
+    };
+  }
+
+  const match = directory.find(
+    (entry) =>
+      entry.designation === designation &&
+      (entry.identifier.toUpperCase() === normalized ||
+        (entry.altIdentifier && entry.altIdentifier.toUpperCase() === normalized)),
+  );
+
+  if (!match) {
+    return {
+      found: false,
+      message: `No simulated ${designation} match for "${rawIdentifier.trim()}". Check the identifier and retry, or enter the name manually.`,
+    };
+  }
+
+  const duplicate = existingSignatories.some((sig, idx) => {
+    if (idx === currentIndex) {
+      return false;
+    }
+    const sigId = sig.tin.trim().toUpperCase();
+    return (
+      sig.designation === designation &&
+      (sigId === match.identifier.toUpperCase() ||
+        (match.altIdentifier ? sigId === match.altIdentifier.toUpperCase() : false) ||
+        sig.name.trim().toLowerCase() === match.name.toLowerCase())
+    );
+  });
+
+  if (duplicate) {
+    return {
+      found: false,
+      message: `${match.name} (${designation}) is already added in another signatory row.`,
+    };
+  }
+
+  return {
+    found: true,
+    name: match.name,
+    isProvisional: !!match.isProvisional,
+    message: match.isProvisional
+      ? `Found ${match.name} (provisional CA lookup — TIN vs DVC format pending confirmation).`
+      : `Matched ${match.name} from simulated directory.`,
+  };
 }

@@ -29,6 +29,42 @@
           </div>
         </div>
 
+        @if (bsCashReconciliation(); as cashRec) {
+          @if (!cashRec.isCurrentMatched || !cashRec.isPriorMatched) {
+            <div class="mb-3">
+              <er-validation-message
+                mode="banner"
+                variant="warning"
+                title="Closing cash differs from Balance Sheet cash"
+                [message]="
+                  'Cash Flow Closing (G) is ' +
+                  (totals.closingCashG.current | bdCurrency) +
+                  ' vs Balance Sheet Bank + Cash in hand ' +
+                  (cashRec.bsCurrent | bdCurrency) +
+                  ' (difference: ' +
+                  (cashRec.currentDiff | bdCurrency) +
+                  ').'
+                "
+              />
+            </div>
+          } @else {
+            <div class="mb-3">
+              <er-validation-message
+                mode="banner"
+                variant="info"
+                title="Cash reconciled with Balance Sheet"
+                [message]="
+                  'Closing cash (G) matches Balance Sheet Cash at bank + Cash in hand (' +
+                  (cashRec.bsCurrent | bdCurrency) +
+                  ' / ' +
+                  (cashRec.bsPrior | bdCurrency) +
+                  ').'
+                "
+              />
+            </div>
+          }
+        }
+
         @if (!biz.hasSuppliedFinancialDataset && !cfState.hasAnyLineItems()) {
           <div class="mb-3">
             <er-validation-message

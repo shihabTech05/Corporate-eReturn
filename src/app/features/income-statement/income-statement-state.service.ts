@@ -1,4 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ShellStateService } from '../../core/state/shell-state.service';
+import { StorageService } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
 import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
 import {
@@ -8,8 +10,9 @@ import {
 } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
 import {
-  createAciIncomeStatementData,
   createEmptyIncomeStatementData,
+  createPadmaIncomeStatementData,
+  createServiceIncomeStatementData,
 } from './income-statement.mock-data';
 import {
   IncomeStatementBlock,
@@ -26,22 +29,34 @@ import {
 @Injectable({ providedIn: 'root' })
 export class IncomeStatementStateService {
   private readonly businessState = inject(BusinessStateService);
+  private readonly shell = inject(ShellStateService);
+  private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, IncomeStatementWorkspaceData>>>({
-    'biz-aci': createAciIncomeStatementData('biz-aci'),
+    'biz-padma': createPadmaIncomeStatementData('biz-padma'),
   });
+
+  private storageKeyFor(bizId: string): string {
+    return this.storage.makeKey('is', bizId, this.shell.selectedAssessmentYear());
+  }
 
   readonly activeData = computed<IncomeStatementWorkspaceData | null>(() => {
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
     }
+    const mem = this.store()[biz.id];
+    const persisted = !mem ? this.storage.read<IncomeStatementWorkspaceData>(this.storageKeyFor(biz.id)) : null;
+    const isServiceOnly = biz.categories.length === 1 && biz.categories[0] === 'Service';
     const base =
-      this.store()[biz.id] ??
+      mem ??
+      persisted ??
       (biz.hasSuppliedFinancialDataset
-        ? createAciIncomeStatementData(biz.id)
-        : createEmptyIncomeStatementData(biz.id));
+        ? createPadmaIncomeStatementData(biz.id)
+        : isServiceOnly
+          ? createServiceIncomeStatementData(biz.id)
+          : createEmptyIncomeStatementData(biz.id));
     const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
     return base.currentPeriodLabel === periods.currentPeriodLabel &&
       base.priorPeriodLabel === periods.priorPeriodLabel
@@ -77,6 +92,7 @@ export class IncomeStatementStateService {
       ...map,
       [biz.id]: next,
     }));
+    this.storage.write(this.storageKeyFor(biz.id), next);
   }
 
   updateTerminology(terminology: IncomeStatementTerminology): void {

@@ -15,6 +15,8 @@ import {
   StatementManageFieldOption,
 } from '../../audited-accounts/shared/statement-line.models';
 import { StatementManageFieldsModalComponent } from '../../audited-accounts/shared/statement-manage-fields-modal/statement-manage-fields-modal.component';
+import { BalanceSheetStateService } from '../../balance-sheet/balance-sheet-state.service';
+import { getBalanceSheetCashTotal } from '../../balance-sheet/balance-sheet.rules';
 import { BusinessStateService } from '../../business/business-state.service';
 import { CashFlowStateService } from '../cash-flow-state.service';
 import { CASH_FLOW_FIELD_CATALOG } from '../cash-flow.mock-data';
@@ -44,6 +46,7 @@ import {
 })
 export class CashFlowViewComponent {
   protected readonly businessState = inject(BusinessStateService);
+  protected readonly bsState = inject(BalanceSheetStateService);
   protected readonly cfState = inject(CashFlowStateService);
   private readonly toast = inject(ToastService);
 
@@ -52,7 +55,7 @@ export class CashFlowViewComponent {
   @Output() manageBusinessRequested = new EventEmitter<void>();
   @Output() continueRequested = new EventEmitter<void>();
 
-  /** Default matches "6. Cash Flow Statement.png": Group A expanded; B, C, E, F collapsed */
+  /** Default: Group A expanded; B, C, E, F collapsed */
   protected readonly expandedGroups = signal<ReadonlySet<CashFlowGroupId>>(
     new Set<CashFlowGroupId>(['operating']),
   );
@@ -67,6 +70,28 @@ export class CashFlowViewComponent {
     rowId: string;
     label: string;
   } | null>(null);
+
+  protected readonly bsCashReconciliation = computed(() => {
+    const bs = this.bsState.activeData();
+    const cfTotals = this.cfState.totals();
+    if (!bs || !cfTotals) {
+      return null;
+    }
+    const bsCash = getBalanceSheetCashTotal(bs.groups);
+    if (!bsCash.hasCashLine) {
+      return null;
+    }
+    const currentDiff = Math.round((cfTotals.closingCashG.current - bsCash.current) * 100) / 100;
+    const priorDiff = Math.round((cfTotals.closingCashG.prior - bsCash.prior) * 100) / 100;
+    return {
+      bsCurrent: bsCash.current,
+      bsPrior: bsCash.prior,
+      currentDiff,
+      priorDiff,
+      isCurrentMatched: Math.abs(currentDiff) < 0.01,
+      isPriorMatched: Math.abs(priorDiff) < 0.01,
+    };
+  });
 
   protected readonly topGroups = computed<readonly CashFlowGroup[]>(() => {
     const data = this.cfState.activeData();

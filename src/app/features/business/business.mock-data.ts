@@ -1,59 +1,37 @@
 import { BusinessRecord } from './business.models';
 
 /**
- * Typed mock dataset matching Priority #1 screenshot ("1. Manage Business.png").
- * Local prototype data only — does not represent durable production persistence.
+ * V13 seed dataset:
+ * - Padma Textiles Ltd. (Manufacturing And Trading) — pre-populated balanced illustrative figures
+ * - Shapla Consulting Ltd. (Service) — blank workspace using Service income / Cost of services
+ * - Meghna Imports Ltd. (Trading) — blank workspace
  */
 export const INITIAL_BUSINESS_RECORDS: readonly BusinessRecord[] = [
   {
-    id: 'aci-plc',
-    name: 'ACI PLC (consolidated)',
+    id: 'biz-padma',
+    name: 'Padma Textiles Ltd.',
     categories: ['Manufacturing And Trading'],
     financialYearEnd: '2026-06-30',
-    statementBasis: 'consolidated',
+    statementBasis: 'separate',
     hasSuppliedFinancialDataset: true,
-    updatedAtLabel: 'Supplied screenshot dataset',
+    updatedAtLabel: 'Illustrative V13 dataset',
   },
   {
-    id: 'crown-cement',
-    name: 'Crown Cement Annual Report',
-    categories: [
-      'Trading',
-      'Service',
-      'Bank And Finance',
-      'Manufacturing And Trading',
-      'Insurance',
-    ],
-    financialYearEnd: '2026-06-30',
-    statementBasis: 'consolidated',
-    hasSuppliedFinancialDataset: false,
-    updatedAtLabel: 'Local mock business',
-  },
-  {
-    id: 'monika-limited',
-    name: 'Monika Limited',
+    id: 'biz-shapla',
+    name: 'Shapla Consulting Ltd.',
     categories: ['Service'],
     financialYearEnd: '2026-06-30',
     statementBasis: 'separate',
     hasSuppliedFinancialDataset: false,
-    updatedAtLabel: 'Local mock business',
+    updatedAtLabel: 'Blank service entity',
   },
   {
-    id: 'mandela',
-    name: 'Mandela',
+    id: 'biz-meghna',
+    name: 'Meghna Imports Ltd.',
     categories: ['Trading'],
     financialYearEnd: '2026-06-30',
     statementBasis: 'separate',
     hasSuppliedFinancialDataset: false,
-    updatedAtLabel: 'Local mock business',
-  },
-  {
-    id: 'grameenphone-ltd',
-    name: 'Grameenphone Ltd.',
-    categories: ['Service'],
-    financialYearEnd: '2026-06-30',
-    statementBasis: 'separate',
-    hasSuppliedFinancialDataset: false,
-    updatedAtLabel: 'Local mock business',
+    updatedAtLabel: 'Blank trading entity',
   },
 ];

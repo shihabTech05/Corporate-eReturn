@@ -245,6 +245,33 @@
   padding: 0.85rem 1rem;
 }
 
+.er-attach-bar {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  background-color: var(--er-bg-subtle);
+}
+
+.er-attach-label {
+  cursor: pointer;
+}
+
+.er-attach-chip {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-pill);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+}
+
+.er-attach-remove {
+  width: 0.65rem;
+  height: 0.65rem;
+}
+
+.er-lookup-btn {
+  white-space: nowrap;
+}
+
 @media (max-width: 767.98px) {
   .er-tb-btn {
     min-width: 38px;
