@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found — Corporate eReturn</title>
+  <script>
+    // GitHub Pages serves this file for direct links to client-side routes.
+    const base = '/Corporate-eReturn/';
+    const path = location.pathname.startsWith(base)
+      ? location.pathname.slice(base.length).replace(/\/$/, '')
+      : '';
+    const routes = new Set(['home', 'businesses', 'audited-accounts', 'income-computation', 'regular-return', 'revised-return', 'tax-record', 'design-system']);
+    if (routes.has(path)) {
+      const target = '/' + path + location.search + location.hash;
+      location.replace(base + '?__er_route=' + encodeURIComponent(target));
+    }
+  </script>
+</head>
+<body>
+  <h1>Page not found</h1>
+  <p><a href="/Corporate-eReturn/">Return to Corporate eReturn</a></p>
+</body>
+</html>
