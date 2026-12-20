@@ -633,8 +633,8 @@ export class AssessmentWizardComponent {
     }
 
     this.periodPreset.set('july-june');
-    this.incomeFromDate.set(ayPresets.julyJune.fromDate);
-    this.incomeToDate.set(ayPresets.julyJune.toDate);
+    this.incomeFromDate.set(ayPresets.julyJune.from);
+    this.incomeToDate.set(ayPresets.julyJune.to);
     this.assesseeStatus.set('Company');
     this.isPublicCompany.set(false);
     this.businessLocation.set('City Corporation');
@@ -651,11 +651,11 @@ export class AssessmentWizardComponent {
     this.periodPreset.set(preset);
     const ayPresets = this.presets();
     if (preset === 'july-june') {
-      this.incomeFromDate.set(ayPresets.julyJune.fromDate);
-      this.incomeToDate.set(ayPresets.julyJune.toDate);
+      this.incomeFromDate.set(ayPresets.julyJune.from);
+      this.incomeToDate.set(ayPresets.julyJune.to);
     } else if (preset === 'jan-dec') {
-      this.incomeFromDate.set(ayPresets.janDec.fromDate);
-      this.incomeToDate.set(ayPresets.janDec.toDate);
+      this.incomeFromDate.set(ayPresets.janDec.from);
+      this.incomeToDate.set(ayPresets.janDec.to);
     }
     this.clearError('incomeFromDate');
     this.clearError('incomeToDate');
@@ -758,14 +758,14 @@ export class AssessmentWizardComponent {
       return;
     }
     const targetBizId = this.selectedBusinessId() || this.businessState.selectedBusiness()?.id || '';
-    const writeEntries = [];
+    const writeEntries: { slice: string; ok: boolean; error?: string }[] = [];
     if (targetBizId) {
       this.businessState.selectBusiness(targetBizId);
       const fyRes = this.businessState.updateFinancialYearEnd(targetBizId, this.incomeToDate());
-      writeEntries.push({ slice: 'Business Profile', result: fyRes });
+      writeEntries.push({ slice: 'Business Profile', ok: fyRes.ok, error: fyRes.error });
     }
     const draftRes = this.saveCurrentDraft(true);
-    writeEntries.push({ slice: 'Assessment Setup', result: draftRes });
+    writeEntries.push({ slice: 'Assessment Setup', ok: draftRes.ok, error: draftRes.error });
 
     const aggregated = aggregateSaveResults(writeEntries);
     if (!aggregated.ok) {

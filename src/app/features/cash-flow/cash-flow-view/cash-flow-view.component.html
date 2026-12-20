@@ -51,7 +51,7 @@
             <div class="mb-3">
               <er-validation-message
                 mode="banner"
-                variant="info"
+                variant="success"
                 title="Cash reconciled with Balance Sheet"
                 [message]="
                   'Closing cash (G) matches Balance Sheet Cash at bank + Cash in hand (' +
@@ -165,7 +165,7 @@
             @if (data.lastSavedAt) {
               <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
             } @else {
-              <span>{{ biz.hasSuppliedFinancialDataset ? 'Supplied screenshot figures · Local UI state' : 'Local UI draft' }}</span>
+              <span>{{ biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft' }}</span>
             }
           </div>
 

@@ -1,0 +1,31 @@
+Corporate eReturn — V13 parity audit
+21 December 2026
+
+Scope
+Compared the supplied corporate-ereturn—audited-accounts (7).zip with the V13 HTML and GitHub main. This is a responsive interactive prototype, with local illustrative data. No backend or filing service is in scope.
+
+Source evidence
+Repository https://github.com/shihabTech05/Corporate-eReturn
+Main 08ada7c271fa911c645f23f5db5f7f4170e2196b
+Previous review 62da2aa2ec7218324662569f9205eb01c5513ca3
+The new main commit is one ahead of the previous review. The ZIP's 153 of 154 non-public project files matched Git blob hashes at the pinned commit. README.md could not be verified via the connector. Public assets were excluded from the blob comparison. Both embedded V13 HTML copies match the supplied HTML SHA-256 ff381f5cc480a02751dbf55ece57540c4d0999f2ea0f856554060f1903bab78e.
+
+Verified
+- Production Angular build passed with Sass and selector warnings. TypeScript lint passed. 54 tests across 17 suites passed.
+- Chromium rendered the dashboard and workspace at 320, 390, 430, 760, 768, 1024, 1440 and 844 x 390. No document-width overflow was observed on those initial views.
+- Desktop My Tax Return opened Regular eReturn and Audited Account. The audited workspace opened, and the mobile section selector navigated to the tested statements and report sections. No page errors occurred during the initial navigation checks.
+- The regular-return wizard advanced through its three steps to review. In the same session, an edited income statement updated turnover and profit before tax in the computation.
+- The new version includes a redesigned dashboard, full-screen workspace, mobile layouts, a wizard, browser storage, and an illustrative PPE calculation aligned with V13.
+
+Material defects
+1. Draft restoration and year isolation fail. Edit Padma income revenue to 98,76,54,321 and save. Storage contains the edited amount, but reloading the page shows 2,00,00,000. Switching to AY 2025-2026 in the same session shows 98,76,54,321. After editing that year to 12,34,56,789 and switching back, AY 2026-2027 shows 12,34,56,789. The state services use business-only memory keys, and seeded data takes precedence over storage.
+2. Save confirmation can be false. With the income statement write forced to fail with QuotaExceededError while the shell write succeeds, workspace Save draft shows Draft saved. Track actual slice write results and warn on failures.
+3. Assessment period defaults are fixed to 2025-07-01 through 2026-06-30. Selecting AY 2025-2026 still showed these dates. The wizard records answers separately from the business financial-year-end used by statements. Derive and propagate the confirmed period.
+4. At 390px the workspace Save draft icon has no accessible name. Give the icon-only control a label.
+5. Visual parity remains incomplete. The mobile reference uses a pale pink/lavender banner and business-led draft card. The implementation uses a darker plum illustration and an Audited Accounts-led card. Desktop company metadata and sidebar height differ. The workspace header, grouping, table structure and colors differ from V13. Compare equivalent states and viewports.
+
+Remaining verification
+Full acceptance of every editor, note ownership and unlinking, signatory lookup, cancellation, business switching, print output, keyboard flow and all responsive states is still unverified. The build and unit results do not certify these journeys. Test each affected path after fixing state and visual issues.
+
+Recommended order
+Fix persistence and year isolation, save feedback, assessment dates and mobile accessibility. Then align the visual differences with V13. Run build, lint, existing tests and browser regression checks. No repository changes were made during this audit.

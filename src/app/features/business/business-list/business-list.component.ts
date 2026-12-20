@@ -141,7 +141,7 @@ export class BusinessListComponent {
       'info',
       selected.hasSuppliedFinancialDataset
         ? `Opened Audited Accounts for ${selected.name}.`
-        : `Switched workspace to ${selected.name}. Supplied screenshot figures remain specific to ACI PLC (consolidated).`
+        : `Switched workspace to ${selected.name}. Pre-populated illustrative figures remain specific to Padma Textiles Ltd.`
     );
     this.businessOpened.emit(selected);
     if (!this.embedded) {

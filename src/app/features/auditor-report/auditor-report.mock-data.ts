@@ -32,7 +32,7 @@ export const ACI_SUPPLIED_AUDITOR_REPORT: AuditorReportRecord = {
   businessId: 'aci-plc',
   hasReport: true,
   isDraft: false,
-  updatedAtLabel: 'Supplied screenshot dataset',
+  updatedAtLabel: 'Illustrative sample report',
   formatting: { ...DEFAULT_REPORT_FORMATTING },
   sections: {
     opinionIntro:
