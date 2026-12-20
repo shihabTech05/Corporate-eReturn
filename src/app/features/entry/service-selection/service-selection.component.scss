@@ -283,7 +283,7 @@
     position: relative;
     height: 285px;
     border-radius: 20px;
-    border: 1px solid rgba(124, 59, 94, 0.28);
+    border: 1px solid #d6e2f0;
     overflow: hidden;
     box-shadow: var(--er-shadow-xs);
   }
@@ -314,7 +314,7 @@
   .er-banner-title {
     font-size: 1.48rem;
     font-weight: 700;
-    color: #4a1942;
+    color: #1e3551;
     line-height: 1.18;
     letter-spacing: -0.02em;
     text-wrap: balance;
@@ -323,7 +323,7 @@
   .er-banner-subtitle {
     font-size: 0.82rem;
     font-weight: 600;
-    color: #6d3b63;
+    color: #52657a;
   }
 
   .er-banner-tray {
@@ -335,7 +335,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    box-shadow: 0 4px 16px rgba(74, 25, 66, 0.1);
+    box-shadow: 0 4px 16px rgba(40, 93, 168, 0.08);
   }
 
   .er-tray-btn {
@@ -351,8 +351,8 @@
 
   .er-tray-btn--plum {
     background: #ffffff;
-    color: var(--er-plum);
-    border: 1.5px solid var(--er-plum);
+    color: var(--er-primary);
+    border: 1.5px solid #b9cce6;
   }
 
   .er-tray-btn--blue {

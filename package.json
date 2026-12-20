@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "ng serve --port 3000 --host 0.0.0.0 --live-reload=false",
     "build": "ng build --configuration production",
-    "build:gh-pages": "ng build --configuration production --base-href /Corporate-eReturn/ && cp dist/index.html dist/404.html && touch dist/.nojekyll",
+    "build:gh-pages": "ng build --configuration production --base-href /Corporate-eReturn/",
     "preview": "ng serve --port 3000 --host 0.0.0.0 --configuration production --live-reload=false",
     "clean": "rm -rf dist .angular",
-    "lint": "tsc -p tsconfig.app.json --noEmit"
+    "lint": "tsc -p tsconfig.app.json --noEmit",
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "@angular/animations": "^19.2.0",
@@ -23,6 +24,7 @@
     "@angular/platform-browser": "^19.2.0",
     "@angular/platform-browser-dynamic": "^19.2.0",
     "@angular/router": "^19.2.0",
+    "@fontsource/poppins": "5.3.1",
     "bootstrap": "^5.3.5",
     "bootstrap-icons": "^1.11.3",
     "rxjs": "^7.8.1",

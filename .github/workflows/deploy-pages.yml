@@ -1,54 +1,74 @@
 name: Deploy to GitHub Pages
 
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: ["main"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: read
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: corporate-pages-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-
-      - name: Install dependencies
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Type check
+        run: bun run lint
+      - name: Run regression tests
+        run: bun run test
+      - name: Read Pages base path
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Build Angular for Pages
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
-
-      - name: Build for GitHub Pages
-        run: npm run build:gh-pages
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          test "${PAGES_BASE_PATH%/}/" = "/Corporate-eReturn/"
+          bun run build:gh-pages
+      - name: Verify built entry and record release
+        run: |
+          test -s dist/index.html
+          test -s dist/favicon.svg
+          test -s dist/404.html
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const html = readFileSync('dist/index.html', 'utf8');
+          if (!/<script[^>]+src=["'][^"']+\.js/.test(html)) throw new Error('Missing built JavaScript');
+          if (!html.includes('<base href="/Corporate-eReturn/">')) throw new Error('Incorrect Pages base path');
+          writeFileSync('dist/release.json', JSON.stringify({ commit: process.env.GITHUB_SHA }) + '\n');
+          NODE
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy built application
         id: deployment
         uses: actions/deploy-pages@v4
