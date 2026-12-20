@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { createAciBalanceSheetData } from './balance-sheet.mock-data';
+import {
+  buildManageFieldOptions,
+  calculateBalanceSheetTotals,
+  calculateGeneralBreakdownTotals,
+  calculatePpeScheduleTotals,
+  checkDuplicateBalanceSheetNote,
+  computePpeRow,
+  findPopulatedRemovedFields,
+  isRowComputedFromChildren,
+  validatePpeRows,
+} from './balance-sheet.rules';
+
+describe('balance-sheet.rules: totals, reconciliation, and parent-child calculation', () => {
+  it('matches exact supplied ACI PLC totals and detects the supplied reconciliation mismatch', () => {
+    const aci = createAciBalanceSheetData('biz-aci');
+    const summary = calculateBalanceSheetTotals(aci.groups);
+
+    assert.equal(summary.groupTotals['non-current-asset'].current, 41333655749);
+    assert.equal(summary.groupTotals['non-current-asset'].prior, 36679359863);
+    assert.equal(summary.totalAssetsCurrent, 93382781724);
+    assert.equal(summary.totalAssetsPrior, 83093466749);
+    assert.equal(summary.totalEquityAndLiabilitiesCurrent, 103986240053);
+    assert.equal(summary.totalEquityAndLiabilitiesPrior, 94094730857);
+    assert.equal(summary.currentReconciliation.isBalanced, false);
+    assert.equal(summary.currentReconciliation.difference, -10603458329);
+  });
+
+  it('flips reconciliation to balanced when Total Assets equals Total Equity + Total Liabilities', () => {
+    const aci = createAciBalanceSheetData('biz-aci');
+    const adjustedGroups = aci.groups.map((g) =>
+      g.id === 'current-asset'
+        ? { ...g, aggregateCurrent: g.aggregateCurrent + 10603458329 }
+        : g,
+    );
+    const summary = calculateBalanceSheetTotals(adjustedGroups);
+
+    assert.equal(summary.currentReconciliation.isBalanced, true);
+    assert.equal(summary.currentReconciliation.difference, 0);
+  });
+
+  it('computes net positive and negative parent values from signed child entries automatically', () => {
+    const netPositive = calculateGeneralBreakdownTotals([
+      {
+        id: '1',
+        particulars: 'Addition',
+        currentSign: '+',
+        currentMagnitude: 500000,
+        priorSign: '+',
+        priorMagnitude: 300000,
+      },
+      {
+        id: '2',
+        particulars: 'Deduction',
+        currentSign: '-',
+        currentMagnitude: 150000,
+        priorSign: '-',
+        priorMagnitude: 450000,
+      },
+    ]);
+
+    assert.equal(netPositive.current, 350000);
+    assert.equal(netPositive.prior, -150000);
+  });
+
+  it('marks full child-driven rows as computed read-only and keeps partial source rows non-overwriting', () => {
+    const aci = createAciBalanceSheetData('biz-aci');
+    const nca = aci.groups[0];
+    const ppeRow = nca.rows.find((r) => r.id === 'nca-ppe')!;
+    const investeesRow = nca.rows.find((r) => r.id === 'nca-investees')!;
+    const otherInvRow = nca.rows.find((r) => r.id === 'nca-other-inv')!;
+    const rouRow = nca.rows.find((r) => r.id === 'nca-rou')!;
+
+    assert.equal(isRowComputedFromChildren(ppeRow), true);
+    assert.equal(isRowComputedFromChildren(investeesRow), true);
+    assert.equal(isRowComputedFromChildren(otherInvRow), false);
+    assert.equal(isRowComputedFromChildren(rouRow), false);
+  });
+});
+
+describe('balance-sheet.rules: duplicate note mapping', () => {
+  it('blocks duplicate note numbers with conflicting account head name and allows editing own note', () => {
+    const aci = createAciBalanceSheetData('biz-aci');
+
+    const conflict = checkDuplicateBalanceSheetNote('8', 'nca-rou', aci.groups);
+    assert.equal(conflict.isDuplicate, true);
+    assert.ok(conflict.message?.includes('Property, Plant and Equipment'));
+
+    const selfEdit = checkDuplicateBalanceSheetNote('8', 'nca-ppe', aci.groups);
+    assert.equal(selfEdit.isDuplicate, false);
+    assert.equal(selfEdit.message, null);
+
+    const uniqueNote = checkDuplicateBalanceSheetNote('14', 'nca-rou', aci.groups);
+    assert.equal(uniqueNote.isDuplicate, false);
+  });
+});
+
+describe('balance-sheet.rules: PPE calculation, depreciation rate, and Other property type', () => {
+  it('computes PPE row totals and depreciation charge accurately and matches ACI Note 8 totals', () => {
+    const aci = createAciBalanceSheetData('biz-aci');
+    const ppeRow = aci.groups[0].rows.find((r) => r.id === 'nca-ppe')!;
+    const totals = calculatePpeScheduleTotals(ppeRow.ppeRows);
+
+    assert.equal(totals.openingWdv, 33811986126);
+    assert.equal(totals.closingWdv, 37761072494);
+
+    const sample = computePpeRow({
+      id: 't1',
+      propertyType: 'Other',
+      customPropertyType: 'Cold storage unit',
+      description: 'Unit A',
+      value: 1000000,
+      openingWdv: 800000,
+      addition: 200000,
+      accumulatedDepreciation: 950000,
+      disposal: 100000,
+      depreciationRate: 10,
+    });
+    assert.equal(sample.total, 900000);
+    assert.equal(sample.depreciationCharged, 90000);
+    assert.equal(sample.closingWdv, 810000);
+    assert.equal(sample.exceedsOpeningWdv, true);
+  });
+
+  it('validates depreciation rate 0–100 inclusive, requires details for Other, and does not block accum > WDV', () => {
+    const errors = validatePpeRows([
+      {
+        id: 'ok-0',
+        propertyType: 'Furniture and fittings',
+        customPropertyType: '',
+        description: 'Desks',
+        value: 100,
+        openingWdv: 50,
+        addition: 0,
+        accumulatedDepreciation: 200, // exceeds opening WDV — intentionally undecided, not blocked
+        disposal: 0,
+        depreciationRate: 0,
+      },
+      {
+        id: 'ok-100',
+        propertyType: 'Other',
+        customPropertyType: 'Solar array',
+        description: 'Roof',
+        value: 500,
+        openingWdv: 400,
+        addition: 0,
+        accumulatedDepreciation: 100,
+        disposal: 0,
+        depreciationRate: 100,
+      },
+      {
+        id: 'bad-neg',
+        propertyType: 'Other',
+        customPropertyType: '   ',
+        description: 'Missing detail',
+        value: 100,
+        openingWdv: 100,
+        addition: 0,
+        accumulatedDepreciation: 0,
+        disposal: 0,
+        depreciationRate: -1,
+      },
+      {
+        id: 'bad-over',
+        propertyType: 'Furniture and fittings',
+        customPropertyType: '',
+        description: 'Over 100',
+        value: 100,
+        openingWdv: 100,
+        addition: 0,
+        accumulatedDepreciation: 0,
+        disposal: 0,
+        depreciationRate: 100.5,
+      },
+    ]);
+
+    assert.equal(errors['ok-0'], undefined);
+    assert.equal(errors['ok-100'], undefined);
+    assert.ok(errors['bad-neg']?.customPropertyType);
+    assert.ok(errors['bad-neg']?.depreciationRate);
+    assert.ok(errors['bad-over']?.depreciationRate);
+  });
+});
+
+describe('balance-sheet.rules: Manage Fields helpers', () => {
+  it('merges existing rows and catalog items and flags populated removed fields', () => {
+    const aci = createAciBalanceSheetData('biz-aci');
+    const nca = aci.groups[0];
+    const options = buildManageFieldOptions(nca, [
+      'Property, Plant and Equipment',
+      'Investment in subsidiaries',
+      'Land & Land Development',
+    ]);
+
+    assert.equal(options.find((o) => o.label === 'Property, Plant and Equipment')?.locked, true);
+    assert.equal(options.find((o) => o.label === 'Investment in subsidiaries')?.checked, false);
+
+    const toggled = options.map((o) =>
+      o.label === 'Intangible assets' ? { ...o, checked: false } : o,
+    );
+    const removedPopulated = findPopulatedRemovedFields(toggled);
+    assert.equal(removedPopulated.length, 1);
+    assert.equal(removedPopulated[0].label, 'Intangible assets');
+  });
+});

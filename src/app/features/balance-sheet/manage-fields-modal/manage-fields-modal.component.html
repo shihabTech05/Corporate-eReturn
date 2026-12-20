@@ -1,0 +1,158 @@
+<er-detail-drawer
+  [open]="open"
+  [title]="modalTitle"
+  subtitle="Select or create account heads for this Balance Sheet group"
+  size="md"
+  presentation="modal"
+  closeAriaLabel="Close Manage Fields dialog"
+  [closeOnEscape]="!hasNestedDialog"
+  (closed)="requestClose()"
+>
+  <!-- Search input matching "4. Balance Sheet-Manage Field.png" -->
+  <div class="er-mf-search input-group mb-3">
+    <label class="visually-hidden" for="er-mf-search-input">Search account heads</label>
+    <input
+      id="er-mf-search-input"
+      type="search"
+      class="form-control"
+      placeholder="Search"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+    />
+    <span class="input-group-text bg-white text-secondary" aria-hidden="true">
+      <i class="bi bi-search"></i>
+    </span>
+  </div>
+
+  <!-- Collapsible Create New panel matching "4. Balance Sheet-Manage Field.png" -->
+  <div class="er-mf-create-box mb-3">
+    <button
+      type="button"
+      class="er-mf-create-toggle w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+      [attr.aria-expanded]="createExpanded()"
+      (click)="createExpanded.set(!createExpanded())"
+    >
+      <span class="fw-semibold text-primary">Create New</span>
+      <i
+        class="bi"
+        [class.bi-chevron-up]="createExpanded()"
+        [class.bi-chevron-down]="!createExpanded()"
+        aria-hidden="true"
+      ></i>
+    </button>
+
+    @if (createExpanded()) {
+      <div class="pt-2">
+        <div class="d-flex flex-column flex-sm-row gap-2">
+          <label class="visually-hidden" for="er-mf-custom-name">New account head name</label>
+          <input
+            id="er-mf-custom-name"
+            type="text"
+            class="form-control form-control-sm"
+            [class.is-invalid]="!!customFieldError()"
+            placeholder="Enter custom account head name"
+            [ngModel]="customFieldName()"
+            (ngModelChange)="customFieldName.set($event); customFieldError.set(null)"
+            (keydown.enter)="$event.preventDefault(); createCustomField()"
+            [attr.aria-invalid]="!!customFieldError()"
+          />
+          <er-button
+            label="Create"
+            variant="primary"
+            size="sm"
+            (clicked)="createCustomField()"
+          />
+        </div>
+        @if (customFieldError(); as err) {
+          <er-validation-message mode="inline" variant="danger" [message]="err" />
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Checklist Header -->
+  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+    <span class="small fw-semibold text-secondary">Available account heads</span>
+    <span class="small text-secondary">{{ selectedCount() }} selected</span>
+  </div>
+
+  <!-- Scrollable Checklist matching "4. Balance Sheet-Manage Field.png" -->
+  <div class="er-mf-list d-flex flex-column gap-2" role="group" [attr.aria-label]="modalTitle + ' options'">
+    @if (filteredOptions().length > 0) {
+      @for (opt of filteredOptions(); track opt.id) {
+        <label
+          class="er-mf-item d-flex align-items-center justify-content-between gap-2"
+          [class.is-checked]="opt.checked"
+          [class.is-locked]="opt.locked"
+        >
+          <span class="d-flex align-items-center gap-2 min-w-0">
+            <input
+              type="checkbox"
+              class="form-check-input mt-0 flex-shrink-0"
+              [checked]="opt.checked"
+              [disabled]="opt.locked"
+              (change)="toggleOption(opt.id)"
+            />
+            <span class="er-mf-item-label">{{ opt.label }}</span>
+          </span>
+
+          <span class="d-flex align-items-center gap-1 flex-shrink-0">
+            @if (opt.noteNumber) {
+              <span class="er-note-pill">Note {{ opt.noteNumber }}</span>
+            }
+            @if (opt.locked) {
+              <span class="badge text-bg-light border text-secondary fw-medium">Required</span>
+            }
+          </span>
+        </label>
+      }
+    } @else {
+      <div class="text-center py-4 text-secondary small">
+        No matching account heads found. Use <strong>Create New</strong> above to add one.
+      </div>
+    }
+  </div>
+
+  <p class="small text-secondary mt-3 mb-0">
+    Removing an account head that already contains amounts or a linked note will ask for confirmation first.
+  </p>
+
+  <ng-container drawer-footer>
+    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 w-100">
+      <er-button
+        label="Cancel"
+        variant="secondary"
+        size="sm"
+        (clicked)="requestClose()"
+      />
+      <er-button
+        label="Save & Add Field"
+        variant="primary"
+        size="sm"
+        (clicked)="requestSave()"
+      />
+    </div>
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="removeConfirmOpen()"
+  title="Remove populated account heads?"
+  [message]="'Unchecking the following account head(s) will remove their current values and linked notes from this local workspace: ' + populatedRemovedNames() + '.'"
+  confirmLabel="Remove & Save"
+  cancelLabel="Keep Fields"
+  variant="destructive"
+  (confirmed)="confirmRemovePopulated()"
+  (cancelled)="removeConfirmOpen.set(false)"
+/>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard field changes?"
+  message="You have unsaved changes in Manage Fields. Closing now will discard them."
+  confirmLabel="Discard Changes"
+  cancelLabel="Continue Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>

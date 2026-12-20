@@ -1,0 +1,1011 @@
+@if (businessState.selectedBusiness(); as biz) {
+  @if (bsState.activeData(); as data) {
+    @if (bsState.totals(); as totals) {
+      <div class="er-bs-workspace">
+        <!-- View Switcher & Quick Controls -->
+        <div class="er-bs-toolbar d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="btn-group er-view-switcher" role="group" aria-label="Balance sheet view mode">
+              <button
+                type="button"
+                class="btn btn-sm er-view-tab"
+                [class.is-active]="viewMode() === 'summary'"
+                [attr.aria-pressed]="viewMode() === 'summary'"
+                (click)="setSummaryView()"
+              >
+                <i class="bi bi-list-ul me-1" aria-hidden="true"></i>
+                Summary View
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm er-view-tab"
+                [class.is-active]="viewMode() === 'extended'"
+                [attr.aria-pressed]="viewMode() === 'extended'"
+                (click)="setExtendedView()"
+              >
+                <i class="bi bi-layout-text-window-reverse me-1" aria-hidden="true"></i>
+                Extended View
+              </button>
+            </div>
+
+            <er-button
+              label="Expand All Groups"
+              icon="bi-arrows-expand"
+              variant="quiet"
+              size="sm"
+              (clicked)="expandAllGroups()"
+            />
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <er-status-badge
+              [label]="totals.currentReconciliation.isBalanced ? 'Balanced (' + data.currentPeriodLabel + ')' : 'Reconciliation Required'"
+              [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
+            />
+            <er-button
+              label="Reconciliation Details"
+              icon="bi-scale"
+              variant="secondary"
+              size="sm"
+              (clicked)="reconcileDrawerOpen.set(true)"
+            />
+          </div>
+        </div>
+
+        <!-- Live Balance Sheet Reconciliation Status Banner (Edge Case 3) -->
+        <div class="mb-3">
+          <er-validation-message
+            mode="banner"
+            [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
+            [title]="
+              totals.currentReconciliation.isBalanced
+                ? 'Balance Sheet Reconciled (' + data.currentPeriodLabel + ')'
+                : 'Balance Sheet Mismatch (' + data.currentPeriodLabel + ')'
+            "
+            [message]="totals.currentReconciliation.message"
+            actionLabel="Compare Both Periods"
+            (actionClicked)="reconcileDrawerOpen.set(true)"
+          />
+        </div>
+
+        @if (!biz.hasSuppliedFinancialDataset && !bsState.hasAnyLineItems()) {
+          <div class="mb-3">
+            <er-validation-message
+              mode="banner"
+              variant="info"
+              title="Blank Balance Sheet workspace for this entity"
+              message="No supplied Balance Sheet dataset exists for this business. Use Manage Fields in any group below to add account heads and enter figures in local UI state."
+              actionLabel="Switch Business"
+              (actionClicked)="manageBusinessRequested.emit()"
+            />
+          </div>
+        }
+
+        <!-- CARD 1: ASSETS (matching "4. Balance Sheet-Summary View.png" & "Extended View.png") -->
+        <section class="er-card overflow-hidden mb-3" aria-labelledby="er-bs-assets-title">
+          <div class="er-bs-section-header d-flex align-items-center justify-content-between gap-2">
+            <h2 id="er-bs-assets-title" class="h6 fw-semibold mb-0 text-dark">Assets</h2>
+            <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small text-dark">
+              <span>{{ data.currentPeriodLabel }}</span>
+              <span>{{ data.priorPeriodLabel }}</span>
+            </div>
+            <span class="d-lg-none small fw-medium text-dark">
+              {{ data.currentPeriodLabel }} / {{ data.priorPeriodLabel }}
+            </span>
+          </div>
+
+          <div class="p-3 d-flex flex-column gap-3">
+            @for (group of assetsGroups(); track group.id) {
+              <div class="er-bs-group" [class.is-expanded]="isGroupExpanded(group.id)">
+                <!-- Group Accordion Bar -->
+                <div class="er-bs-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <button
+                    type="button"
+                    class="er-bs-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    [attr.aria-expanded]="isGroupExpanded(group.id)"
+                    [attr.aria-controls]="'bs-panel-' + group.id"
+                    (click)="toggleGroup(group.id)"
+                  >
+                    <span class="er-chevron-badge" aria-hidden="true">
+                      <i
+                        class="bi"
+                        [class.bi-chevron-up]="isGroupExpanded(group.id)"
+                        [class.bi-chevron-down]="!isGroupExpanded(group.id)"
+                      ></i>
+                    </span>
+                    <span class="fw-semibold text-dark">{{ group.title }}</span>
+                  </button>
+
+                  @if (!isGroupExpanded(group.id)) {
+                    <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small er-tabular">
+                      <span [class.text-danger]="getGroupTotal(group.id).current < 0">
+                        {{ getGroupTotal(group.id).current | bdCurrency }}
+                      </span>
+                      <span [class.text-danger]="getGroupTotal(group.id).prior < 0">
+                        {{ getGroupTotal(group.id).prior | bdCurrency }}
+                      </span>
+                    </div>
+                    <div class="d-lg-none d-flex flex-wrap gap-3 small er-tabular w-100 ps-4">
+                      <span>
+                        <span class="text-secondary me-1">{{ data.currentPeriodLabel }}:</span>
+                        <strong>{{ getGroupTotal(group.id).current | bdCurrency }}</strong>
+                      </span>
+                      <span>
+                        <span class="text-secondary me-1">{{ data.priorPeriodLabel }}:</span>
+                        <strong>{{ getGroupTotal(group.id).prior | bdCurrency }}</strong>
+                      </span>
+                    </div>
+                  } @else {
+                    <er-button
+                      label="Manage Fields"
+                      icon="bi-pencil"
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="openManageFields(group.id)"
+                    />
+                  }
+                </div>
+
+                <!-- Expanded Group Body -->
+                @if (isGroupExpanded(group.id)) {
+                  <div [id]="'bs-panel-' + group.id" class="p-2 p-md-3 d-flex flex-column gap-2">
+                    @if (group.rows.length > 0) {
+                      @for (row of group.rows; track row.id; let i = $index) {
+                        <!-- Desktop Row matching "4. Balance Sheet-Extended View.png" -->
+                        <div class="d-none d-lg-grid er-bs-row-desktop align-items-center">
+                          <div class="d-flex align-items-center gap-2 min-w-0">
+                            <div class="d-inline-flex flex-column er-reorder-mini">
+                              <button
+                                type="button"
+                                class="er-reorder-btn"
+                                [disabled]="i === 0"
+                                [attr.aria-label]="'Move ' + row.label + ' up'"
+                                (click)="onReorderRow(group.id, row.id, -1)"
+                              >
+                                <i class="bi bi-caret-up-fill" aria-hidden="true"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="er-reorder-btn"
+                                [disabled]="i === group.rows.length - 1"
+                                [attr.aria-label]="'Move ' + row.label + ' down'"
+                                (click)="onReorderRow(group.id, row.id, 1)"
+                              >
+                                <i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              class="er-row-label-btn text-start text-truncate"
+                              (click)="openNotesModal(group.id, row.id)"
+                            >
+                              {{ row.label }}
+                            </button>
+                            @if (isComputedRow(row)) {
+                              <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                            }
+                          </div>
+
+                          <!-- Note Reference or Calculator Action -->
+                          <div class="d-flex align-items-center justify-content-end gap-1">
+                            @if (row.noteNumber) {
+                              <button
+                                type="button"
+                                class="btn btn-sm er-note-ref-btn"
+                                [attr.aria-label]="'Edit Note ' + row.noteNumber + ' for ' + row.label"
+                                title="Open Notes and breakdowns"
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                {{ row.noteNumber }}
+                              </button>
+                              <button
+                                type="button"
+                                class="btn btn-sm er-note-unlink-btn"
+                                [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
+                                title="Unlink note"
+                                (click)="requestInlineUnlink(group.id, row)"
+                              >
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                              </button>
+                            } @else {
+                              <button
+                                type="button"
+                                class="btn btn-sm er-note-calc-btn"
+                                [attr.aria-label]="'Add note and breakdown for ' + row.label"
+                                title="Add Notes and breakdowns"
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                <i class="bi bi-calculator-fill" aria-hidden="true"></i>
+                              </button>
+                            }
+                          </div>
+
+                          <!-- Current Period Amount -->
+                          <div>
+                            @if (isComputedRow(row)) {
+                              <button
+                                type="button"
+                                class="er-computed-amount-btn w-100 text-end er-tabular"
+                                [class.text-danger]="getRowAmounts(row).current < 0"
+                                [attr.aria-label]="row.label + ' ' + data.currentPeriodLabel + ' computed amount ' + (getRowAmounts(row).current | bdCurrency) + '. Click to edit breakdown.'"
+                                title="Calculated automatically from child breakdown. Click to inspect or edit children."
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                {{ getRowAmounts(row).current | bdCurrency }}
+                              </button>
+                            } @else {
+                              <div class="input-group input-group-sm er-bs-amount-group">
+                                <button
+                                  type="button"
+                                  class="btn er-bs-sign-btn"
+                                  [class.is-neg]="row.currentAmount < 0"
+                                  [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
+                                  (click)="onToggleRowSign(group.id, row.id, 'current')"
+                                >
+                                  {{ row.currentAmount < 0 ? '-' : '+' }}
+                                </button>
+                                <label class="visually-hidden" [attr.for]="'bs-cur-' + row.id">
+                                  {{ row.label }} {{ data.currentPeriodLabel }}
+                                </label>
+                                <input
+                                  [id]="'bs-cur-' + row.id"
+                                  type="text"
+                                  inputmode="numeric"
+                                  class="form-control text-end er-tabular"
+                                  [class.text-danger]="row.currentAmount < 0"
+                                  [value]="row.currentAmount | bdCurrency"
+                                  (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                />
+                              </div>
+                            }
+                          </div>
+
+                          <!-- Prior Period Amount -->
+                          <div>
+                            @if (isComputedRow(row)) {
+                              <button
+                                type="button"
+                                class="er-computed-amount-btn w-100 text-end er-tabular"
+                                [class.text-danger]="getRowAmounts(row).prior < 0"
+                                [attr.aria-label]="row.label + ' ' + data.priorPeriodLabel + ' computed amount ' + (getRowAmounts(row).prior | bdCurrency) + '. Click to edit breakdown.'"
+                                title="Calculated automatically from child breakdown. Click to inspect or edit children."
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                {{ getRowAmounts(row).prior | bdCurrency }}
+                              </button>
+                            } @else {
+                              <div class="input-group input-group-sm er-bs-amount-group">
+                                <button
+                                  type="button"
+                                  class="btn er-bs-sign-btn"
+                                  [class.is-neg]="row.priorAmount < 0"
+                                  [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
+                                  (click)="onToggleRowSign(group.id, row.id, 'prior')"
+                                >
+                                  {{ row.priorAmount < 0 ? '-' : '+' }}
+                                </button>
+                                <label class="visually-hidden" [attr.for]="'bs-pri-' + row.id">
+                                  {{ row.label }} {{ data.priorPeriodLabel }}
+                                </label>
+                                <input
+                                  [id]="'bs-pri-' + row.id"
+                                  type="text"
+                                  inputmode="numeric"
+                                  class="form-control text-end er-tabular"
+                                  [class.text-danger]="row.priorAmount < 0"
+                                  [value]="row.priorAmount | bdCurrency"
+                                  (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                />
+                              </div>
+                            }
+                          </div>
+                        </div>
+
+                        <!-- Tablet & Mobile Stacked Row Card (< 992px) -->
+                        <article class="d-lg-none er-bs-mobile-card p-3">
+                          <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <div class="min-w-0">
+                              <div class="fw-semibold text-dark">{{ row.label }}</div>
+                              @if (isComputedRow(row)) {
+                                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                  <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                                </div>
+                              }
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                              <er-button
+                                [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
+                                icon="bi-calculator"
+                                variant="secondary"
+                                size="sm"
+                                (clicked)="openNotesModal(group.id, row.id)"
+                              />
+                              @if (row.noteNumber) {
+                                <button
+                                  type="button"
+                                  class="btn btn-sm er-note-unlink-btn er-touch-44"
+                                  [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
+                                  (click)="requestInlineUnlink(group.id, row)"
+                                >
+                                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                              }
+                            </div>
+                          </div>
+
+                          <div class="row g-2 pt-2 border-top">
+                            <div class="col-12 col-sm-6">
+                              <label class="form-label small fw-semibold text-secondary mb-1" [attr.for]="'mob-bs-cur-' + row.id">
+                                {{ data.currentPeriodLabel }}
+                              </label>
+                              @if (isComputedRow(row)) {
+                                <div class="er-computed-readonly-box er-tabular" [class.text-danger]="getRowAmounts(row).current < 0">
+                                  {{ getRowAmounts(row).current | bdCurrency }}
+                                </div>
+                              } @else {
+                                <div class="input-group er-bs-amount-group">
+                                  <button
+                                    type="button"
+                                    class="btn er-bs-sign-btn er-touch-44"
+                                    [class.is-neg]="row.currentAmount < 0"
+                                    [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
+                                    (click)="onToggleRowSign(group.id, row.id, 'current')"
+                                  >
+                                    {{ row.currentAmount < 0 ? '-' : '+' }}
+                                  </button>
+                                  <input
+                                    [id]="'mob-bs-cur-' + row.id"
+                                    type="text"
+                                    inputmode="numeric"
+                                    class="form-control text-end er-tabular"
+                                    [value]="row.currentAmount | bdCurrency"
+                                    (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                  />
+                                </div>
+                              }
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                              <label class="form-label small fw-semibold text-secondary mb-1" [attr.for]="'mob-bs-pri-' + row.id">
+                                {{ data.priorPeriodLabel }}
+                              </label>
+                              @if (isComputedRow(row)) {
+                                <div class="er-computed-readonly-box er-tabular" [class.text-danger]="getRowAmounts(row).prior < 0">
+                                  {{ getRowAmounts(row).prior | bdCurrency }}
+                                </div>
+                              } @else {
+                                <div class="input-group er-bs-amount-group">
+                                  <button
+                                    type="button"
+                                    class="btn er-bs-sign-btn er-touch-44"
+                                    [class.is-neg]="row.priorAmount < 0"
+                                    [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
+                                    (click)="onToggleRowSign(group.id, row.id, 'prior')"
+                                  >
+                                    {{ row.priorAmount < 0 ? '-' : '+' }}
+                                  </button>
+                                  <input
+                                    [id]="'mob-bs-pri-' + row.id"
+                                    type="text"
+                                    inputmode="numeric"
+                                    class="form-control text-end er-tabular"
+                                    [value]="row.priorAmount | bdCurrency"
+                                    (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                  />
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        </article>
+                      }
+                    } @else if (group.usesAggregateSummary) {
+                      <!-- Transparent Section-Total Editor for collapsed screenshot groups -->
+                      <div class="er-aggregate-box p-3">
+                        <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
+                          <div class="small text-secondary">
+                            Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Balance Sheet screenshots. You can adjust the section totals directly below or use <strong>Manage Fields</strong> to itemize individual account heads.
+                          </div>
+                          <er-button
+                            label="Add Account Heads"
+                            icon="bi-plus-lg"
+                            variant="secondary"
+                            size="sm"
+                            (clicked)="openManageFields(group.id)"
+                          />
+                        </div>
+                        <div class="row g-3">
+                          <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold mb-1" [attr.for]="'agg-cur-' + group.id">
+                              {{ group.title }} Total ({{ data.currentPeriodLabel }})
+                            </label>
+                            <input
+                              [id]="'agg-cur-' + group.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control form-control-sm text-end er-tabular"
+                              [value]="group.aggregateCurrent | bdCurrency"
+                              (change)="onAggregateAmountChange(group.id, 'current', $any($event.target).value)"
+                            />
+                          </div>
+                          <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold mb-1" [attr.for]="'agg-pri-' + group.id">
+                              {{ group.title }} Total ({{ data.priorPeriodLabel }})
+                            </label>
+                            <input
+                              [id]="'agg-pri-' + group.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control form-control-sm text-end er-tabular"
+                              [value]="group.aggregatePrior | bdCurrency"
+                              (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target).value)"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="text-center py-3">
+                        <p class="small text-secondary mb-2">No account heads added under {{ group.title }} yet.</p>
+                        <er-button
+                          label="Manage Fields"
+                          icon="bi-plus-lg"
+                          variant="secondary"
+                          size="sm"
+                          (clicked)="openManageFields(group.id)"
+                        />
+                      </div>
+                    }
+
+                    <!-- Group Subtotal Bar matching screenshot -->
+                    <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
+                      <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
+                      <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+                        <span>{{ getGroupTotal(group.id).current | bdCurrency }}</span>
+                        <span>{{ getGroupTotal(group.id).prior | bdCurrency }}</span>
+                      </div>
+                      <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                        <span>{{ data.currentPeriodLabel }}: {{ getGroupTotal(group.id).current | bdCurrency }}</span>
+                        <span>{{ data.priorPeriodLabel }}: {{ getGroupTotal(group.id).prior | bdCurrency }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Total Assets Grand Total Bar -->
+            <div class="er-total-bar er-bs-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+              <span class="fw-bold text-primary">Total Assets</span>
+              <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+                <span>{{ totals.totalAssetsCurrent | bdCurrency }}</span>
+                <span>{{ totals.totalAssetsPrior | bdCurrency }}</span>
+              </div>
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                <span>{{ data.currentPeriodLabel }}: {{ totals.totalAssetsCurrent | bdCurrency }}</span>
+                <span>{{ data.priorPeriodLabel }}: {{ totals.totalAssetsPrior | bdCurrency }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD 2: EQUITY AND LIABILITIES -->
+        <section class="er-card overflow-hidden mb-3" aria-labelledby="er-bs-eqliab-title">
+          <div class="er-bs-section-header d-flex align-items-center justify-content-between gap-2">
+            <h2 id="er-bs-eqliab-title" class="h6 fw-semibold mb-0 text-dark">Equity and Liabilities</h2>
+            <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small text-dark">
+              <span>{{ data.currentPeriodLabel }}</span>
+              <span>{{ data.priorPeriodLabel }}</span>
+            </div>
+            <span class="d-lg-none small fw-medium text-dark">
+              {{ data.currentPeriodLabel }} / {{ data.priorPeriodLabel }}
+            </span>
+          </div>
+
+          <div class="p-3 d-flex flex-column gap-3">
+            @for (group of equityLiabilityGroups(); track group.id) {
+              <div class="er-bs-group" [class.is-expanded]="isGroupExpanded(group.id)">
+                <div class="er-bs-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <button
+                    type="button"
+                    class="er-bs-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    [attr.aria-expanded]="isGroupExpanded(group.id)"
+                    [attr.aria-controls]="'bs-panel-' + group.id"
+                    (click)="toggleGroup(group.id)"
+                  >
+                    <span class="er-chevron-badge" aria-hidden="true">
+                      <i
+                        class="bi"
+                        [class.bi-chevron-up]="isGroupExpanded(group.id)"
+                        [class.bi-chevron-down]="!isGroupExpanded(group.id)"
+                      ></i>
+                    </span>
+                    <span class="fw-semibold text-dark">{{ group.title }}</span>
+                  </button>
+
+                  @if (!isGroupExpanded(group.id)) {
+                    <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small er-tabular">
+                      <span [class.text-danger]="getGroupTotal(group.id).current < 0">
+                        {{ getGroupTotal(group.id).current | bdCurrency }}
+                      </span>
+                      <span [class.text-danger]="getGroupTotal(group.id).prior < 0">
+                        {{ getGroupTotal(group.id).prior | bdCurrency }}
+                      </span>
+                    </div>
+                    <div class="d-lg-none d-flex flex-wrap gap-3 small er-tabular w-100 ps-4">
+                      <span>
+                        <span class="text-secondary me-1">{{ data.currentPeriodLabel }}:</span>
+                        <strong>{{ getGroupTotal(group.id).current | bdCurrency }}</strong>
+                      </span>
+                      <span>
+                        <span class="text-secondary me-1">{{ data.priorPeriodLabel }}:</span>
+                        <strong>{{ getGroupTotal(group.id).prior | bdCurrency }}</strong>
+                      </span>
+                    </div>
+                  } @else {
+                    <er-button
+                      label="Manage Fields"
+                      icon="bi-pencil"
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="openManageFields(group.id)"
+                    />
+                  }
+                </div>
+
+                @if (isGroupExpanded(group.id)) {
+                  <div [id]="'bs-panel-' + group.id" class="p-2 p-md-3 d-flex flex-column gap-2">
+                    @if (group.rows.length > 0) {
+                      @for (row of group.rows; track row.id; let i = $index) {
+                        <div class="d-none d-lg-grid er-bs-row-desktop align-items-center">
+                          <div class="d-flex align-items-center gap-2 min-w-0">
+                            <div class="d-inline-flex flex-column er-reorder-mini">
+                              <button
+                                type="button"
+                                class="er-reorder-btn"
+                                [disabled]="i === 0"
+                                [attr.aria-label]="'Move ' + row.label + ' up'"
+                                (click)="onReorderRow(group.id, row.id, -1)"
+                              >
+                                <i class="bi bi-caret-up-fill" aria-hidden="true"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="er-reorder-btn"
+                                [disabled]="i === group.rows.length - 1"
+                                [attr.aria-label]="'Move ' + row.label + ' down'"
+                                (click)="onReorderRow(group.id, row.id, 1)"
+                              >
+                                <i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              class="er-row-label-btn text-start text-truncate"
+                              (click)="openNotesModal(group.id, row.id)"
+                            >
+                              {{ row.label }}
+                            </button>
+                            @if (isComputedRow(row)) {
+                              <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                            }
+                          </div>
+
+                          <div class="d-flex align-items-center justify-content-end gap-1">
+                            @if (row.noteNumber) {
+                              <button
+                                type="button"
+                                class="btn btn-sm er-note-ref-btn"
+                                [attr.aria-label]="'Edit Note ' + row.noteNumber + ' for ' + row.label"
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                {{ row.noteNumber }}
+                              </button>
+                              <button
+                                type="button"
+                                class="btn btn-sm er-note-unlink-btn"
+                                [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
+                                (click)="requestInlineUnlink(group.id, row)"
+                              >
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                              </button>
+                            } @else {
+                              <button
+                                type="button"
+                                class="btn btn-sm er-note-calc-btn"
+                                [attr.aria-label]="'Add note and breakdown for ' + row.label"
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                <i class="bi bi-calculator-fill" aria-hidden="true"></i>
+                              </button>
+                            }
+                          </div>
+
+                          <div>
+                            @if (isComputedRow(row)) {
+                              <button
+                                type="button"
+                                class="er-computed-amount-btn w-100 text-end er-tabular"
+                                [class.text-danger]="getRowAmounts(row).current < 0"
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                {{ getRowAmounts(row).current | bdCurrency }}
+                              </button>
+                            } @else {
+                              <div class="input-group input-group-sm er-bs-amount-group">
+                                <button
+                                  type="button"
+                                  class="btn er-bs-sign-btn"
+                                  [class.is-neg]="row.currentAmount < 0"
+                                  [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
+                                  (click)="onToggleRowSign(group.id, row.id, 'current')"
+                                >
+                                  {{ row.currentAmount < 0 ? '-' : '+' }}
+                                </button>
+                                <label class="visually-hidden" [attr.for]="'bs-cur-' + row.id">
+                                  {{ row.label }} {{ data.currentPeriodLabel }}
+                                </label>
+                                <input
+                                  [id]="'bs-cur-' + row.id"
+                                  type="text"
+                                  inputmode="numeric"
+                                  class="form-control text-end er-tabular"
+                                  [value]="row.currentAmount | bdCurrency"
+                                  (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                />
+                              </div>
+                            }
+                          </div>
+
+                          <div>
+                            @if (isComputedRow(row)) {
+                              <button
+                                type="button"
+                                class="er-computed-amount-btn w-100 text-end er-tabular"
+                                [class.text-danger]="getRowAmounts(row).prior < 0"
+                                (click)="openNotesModal(group.id, row.id)"
+                              >
+                                {{ getRowAmounts(row).prior | bdCurrency }}
+                              </button>
+                            } @else {
+                              <div class="input-group input-group-sm er-bs-amount-group">
+                                <button
+                                  type="button"
+                                  class="btn er-bs-sign-btn"
+                                  [class.is-neg]="row.priorAmount < 0"
+                                  [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
+                                  (click)="onToggleRowSign(group.id, row.id, 'prior')"
+                                >
+                                  {{ row.priorAmount < 0 ? '-' : '+' }}
+                                </button>
+                                <label class="visually-hidden" [attr.for]="'bs-pri-' + row.id">
+                                  {{ row.label }} {{ data.priorPeriodLabel }}
+                                </label>
+                                <input
+                                  [id]="'bs-pri-' + row.id"
+                                  type="text"
+                                  inputmode="numeric"
+                                  class="form-control text-end er-tabular"
+                                  [value]="row.priorAmount | bdCurrency"
+                                  (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                />
+                              </div>
+                            }
+                          </div>
+                        </div>
+
+                        <!-- Mobile Card (< 992px) -->
+                        <article class="d-lg-none er-bs-mobile-card p-3">
+                          <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <div class="min-w-0">
+                              <div class="fw-semibold text-dark">{{ row.label }}</div>
+                              @if (isComputedRow(row)) {
+                                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                  <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                                </div>
+                              }
+                            </div>
+                            <er-button
+                              [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
+                              icon="bi-calculator"
+                              variant="secondary"
+                              size="sm"
+                              (clicked)="openNotesModal(group.id, row.id)"
+                            />
+                          </div>
+                          <div class="row g-2 pt-2 border-top">
+                            <div class="col-12 col-sm-6">
+                              <label class="form-label small fw-semibold text-secondary mb-1" [attr.for]="'mob-bs-cur-' + row.id">
+                                {{ data.currentPeriodLabel }}
+                              </label>
+                              @if (isComputedRow(row)) {
+                                <div class="er-computed-readonly-box er-tabular">
+                                  {{ getRowAmounts(row).current | bdCurrency }}
+                                </div>
+                              } @else {
+                                <div class="input-group er-bs-amount-group">
+                                  <button
+                                    type="button"
+                                    class="btn er-bs-sign-btn er-touch-44"
+                                    [class.is-neg]="row.currentAmount < 0"
+                                    (click)="onToggleRowSign(group.id, row.id, 'current')"
+                                  >
+                                    {{ row.currentAmount < 0 ? '-' : '+' }}
+                                  </button>
+                                  <input
+                                    [id]="'mob-bs-cur-' + row.id"
+                                    type="text"
+                                    inputmode="numeric"
+                                    class="form-control text-end er-tabular"
+                                    [value]="row.currentAmount | bdCurrency"
+                                    (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                  />
+                                </div>
+                              }
+                            </div>
+                            <div class="col-12 col-sm-6">
+                              <label class="form-label small fw-semibold text-secondary mb-1" [attr.for]="'mob-bs-pri-' + row.id">
+                                {{ data.priorPeriodLabel }}
+                              </label>
+                              @if (isComputedRow(row)) {
+                                <div class="er-computed-readonly-box er-tabular">
+                                  {{ getRowAmounts(row).prior | bdCurrency }}
+                                </div>
+                              } @else {
+                                <div class="input-group er-bs-amount-group">
+                                  <button
+                                    type="button"
+                                    class="btn er-bs-sign-btn er-touch-44"
+                                    [class.is-neg]="row.priorAmount < 0"
+                                    (click)="onToggleRowSign(group.id, row.id, 'prior')"
+                                  >
+                                    {{ row.priorAmount < 0 ? '-' : '+' }}
+                                  </button>
+                                  <input
+                                    [id]="'mob-bs-pri-' + row.id"
+                                    type="text"
+                                    inputmode="numeric"
+                                    class="form-control text-end er-tabular"
+                                    [value]="row.priorAmount | bdCurrency"
+                                    (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                  />
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        </article>
+                      }
+                    } @else if (group.usesAggregateSummary) {
+                      <div class="er-aggregate-box p-3">
+                        <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
+                          <div class="small text-secondary">
+                            Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Balance Sheet screenshots. Adjust section totals below or use <strong>Manage Fields</strong> to itemize account heads.
+                          </div>
+                          <er-button
+                            label="Add Account Heads"
+                            icon="bi-plus-lg"
+                            variant="secondary"
+                            size="sm"
+                            (clicked)="openManageFields(group.id)"
+                          />
+                        </div>
+                        <div class="row g-3">
+                          <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold mb-1" [attr.for]="'agg-cur-' + group.id">
+                              {{ group.title }} Total ({{ data.currentPeriodLabel }})
+                            </label>
+                            <input
+                              [id]="'agg-cur-' + group.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control form-control-sm text-end er-tabular"
+                              [value]="group.aggregateCurrent | bdCurrency"
+                              (change)="onAggregateAmountChange(group.id, 'current', $any($event.target).value)"
+                            />
+                          </div>
+                          <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold mb-1" [attr.for]="'agg-pri-' + group.id">
+                              {{ group.title }} Total ({{ data.priorPeriodLabel }})
+                            </label>
+                            <input
+                              [id]="'agg-pri-' + group.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control form-control-sm text-end er-tabular"
+                              [value]="group.aggregatePrior | bdCurrency"
+                              (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target).value)"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="text-center py-3">
+                        <p class="small text-secondary mb-2">No account heads added under {{ group.title }} yet.</p>
+                        <er-button
+                          label="Manage Fields"
+                          icon="bi-plus-lg"
+                          variant="secondary"
+                          size="sm"
+                          (clicked)="openManageFields(group.id)"
+                        />
+                      </div>
+                    }
+
+                    <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
+                      <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
+                      <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+                        <span>{{ getGroupTotal(group.id).current | bdCurrency }}</span>
+                        <span>{{ getGroupTotal(group.id).prior | bdCurrency }}</span>
+                      </div>
+                      <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                        <span>{{ data.currentPeriodLabel }}: {{ getGroupTotal(group.id).current | bdCurrency }}</span>
+                        <span>{{ data.priorPeriodLabel }}: {{ getGroupTotal(group.id).prior | bdCurrency }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Total Equity and Liabilities Grand Total Bar -->
+            <div class="er-total-bar er-bs-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+              <span class="fw-bold text-primary">Total Equity and Liabilities</span>
+              <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+                <span>{{ totals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</span>
+                <span>{{ totals.totalEquityAndLiabilitiesPrior | bdCurrency }}</span>
+              </div>
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                <span>{{ data.currentPeriodLabel }}: {{ totals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</span>
+                <span>{{ data.priorPeriodLabel }}: {{ totals.totalEquityAndLiabilitiesPrior | bdCurrency }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Action Bar matching "4. Balance Sheet-Summary View.png" & "Extended View.png" -->
+        <div class="er-bs-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+          <div class="small text-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            @if (data.lastSavedAt) {
+              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
+            } @else {
+              <span>{{ biz.hasSuppliedFinancialDataset ? 'Supplied screenshot figures · Local UI state' : 'Local UI draft' }}</span>
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <er-button
+              label="Save Draft"
+              variant="primary"
+              size="sm"
+              (clicked)="saveDraft()"
+            />
+            <er-button
+              label="Save & Continue"
+              icon="bi-arrow-right"
+              iconPosition="end"
+              variant="primary"
+              size="sm"
+              [disabled]="true"
+              disabledReason="Income statement is scheduled for Batch 4"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Manage Fields Modal ("4. Balance Sheet-Manage Field.png") -->
+      <er-manage-fields-modal
+        [open]="manageFieldsGroupId() !== null"
+        [group]="manageFieldsGroup()"
+        (closed)="manageFieldsGroupId.set(null)"
+        (saved)="onManageFieldsSaved($event)"
+      />
+
+      <!-- Notes & Breakdowns / PPE Modal ("4. Balance Sheet-Notes Modal.png" & PDF Page 3–4) -->
+      <er-notes-breakdown-modal
+        [open]="notesTarget() !== null"
+        [groupId]="notesTarget()?.groupId ?? null"
+        [row]="activeNotesRow()"
+        [allGroups]="data.groups"
+        [currentPeriodLabel]="data.currentPeriodLabel"
+        [priorPeriodLabel]="data.priorPeriodLabel"
+        (closed)="notesTarget.set(null)"
+        (saved)="onNotesSaved($event)"
+        (unlinked)="onNotesUnlinked($event)"
+      />
+
+      <!-- Reconciliation Comparison Drawer -->
+      <er-detail-drawer
+        [open]="reconcileDrawerOpen()"
+        title="Balance Sheet Reconciliation"
+        subtitle="Total Assets vs Total Equity and Liabilities (BDT)"
+        size="md"
+        (closed)="reconcileDrawerOpen.set(false)"
+      >
+        <p class="small text-secondary mb-3">
+          Compare Assets against Equity and Liabilities across both reporting dates. No automatic balancing adjustment is applied.
+        </p>
+
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Particulars</th>
+                <th scope="col" class="text-end">{{ data.currentPeriodLabel }}</th>
+                <th scope="col" class="text-end">{{ data.priorPeriodLabel }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="fw-medium">Total Assets</td>
+                <td class="text-end er-tabular fw-semibold">{{ totals.totalAssetsCurrent | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ totals.totalAssetsPrior | bdCurrency }}</td>
+              </tr>
+              <tr>
+                <td class="fw-medium">Total Equity</td>
+                <td class="text-end er-tabular">{{ totals.totalEquityCurrent | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ totals.totalEquityPrior | bdCurrency }}</td>
+              </tr>
+              <tr>
+                <td class="fw-medium">Total Liabilities</td>
+                <td class="text-end er-tabular">{{ totals.totalLiabilitiesCurrent | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ totals.totalLiabilitiesPrior | bdCurrency }}</td>
+              </tr>
+              <tr class="table-light fw-semibold">
+                <td>Total Equity and Liabilities</td>
+                <td class="text-end er-tabular">{{ totals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ totals.totalEquityAndLiabilitiesPrior | bdCurrency }}</td>
+              </tr>
+              <tr
+                [class.table-success]="totals.currentReconciliation.isBalanced && totals.priorReconciliation.isBalanced"
+                [class.table-warning]="!totals.currentReconciliation.isBalanced || !totals.priorReconciliation.isBalanced"
+              >
+                <td class="fw-bold">Difference (Assets − Equity &amp; Liabilities)</td>
+                <td class="text-end er-tabular fw-bold">
+                  {{ totals.currentReconciliation.difference | bdCurrency }}
+                </td>
+                <td class="text-end er-tabular fw-bold">
+                  {{ totals.priorReconciliation.difference | bdCurrency }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <er-validation-message
+          mode="banner"
+          [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
+          [message]="totals.currentReconciliation.message"
+        />
+
+        <ng-container drawer-footer>
+          <er-button
+            label="Done"
+            variant="primary"
+            size="sm"
+            (clicked)="reconcileDrawerOpen.set(false)"
+          />
+        </ng-container>
+      </er-detail-drawer>
+
+      <!-- Inline Note Unlink Confirmation -->
+      <er-confirm-dialog
+        [open]="unlinkTarget() !== null"
+        title="Remove note reference?"
+        [message]="'Unlink the note reference from ' + (unlinkTarget()?.label ?? 'this account head') + '? The current Balance Sheet amounts will remain editable directly.'"
+        confirmLabel="Unlink Note"
+        cancelLabel="Cancel"
+        variant="destructive"
+        (confirmed)="confirmInlineUnlink()"
+        (cancelled)="unlinkTarget.set(null)"
+      />
+    }
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to open the Balance Sheet workspace."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

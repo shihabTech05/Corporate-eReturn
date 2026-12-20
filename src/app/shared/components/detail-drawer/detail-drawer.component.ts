@@ -27,6 +27,7 @@ import {
         class="er-drawer-panel d-flex flex-column"
         [class.er-drawer-panel--wide]="size === 'lg'"
         [class.er-drawer-panel--xl]="size === 'xl'"
+        [class.er-drawer-panel--xxl]="size === 'xxl'"
         [class.er-drawer-panel--modal]="presentation === 'modal'"
         role="dialog"
         aria-modal="true"
@@ -112,6 +113,10 @@ import {
         width: min(960px, calc(100vw - 2rem));
       }
 
+      .er-drawer-panel--modal.er-drawer-panel--xxl {
+        width: min(1320px, calc(100vw - 2rem));
+      }
+
       .er-drawer-header {
         padding: 1rem 1.25rem;
         border-bottom: 1px solid var(--er-border);
@@ -153,9 +158,11 @@ import {
         .er-drawer-panel,
         .er-drawer-panel--wide,
         .er-drawer-panel--xl,
+        .er-drawer-panel--xxl,
         .er-drawer-panel--modal,
         .er-drawer-panel--modal.er-drawer-panel--wide,
-        .er-drawer-panel--modal.er-drawer-panel--xl {
+        .er-drawer-panel--modal.er-drawer-panel--xl,
+        .er-drawer-panel--modal.er-drawer-panel--xxl {
           top: 0;
           left: 0;
           right: 0;
@@ -188,7 +195,7 @@ export class DetailDrawerComponent implements OnChanges {
   @Input() open = false;
   @Input({ required: true }) title = '';
   @Input() subtitle = '';
-  @Input() size: 'md' | 'lg' | 'xl' = 'md';
+  @Input() size: 'md' | 'lg' | 'xl' | 'xxl' = 'md';
   @Input() presentation: 'drawer' | 'modal' = 'drawer';
   @Input() closeOnEscape = true;
   @Input() closeAriaLabel = 'Close panel';

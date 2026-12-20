@@ -57,6 +57,11 @@
           (manageBusinessRequested)="manageDrawerOpen.set(true)"
         />
       }
+      @case ('balance-sheet') {
+        <er-balance-sheet-view
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+        />
+      }
       @case ('auditor-report-view') {
         <er-auditor-report-full-view
           (editRequested)="openReportEditor()"

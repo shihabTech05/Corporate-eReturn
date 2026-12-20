@@ -1,0 +1,373 @@
+import {
+  calculateParentNetFromChildren,
+  DuplicateNoteCheckResult,
+  NoteAssignment,
+  reconcileBalanceSheet,
+  SignedChildEntry,
+  validateDepreciationRate,
+  validateUniqueNoteMapping,
+} from '../../core/utils/financial-rules';
+import {
+  BalanceSheetAccountRow,
+  BalanceSheetGroup,
+  BalanceSheetGroupId,
+  BalanceSheetTotalsSummary,
+  GeneralBreakdownRow,
+  ManageFieldOption,
+  PpeBreakdownRow,
+  PpeComputedRow,
+  PpeScheduleTotals,
+} from './balance-sheet.models';
+
+/**
+ * Determines whether a Balance Sheet parent account head is driven automatically
+ * by child-level breakdown inputs and therefore must remain read-only.
+ */
+export function isRowComputedFromChildren(row: BalanceSheetAccountRow): boolean {
+  if (!row.calculationEnabled) {
+    return false;
+  }
+  if (row.isPartialSourceBreakdown) {
+    return false;
+  }
+  if (row.breakdownKind === 'ppe') {
+    return row.ppeRows.length > 0;
+  }
+  return row.generalRows.length > 0;
+}
+
+/**
+ * Calculates net signed totals for a general breakdown table using positive and negative children.
+ * Retains negative sign automatically without any parent-level sign selector.
+ */
+export function calculateGeneralBreakdownTotals(
+  rows: readonly GeneralBreakdownRow[],
+): { current: number; prior: number } {
+  const currentChildren: SignedChildEntry[] = rows.map((row) => ({
+    id: row.id,
+    label: row.particulars,
+    sign: row.currentSign,
+    magnitude: row.currentMagnitude,
+  }));
+  const priorChildren: SignedChildEntry[] = rows.map((row) => ({
+    id: row.id,
+    label: row.particulars,
+    sign: row.priorSign,
+    magnitude: row.priorMagnitude,
+  }));
+
+  return {
+    current: calculateParentNetFromChildren(currentChildren).netValue,
+    prior: calculateParentNetFromChildren(priorChildren).netValue,
+  };
+}
+
+/**
+ * Computes derived PPE row columns matching Edge Cases PDF Page 3–4 (Table 1):
+ * - Total = Opening WDV + Addition During This Year - Disposal
+ * - Depreciation Charged = round(Total * (Rate / 100))
+ * - WDV as on 30 JUN 2026 = Total - Depreciation Charged
+ *
+ * Note: Accumulated Depreciation vs Opening WDV is tracked transparently for reviewer awareness,
+ * without enforcing a blocking rule while business policy remains undecided.
+ */
+export function computePpeRow(row: PpeBreakdownRow): PpeComputedRow {
+  const safeOpening = Number.isFinite(row.openingWdv) ? row.openingWdv : 0;
+  const safeAddition = Number.isFinite(row.addition) ? row.addition : 0;
+  const safeDisposal = Number.isFinite(row.disposal) ? row.disposal : 0;
+  const safeAccum = Number.isFinite(row.accumulatedDepreciation) ? row.accumulatedDepreciation : 0;
+  const safeRate = Number.isFinite(row.depreciationRate) ? row.depreciationRate : 0;
+
+  const total = safeOpening + safeAddition - safeDisposal;
+  const clampedRate = Math.min(100, Math.max(0, safeRate));
+  const depreciationCharged = Math.round(total * (clampedRate / 100));
+  const closingWdv = total - depreciationCharged;
+
+  return {
+    id: row.id,
+    total,
+    depreciationCharged,
+    closingWdv,
+    exceedsOpeningWdv: safeAccum > safeOpening,
+  };
+}
+
+/**
+ * Computes aggregate totals across all PPE breakdown rows.
+ */
+export function calculatePpeScheduleTotals(rows: readonly PpeBreakdownRow[]): PpeScheduleTotals {
+  let value = 0;
+  let openingWdv = 0;
+  let addition = 0;
+  let accumulatedDepreciation = 0;
+  let disposal = 0;
+  let total = 0;
+  let depreciationCharged = 0;
+  let closingWdv = 0;
+  let hasAccumulatedAboveWdv = false;
+
+  for (const row of rows) {
+    const computed = computePpeRow(row);
+    value += Number.isFinite(row.value) ? row.value : 0;
+    openingWdv += Number.isFinite(row.openingWdv) ? row.openingWdv : 0;
+    addition += Number.isFinite(row.addition) ? row.addition : 0;
+    accumulatedDepreciation += Number.isFinite(row.accumulatedDepreciation)
+      ? row.accumulatedDepreciation
+      : 0;
+    disposal += Number.isFinite(row.disposal) ? row.disposal : 0;
+    total += computed.total;
+    depreciationCharged += computed.depreciationCharged;
+    closingWdv += computed.closingWdv;
+    if (computed.exceedsOpeningWdv) {
+      hasAccumulatedAboveWdv = true;
+    }
+  }
+
+  return {
+    value,
+    openingWdv,
+    addition,
+    accumulatedDepreciation,
+    disposal,
+    total,
+    depreciationCharged,
+    closingWdv,
+    hasAccumulatedAboveWdv,
+  };
+}
+
+/**
+ * Validates PPE breakdown rows:
+ * - Depreciation rate must be 0% through 100% inclusive.
+ * - When Property Type is "Other", manual property details are required.
+ * - Does NOT reject accumulated depreciation > opening WDV (unresolved business policy).
+ */
+export interface PpeRowValidationErrors {
+  readonly customPropertyType?: string;
+  readonly depreciationRate?: string;
+}
+
+export function validatePpeRows(
+  rows: readonly PpeBreakdownRow[],
+): Readonly<Record<string, PpeRowValidationErrors>> {
+  const errors: Record<string, PpeRowValidationErrors> = {};
+
+  for (const row of rows) {
+    const rowErr: { customPropertyType?: string; depreciationRate?: string } = {};
+
+    if (row.propertyType === 'Other' && row.customPropertyType.trim().length === 0) {
+      rowErr.customPropertyType = 'Specify custom property details when "Other" is selected.';
+    }
+
+    const rateCheck = validateDepreciationRate(row.depreciationRate);
+    if (!rateCheck.isValid && rateCheck.message) {
+      rowErr.depreciationRate = rateCheck.message;
+    }
+
+    if (rowErr.customPropertyType || rowErr.depreciationRate) {
+      errors[row.id] = rowErr;
+    }
+  }
+
+  return errors;
+}
+
+/**
+ * Returns the effective current and prior amounts for a single account row.
+ * Child-driven parent rows automatically compute their net values.
+ */
+export function getEffectiveRowAmounts(
+  row: BalanceSheetAccountRow,
+): { current: number; prior: number } {
+  if (!isRowComputedFromChildren(row)) {
+    return {
+      current: row.currentAmount,
+      prior: row.priorAmount,
+    };
+  }
+  if (row.breakdownKind === 'ppe') {
+    const ppeTotals = calculatePpeScheduleTotals(row.ppeRows);
+    return {
+      current: ppeTotals.closingWdv,
+      prior: ppeTotals.openingWdv,
+    };
+  }
+  return calculateGeneralBreakdownTotals(row.generalRows);
+}
+
+/**
+ * Computes totals for a single Balance Sheet group (either from its itemized rows
+ * or from its aggregate summary figures if no rows are configured).
+ */
+export function calculateGroupTotals(group: BalanceSheetGroup): { current: number; prior: number } {
+  if (group.usesAggregateSummary && group.rows.length === 0) {
+    return {
+      current: group.aggregateCurrent,
+      prior: group.aggregatePrior,
+    };
+  }
+
+  let current = 0;
+  let prior = 0;
+  for (const row of group.rows) {
+    const amounts = getEffectiveRowAmounts(row);
+    current += amounts.current;
+    prior += amounts.prior;
+  }
+
+  return {
+    current: Object.is(current, -0) ? 0 : current,
+    prior: Object.is(prior, -0) ? 0 : prior,
+  };
+}
+
+/**
+ * Computes all group totals, Total Assets, Total Equity & Liabilities, and reconciliation
+ * for both reporting dates.
+ */
+export function calculateBalanceSheetTotals(
+  groups: readonly BalanceSheetGroup[],
+): BalanceSheetTotalsSummary {
+  const groupTotals: Record<BalanceSheetGroupId, { current: number; prior: number }> = {
+    'non-current-asset': { current: 0, prior: 0 },
+    'current-asset': { current: 0, prior: 0 },
+    equity: { current: 0, prior: 0 },
+    'non-current-liabilities': { current: 0, prior: 0 },
+    'current-liabilities': { current: 0, prior: 0 },
+  };
+
+  for (const group of groups) {
+    groupTotals[group.id] = calculateGroupTotals(group);
+  }
+
+  const totalAssetsCurrent =
+    groupTotals['non-current-asset'].current + groupTotals['current-asset'].current;
+  const totalAssetsPrior =
+    groupTotals['non-current-asset'].prior + groupTotals['current-asset'].prior;
+
+  const totalEquityCurrent = groupTotals['equity'].current;
+  const totalEquityPrior = groupTotals['equity'].prior;
+
+  const totalLiabilitiesCurrent =
+    groupTotals['non-current-liabilities'].current + groupTotals['current-liabilities'].current;
+  const totalLiabilitiesPrior =
+    groupTotals['non-current-liabilities'].prior + groupTotals['current-liabilities'].prior;
+
+  const totalEquityAndLiabilitiesCurrent = totalEquityCurrent + totalLiabilitiesCurrent;
+  const totalEquityAndLiabilitiesPrior = totalEquityPrior + totalLiabilitiesPrior;
+
+  return {
+    groupTotals,
+    totalAssetsCurrent,
+    totalAssetsPrior,
+    totalEquityCurrent,
+    totalEquityPrior,
+    totalLiabilitiesCurrent,
+    totalLiabilitiesPrior,
+    totalEquityAndLiabilitiesCurrent,
+    totalEquityAndLiabilitiesPrior,
+    currentReconciliation: reconcileBalanceSheet(
+      totalAssetsCurrent,
+      totalEquityCurrent,
+      totalLiabilitiesCurrent,
+    ),
+    priorReconciliation: reconcileBalanceSheet(
+      totalAssetsPrior,
+      totalEquityPrior,
+      totalLiabilitiesPrior,
+    ),
+  };
+}
+
+/**
+ * Collects all assigned note references across every Balance Sheet group and account head
+ * for duplicate note validation.
+ */
+export function collectBalanceSheetNoteAssignments(
+  groups: readonly BalanceSheetGroup[],
+): readonly NoteAssignment[] {
+  const assignments: NoteAssignment[] = [];
+  for (const group of groups) {
+    for (const row of group.rows) {
+      const trimmed = row.noteNumber.trim();
+      if (trimmed) {
+        assignments.push({
+          locationId: row.id,
+          locationLabel: `${row.label} (${group.title})`,
+          noteNumber: trimmed,
+        });
+      }
+    }
+  }
+  return assignments;
+}
+
+/**
+ * Validates that a candidate note number is not already assigned to a different Balance Sheet account head.
+ * Editing the current row's own note does not falsely conflict with itself.
+ */
+export function checkDuplicateBalanceSheetNote(
+  candidateNote: string,
+  currentRowId: string,
+  groups: readonly BalanceSheetGroup[],
+): DuplicateNoteCheckResult {
+  const existing = collectBalanceSheetNoteAssignments(groups);
+  return validateUniqueNoteMapping(candidateNote, currentRowId, existing);
+}
+
+/**
+ * Builds the checklist for the Manage Fields modal combining active group rows
+ * and predefined catalog options while preserving locked/required fields.
+ */
+export function buildManageFieldOptions(
+  group: BalanceSheetGroup,
+  catalog: readonly string[],
+): ManageFieldOption[] {
+  const options: ManageFieldOption[] = [];
+  const seenLower = new Set<string>();
+
+  for (const row of group.rows) {
+    const key = row.label.trim().toLowerCase();
+    seenLower.add(key);
+    options.push({
+      id: row.id,
+      label: row.label,
+      checked: true,
+      locked: !!row.locked,
+      noteNumber: row.noteNumber,
+      hasValues: row.currentAmount !== 0 || row.priorAmount !== 0 || row.noteNumber.trim() !== '',
+      isExistingRow: true,
+      breakdownKind: row.breakdownKind,
+    });
+  }
+
+  for (const catalogLabel of catalog) {
+    const key = catalogLabel.trim().toLowerCase();
+    if (seenLower.has(key)) {
+      continue;
+    }
+    seenLower.add(key);
+    const isPpe = key === 'property, plant and equipment';
+    options.push({
+      id: `cat-${group.id}-${key.replace(/[^a-z0-9]+/g, '-')}`,
+      label: catalogLabel,
+      checked: false,
+      locked: false,
+      noteNumber: '',
+      hasValues: false,
+      isExistingRow: false,
+      breakdownKind: isPpe ? 'ppe' : 'general',
+    });
+  }
+
+  return options;
+}
+
+/**
+ * Identifies populated existing rows that would be removed if Manage Fields selections are saved.
+ */
+export function findPopulatedRemovedFields(
+  options: readonly ManageFieldOption[],
+): readonly ManageFieldOption[] {
+  return options.filter((opt) => opt.isExistingRow && !opt.checked && opt.hasValues);
+}

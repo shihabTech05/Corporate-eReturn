@@ -1,0 +1,904 @@
+<er-detail-drawer
+  [open]="open"
+  [title]="modalTitle"
+  [subtitle]="modalSubtitle"
+  [size]="isPpeMode ? 'xxl' : 'xl'"
+  presentation="modal"
+  closeAriaLabel="Close Notes and breakdowns dialog"
+  [closeOnEscape]="!hasNestedDialog"
+  (closed)="requestClose()"
+>
+  @if (row) {
+    <form [formGroup]="metaForm" novalidate>
+      <!-- Note Number & Note Name matching "4. Balance Sheet-Notes Modal.png" & PDF Page 3–4 -->
+      <div class="row g-3 mb-2">
+        <div class="col-12 col-md-4">
+          <er-form-field
+            label="Note Number"
+            controlId="er-note-number"
+            [required]="true"
+            [error]="noteNumberError()"
+          >
+            <input
+              id="er-note-number"
+              type="text"
+              class="form-control"
+              [class.is-invalid]="!!noteNumberError()"
+              formControlName="noteNumber"
+              placeholder="e.g. 10"
+              [attr.aria-invalid]="!!noteNumberError()"
+              (input)="onMetaInput()"
+            />
+          </er-form-field>
+        </div>
+
+        <div class="col-12 col-md-8">
+          <er-form-field
+            label="Note Name"
+            controlId="er-note-name"
+            [required]="true"
+            [error]="noteNameError()"
+          >
+            <input
+              id="er-note-name"
+              type="text"
+              class="form-control"
+              [class.is-invalid]="!!noteNameError()"
+              formControlName="noteName"
+              placeholder="Enter note title"
+              [attr.aria-invalid]="!!noteNameError()"
+              (input)="onMetaInput()"
+            />
+          </er-form-field>
+        </div>
+      </div>
+
+      <!-- Collapsible Note Description matching screenshot -->
+      <div class="er-note-desc-box mb-3">
+        <button
+          type="button"
+          class="er-note-desc-toggle w-100 d-flex align-items-center gap-2 text-start"
+          [attr.aria-expanded]="descriptionExpanded()"
+          (click)="descriptionExpanded.set(!descriptionExpanded())"
+        >
+          <i
+            class="bi"
+            [class.bi-chevron-down]="!descriptionExpanded()"
+            [class.bi-chevron-up]="descriptionExpanded()"
+            aria-hidden="true"
+          ></i>
+          <span class="fw-semibold small text-dark">Note Description</span>
+          @if (!descriptionExpanded() && metaForm.controls.noteDescription.value.trim().length > 0) {
+            <span class="small text-secondary ms-1">(saved)</span>
+          }
+        </button>
+
+        @if (descriptionExpanded()) {
+          <div class="pt-2">
+            <label class="visually-hidden" for="er-note-description">Note Description</label>
+            <textarea
+              id="er-note-description"
+              rows="3"
+              class="form-control form-control-sm"
+              formControlName="noteDescription"
+              placeholder="Add explanatory note text for this account head..."
+              (input)="onMetaInput()"
+            ></textarea>
+          </div>
+        }
+      </div>
+    </form>
+
+    <!-- MODE A: PROPERTY, PLANT & EQUIPMENT SCHEDULE (Edge Cases PDF Page 3–4 Table 1) -->
+    @if (isPpeMode) {
+      <section aria-labelledby="er-ppe-heading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div>
+            <h3 id="er-ppe-heading" class="h6 fw-semibold mb-0 text-dark">
+              Property, Plant &amp; Equipment Calculation
+            </h3>
+            <p class="small text-secondary mb-0">
+              Parent Balance Sheet amounts compute automatically from WDV totals below (read-only on Balance Sheet).
+            </p>
+          </div>
+          <er-button
+            label="Add Property"
+            icon="bi-plus-circle"
+            variant="secondary"
+            size="sm"
+            (clicked)="addPpeRow()"
+          />
+        </div>
+
+        <!-- Explicit pending business decision notice (Accumulated Depreciation vs WDV) -->
+        <div class="mb-3">
+          <er-validation-message
+            mode="banner"
+            variant="info"
+            [message]="
+              ppeTotals().hasAccumulatedAboveWdv
+                ? 'Accumulated Depreciation vs Written Down Value (WDV) validation rule is pending business confirmation. Rows where accumulated depreciation exceeds opening WDV are marked below and remain editable without a blocking policy.'
+                : 'Accumulated Depreciation vs Written Down Value (WDV) validation rule is pending business confirmation. Values where accumulated depreciation exceeds opening WDV remain editable without a blocking policy.'
+            "
+          />
+        </div>
+
+        <!-- Desktop & Tablet Horizontally Scrollable Table with Sticky First Column (>= 992px) -->
+        <div class="d-none d-lg-block er-ppe-table-wrap mb-3">
+          <table class="table table-bordered align-middle mb-0 er-ppe-table">
+            <thead>
+              <tr>
+                <th scope="col" class="er-sticky-col er-ppe-col-type">Property Type &amp; Description</th>
+                <th scope="col" class="text-end">Value</th>
+                <th scope="col" class="text-end">WDV as on {{ priorPeriodLabel }}</th>
+                <th scope="col" class="text-end">Addition During This Year</th>
+                <th scope="col" class="text-end">Accumulated Depreciation</th>
+                <th scope="col" class="text-end">Disposal</th>
+                <th scope="col" class="text-end">Total</th>
+                <th scope="col" class="text-end">Rate (%)</th>
+                <th scope="col" class="text-end">Depreciation Charged</th>
+                <th scope="col" class="text-end">WDV as on {{ currentPeriodLabel }}</th>
+                <th scope="col" class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of ppeRows(); track item.id; let i = $index) {
+                <tr>
+                  <td class="er-sticky-col er-ppe-col-type">
+                    <div class="d-flex align-items-start gap-2">
+                      <span class="badge text-bg-light border text-secondary mt-1">{{ i + 1 }}</span>
+                      <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
+                        <label class="visually-hidden" [attr.for]="'ppe-type-' + item.id">
+                          Property {{ i + 1 }} Type
+                        </label>
+                        <select
+                          [id]="'ppe-type-' + item.id"
+                          class="form-select form-select-sm"
+                          [ngModel]="item.propertyType"
+                          (ngModelChange)="updatePpeField(item.id, 'propertyType', $event)"
+                        >
+                          @for (pt of propertyTypes; track pt) {
+                            <option [value]="pt">{{ pt }}</option>
+                          }
+                        </select>
+
+                        @if (item.propertyType === 'Other') {
+                          <div>
+                            <label class="visually-hidden" [attr.for]="'ppe-custom-' + item.id">
+                              Property {{ i + 1 }} Manual Property Details
+                            </label>
+                            <input
+                              [id]="'ppe-custom-' + item.id"
+                              type="text"
+                              class="form-control form-control-sm"
+                              [class.is-invalid]="!!getPpeRowError(item.id).customPropertyType"
+                              placeholder="Specify property details *"
+                              [ngModel]="item.customPropertyType"
+                              (ngModelChange)="updatePpeField(item.id, 'customPropertyType', $event)"
+                              [attr.aria-invalid]="!!getPpeRowError(item.id).customPropertyType"
+                            />
+                            @if (getPpeRowError(item.id).customPropertyType; as err) {
+                              <er-validation-message mode="inline" variant="danger" [message]="err" />
+                            }
+                          </div>
+                        }
+
+                        <label class="visually-hidden" [attr.for]="'ppe-desc-' + item.id">
+                          Property {{ i + 1 }} Description
+                        </label>
+                        <input
+                          [id]="'ppe-desc-' + item.id"
+                          type="text"
+                          class="form-control form-control-sm text-secondary"
+                          placeholder="Asset description (e.g. Building)"
+                          [ngModel]="item.description"
+                          (ngModelChange)="updatePpeField(item.id, 'description', $event)"
+                        />
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'ppe-val-' + item.id">Row {{ i + 1 }} Value</label>
+                    <input
+                      [id]="'ppe-val-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
+                      [value]="item.value | bdCurrency"
+                      (change)="updatePpeNumericField(item.id, 'value', $any($event.target).value)"
+                    />
+                  </td>
+
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'ppe-open-' + item.id">
+                      Row {{ i + 1 }} Opening WDV
+                    </label>
+                    <input
+                      [id]="'ppe-open-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
+                      [value]="item.openingWdv | bdCurrency"
+                      (change)="updatePpeNumericField(item.id, 'openingWdv', $any($event.target).value)"
+                    />
+                  </td>
+
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'ppe-add-' + item.id">
+                      Row {{ i + 1 }} Addition During This Year
+                    </label>
+                    <input
+                      [id]="'ppe-add-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
+                      [value]="item.addition | bdCurrency"
+                      (change)="updatePpeNumericField(item.id, 'addition', $any($event.target).value)"
+                    />
+                  </td>
+
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'ppe-accum-' + item.id">
+                      Row {{ i + 1 }} Accumulated Depreciation
+                    </label>
+                    <input
+                      [id]="'ppe-accum-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
+                      [value]="item.accumulatedDepreciation | bdCurrency"
+                      (change)="updatePpeNumericField(item.id, 'accumulatedDepreciation', $any($event.target).value)"
+                    />
+                    @if (getPpeComputed(item.id).exceedsOpeningWdv) {
+                      <div class="er-ppe-policy-hint">Above opening WDV (policy pending)</div>
+                    }
+                  </td>
+
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'ppe-disp-' + item.id">Row {{ i + 1 }} Disposal</label>
+                    <input
+                      [id]="'ppe-disp-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
+                      [value]="item.disposal | bdCurrency"
+                      (change)="updatePpeNumericField(item.id, 'disposal', $any($event.target).value)"
+                    />
+                  </td>
+
+                  <td class="text-end er-tabular fw-medium bg-light">
+                    {{ getPpeComputed(item.id).total | bdCurrency }}
+                  </td>
+
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'ppe-rate-' + item.id">
+                      Row {{ i + 1 }} Depreciation Rate %
+                    </label>
+                    <input
+                      [id]="'ppe-rate-' + item.id"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      class="form-control form-control-sm text-end er-tabular er-ppe-rate-input"
+                      [class.is-invalid]="!!getPpeRowError(item.id).depreciationRate"
+                      [value]="item.depreciationRate"
+                      [attr.aria-invalid]="!!getPpeRowError(item.id).depreciationRate"
+                      (input)="updatePpeNumericField(item.id, 'depreciationRate', $any($event.target).value)"
+                    />
+                    @if (getPpeRowError(item.id).depreciationRate; as err) {
+                      <er-validation-message mode="inline" variant="danger" [message]="err" />
+                    }
+                  </td>
+
+                  <td class="text-end er-tabular bg-light">
+                    {{ getPpeComputed(item.id).depreciationCharged | bdCurrency }}
+                  </td>
+
+                  <td class="text-end er-tabular fw-semibold bg-light">
+                    {{ getPpeComputed(item.id).closingWdv | bdCurrency }}
+                  </td>
+
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm er-trash-btn"
+                      [attr.aria-label]="'Remove property row ' + (i + 1)"
+                      title="Remove property row"
+                      (click)="removePpeRow(item.id)"
+                    >
+                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="er-ppe-total-row fw-bold">
+                <td class="er-sticky-col">Total</td>
+                <td class="text-end er-tabular">{{ ppeTotals().value | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ ppeTotals().openingWdv | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ ppeTotals().addition | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ ppeTotals().accumulatedDepreciation | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ ppeTotals().disposal | bdCurrency }}</td>
+                <td class="text-end er-tabular">{{ ppeTotals().total | bdCurrency }}</td>
+                <td class="text-end text-secondary">—</td>
+                <td class="text-end er-tabular">{{ ppeTotals().depreciationCharged | bdCurrency }}</td>
+                <td class="text-end er-tabular text-primary">{{ ppeTotals().closingWdv | bdCurrency }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Mobile & Compact Tablet Stacked PPE Property Cards (< 992px) -->
+        <div class="d-lg-none d-flex flex-column gap-3 mb-3">
+          @for (item of ppeRows(); track item.id; let i = $index) {
+            <article class="er-mobile-breakdown-card p-3">
+              <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                <span class="fw-semibold small text-dark">Property #{{ i + 1 }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm er-trash-btn"
+                  [attr.aria-label]="'Remove property row ' + (i + 1)"
+                  (click)="removePpeRow(item.id)"
+                >
+                  <i class="bi bi-trash3-fill me-1" aria-hidden="true"></i>
+                  <span>Remove</span>
+                </button>
+              </div>
+
+              <er-form-field label="Property Type" [controlId]="'mob-ppe-type-' + item.id" [required]="true">
+                <select
+                  [id]="'mob-ppe-type-' + item.id"
+                  class="form-select"
+                  [ngModel]="item.propertyType"
+                  (ngModelChange)="updatePpeField(item.id, 'propertyType', $event)"
+                >
+                  @for (pt of propertyTypes; track pt) {
+                    <option [value]="pt">{{ pt }}</option>
+                  }
+                </select>
+              </er-form-field>
+
+              @if (item.propertyType === 'Other') {
+                <er-form-field
+                  label="Manual Property Details"
+                  [controlId]="'mob-ppe-custom-' + item.id"
+                  [required]="true"
+                  [error]="getPpeRowError(item.id).customPropertyType || null"
+                >
+                  <input
+                    [id]="'mob-ppe-custom-' + item.id"
+                    type="text"
+                    class="form-control"
+                    [class.is-invalid]="!!getPpeRowError(item.id).customPropertyType"
+                    placeholder="Specify property details"
+                    [ngModel]="item.customPropertyType"
+                    (ngModelChange)="updatePpeField(item.id, 'customPropertyType', $event)"
+                  />
+                </er-form-field>
+              }
+
+              <er-form-field label="Description" [controlId]="'mob-ppe-desc-' + item.id">
+                <input
+                  [id]="'mob-ppe-desc-' + item.id"
+                  type="text"
+                  class="form-control"
+                  placeholder="Asset description"
+                  [ngModel]="item.description"
+                  (ngModelChange)="updatePpeField(item.id, 'description', $event)"
+                />
+              </er-form-field>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-ppe-open-' + item.id">
+                    WDV ({{ priorPeriodLabel }})
+                  </label>
+                  <input
+                    [id]="'mob-ppe-open-' + item.id"
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.openingWdv | bdCurrency"
+                    (change)="updatePpeNumericField(item.id, 'openingWdv', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-ppe-add-' + item.id">
+                    Addition
+                  </label>
+                  <input
+                    [id]="'mob-ppe-add-' + item.id"
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.addition | bdCurrency"
+                    (change)="updatePpeNumericField(item.id, 'addition', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-ppe-accum-' + item.id">
+                    Accum. Depreciation
+                  </label>
+                  <input
+                    [id]="'mob-ppe-accum-' + item.id"
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.accumulatedDepreciation | bdCurrency"
+                    (change)="updatePpeNumericField(item.id, 'accumulatedDepreciation', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-ppe-disp-' + item.id">
+                    Disposal
+                  </label>
+                  <input
+                    [id]="'mob-ppe-disp-' + item.id"
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.disposal | bdCurrency"
+                    (change)="updatePpeNumericField(item.id, 'disposal', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-12">
+                  <er-form-field
+                    label="Depreciation Rate (%)"
+                    [controlId]="'mob-ppe-rate-' + item.id"
+                    [required]="true"
+                    [error]="getPpeRowError(item.id).depreciationRate || null"
+                  >
+                    <input
+                      [id]="'mob-ppe-rate-' + item.id"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [class.is-invalid]="!!getPpeRowError(item.id).depreciationRate"
+                      [value]="item.depreciationRate"
+                      (input)="updatePpeNumericField(item.id, 'depreciationRate', $any($event.target).value)"
+                    />
+                  </er-form-field>
+                </div>
+              </div>
+
+              <div class="er-mobile-computed-strip mt-2 p-2 d-flex flex-wrap justify-content-between gap-2 small">
+                <span>Total: <strong class="er-tabular">{{ getPpeComputed(item.id).total | bdCurrency }}</strong></span>
+                <span>Dep.: <strong class="er-tabular">{{ getPpeComputed(item.id).depreciationCharged | bdCurrency }}</strong></span>
+                <span>Closing WDV: <strong class="er-tabular text-primary">{{ getPpeComputed(item.id).closingWdv | bdCurrency }}</strong></span>
+              </div>
+            </article>
+          }
+
+          <!-- Mobile PPE Schedule Summary -->
+          <div class="er-mobile-total-summary p-3">
+            <div class="fw-semibold text-dark mb-2">Total Property, Plant &amp; Equipment</div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span>WDV as on {{ priorPeriodLabel }}</span>
+              <strong class="er-tabular">{{ ppeTotals().openingWdv | bdCurrency }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span>Depreciation Charged</span>
+              <strong class="er-tabular">{{ ppeTotals().depreciationCharged | bdCurrency }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small fw-bold text-primary pt-1 border-top">
+              <span>WDV as on {{ currentPeriodLabel }}</span>
+              <span class="er-tabular">{{ ppeTotals().closingWdv | bdCurrency }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <!-- MODE B: GENERAL BREAKDOWN MODAL matching "4. Balance Sheet-Notes Modal.png" & PDF Page 6 Table 6 -->
+      <section aria-labelledby="er-calc-toggle-label">
+        <div class="d-flex align-items-center justify-content-between gap-2 py-2 mb-2 border-top">
+          <div>
+            <label id="er-calc-toggle-label" class="fw-semibold text-dark mb-0" for="er-want-calc-switch">
+              Want to add Calculation?
+            </label>
+            <div class="small text-secondary">
+              When active, positive and negative child entries calculate the parent total automatically (read-only on Balance Sheet).
+            </div>
+          </div>
+
+          <div class="form-check form-switch m-0">
+            <input
+              id="er-want-calc-switch"
+              type="checkbox"
+              role="switch"
+              class="form-check-input er-calc-switch"
+              [checked]="calculationEnabled()"
+              (change)="toggleCalculation($any($event.target).checked)"
+            />
+          </div>
+        </div>
+
+        @if (calculationEnabled()) {
+          @if (isPartialSourceBreakdown()) {
+            <div class="mb-3">
+              <er-validation-message
+                mode="banner"
+                variant="info"
+                title="Partial breakdown visible in supplied screenshot"
+                message="Only the first 6 visible rows from the supplied Note 90 screenshot are shown. The reported Balance Sheet total is preserved unless you switch to full auto-calculation from these rows."
+                actionLabel="Use Row Totals"
+                (actionClicked)="enableFullCalculationFromRows()"
+              />
+            </div>
+          }
+
+          @if (generalRowError(); as rowErr) {
+            <div class="mb-3">
+              <er-validation-message mode="banner" variant="danger" [message]="rowErr" />
+            </div>
+          }
+
+          <!-- Desktop / Tablet Table matching "4. Balance Sheet-Notes Modal.png" -->
+          <div class="d-none d-md-block er-general-table-wrap mb-3">
+            <table class="table table-bordered align-middle mb-0 er-general-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="er-col-order text-center">Order</th>
+                  <th scope="col">Particulars</th>
+                  <th scope="col" class="er-col-amt text-end">{{ currentPeriodLabel }}</th>
+                  <th scope="col" class="er-col-amt text-end">{{ priorPeriodLabel }}</th>
+                  <th scope="col" class="er-col-act text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm er-icon-square-btn"
+                      aria-label="Add breakdown row"
+                      title="Add breakdown row"
+                      (click)="addGeneralRow()"
+                    >
+                      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of generalRows(); track item.id; let i = $index) {
+                  <tr>
+                    <td class="text-center">
+                      <div class="d-inline-flex align-items-center gap-1">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-light border er-move-btn"
+                          [disabled]="i === 0"
+                          [attr.aria-label]="'Move row ' + (i + 1) + ' up'"
+                          (click)="moveGeneralRow(i, -1)"
+                        >
+                          <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-light border er-move-btn"
+                          [disabled]="i === generalRows().length - 1"
+                          [attr.aria-label]="'Move row ' + (i + 1) + ' down'"
+                          (click)="moveGeneralRow(i, 1)"
+                        >
+                          <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </td>
+
+                    <td>
+                      <label class="visually-hidden" [attr.for]="'gb-part-' + item.id">
+                        Row {{ i + 1 }} Particulars
+                      </label>
+                      <input
+                        [id]="'gb-part-' + item.id"
+                        type="text"
+                        class="form-control form-control-sm"
+                        placeholder="Enter line item particulars"
+                        [ngModel]="item.particulars"
+                        (ngModelChange)="updateGeneralParticulars(item.id, $event)"
+                      />
+                    </td>
+
+                    <td>
+                      <div class="input-group input-group-sm er-signed-group">
+                        <button
+                          type="button"
+                          class="btn er-sign-btn"
+                          [class.is-neg]="item.currentSign === '-'"
+                          [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + currentPeriodLabel + ' (currently ' + item.currentSign + ')'"
+                          (click)="toggleGeneralSign(item.id, 'current')"
+                        >
+                          {{ item.currentSign }}
+                        </button>
+                        <label class="visually-hidden" [attr.for]="'gb-cur-' + item.id">
+                          Row {{ i + 1 }} {{ currentPeriodLabel }} amount
+                        </label>
+                        <input
+                          [id]="'gb-cur-' + item.id"
+                          type="text"
+                          inputmode="numeric"
+                          class="form-control text-end er-tabular"
+                          [class.text-danger]="item.currentSign === '-'"
+                          [value]="item.currentMagnitude | bdCurrency"
+                          (change)="updateGeneralAmount(item.id, 'current', $any($event.target).value)"
+                        />
+                      </div>
+                    </td>
+
+                    <td>
+                      <div class="input-group input-group-sm er-signed-group">
+                        <button
+                          type="button"
+                          class="btn er-sign-btn"
+                          [class.is-neg]="item.priorSign === '-'"
+                          [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + priorPeriodLabel + ' (currently ' + item.priorSign + ')'"
+                          (click)="toggleGeneralSign(item.id, 'prior')"
+                        >
+                          {{ item.priorSign }}
+                        </button>
+                        <label class="visually-hidden" [attr.for]="'gb-pri-' + item.id">
+                          Row {{ i + 1 }} {{ priorPeriodLabel }} amount
+                        </label>
+                        <input
+                          [id]="'gb-pri-' + item.id"
+                          type="text"
+                          inputmode="numeric"
+                          class="form-control text-end er-tabular"
+                          [class.text-danger]="item.priorSign === '-'"
+                          [value]="item.priorMagnitude | bdCurrency"
+                          (change)="updateGeneralAmount(item.id, 'prior', $any($event.target).value)"
+                        />
+                      </div>
+                    </td>
+
+                    <td class="text-center">
+                      <button
+                        type="button"
+                        class="btn btn-sm er-trash-btn"
+                        [attr.aria-label]="'Remove breakdown row ' + (i + 1)"
+                        title="Remove row"
+                        (click)="removeGeneralRow(item.id)"
+                      >
+                        <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="text-center py-3 text-secondary small">
+                      No breakdown rows yet. Click <strong>+</strong> to add a row.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="er-general-total-row fw-bold">
+                  <td colspan="2">
+                    <div class="d-flex align-items-center gap-2">
+                      <span>Total Amount</span>
+                      <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
+                    </div>
+                  </td>
+                  <td
+                    class="text-end er-tabular"
+                    [class.text-danger]="generalTotals().current < 0"
+                  >
+                    {{ generalTotals().current | bdCurrency }}
+                  </td>
+                  <td
+                    class="text-end er-tabular"
+                    [class.text-danger]="generalTotals().prior < 0"
+                  >
+                    {{ generalTotals().prior | bdCurrency }}
+                  </td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Mobile Stacked Breakdown Cards (< 768px) -->
+          <div class="d-md-none d-flex flex-column gap-3 mb-3">
+            <div class="d-flex justify-content-end">
+              <er-button
+                label="Add Breakdown Row"
+                icon="bi-plus-lg"
+                variant="secondary"
+                size="sm"
+                (clicked)="addGeneralRow()"
+              />
+            </div>
+
+            @for (item of generalRows(); track item.id; let i = $index) {
+              <article class="er-mobile-breakdown-card p-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                  <span class="fw-semibold small text-dark">Item #{{ i + 1 }}</span>
+                  <div class="d-flex align-items-center gap-1">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-light border"
+                      [disabled]="i === 0"
+                      [attr.aria-label]="'Move row ' + (i + 1) + ' up'"
+                      (click)="moveGeneralRow(i, -1)"
+                    >
+                      <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-light border"
+                      [disabled]="i === generalRows().length - 1"
+                      [attr.aria-label]="'Move row ' + (i + 1) + ' down'"
+                      (click)="moveGeneralRow(i, 1)"
+                    >
+                      <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm er-trash-btn"
+                      [attr.aria-label]="'Remove breakdown row ' + (i + 1)"
+                      (click)="removeGeneralRow(item.id)"
+                    >
+                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <er-form-field label="Particulars" [controlId]="'mob-gb-part-' + item.id" [required]="true">
+                  <input
+                    [id]="'mob-gb-part-' + item.id"
+                    type="text"
+                    class="form-control"
+                    placeholder="Enter line item particulars"
+                    [ngModel]="item.particulars"
+                    (ngModelChange)="updateGeneralParticulars(item.id, $event)"
+                  />
+                </er-form-field>
+
+                <div class="row g-2">
+                  <div class="col-12">
+                    <label class="form-label small fw-medium mb-1" [attr.for]="'mob-gb-cur-' + item.id">
+                      {{ currentPeriodLabel }}
+                    </label>
+                    <div class="input-group er-signed-group">
+                      <button
+                        type="button"
+                        class="btn er-sign-btn"
+                        [class.is-neg]="item.currentSign === '-'"
+                        [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + currentPeriodLabel"
+                        (click)="toggleGeneralSign(item.id, 'current')"
+                      >
+                        {{ item.currentSign }}
+                      </button>
+                      <input
+                        [id]="'mob-gb-cur-' + item.id"
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control text-end er-tabular"
+                        [value]="item.currentMagnitude | bdCurrency"
+                        (change)="updateGeneralAmount(item.id, 'current', $any($event.target).value)"
+                      />
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-medium mb-1" [attr.for]="'mob-gb-pri-' + item.id">
+                      {{ priorPeriodLabel }}
+                    </label>
+                    <div class="input-group er-signed-group">
+                      <button
+                        type="button"
+                        class="btn er-sign-btn"
+                        [class.is-neg]="item.priorSign === '-'"
+                        [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + priorPeriodLabel"
+                        (click)="toggleGeneralSign(item.id, 'prior')"
+                      >
+                        {{ item.priorSign }}
+                      </button>
+                      <input
+                        [id]="'mob-gb-pri-' + item.id"
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control text-end er-tabular"
+                        [value]="item.priorMagnitude | bdCurrency"
+                        (change)="updateGeneralAmount(item.id, 'prior', $any($event.target).value)"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </article>
+            }
+
+            <div class="er-mobile-total-summary p-3">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="fw-semibold text-dark">Total Amount</span>
+                <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
+              </div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>{{ currentPeriodLabel }}</span>
+                <strong class="er-tabular" [class.text-danger]="generalTotals().current < 0">
+                  {{ generalTotals().current | bdCurrency }}
+                </strong>
+              </div>
+              <div class="d-flex justify-content-between small">
+                <span>{{ priorPeriodLabel }}</span>
+                <strong class="er-tabular" [class.text-danger]="generalTotals().prior < 0">
+                  {{ generalTotals().prior | bdCurrency }}
+                </strong>
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  }
+
+  <!-- Footer Actions matching "4. Balance Sheet-Notes Modal.png" & PDF Page 3–4 -->
+  <ng-container drawer-footer>
+    <div class="d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 w-100">
+      <div class="d-flex align-items-center justify-content-between justify-content-sm-start gap-2">
+        @if (canUnlinkNote) {
+          <er-button
+            label="Unlink Note"
+            icon="bi-x-circle"
+            variant="destructive"
+            size="sm"
+            (clicked)="unlinkDialogOpen.set(true)"
+          />
+        }
+        <div class="d-sm-none">
+          <er-button
+            label="Cancel"
+            variant="quiet"
+            size="sm"
+            (clicked)="requestClose()"
+          />
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-end gap-2">
+        <div class="d-none d-sm-block">
+          <er-button
+            label="Cancel"
+            variant="quiet"
+            size="sm"
+            (clicked)="requestClose()"
+          />
+        </div>
+        <er-button
+          label="Save Draft"
+          variant="secondary"
+          size="sm"
+          (clicked)="save(true)"
+        />
+        <er-button
+          label="Save & Close"
+          variant="primary"
+          size="sm"
+          (clicked)="save(false)"
+        />
+      </div>
+    </div>
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard unsaved note changes?"
+  message="You have unsaved edits in this Notes and breakdowns dialog. Closing now will discard them."
+  confirmLabel="Discard Changes"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>
+
+<er-confirm-dialog
+  [open]="unlinkDialogOpen()"
+  title="Unlink note from account head?"
+  message="This removes the note reference and breakdown rows while keeping the current Balance Sheet amounts editable directly."
+  confirmLabel="Unlink Note"
+  cancelLabel="Keep Linked"
+  variant="destructive"
+  (confirmed)="confirmUnlink()"
+  (cancelled)="unlinkDialogOpen.set(false)"
+/>

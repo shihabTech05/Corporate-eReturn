@@ -1,0 +1,52 @@
+.er-mf-create-box {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  background-color: var(--er-bg-subtle);
+  padding: 0.75rem 0.9rem;
+}
+
+.er-mf-create-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--er-primary);
+}
+
+.er-mf-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.er-mf-item {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  padding: 0.65rem 0.85rem;
+  background-color: var(--er-bg-surface);
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover:not(.is-locked) {
+    border-color: var(--er-primary);
+    background-color: #f8fbfd;
+  }
+
+  &.is-checked {
+    border-color: var(--er-primary);
+    background-color: #f2f8fb;
+  }
+
+  &.is-locked {
+    cursor: default;
+    background-color: var(--er-bg-subtle);
+    border-color: var(--er-border-strong);
+  }
+}
+
+.er-mf-item-label {
+  font-size: 0.875rem;
+  color: var(--er-ink);
+  word-break: break-word;
+}

@@ -16,6 +16,7 @@ import {
 } from '../../auditor-report/auditor-report-editor/auditor-report-editor-modal.component';
 import { AuditorReportFullViewComponent } from '../../auditor-report/auditor-report-full-view/auditor-report-full-view.component';
 import { AuditorReportOverviewComponent } from '../../auditor-report/auditor-report-overview/auditor-report-overview.component';
+import { BalanceSheetViewComponent } from '../../balance-sheet/balance-sheet-view/balance-sheet-view.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
 
@@ -28,6 +29,7 @@ import { BusinessStateService } from '../../business/business-state.service';
     AuditorReportEditorModalComponent,
     AuditorReportFullViewComponent,
     AuditorReportOverviewComponent,
+    BalanceSheetViewComponent,
     BusinessListComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
@@ -57,8 +59,6 @@ export class AuditedAccountsShellComponent {
     {
       id: 'balance-sheet',
       label: 'Balance sheet',
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 3 (Balance Sheet Workspace)',
     },
     {
       id: 'income-statement',
