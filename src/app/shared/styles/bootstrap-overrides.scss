@@ -1,0 +1,171 @@
+@import './tokens';
+
+// Bootstrap 5 theme variable overrides
+$primary: $er-primary;
+$secondary: #4b5563;
+$success: $er-success;
+$warning: $er-warning;
+$danger: $er-danger;
+$info: $er-info;
+
+$body-bg: $er-bg-page;
+$body-color: $er-ink;
+$font-family-sans-serif: $er-font-family;
+$font-size-base: 0.875rem; // 14px crisp financial workspace scale
+$line-height-base: 1.5;
+
+$border-color: $er-border;
+$border-radius: 0.375rem;
+$border-radius-sm: 0.25rem;
+$border-radius-lg: 0.5rem;
+
+$input-bg: $er-bg-surface;
+$input-disabled-bg: $er-bg-readonly;
+$input-border-color: $er-border-strong;
+$input-focus-border-color: $er-primary;
+$input-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.22);
+$input-color: $er-ink;
+$input-placeholder-color: #6b7280;
+
+$btn-font-weight: 500;
+$btn-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.25);
+
+$table-border-color: $er-border;
+$table-hover-bg: #f4f9fb;
+$table-cell-padding-y: 0.625rem;
+$table-cell-padding-x: 0.75rem;
+
+$card-border-color: $er-border;
+$card-border-radius: 0.5rem;
+$card-bg: $er-bg-surface;
+
+@import 'bootstrap/scss/bootstrap';
+
+// Global base rules
+html,
+body {
+  min-height: 100%;
+  background-color: var(--er-bg-page);
+  color: var(--er-ink);
+  font-family: var(--er-font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--er-primary);
+  outline-offset: 2px;
+}
+
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--er-primary);
+  outline-offset: 1px;
+  box-shadow: var(--er-focus-ring);
+}
+
+// Primary button refinements to match screenshots (#075D92 / #064875)
+.btn-primary {
+  --bs-btn-bg: var(--er-primary);
+  --bs-btn-border-color: var(--er-primary);
+  --bs-btn-hover-bg: var(--er-primary-dark);
+  --bs-btn-hover-border-color: var(--er-primary-dark);
+  --bs-btn-active-bg: #053a5e;
+  --bs-btn-active-border-color: #053a5e;
+  --bs-btn-disabled-bg: #88aec7;
+  --bs-btn-disabled-border-color: #88aec7;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--er-primary);
+  --bs-btn-border-color: var(--er-primary);
+  --bs-btn-hover-bg: var(--er-primary);
+  --bs-btn-hover-border-color: var(--er-primary);
+  --bs-btn-active-bg: var(--er-primary-dark);
+  --bs-btn-active-border-color: var(--er-primary-dark);
+}
+
+.btn-er-quiet {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--er-primary);
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    background-color: var(--er-primary-soft);
+    border-color: var(--er-info-border);
+    color: var(--er-primary-dark);
+  }
+
+  &:disabled {
+    color: #9ca3af;
+    cursor: not-allowed;
+  }
+}
+
+.btn-er-secondary {
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border-strong);
+  color: var(--er-primary);
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    background-color: var(--er-primary-soft);
+    border-color: var(--er-primary);
+    color: var(--er-primary-dark);
+  }
+
+  &:disabled {
+    background-color: var(--er-bg-readonly);
+    border-color: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+}
+
+.btn-er-destructive {
+  background-color: var(--er-danger);
+  border: 1px solid var(--er-danger);
+  color: #ffffff;
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    background-color: #911b13;
+    border-color: #911b13;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    background-color: #e5a19d;
+    border-color: #e5a19d;
+    color: #ffffff;
+  }
+}
+
+.form-control[readonly],
+.form-control.er-readonly-computed {
+  background-color: var(--er-bg-readonly);
+  border-color: var(--er-border);
+  color: var(--er-ink);
+  cursor: default;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--er-danger);
+  background-image: none;
+  padding-right: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

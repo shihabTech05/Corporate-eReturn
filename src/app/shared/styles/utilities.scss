@@ -1,0 +1,101 @@
+// Corporate eReturn — Shared Utility Classes
+
+.er-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.er-num-negative {
+  color: var(--er-danger);
+}
+
+.er-card {
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  box-shadow: var(--er-shadow-xs);
+}
+
+.er-section-bar {
+  background-color: var(--er-header-tint);
+  color: var(--er-ink);
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--er-border-strong);
+}
+
+.er-total-bar {
+  background-color: var(--er-primary-tint);
+  border-left: 4px solid var(--er-primary);
+  border-radius: var(--er-radius-sm);
+  color: var(--er-primary-dark);
+  font-weight: 600;
+}
+
+.er-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 2000;
+  background: var(--er-primary);
+  color: #ffffff;
+  padding: 0.5rem 1rem;
+  border-radius: var(--er-radius-sm);
+  text-decoration: none;
+  font-weight: 600;
+
+  &:focus {
+    top: 0.75rem;
+    color: #ffffff;
+  }
+}
+
+.er-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.er-touch-target {
+  min-height: 40px;
+  min-width: 40px;
+
+  @media (max-width: 991.98px) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.er-note-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 1.75rem;
+  padding: 0 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-xs);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+}
+
+.er-skeleton {
+  background: linear-gradient(90deg, #edf2f6 25%, #e2ebf1 50%, #edf2f6 75%);
+  background-size: 200% 100%;
+  animation: er-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--er-radius-xs);
+}
+
+@keyframes er-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

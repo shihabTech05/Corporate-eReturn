@@ -1,0 +1,127 @@
+<er-detail-drawer
+  [open]="open"
+  [title]="drawerTitle"
+  [subtitle]="drawerSubtitle"
+  (closed)="onCancel()"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" id="er-business-form" novalidate>
+    <er-form-field
+      label="Business Name"
+      controlId="er-biz-name"
+      [required]="true"
+      hint="Enter the legal or reporting entity name (e.g. ACI PLC (consolidated))."
+      [error]="validationErrors.name"
+    >
+      <input
+        id="er-biz-name"
+        type="text"
+        class="form-control"
+        [class.is-invalid]="!!validationErrors.name"
+        formControlName="name"
+        placeholder="Enter business name"
+        autocomplete="organization"
+        [attr.aria-invalid]="!!validationErrors.name"
+        [attr.aria-describedby]="validationErrors.name ? 'er-biz-name-error' : 'er-biz-name-hint'"
+      />
+    </er-form-field>
+
+    <fieldset class="mb-3">
+      <legend class="form-label fw-medium mb-1 er-fieldset-legend">
+        <span>Business Category</span>
+        <span class="text-danger ms-1" aria-hidden="true">*</span>
+        <span class="visually-hidden">(required)</span>
+      </legend>
+      <p class="small text-secondary mb-2">
+        Select one or more applicable sectors as shown in Manage Business.
+      </p>
+
+      <div
+        class="er-category-grid"
+        [class.is-invalid-group]="!!validationErrors.categories"
+        role="group"
+        aria-label="Business categories"
+      >
+        @for (category of categories; track category; let idx = $index) {
+          <label
+            class="er-category-option d-flex align-items-center gap-2"
+            [class.is-checked]="isCategorySelected(category)"
+            [attr.for]="'er-biz-cat-' + idx"
+          >
+            <input
+              [id]="'er-biz-cat-' + idx"
+              type="checkbox"
+              class="form-check-input mt-0 flex-shrink-0"
+              [checked]="isCategorySelected(category)"
+              (change)="toggleCategory(category, $event)"
+            />
+            <span>{{ category }}</span>
+          </label>
+        }
+      </div>
+
+      @if (validationErrors.categories) {
+        <er-validation-message
+          mode="inline"
+          variant="danger"
+          [message]="validationErrors.categories"
+          messageId="er-biz-categories-error"
+        />
+      }
+    </fieldset>
+
+    <div class="row g-3">
+      <div class="col-12 col-sm-6">
+        <er-form-field
+          label="Financial Year End"
+          controlId="er-biz-fy-end"
+          [required]="true"
+          [error]="validationErrors.financialYearEnd"
+        >
+          <input
+            id="er-biz-fy-end"
+            type="date"
+            class="form-control"
+            [class.is-invalid]="!!validationErrors.financialYearEnd"
+            formControlName="financialYearEnd"
+            [attr.aria-invalid]="!!validationErrors.financialYearEnd"
+          />
+        </er-form-field>
+      </div>
+
+      <div class="col-12 col-sm-6">
+        <er-form-field label="Statement Basis" controlId="er-biz-basis">
+          <select id="er-biz-basis" class="form-select" formControlName="statementBasis">
+            <option value="consolidated">Consolidated (Group)</option>
+            <option value="separate">Separate (Standalone)</option>
+          </select>
+        </er-form-field>
+      </div>
+    </div>
+
+    <div class="mt-2">
+      <er-validation-message
+        mode="banner"
+        variant="info"
+        title="Local Prototype State"
+        message="Business entries are saved in browser memory for UI review only. No server submission or database write is performed."
+      />
+    </div>
+  </form>
+
+  <ng-container drawer-footer>
+    <er-button
+      label="Cancel"
+      variant="secondary"
+      size="sm"
+      (clicked)="onCancel()"
+    />
+    <er-button
+      [label]="editingBusiness ? 'Save Changes' : 'Save Business'"
+      icon="bi-check2"
+      type="submit"
+      variant="primary"
+      size="sm"
+      (clicked)="onSubmit()"
+    />
+  </ng-container>
+</er-detail-drawer>

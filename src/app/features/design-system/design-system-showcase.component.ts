@@ -1,0 +1,377 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  DataViewState,
+  FinancialTableGroup,
+  FinancialTableRow,
+  StepNavigationConfig,
+} from '../../core/models/ui.models';
+import { ShellStateService } from '../../core/state/shell-state.service';
+import { ToastService } from '../../core/state/toast.service';
+import {
+  calculateParentNetFromChildren,
+  formatBdCurrency,
+  parseCurrencyInput,
+  reconcileBalanceSheet,
+  validateDepreciationRate,
+  validateUniqueNoteMapping,
+} from '../../core/utils/financial-rules';
+import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DetailDrawerComponent } from '../../shared/components/detail-drawer/detail-drawer.component';
+import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
+import { MobileActionBarComponent } from '../../shared/components/mobile-action-bar/mobile-action-bar.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
+import { ValidationMessageComponent } from '../../shared/components/validation-message/validation-message.component';
+import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
+import {
+  BATCH0_WORKSPACE_TABS,
+  EXISTING_NOTE_ASSIGNMENTS,
+  SAMPLE_STATEMENT_GROUPS,
+} from './design-system.mock-data';
+
+@Component({
+  selector: 'er-design-system-showcase',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    BdCurrencyPipe,
+    AppButtonComponent,
+    ConfirmDialogComponent,
+    DataTableComponent,
+    DetailDrawerComponent,
+    FormFieldComponent,
+    MobileActionBarComponent,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    TabNavComponent,
+    ValidationMessageComponent,
+  ],
+  templateUrl: './design-system-showcase.component.html',
+  styleUrl: './design-system-showcase.component.scss',
+})
+export class DesignSystemShowcaseComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
+  protected readonly shell = inject(ShellStateService);
+
+  protected readonly tabs = BATCH0_WORKSPACE_TABS;
+  protected readonly activeTabId = signal<string>('all');
+  protected readonly tableState = signal<DataViewState>('ready');
+  protected readonly groups = signal<readonly FinancialTableGroup[]>(SAMPLE_STATEMENT_GROUPS);
+
+  // Reconciliation demo state (matches screenshot imbalance vs reconciled)
+  protected readonly simulateMismatch = signal<boolean>(true);
+  protected readonly balanceCheck = computed(() => {
+    const totalAssets = 93382781724;
+    const totalEquity = 9767815312;
+    const totalLiabilities = this.simulateMismatch() ? 94218424741 : 83614966412;
+    return reconcileBalanceSheet(totalAssets, totalEquity, totalLiabilities);
+  });
+
+  // Interactive button loading state
+  protected readonly isActionLoading = signal<boolean>(false);
+  protected readonly isSavingDraft = signal<boolean>(false);
+
+  // Step footer state
+  private readonly stepLabels = [
+    'All Foundation Patterns',
+    'Controls & Feedback',
+    'Forms & Rules',
+    'Financial Table & Overlays',
+  ] as const;
+
+  protected readonly stepConfig = computed<StepNavigationConfig>(() => {
+    const tabMap: readonly string[] = ['all', 'controls', 'forms', 'tables'];
+    const idx = Math.max(0, tabMap.indexOf(this.activeTabId()));
+    return {
+      currentStep: idx + 1,
+      totalSteps: tabMap.length,
+      currentStepLabel: this.stepLabels[idx] ?? this.stepLabels[0],
+      previousLabel: 'Previous',
+      nextLabel: idx === tabMap.length - 1 ? 'Review Complete' : 'Save & Continue',
+      canGoPrevious: idx > 0,
+      canGoNext: idx < tabMap.length - 1,
+      isSavingDraft: this.isSavingDraft(),
+      lastSavedLabel: this.shell.lastDraftSavedAt(),
+    };
+  });
+
+  // Drawer & Confirm Dialog states
+  protected readonly drawerOpen = signal<boolean>(false);
+  protected readonly drawerTitle = signal<string>('Account Head Inspector');
+  protected readonly drawerSubtitle = signal<string>('Shared Detail Drawer');
+  protected readonly inspectedRow = signal<FinancialTableRow | null>(null);
+  protected readonly drawerNoteDraft = signal<string>('');
+  protected readonly confirmOpen = signal<boolean>(false);
+
+  // Reactive Form demonstrating all field types + audited-accounts edge-case validators
+  protected readonly validationForm = this.fb.nonNullable.group({
+    accountHead: ['Property, Plant and Equipment (Sub-head)', [Validators.required, Validators.minLength(3)]],
+    noteNumber: ['14', [Validators.required]],
+    depreciationRate: ['15', [Validators.required]],
+    reportingDate: ['2026-06-30', [Validators.required]],
+    statementBasis: ['consolidated', [Validators.required]],
+    presentationMode: ['extended', [Validators.required]],
+    includeComparative: [true],
+    childAdditionSign: ['+' as '+' | '-'],
+    childAdditionAmount: ['10,00,000'],
+    childDeductionSign: ['-' as '+' | '-'],
+    childDeductionAmount: ['39,14,57,877'],
+    noteDescription: [
+      'Property, plant and equipment are stated at cost or revalued amount less accumulated depreciation.',
+    ],
+  });
+
+  // Reactive derived validation outputs
+  get noteValidationError(): string | null {
+    const ctrl = this.validationForm.controls.noteNumber;
+    if (ctrl.hasError('required') && (ctrl.dirty || ctrl.touched)) {
+      return 'Note number is required.';
+    }
+    const duplicate = validateUniqueNoteMapping(
+      ctrl.value,
+      'demo-subhead',
+      EXISTING_NOTE_ASSIGNMENTS
+    );
+    return duplicate.isDuplicate ? duplicate.message : null;
+  }
+
+  get depreciationError(): string | null {
+    const ctrl = this.validationForm.controls.depreciationRate;
+    const result = validateDepreciationRate(ctrl.value);
+    return result.isValid ? null : result.message;
+  }
+
+  get accountHeadError(): string | null {
+    const ctrl = this.validationForm.controls.accountHead;
+    if (!ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) {
+      return null;
+    }
+    if (ctrl.hasError('required')) {
+      return 'Account head name is required.';
+    }
+    return 'Account head name must be at least 3 characters.';
+  }
+
+  get computedParentFormatted(): string {
+    const addAmt = parseCurrencyInput(this.validationForm.controls.childAdditionAmount.value) ?? 0;
+    const dedAmt = parseCurrencyInput(this.validationForm.controls.childDeductionAmount.value) ?? 0;
+
+    const net = calculateParentNetFromChildren([
+      {
+        id: 'child-1',
+        label: 'Gross carrying value',
+        sign: this.validationForm.controls.childAdditionSign.value,
+        magnitude: addAmt,
+      },
+      {
+        id: 'child-2',
+        label: 'Accumulated offset',
+        sign: this.validationForm.controls.childDeductionSign.value,
+        magnitude: dedAmt,
+      },
+    ]);
+    return formatBdCurrency(net.netValue);
+  }
+
+  get computedParentIsNegative(): boolean {
+    const addAmt = parseCurrencyInput(this.validationForm.controls.childAdditionAmount.value) ?? 0;
+    const dedAmt = parseCurrencyInput(this.validationForm.controls.childDeductionAmount.value) ?? 0;
+    return calculateParentNetFromChildren([
+      {
+        id: 'child-1',
+        label: 'Gross carrying value',
+        sign: this.validationForm.controls.childAdditionSign.value,
+        magnitude: addAmt,
+      },
+      {
+        id: 'child-2',
+        label: 'Accumulated offset',
+        sign: this.validationForm.controls.childDeductionSign.value,
+        magnitude: dedAmt,
+      },
+    ]).isNegative;
+  }
+
+  shouldShowSection(section: 'controls' | 'forms' | 'tables'): boolean {
+    const current = this.activeTabId();
+    return current === 'all' || current === section;
+  }
+
+  onTabChange(tabId: string): void {
+    this.activeTabId.set(tabId);
+  }
+
+  toggleBalanceReconciliation(): void {
+    this.simulateMismatch.update((v) => !v);
+    const check = this.balanceCheck();
+    this.toast.show(
+      check.isBalanced ? 'Balance Sheet Reconciled' : 'Balance Sheet Mismatch Simulated',
+      check.isBalanced ? 'success' : 'warning',
+      check.isBalanced
+        ? 'Total Assets now equals Total Equity and Liabilities.'
+        : 'Displaying inline accounting equation validation banner.'
+    );
+  }
+
+  triggerSampleLoading(): void {
+    this.isActionLoading.set(true);
+    window.setTimeout(() => {
+      this.isActionLoading.set(false);
+      this.toast.show(
+        'Action completed',
+        'success',
+        'Loading button returned to its interactive state.'
+      );
+    }, 900);
+  }
+
+  triggerToast(variant: 'success' | 'warning' | 'danger'): void {
+    const map = {
+      success: {
+        title: 'Draft saved locally',
+        detail: 'Mock UI state updated in memory (no server submission).',
+      },
+      warning: {
+        title: 'Unresolved specification reminder',
+        detail: 'CA lookup identifier (TIN vs DVC) remains pending confirmation.',
+      },
+      danger: {
+        title: 'Duplicate note blocked',
+        detail: 'Note 8 is already linked to Property, Plant and Equipment.',
+      },
+    };
+    this.toast.show(map[variant].title, variant, map[variant].detail);
+  }
+
+  applyInvalidEdgeCases(): void {
+    this.validationForm.patchValue({
+      noteNumber: '8',
+      depreciationRate: '125',
+    });
+    this.validationForm.markAllAsTouched();
+    this.toast.show(
+      'Validation errors triggered',
+      'danger',
+      'Duplicate note (8) and out-of-range depreciation rate (125%) are flagged inline.'
+    );
+  }
+
+  onValidateFormSubmit(): void {
+    this.validationForm.markAllAsTouched();
+    if (this.validationForm.invalid || this.noteValidationError || this.depreciationError) {
+      this.toast.show(
+        'Please resolve highlighted form errors',
+        'danger',
+        'Check Note Number uniqueness and Depreciation Rate range (0%–100%).'
+      );
+      return;
+    }
+    this.toast.show(
+      'Form validation passed',
+      'success',
+      `Account head "${this.validationForm.controls.accountHead.value}" is valid.`
+    );
+  }
+
+  setTableState(state: DataViewState): void {
+    this.tableState.set(state);
+  }
+
+  openManageBusinessDrawer(): void {
+    this.inspectedRow.set(null);
+    this.drawerTitle.set('Manage Business Context (Preview)');
+    this.drawerSubtitle.set('Shared Detail Drawer — Desktop Panel / Mobile Sheet');
+    this.drawerNoteDraft.set(this.shell.activeBusinessName());
+    this.drawerOpen.set(true);
+  }
+
+  openRowDrawer(row: FinancialTableRow): void {
+    this.inspectedRow.set(row);
+    this.drawerTitle.set(row.label);
+    this.drawerSubtitle.set(row.noteNumber ? `Linked to Note ${row.noteNumber}` : 'Computed Account Head');
+    this.drawerNoteDraft.set(row.helperText || 'Audited comparative figures verified against trial balance.');
+    this.drawerOpen.set(true);
+  }
+
+  openManageFieldsDrawer(group: FinancialTableGroup): void {
+    this.inspectedRow.set(null);
+    this.drawerTitle.set(`Manage Fields — ${group.title}`);
+    this.drawerSubtitle.set('Batch 3+ interactive checklist container preview');
+    this.drawerNoteDraft.set(`${group.rows.length} account heads currently active in ${group.title}.`);
+    this.drawerOpen.set(true);
+  }
+
+  onDrawerNoteInput(event: Event): void {
+    const target = event.target as HTMLInputElement | HTMLTextAreaElement | null;
+    if (target) {
+      this.drawerNoteDraft.set(target.value);
+    }
+  }
+
+  saveDrawerChanges(): void {
+    this.drawerOpen.set(false);
+    this.toast.show(
+      'Drawer changes applied',
+      'success',
+      `Updated prototype view for ${this.drawerTitle()}.`
+    );
+  }
+
+  confirmResetDemo(): void {
+    this.confirmOpen.set(false);
+    this.simulateMismatch.set(true);
+    this.tableState.set('ready');
+    this.validationForm.reset({
+      accountHead: 'Property, Plant and Equipment (Sub-head)',
+      noteNumber: '14',
+      depreciationRate: '15',
+      reportingDate: '2026-06-30',
+      statementBasis: 'consolidated',
+      presentationMode: 'extended',
+      includeComparative: true,
+      childAdditionSign: '+',
+      childAdditionAmount: '10,00,000',
+      childDeductionSign: '-',
+      childDeductionAmount: '39,14,57,877',
+      noteDescription:
+        'Property, plant and equipment are stated at cost or revalued amount less accumulated depreciation.',
+    });
+    this.toast.show('Showcase reset', 'info', 'All demo controls restored to initial values.');
+  }
+
+  onStepPrevious(): void {
+    const order = ['all', 'controls', 'forms', 'tables'];
+    const idx = order.indexOf(this.activeTabId());
+    if (idx > 0) {
+      this.activeTabId.set(order[idx - 1]);
+    }
+  }
+
+  onStepNext(): void {
+    const order = ['all', 'controls', 'forms', 'tables'];
+    const idx = order.indexOf(this.activeTabId());
+    if (idx >= 0 && idx < order.length - 1) {
+      this.activeTabId.set(order[idx + 1]);
+    }
+  }
+
+  onSaveDraft(): void {
+    this.isSavingDraft.set(true);
+    window.setTimeout(() => {
+      this.isSavingDraft.set(false);
+      this.shell.markDraftSaved();
+      this.toast.show(
+        'Draft saved locally',
+        'success',
+        'Prototype draft timestamp updated for this session.'
+      );
+    }, 450);
+  }
+}

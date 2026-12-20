@@ -1,0 +1,119 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { ToastService } from '../../../core/state/toast.service';
+
+@Component({
+  selector: 'er-toast-container',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <div
+      class="er-toast-stack"
+      aria-live="polite"
+      aria-atomic="false"
+    >
+      @for (toast of toastService.messages(); track toast.id) {
+        <div
+          class="er-toast d-flex align-items-start justify-content-between gap-2"
+          [ngClass]="'er-toast--' + toast.variant"
+          role="status"
+        >
+          <div class="d-flex align-items-start gap-2 min-w-0">
+            <i [class]="'bi ' + iconFor(toast.variant) + ' flex-shrink-0 mt-1'" aria-hidden="true"></i>
+            <div class="min-w-0">
+              <div class="fw-semibold small">{{ toast.title }}</div>
+              @if (toast.detail) {
+                <div class="er-toast-detail">{{ toast.detail }}</div>
+              }
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm p-1 er-toast-dismiss"
+            aria-label="Dismiss notification"
+            (click)="toastService.dismiss(toast.id)"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </div>
+  `,
+  styles: [
+    `
+      .er-toast-stack {
+        position: fixed;
+        top: 72px;
+        right: 1rem;
+        z-index: var(--er-z-toast);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: min(360px, calc(100vw - 2rem));
+        pointer-events: none;
+      }
+
+      .er-toast {
+        pointer-events: auto;
+        padding: 0.75rem 0.9rem;
+        border-radius: var(--er-radius-md);
+        border: 1px solid var(--er-border);
+        border-left-width: 4px;
+        background-color: var(--er-bg-surface);
+        box-shadow: var(--er-shadow-md);
+      }
+
+      .er-toast-detail {
+        font-size: 0.78rem;
+        color: var(--er-ink-secondary);
+        margin-top: 0.15rem;
+      }
+
+      .er-toast-dismiss {
+        color: var(--er-ink-secondary);
+        line-height: 1;
+      }
+
+      .er-toast--success {
+        border-left-color: var(--er-success);
+        background-color: var(--er-success-bg);
+        color: var(--er-success);
+      }
+
+      .er-toast--danger {
+        border-left-color: var(--er-danger);
+        background-color: var(--er-danger-bg);
+        color: var(--er-danger);
+      }
+
+      .er-toast--warning {
+        border-left-color: #d97706;
+        background-color: var(--er-warning-bg);
+        color: var(--er-warning);
+      }
+
+      .er-toast--info,
+      .er-toast--neutral {
+        border-left-color: var(--er-primary);
+        background-color: var(--er-info-bg);
+        color: var(--er-primary-dark);
+      }
+    `,
+  ],
+})
+export class ToastContainerComponent {
+  protected readonly toastService = inject(ToastService);
+
+  iconFor(variant: string): string {
+    switch (variant) {
+      case 'success':
+        return 'bi-check-circle-fill';
+      case 'danger':
+        return 'bi-x-octagon-fill';
+      case 'warning':
+        return 'bi-exclamation-triangle-fill';
+      default:
+        return 'bi-info-circle-fill';
+    }
+  }
+}

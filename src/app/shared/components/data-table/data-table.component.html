@@ -1,0 +1,243 @@
+<section class="er-card overflow-hidden" [attr.aria-label]="sectionTitle">
+  <!-- Section Header Bar matching screenshots (#B7D6DC) -->
+  <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h2 class="h6 fw-semibold mb-0">{{ sectionTitle }}</h2>
+    <span class="small fw-medium text-dark">
+      {{ currentPeriodLabel }} vs {{ priorPeriodLabel }} (BDT)
+    </span>
+  </div>
+
+  <!-- Loading Skeleton State -->
+  @if (state === 'loading') {
+    <div class="p-3" role="status" aria-label="Loading statement data">
+      @for (row of skeletonRows; track row) {
+        <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
+          <div class="er-skeleton" style="height: 18px; width: 42%;"></div>
+          <div class="er-skeleton" style="height: 18px; width: 18%;"></div>
+          <div class="er-skeleton d-none d-sm-block" style="height: 18px; width: 18%;"></div>
+        </div>
+      }
+    </div>
+  } @else if (state === 'error') {
+    <div class="p-3">
+      <er-validation-message
+        mode="banner"
+        variant="danger"
+        title="Statement section unavailable"
+        [message]="errorMessage"
+        actionLabel="Retry"
+        (actionClicked)="retryClicked.emit()"
+      />
+    </div>
+  } @else if (state === 'empty' || groups.length === 0) {
+    <div class="p-3">
+      <er-empty-state
+        [title]="emptyTitle"
+        [description]="emptyDescription"
+        icon="bi-table"
+        actionLabel="Restore Sample Accounts"
+        actionIcon="bi-arrow-counterclockwise"
+        (actionClicked)="emptyActionClicked.emit()"
+      />
+    </div>
+  } @else {
+    <div class="p-3 d-flex flex-column gap-3">
+      @for (group of groups; track group.id) {
+        <div class="er-group-box">
+          <!-- Group Header -->
+          <div class="er-group-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <button
+              type="button"
+              class="btn btn-link er-group-toggle d-inline-flex align-items-center gap-2 p-0 text-decoration-none"
+              [attr.aria-expanded]="isGroupExpanded(group.id)"
+              (click)="toggleGroup(group.id)"
+            >
+              <i
+                class="bi"
+                [class.bi-chevron-up]="isGroupExpanded(group.id)"
+                [class.bi-chevron-down]="!isGroupExpanded(group.id)"
+                aria-hidden="true"
+              ></i>
+              <span class="fw-semibold text-dark">{{ group.title }}</span>
+            </button>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
+              @if (!isGroupExpanded(group.id)) {
+                <div class="d-none d-lg-flex align-items-center gap-4 small fw-semibold">
+                  <span class="er-num">{{ group.currentTotal | bdCurrency }}</span>
+                  <span class="er-num text-secondary">{{ group.priorTotal | bdCurrency }}</span>
+                </div>
+              }
+              @if (group.canManageFields) {
+                <er-button
+                  label="Manage Fields"
+                  icon="bi-pencil-square"
+                  variant="secondary"
+                  size="sm"
+                  (clicked)="manageFieldsClicked.emit(group)"
+                />
+              }
+            </div>
+          </div>
+
+          <!-- Expanded Rows -->
+          @if (isGroupExpanded(group.id)) {
+            <!-- Desktop & Wide Tablet Table View (>= 992px) -->
+            <div class="d-none d-lg-block er-scroll-x">
+              <table class="table table-hover align-middle mb-0 er-fin-table">
+                <thead>
+                  <tr class="er-thead-row">
+                    <th scope="col">Particulars / Account Head</th>
+                    <th scope="col" class="text-center er-col-note">Note</th>
+                    <th scope="col" class="er-num er-col-amount">{{ currentPeriodLabel }}</th>
+                    <th scope="col" class="er-num er-col-amount">{{ priorPeriodLabel }}</th>
+                    <th scope="col" class="text-end er-col-action">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of group.rows; track row.id) {
+                    <tr>
+                      <td class="er-col-label">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                          <span class="fw-medium">{{ row.label }}</span>
+                          @if (row.isComputedParent) {
+                            <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                          }
+                          @if (row.status && row.statusLabel) {
+                            <er-status-badge [label]="row.statusLabel" [variant]="row.status" />
+                          }
+                        </div>
+                        @if (row.helperText) {
+                          <div class="small text-secondary mt-1">{{ row.helperText }}</div>
+                        }
+                      </td>
+                      <td class="text-center er-col-note">
+                        @if (row.noteNumber) {
+                          <span class="er-note-pill">{{ row.noteNumber }}</span>
+                        } @else {
+                          <span class="text-secondary small">—</span>
+                        }
+                      </td>
+                      <td
+                        class="er-num er-col-amount"
+                        [class.er-num-negative]="row.currentAmount < 0"
+                      >
+                        <span class="er-amount-box" [class.er-amount-box--readonly]="row.isComputedParent">
+                          {{ row.currentAmount | bdCurrency }}
+                        </span>
+                      </td>
+                      <td
+                        class="er-num er-col-amount"
+                        [class.er-num-negative]="row.priorAmount < 0"
+                      >
+                        <span class="er-amount-box" [class.er-amount-box--readonly]="row.isComputedParent">
+                          {{ row.priorAmount | bdCurrency }}
+                        </span>
+                      </td>
+                      <td class="text-end er-col-action">
+                        <er-button
+                          label="Inspect"
+                          icon="bi-layout-sidebar-inset-reverse"
+                          variant="quiet"
+                          size="sm"
+                          (clicked)="rowInspect.emit(row)"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile & Compact Tablet Stacked Card View (< 992px) -->
+            <div class="d-lg-none p-2 d-flex flex-column gap-2">
+              @for (row of group.rows; track row.id) {
+                <article class="er-mobile-row-card p-3">
+                  <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                    <div class="min-w-0">
+                      <div class="fw-semibold text-dark">{{ row.label }}</div>
+                      <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                        @if (row.noteNumber) {
+                          <span class="er-note-pill">Note {{ row.noteNumber }}</span>
+                        }
+                        @if (row.isComputedParent) {
+                          <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                        }
+                        @if (row.status && row.statusLabel) {
+                          <er-status-badge [label]="row.statusLabel" [variant]="row.status" />
+                        }
+                      </div>
+                    </div>
+                    <er-button
+                      label="Inspect"
+                      icon="bi-sliders2"
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="rowInspect.emit(row)"
+                    />
+                  </div>
+                  <div class="row g-2 pt-2 border-top">
+                    <div class="col-6">
+                      <div class="er-mobile-period-label">{{ currentPeriodLabel }}</div>
+                      <div
+                        class="er-num text-start fw-semibold"
+                        [class.er-num-negative]="row.currentAmount < 0"
+                      >
+                        {{ row.currentAmount | bdCurrency }}
+                      </div>
+                    </div>
+                    <div class="col-6">
+                      <div class="er-mobile-period-label">{{ priorPeriodLabel }}</div>
+                      <div
+                        class="er-num text-start fw-medium text-secondary"
+                        [class.er-num-negative]="row.priorAmount < 0"
+                      >
+                        {{ row.priorAmount | bdCurrency }}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+
+            <!-- Group Subtotal Bar -->
+            <div class="er-total-bar er-subtotal-row d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 mx-2 mb-2 px-3 py-2">
+              <span>{{ group.sectionTotalLabel }}</span>
+              <div class="d-flex flex-wrap align-items-center gap-3 gap-lg-4 er-subtotal-nums">
+                <div>
+                  <span class="d-lg-none small fw-normal text-secondary me-1">{{ currentPeriodLabel }}:</span>
+                  <span class="er-num" [class.er-num-negative]="group.currentTotal < 0">
+                    {{ group.currentTotal | bdCurrency }}
+                  </span>
+                </div>
+                <div>
+                  <span class="d-lg-none small fw-normal text-secondary me-1">{{ priorPeriodLabel }}:</span>
+                  <span class="er-num" [class.er-num-negative]="group.priorTotal < 0">
+                    {{ group.priorTotal | bdCurrency }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Grand Total Bar -->
+      @if (grandTotalLabel) {
+        <div class="er-total-bar er-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+          <span class="fw-bold">{{ grandTotalLabel }}</span>
+          <div class="d-flex flex-wrap align-items-center gap-3 gap-lg-4">
+            <div>
+              <span class="d-lg-none small fw-normal text-secondary me-1">{{ currentPeriodLabel }}:</span>
+              <span class="er-num fw-bold">{{ grandTotalCurrent | bdCurrency }}</span>
+            </div>
+            <div>
+              <span class="d-lg-none small fw-normal text-secondary me-1">{{ priorPeriodLabel }}:</span>
+              <span class="er-num fw-bold">{{ grandTotalPrior | bdCurrency }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,87 @@
+.er-group-box {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  background-color: var(--er-bg-surface);
+  overflow: hidden;
+}
+
+.er-group-header {
+  background-color: #d7eaef;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--er-border);
+}
+
+.er-group-toggle {
+  color: var(--er-ink);
+  font-size: 0.9rem;
+}
+
+.er-fin-table {
+  font-size: 0.85rem;
+
+  thead th {
+    background-color: var(--er-primary-soft);
+    color: var(--er-ink-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid var(--er-border-strong);
+    padding: 0.5rem 0.75rem;
+  }
+
+  td {
+    border-color: var(--er-border);
+    padding: 0.55rem 0.75rem;
+  }
+}
+
+.er-col-note {
+  width: 84px;
+}
+
+.er-col-amount {
+  width: 176px;
+}
+
+.er-col-action {
+  width: 112px;
+}
+
+.er-amount-box {
+  display: inline-block;
+  min-width: 148px;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--er-border);
+  border-radius: 4px;
+  background-color: var(--er-bg-surface);
+  font-weight: 500;
+}
+
+.er-amount-box--readonly {
+  background-color: var(--er-bg-readonly);
+  color: var(--er-ink);
+}
+
+.er-mobile-row-card {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+}
+
+.er-mobile-period-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--er-ink-secondary);
+  text-transform: uppercase;
+  margin-bottom: 0.15rem;
+}
+
+.er-subtotal-row,
+.er-grand-total {
+  font-size: 0.875rem;
+}
+
+.er-grand-total {
+  background-color: #cde6f2;
+}

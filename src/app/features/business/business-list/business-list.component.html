@@ -1,0 +1,232 @@
+<div class="er-manage-business" [class.er-manage-business--embedded]="embedded">
+  @if (!embedded) {
+    <er-page-header
+      title="Manage Business"
+      subtitle="Select, add, edit, or remove businesses for Corporate eReturn Audited Accounts"
+    >
+      <div page-actions class="d-flex flex-wrap align-items-center gap-2">
+        <er-button
+          label="Open Audited Accounts"
+          icon="bi-arrow-right"
+          iconPosition="end"
+          variant="primary"
+          size="sm"
+          [disabled]="!businessState.selectedBusiness()"
+          disabledReason="Add and select a business before opening Audited Accounts"
+          (clicked)="openAuditedWorkspace()"
+        />
+      </div>
+    </er-page-header>
+  }
+
+  <!-- Saved / Selection Confirmation Feedback -->
+  @if (businessState.lastSavedNotice(); as notice) {
+    <div class="mb-3">
+      <er-validation-message
+        mode="banner"
+        variant="success"
+        [message]="notice"
+        actionLabel="Dismiss"
+        (actionClicked)="businessState.clearNotice()"
+      />
+    </div>
+  }
+
+  <!-- Error State Banner -->
+  @if (businessState.errorMessage(); as err) {
+    <div class="mb-3">
+      <er-validation-message
+        mode="banner"
+        variant="danger"
+        title="Could not load business records"
+        [message]="err"
+        actionLabel="Retry"
+        (actionClicked)="businessState.clearError()"
+      />
+    </div>
+  } @else {
+    <section class="er-card overflow-hidden" aria-label="Manage Business list">
+      <!-- Toolbar matching 1. Manage Business.png (+ Add Business button on top right) -->
+      <div class="er-biz-toolbar d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 p-3 border-bottom">
+        <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-grow-1 min-w-0">
+          <div class="input-group input-group-sm er-search-group">
+            <span class="input-group-text bg-white">
+              <i class="bi bi-search text-secondary" aria-hidden="true"></i>
+            </span>
+            <label class="visually-hidden" for="er-biz-search">Search businesses</label>
+            <input
+              id="er-biz-search"
+              type="search"
+              class="form-control"
+              placeholder="Search business or sector..."
+              [value]="searchQuery()"
+              (input)="onSearchInput($event)"
+            />
+          </div>
+
+          <label class="visually-hidden" for="er-biz-cat-filter">Filter by business category</label>
+          <select
+            id="er-biz-cat-filter"
+            class="form-select form-select-sm er-cat-select"
+            [value]="categoryFilter()"
+            (change)="onCategoryChange($event)"
+          >
+            <option value="all">All Categories ({{ businessState.businesses().length }})</option>
+            @for (cat of categories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 flex-shrink-0">
+          <er-button
+            label="Add Business"
+            icon="bi-plus-circle"
+            variant="secondary"
+            size="sm"
+            (clicked)="openAddForm()"
+          />
+        </div>
+      </div>
+
+      <!-- List Body -->
+      <div class="p-3">
+        @if (businessState.businesses().length === 0) {
+          <er-empty-state
+            title="No businesses added yet"
+            description="Add a business to begin preparing Audited Accounts, or restore the sample businesses from the eReturn prototype."
+            icon="bi-building"
+            actionLabel="Add Business"
+            actionIcon="bi-plus-lg"
+            (actionClicked)="openAddForm()"
+          />
+          <div class="text-center mt-3">
+            <er-button
+              label="Restore Sample Businesses"
+              icon="bi-arrow-counterclockwise"
+              variant="quiet"
+              size="sm"
+              (clicked)="restoreDefaults()"
+            />
+          </div>
+        } @else if (filteredBusinesses().length === 0) {
+          <er-empty-state
+            title="No matching businesses"
+            description="Adjust your search term or category filter to view your registered businesses."
+            icon="bi-funnel"
+            actionLabel="Clear Filters"
+            actionIcon="bi-x-circle"
+            (actionClicked)="clearFilters()"
+          />
+        } @else {
+          <div class="d-flex flex-column gap-2" role="list" aria-label="Registered businesses">
+            @for (business of filteredBusinesses(); track business.id) {
+              @let isSelected = businessState.selectedBusinessId() === business.id;
+              <article
+                class="er-biz-card p-3"
+                [class.is-selected]="isSelected"
+                role="listitem"
+                [attr.aria-current]="isSelected ? 'true' : null"
+              >
+                <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3">
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                      <h2 class="er-biz-name mb-0">{{ business.name }}</h2>
+                      @if (isSelected) {
+                        <er-status-badge label="Selected" variant="info" icon="bi-check-circle-fill" />
+                      }
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-1 mb-2" aria-label="Business categories">
+                      @for (cat of business.categories; track cat) {
+                        <span class="er-sector-chip">{{ cat }}</span>
+                      }
+                    </div>
+
+                    <div class="er-biz-meta small text-secondary d-flex flex-wrap gap-3">
+                      <span>
+                        <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
+                        FY End: {{ business.financialYearEnd }}
+                      </span>
+                      <span>
+                        <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>
+                        {{ business.statementBasis === 'consolidated' ? 'Consolidated' : 'Separate' }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Row Actions matching 1. Manage Business.png (View only on non-selected, Edit & Delete on all) -->
+                  <div class="er-biz-actions d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                    @if (!isSelected) {
+                      <er-button
+                        label="View"
+                        icon="bi-eye"
+                        variant="secondary"
+                        size="sm"
+                        [ariaLabel]="'View and select ' + business.name"
+                        (clicked)="onViewBusiness(business)"
+                      />
+                    }
+                    <er-button
+                      label="Edit"
+                      icon="bi-pencil"
+                      variant="secondary"
+                      size="sm"
+                      [ariaLabel]="'Edit ' + business.name"
+                      (clicked)="openEditForm(business)"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-sm er-btn-delete-outline d-inline-flex align-items-center justify-content-center gap-1"
+                      [attr.aria-label]="'Delete ' + business.name"
+                      (click)="requestDelete(business)"
+                    >
+                      <i class="bi bi-trash" aria-hidden="true"></i>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top small text-secondary">
+            <span>
+              Showing {{ filteredBusinesses().length }} of {{ businessState.businesses().length }} businesses
+            </span>
+            @if (!embedded) {
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none text-secondary"
+                (click)="businessState.simulateLoadError()"
+              >
+                Preview error state
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+<!-- Add / Edit Business Drawer -->
+<er-business-form
+  [open]="formOpen()"
+  [editingBusiness]="editingTarget()"
+  [existingBusinesses]="businessState.businesses()"
+  (submitted)="onFormSubmitted($event)"
+  (cancelled)="closeForm()"
+/>
+
+<!-- Delete Confirmation Dialog -->
+<er-confirm-dialog
+  [open]="!!deleteTarget()"
+  title="Delete Business?"
+  [message]="deleteDialogMessage"
+  confirmLabel="Delete Business"
+  cancelLabel="Cancel"
+  variant="destructive"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+/>

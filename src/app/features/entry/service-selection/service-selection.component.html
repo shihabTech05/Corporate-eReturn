@@ -1,0 +1,166 @@
+<div class="er-entry">
+  <er-page-header
+    eyebrow="Corporate eReturn Portal"
+    title="Dashboard & Service Selection"
+    [subtitle]="'Assessment Year ' + shell.selectedAssessmentYear() + ' · Select a service or manage your business profile'"
+  >
+    <div page-actions class="d-flex flex-wrap align-items-center gap-2">
+      <er-button
+        label="Manage Business"
+        icon="bi-gear"
+        variant="secondary"
+        size="sm"
+        (clicked)="manageDrawerOpen.set(true)"
+      />
+      <er-button
+        label="Open Audited Accounts"
+        icon="bi-arrow-right"
+        iconPosition="end"
+        variant="primary"
+        size="sm"
+        [disabled]="!businessState.selectedBusiness()"
+        disabledReason="Select or add a business first"
+        (clicked)="openAuditedAccounts()"
+      />
+    </div>
+  </er-page-header>
+
+  <!-- Active Business Context Card -->
+  @if (businessState.selectedBusiness(); as active) {
+    <section class="er-card er-entity-card p-3 p-md-4 mb-3" aria-label="Selected business summary">
+      <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
+        <div class="min-w-0">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="small fw-semibold text-uppercase text-secondary">Selected Business</span>
+            <er-status-badge label="In Progress" variant="warning" icon="bi-clock-history" />
+          </div>
+          <h2 class="h5 fw-bold mb-2 text-dark">{{ active.name }}</h2>
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            @for (cat of active.categories; track cat) {
+              <span class="er-sector-chip">{{ cat }}</span>
+            }
+          </div>
+          <div class="small text-secondary d-flex flex-wrap gap-3">
+            <span>
+              <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>
+              Financial year end: <strong>{{ active.financialYearEnd }}</strong>
+            </span>
+            <span>
+              <i class="bi bi-building-check me-1" aria-hidden="true"></i>
+              Basis: <strong>{{ active.statementBasis === 'consolidated' ? 'Consolidated' : 'Separate' }}</strong>
+            </span>
+            <span>
+              <i class="bi bi-briefcase me-1" aria-hidden="true"></i>
+              Total businesses: <strong>{{ businessState.businesses().length }}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="er-hero-actions d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-shrink-0">
+          <er-button
+            label="Switch Business"
+            icon="bi-arrow-left-right"
+            variant="secondary"
+            size="md"
+            (clicked)="manageDrawerOpen.set(true)"
+          />
+          <er-button
+            label="Continue to Audited Accounts"
+            icon="bi-arrow-right"
+            iconPosition="end"
+            variant="primary"
+            size="md"
+            (clicked)="openAuditedAccounts()"
+          />
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="mb-3">
+      <er-empty-state
+        title="No business selected"
+        description="Add or restore a business in Manage Business to enter the Audited Accounts workspace."
+        icon="bi-building-add"
+        actionLabel="Go to Manage Business"
+        actionIcon="bi-gear"
+        (actionClicked)="openManageBusinessPage()"
+      />
+    </div>
+  }
+
+  <!-- Quick Access Services List (V13 Entry Pattern) -->
+  <section class="er-card overflow-hidden mb-3" aria-labelledby="er-services-heading">
+    <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h2 id="er-services-heading" class="h6 fw-semibold mb-0">Corporate eReturn Services</h2>
+      <span class="small text-dark">AY {{ shell.selectedAssessmentYear() }}</span>
+    </div>
+
+    <div class="list-group list-group-flush">
+      @for (service of services; track service.id) {
+        <button
+          type="button"
+          class="list-group-item list-group-item-action er-service-row d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 p-3 text-start"
+          (click)="onServiceClick(service)"
+        >
+          <div class="d-flex align-items-start gap-3 min-w-0">
+            <span class="er-service-icon d-inline-flex align-items-center justify-content-center flex-shrink-0">
+              <i [class]="'bi ' + service.icon" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="fw-semibold text-dark">{{ service.title }}</span>
+                <er-status-badge [label]="service.statusLabel" [variant]="service.statusVariant" />
+              </div>
+              <p class="small text-secondary mb-0">{{ service.description }}</p>
+            </div>
+          </div>
+
+          <span class="er-service-cta d-inline-flex align-items-center gap-1 flex-shrink-0">
+            <span>{{ service.actionLabel }}</span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Preserved Batch 0 Design System Reference Link -->
+  <div class="er-card p-3 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2">
+    <div class="small text-secondary">
+      <strong class="text-dark">UI Foundation Reference:</strong>
+      Review shared Batch 0 components, accessibility patterns, and financial validation rules.
+    </div>
+    <er-button
+      label="Open Design System Showcase"
+      icon="bi-palette"
+      variant="quiet"
+      size="sm"
+      (clicked)="openDesignSystem()"
+    />
+  </div>
+</div>
+
+<!-- Quick Manage Business Drawer from Entry Dashboard -->
+<er-detail-drawer
+  [open]="manageDrawerOpen()"
+  title="Manage Business"
+  subtitle="Select, add, edit, or remove businesses"
+  size="lg"
+  [closeOnEscape]="!nestedOverlayOpen()"
+  (closed)="manageDrawerOpen.set(false)"
+>
+  <er-business-list
+    [embedded]="true"
+    (businessOpened)="onBusinessOpenedFromDrawer()"
+    (subOverlayOpenChange)="nestedOverlayOpen.set($event)"
+  />
+
+  <ng-container drawer-footer>
+    <er-button
+      label="Close"
+      variant="secondary"
+      size="sm"
+      (clicked)="manageDrawerOpen.set(false)"
+    />
+  </ng-container>
+</er-detail-drawer>

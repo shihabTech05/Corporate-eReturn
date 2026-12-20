@@ -1,0 +1,80 @@
+.er-search-group {
+  max-width: 300px;
+}
+
+.er-cat-select {
+  width: auto;
+  min-width: 175px;
+}
+
+.er-biz-card {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  background-color: var(--er-bg-surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--er-border-strong);
+  }
+
+  &.is-selected {
+    background-color: #f1f8fc;
+    border-color: #7cc0e3;
+  }
+}
+
+.er-biz-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--er-ink);
+  word-break: break-word;
+}
+
+.er-sector-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #374151;
+  background-color: #e6eaee;
+  border-radius: 4px;
+}
+
+.er-btn-delete-outline {
+  background-color: var(--er-bg-surface);
+  border: 1px solid #dc2626;
+  color: var(--er-danger);
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--er-danger-bg);
+    border-color: var(--er-danger);
+    color: #911b13;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .er-search-group,
+  .er-cat-select {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .er-biz-actions {
+    width: 100%;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--er-border);
+  }
+
+  .er-biz-actions ::ng-deep er-button,
+  .er-biz-actions .er-btn-delete-outline {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  .er-biz-actions ::ng-deep er-button button {
+    width: 100%;
+  }
+}

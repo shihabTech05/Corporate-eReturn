@@ -1,0 +1,106 @@
+// Corporate eReturn — Design Tokens
+// Aligned with staging.etaxnbr.gov.bd screenshots (Priority 1) and V13 prototype (Priority 2)
+
+$er-primary: #075d92;
+$er-primary-dark: #064875;
+$er-primary-soft: #e9f4f6;
+$er-primary-tint: #d9eef6;
+$er-sidebar-active: #0c89be;
+$er-header-tint: #b7d6dc;
+
+$er-brand-green: #38761d;
+$er-brand-accent: #d92d20;
+
+$er-ink: #1f2937;
+$er-ink-secondary: #4b5563;
+$er-ink-muted: #5b6776;
+
+$er-bg-page: #f3f6f8;
+$er-bg-surface: #ffffff;
+$er-bg-subtle: #f8fafc;
+$er-bg-readonly: #eef2f5;
+$er-border: #dce5eb;
+$er-border-strong: #c2d2dc;
+
+$er-success: #166534;
+$er-success-bg: #ecfdf3;
+$er-success-border: #bbf7d0;
+
+$er-warning: #92400e;
+$er-warning-bg: #fffbeb;
+$er-warning-border: #fde68a;
+
+$er-danger: #b42318;
+$er-danger-bg: #fef2f2;
+$er-danger-border: #fecaca;
+
+$er-info: #075d92;
+$er-info-bg: #e9f4f6;
+$er-info-border: #b7d6dc;
+
+$er-font-family: 'Poppins', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+
+:root {
+  --er-primary: #{$er-primary};
+  --er-primary-dark: #{$er-primary-dark};
+  --er-primary-soft: #{$er-primary-soft};
+  --er-primary-tint: #{$er-primary-tint};
+  --er-sidebar-active: #{$er-sidebar-active};
+  --er-header-tint: #{$er-header-tint};
+
+  --er-brand-green: #{$er-brand-green};
+  --er-brand-accent: #{$er-brand-accent};
+
+  --er-ink: #{$er-ink};
+  --er-ink-secondary: #{$er-ink-secondary};
+  --er-ink-muted: #{$er-ink-muted};
+
+  --er-bg-page: #{$er-bg-page};
+  --er-bg-surface: #{$er-bg-surface};
+  --er-bg-subtle: #{$er-bg-subtle};
+  --er-bg-readonly: #{$er-bg-readonly};
+  --er-border: #{$er-border};
+  --er-border-strong: #{$er-border-strong};
+
+  --er-success: #{$er-success};
+  --er-success-bg: #{$er-success-bg};
+  --er-success-border: #{$er-success-border};
+
+  --er-warning: #{$er-warning};
+  --er-warning-bg: #{$er-warning-bg};
+  --er-warning-border: #{$er-warning-border};
+
+  --er-danger: #{$er-danger};
+  --er-danger-bg: #{$er-danger-bg};
+  --er-danger-border: #{$er-danger-border};
+
+  --er-info: #{$er-info};
+  --er-info-bg: #{$er-info-bg};
+  --er-info-border: #{$er-info-border};
+
+  --er-font-sans: #{$er-font-family};
+
+  --er-radius-xs: 4px;
+  --er-radius-sm: 6px;
+  --er-radius-md: 8px;
+  --er-radius-lg: 12px;
+
+  --er-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --er-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.07);
+  --er-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --er-shadow-drawer: -6px 0 28px rgba(15, 23, 42, 0.16);
+
+  --er-focus-ring: 0 0 0 3px rgba(7, 93, 146, 0.28);
+
+  --er-topbar-height: 60px;
+  --er-sidebar-width: 236px;
+  --er-sidebar-collapsed-width: 68px;
+
+  --er-z-header: 1020;
+  --er-z-sidebar: 1025;
+  --er-z-sticky-bar: 1030;
+  --er-z-backdrop: 1040;
+  --er-z-drawer: 1050;
+  --er-z-modal: 1060;
+  --er-z-toast: 1080;
+}

@@ -1,0 +1,590 @@
+<div class="er-showcase">
+  <!-- Workspace Header matching Corporate eReturn screenshots -->
+  <er-page-header
+    [title]="'Audited Accounts (' + shell.activeBusinessName() + ')'"
+    subtitle="Batch 0 UI Foundation — Shared Design System, Shell, Accessibility & Validation Primitives"
+  >
+    <div page-actions class="d-flex flex-wrap align-items-center gap-2">
+      <er-button
+        label="Reset Showcase"
+        icon="bi-arrow-counterclockwise"
+        variant="quiet"
+        size="sm"
+        (clicked)="confirmOpen.set(true)"
+      />
+      <er-button
+        label="Manage Business"
+        icon="bi-gear"
+        variant="secondary"
+        size="sm"
+        (clicked)="openManageBusinessDrawer()"
+      />
+    </div>
+  </er-page-header>
+
+  <!-- Section Tabs matching screenshots (#075D92 active) + Mobile Compact Selector -->
+  <er-tab-nav
+    [tabs]="tabs"
+    [activeTabId]="activeTabId()"
+    ariaLabel="Design system and audited accounts sections"
+    (tabSelected)="onTabChange($event)"
+  />
+
+  <!-- Balance Sheet Equation Validation Banner (Live Rule Demonstration) -->
+  <div class="mb-3">
+    <er-validation-message
+      mode="banner"
+      [variant]="balanceCheck().isBalanced ? 'success' : 'danger'"
+      [title]="
+        balanceCheck().isBalanced
+          ? 'Accounting Equation Verified'
+          : 'Balance Sheet Validation Warning (Edge Case #3)'
+      "
+      [message]="balanceCheck().message"
+      [actionLabel]="balanceCheck().isBalanced ? 'Simulate Mismatch' : 'Reconcile Totals'"
+      (actionClicked)="toggleBalanceReconciliation()"
+    />
+  </div>
+
+  <!-- SECTION 1: Controls, Statuses & Feedback -->
+  @if (shouldShowSection('controls')) {
+    <section class="er-card mb-3 overflow-hidden" aria-labelledby="sec-controls-title">
+      <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 id="sec-controls-title" class="h6 fw-semibold mb-0">
+          Buttons, Status Indicators &amp; Toast Feedback
+        </h2>
+        <er-status-badge label="WCAG AA Contrast" variant="info" icon="bi-universal-access" />
+      </div>
+
+      <div class="p-3">
+        <div class="row g-4">
+          <!-- Button Patterns -->
+          <div class="col-12 col-xl-7">
+            <h3 class="er-subsection-title">Button Variants &amp; States</h3>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <er-button
+                label="Primary Action"
+                icon="bi-check2"
+                variant="primary"
+                size="sm"
+                (clicked)="triggerToast('success')"
+              />
+              <er-button
+                label="Secondary Action"
+                icon="bi-pencil-square"
+                variant="secondary"
+                size="sm"
+                (clicked)="openManageBusinessDrawer()"
+              />
+              <er-button
+                label="Quiet Action"
+                variant="quiet"
+                size="sm"
+                (clicked)="triggerToast('warning')"
+              />
+              <er-button
+                label="Destructive"
+                icon="bi-trash"
+                variant="destructive"
+                size="sm"
+                (clicked)="confirmOpen.set(true)"
+              />
+              <er-button
+                label="Edit note details"
+                icon="bi-sliders"
+                variant="secondary"
+                size="sm"
+                [iconOnly]="true"
+                (clicked)="openManageBusinessDrawer()"
+              />
+              <er-button
+                label="Test Loading"
+                loadingLabel="Processing..."
+                variant="primary"
+                size="sm"
+                [loading]="isActionLoading()"
+                (clicked)="triggerSampleLoading()"
+              />
+              <er-button
+                label="Locked Action"
+                icon="bi-lock"
+                variant="secondary"
+                size="sm"
+                [disabled]="true"
+                disabledReason="Disabled until required audited figures are reconciled"
+              />
+            </div>
+
+            <h3 class="er-subsection-title">Toast Notifications (aria-live)</h3>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <er-button
+                label="Show Success Toast"
+                variant="secondary"
+                size="sm"
+                (clicked)="triggerToast('success')"
+              />
+              <er-button
+                label="Show Warning Toast"
+                variant="secondary"
+                size="sm"
+                (clicked)="triggerToast('warning')"
+              />
+              <er-button
+                label="Show Error Toast"
+                variant="secondary"
+                size="sm"
+                (clicked)="triggerToast('danger')"
+              />
+            </div>
+          </div>
+
+          <!-- Status Badges & Typography Tokens -->
+          <div class="col-12 col-xl-5">
+            <h3 class="er-subsection-title">Non-Color-Only Status Badges</h3>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <er-status-badge label="Draft" variant="neutral" icon="bi-file-earmark" />
+              <er-status-badge label="Auto-Calculated" variant="info" icon="bi-calculator" />
+              <er-status-badge label="Reconciled" variant="success" />
+              <er-status-badge label="Pending Decision" variant="warning" />
+              <er-status-badge label="Mismatch Found" variant="danger" />
+            </div>
+
+            <h3 class="er-subsection-title">Financial Numeral Alignment</h3>
+            <div class="er-num-preview p-2 rounded border bg-light">
+              <div class="d-flex justify-content-between small py-1 border-bottom">
+                <span class="text-secondary">Property, Plant &amp; Equipment</span>
+                <span class="er-num fw-semibold">{{ 37761072494 | bdCurrency }}</span>
+              </div>
+              <div class="d-flex justify-content-between small py-1">
+                <span class="text-secondary">Right of Use Assets (Net)</span>
+                <span class="er-num fw-semibold er-num-negative">{{ -2914578773 | bdCurrency }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- SECTION 2: Reactive Forms & Audited-Accounts Validation Rules -->
+  @if (shouldShowSection('forms')) {
+    <section class="er-card mb-3 overflow-hidden" aria-labelledby="sec-forms-title">
+      <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 id="sec-forms-title" class="h6 fw-semibold mb-0">
+          Form Controls, Reactive Validation &amp; Edge-Case Rules
+        </h2>
+        <er-button
+          label="Trigger Edge-Case Errors"
+          icon="bi-bug"
+          variant="secondary"
+          size="sm"
+          (clicked)="applyInvalidEdgeCases()"
+        />
+      </div>
+
+      <form
+        class="p-3"
+        [formGroup]="validationForm"
+        (ngSubmit)="onValidateFormSubmit()"
+        novalidate
+      >
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <er-form-field
+              label="Account Head Name"
+              controlId="er-account-head"
+              [required]="true"
+              hint="Supports configurable company-specific terminology (e.g. Revenue / Turnover)."
+              [error]="accountHeadError"
+            >
+              <input
+                id="er-account-head"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="!!accountHeadError"
+                formControlName="accountHead"
+                [attr.aria-invalid]="!!accountHeadError"
+                [attr.aria-describedby]="accountHeadError ? 'er-account-head-error' : 'er-account-head-hint'"
+              />
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-3">
+            <er-form-field
+              label="Note Number"
+              controlId="er-note-number"
+              [required]="true"
+              hint="Try '8' or '10' to test duplicate-note prevention."
+              [error]="noteValidationError"
+            >
+              <input
+                id="er-note-number"
+                type="text"
+                class="form-control er-num text-start"
+                [class.is-invalid]="!!noteValidationError"
+                formControlName="noteNumber"
+                [attr.aria-invalid]="!!noteValidationError"
+                [attr.aria-describedby]="noteValidationError ? 'er-note-number-error' : 'er-note-number-hint'"
+              />
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-3">
+            <er-form-field
+              label="Depreciation Rate (%)"
+              controlId="er-dep-rate"
+              [required]="true"
+              hint="Allowed range: 0% to 100% inclusive."
+              [error]="depreciationError"
+            >
+              <div class="input-group">
+                <input
+                  id="er-dep-rate"
+                  type="number"
+                  step="0.01"
+                  class="form-control er-num"
+                  [class.is-invalid]="!!depreciationError"
+                  formControlName="depreciationRate"
+                  [attr.aria-invalid]="!!depreciationError"
+                  [attr.aria-describedby]="depreciationError ? 'er-dep-rate-error' : 'er-dep-rate-hint'"
+                />
+                <span class="input-group-text">%</span>
+              </div>
+            </er-form-field>
+          </div>
+
+          <!-- Signed Child Inputs + Computed Read-only Parent Total -->
+          <div class="col-12 col-md-4">
+            <er-form-field
+              label="Child Entry A (Signed Value)"
+              controlId="er-child-a"
+              hint="Sign is chosen at child level only."
+            >
+              <div class="input-group">
+                <select
+                  aria-label="Sign for Child Entry A"
+                  class="form-select er-sign-select"
+                  formControlName="childAdditionSign"
+                >
+                  <option value="+">+</option>
+                  <option value="-">-</option>
+                </select>
+                <input
+                  id="er-child-a"
+                  type="text"
+                  inputmode="decimal"
+                  class="form-control er-num"
+                  formControlName="childAdditionAmount"
+                />
+              </div>
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <er-form-field
+              label="Child Entry B (Signed Value)"
+              controlId="er-child-b"
+              hint="Deductions roll up into parent net sign."
+            >
+              <div class="input-group">
+                <select
+                  aria-label="Sign for Child Entry B"
+                  class="form-select er-sign-select"
+                  formControlName="childDeductionSign"
+                >
+                  <option value="+">+</option>
+                  <option value="-">-</option>
+                </select>
+                <input
+                  id="er-child-b"
+                  type="text"
+                  inputmode="decimal"
+                  class="form-control er-num"
+                  formControlName="childDeductionAmount"
+                />
+              </div>
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <er-form-field
+              label="Parent Account Head Net Total (BDT)"
+              controlId="er-computed-parent"
+              [computedReadOnly]="true"
+              hint="Non-editable; automatically retains resulting positive or negative sign."
+            >
+              <input
+                id="er-computed-parent"
+                type="text"
+                readonly
+                class="form-control er-num er-readonly-computed fw-semibold"
+                [class.er-num-negative]="computedParentIsNegative"
+                [value]="computedParentFormatted"
+                aria-readonly="true"
+              />
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <er-form-field label="Reporting Period End" controlId="er-reporting-date" [required]="true">
+              <input
+                id="er-reporting-date"
+                type="date"
+                class="form-control"
+                formControlName="reportingDate"
+              />
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <er-form-field label="Statement Basis" controlId="er-statement-basis" [required]="true">
+              <select id="er-statement-basis" class="form-select" formControlName="statementBasis">
+                <option value="consolidated">Consolidated (Group)</option>
+                <option value="separate">Separate (Standalone Company)</option>
+              </select>
+            </er-form-field>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <fieldset class="mb-3">
+              <legend class="form-label fw-medium mb-1 er-legend-label">Default View Mode</legend>
+              <div class="d-flex flex-wrap gap-3 pt-1">
+                <div class="form-check">
+                  <input
+                    id="er-view-extended"
+                    type="radio"
+                    class="form-check-input"
+                    value="extended"
+                    formControlName="presentationMode"
+                  />
+                  <label class="form-check-label" for="er-view-extended">Extended View</label>
+                </div>
+                <div class="form-check">
+                  <input
+                    id="er-view-summary"
+                    type="radio"
+                    class="form-check-input"
+                    value="summary"
+                    formControlName="presentationMode"
+                  />
+                  <label class="form-check-label" for="er-view-summary">Summary View</label>
+                </div>
+              </div>
+              <div class="form-check mt-2">
+                <input
+                  id="er-include-prior"
+                  type="checkbox"
+                  class="form-check-input"
+                  formControlName="includeComparative"
+                />
+                <label class="form-check-label small" for="er-include-prior">
+                  Show comparative prior year column (01 JUL 2025)
+                </label>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="col-12">
+            <er-form-field
+              label="Note Description"
+              controlId="er-note-desc"
+              [showOptionalTag]="true"
+              hint="Displayed below the note header in schedules and final report preview."
+            >
+              <textarea
+                id="er-note-desc"
+                rows="2"
+                class="form-control"
+                formControlName="noteDescription"
+              ></textarea>
+            </er-form-field>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
+          <er-button
+            label="Validate Fields"
+            icon="bi-shield-check"
+            type="submit"
+            variant="primary"
+            size="sm"
+          />
+        </div>
+      </form>
+    </section>
+  }
+
+  <!-- SECTION 3: Financial Data Table & View States -->
+  @if (shouldShowSection('tables')) {
+    <div class="mb-3">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div class="small fw-semibold text-secondary">
+          Statement Table States (Desktop Grid + Mobile Stacked Cards)
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Switch table preview state">
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="tableState() === 'ready'"
+            [class.btn-er-secondary]="tableState() !== 'ready'"
+            (click)="setTableState('ready')"
+          >
+            Populated
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="tableState() === 'loading'"
+            [class.btn-er-secondary]="tableState() !== 'loading'"
+            (click)="setTableState('loading')"
+          >
+            Loading
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="tableState() === 'empty'"
+            [class.btn-er-secondary]="tableState() !== 'empty'"
+            (click)="setTableState('empty')"
+          >
+            Empty
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="tableState() === 'error'"
+            [class.btn-er-secondary]="tableState() !== 'error'"
+            (click)="setTableState('error')"
+          >
+            Error
+          </button>
+        </div>
+      </div>
+
+      <er-data-table
+        sectionTitle="Assets — Statement Table Pattern"
+        currentPeriodLabel="30 JUN 2026"
+        priorPeriodLabel="01 JUL 2025"
+        [groups]="groups()"
+        grandTotalLabel="Total Assets"
+        [grandTotalCurrent]="93382781724"
+        [grandTotalPrior]="83093466749"
+        [state]="tableState()"
+        (rowInspect)="openRowDrawer($event)"
+        (manageFieldsClicked)="openManageFieldsDrawer($event)"
+        (retryClicked)="setTableState('ready')"
+        (emptyActionClicked)="setTableState('ready')"
+      />
+    </div>
+  }
+
+  <!-- Reusable Step Navigation / Mobile Action Footer -->
+  <er-mobile-action-bar
+    [config]="stepConfig()"
+    (previousClicked)="onStepPrevious()"
+    (saveDraftClicked)="onSaveDraft()"
+    (nextClicked)="onStepNext()"
+  />
+</div>
+
+<!-- Shared Detail Drawer (Desktop Side Panel / Mobile Full-Height Sheet) -->
+<er-detail-drawer
+  [open]="drawerOpen()"
+  [title]="drawerTitle()"
+  [subtitle]="drawerSubtitle()"
+  (closed)="drawerOpen.set(false)"
+>
+  @if (inspectedRow(); as row) {
+    <div class="d-flex flex-column gap-3">
+      <div class="p-3 rounded border bg-light">
+        <div class="row g-2">
+          <div class="col-6">
+            <div class="small text-secondary">30 JUN 2026 (BDT)</div>
+            <div class="fw-bold er-num text-start" [class.er-num-negative]="row.currentAmount < 0">
+              {{ row.currentAmount | bdCurrency }}
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="small text-secondary">01 JUL 2025 (BDT)</div>
+            <div class="fw-semibold er-num text-start text-secondary">
+              {{ row.priorAmount | bdCurrency }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <er-form-field
+        label="Computation Type"
+        controlId="er-drawer-type"
+        [computedReadOnly]="!!row.isComputedParent"
+      >
+        <input
+          id="er-drawer-type"
+          type="text"
+          readonly
+          class="form-control er-readonly-computed"
+          [value]="row.isComputedParent ? 'Derived from linked child/note inputs (read-only)' : 'Direct editable balance line'"
+        />
+      </er-form-field>
+
+      <er-form-field label="Working Paper Remark" controlId="er-drawer-remark">
+        <textarea
+          id="er-drawer-remark"
+          rows="3"
+          class="form-control"
+          [value]="drawerNoteDraft()"
+          (input)="onDrawerNoteInput($event)"
+        ></textarea>
+      </er-form-field>
+    </div>
+  } @else {
+    <div class="d-flex flex-column gap-3">
+      <p class="small text-secondary mb-0">
+        This reusable drawer renders as a right-side workspace panel on desktop and a full-height sheet on mobile, with Escape dismissal and focus restoration.
+      </p>
+      <er-form-field label="Selected Entity / Context" controlId="er-drawer-context">
+        <input
+          id="er-drawer-context"
+          type="text"
+          class="form-control"
+          [value]="drawerNoteDraft()"
+          (input)="onDrawerNoteInput($event)"
+        />
+      </er-form-field>
+      <er-validation-message
+        mode="banner"
+        variant="info"
+        title="Batch 1+ Integration"
+        message="Full Business Management, Statement Field Selection, and Note Breakdown drawers/modals will be built on top of this shared container in Batches 1 through 6."
+      />
+    </div>
+  }
+
+  <ng-container drawer-footer>
+    <er-button
+      label="Cancel"
+      variant="secondary"
+      size="sm"
+      (clicked)="drawerOpen.set(false)"
+    />
+    <er-button
+      label="Save &amp; Close"
+      icon="bi-check2"
+      variant="primary"
+      size="sm"
+      (clicked)="saveDrawerChanges()"
+    />
+  </ng-container>
+</er-detail-drawer>
+
+<!-- Shared Confirm Dialog -->
+<er-confirm-dialog
+  [open]="confirmOpen()"
+  title="Reset Design System Showcase?"
+  message="This will restore all Batch 0 interactive form values, reconciliation banner state, and table preview mode back to their defaults."
+  confirmLabel="Reset Defaults"
+  cancelLabel="Keep Changes"
+  variant="destructive"
+  (confirmed)="confirmResetDemo()"
+  (cancelled)="confirmOpen.set(false)"
+/>

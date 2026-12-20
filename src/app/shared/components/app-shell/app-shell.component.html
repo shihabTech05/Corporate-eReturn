@@ -1,0 +1,213 @@
+<a class="er-skip-link" href="#main-content">Skip to main content</a>
+
+<div class="er-shell d-flex flex-column min-vh-100">
+  <!-- Persistent Top Header -->
+  <header class="er-topbar d-flex align-items-center justify-content-between gap-2 px-3">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+      <div class="er-brand d-inline-flex flex-column" aria-label="eReturn Corporate Portal">
+        <span class="er-brand-wordmark">
+          e<span class="er-brand-r">R<span class="er-brand-dot" aria-hidden="true"></span></span>eturn
+        </span>
+        <span class="er-brand-underline" aria-hidden="true"></span>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-er-quiet er-menu-toggle"
+        [attr.aria-label]="shell.mobileSidebarOpen() ? 'Close navigation menu' : 'Toggle navigation menu'"
+        [attr.aria-expanded]="shell.mobileSidebarOpen() || !shell.sidebarCollapsed()"
+        (click)="onMenuToggle()"
+      >
+        <i class="bi bi-list fs-5" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
+      <div class="d-flex align-items-center gap-2">
+        <label
+          for="er-assessment-year"
+          class="d-none d-md-inline small fw-medium text-secondary mb-0 text-nowrap"
+        >
+          Assessment Year
+        </label>
+        <select
+          id="er-assessment-year"
+          class="form-select form-select-sm er-year-select"
+          aria-label="Assessment Year"
+          [value]="shell.selectedAssessmentYear()"
+          (change)="onYearChange($event)"
+        >
+          @for (year of assessmentYears; track year) {
+            <option [value]="year">{{ year }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 ps-md-2 er-user-chip">
+        <span class="d-none d-lg-inline er-user-name">{{ shell.taxpayerDisplayName() }}</span>
+        <span class="er-avatar d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+          {{ taxpayerInitials }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Body: Sidebar + Main Viewport -->
+  <div class="er-shell-body d-flex flex-grow-1 position-relative">
+    <!-- Desktop Collapsible Sidebar -->
+    <aside
+      class="er-sidebar d-none d-lg-flex flex-column justify-content-between"
+      [class.is-collapsed]="shell.sidebarCollapsed()"
+      aria-label="Primary portal navigation"
+    >
+      <nav class="er-nav-list py-2">
+        @for (item of navItems; track item.id) {
+          <div class="er-nav-group">
+            <button
+              type="button"
+              class="er-nav-item w-100 d-flex align-items-center justify-content-between gap-2"
+              [class.is-active]="shell.activeSidebarId() === item.id"
+              [attr.aria-current]="shell.activeSidebarId() === item.id ? 'page' : null"
+              [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
+              [attr.title]="shell.sidebarCollapsed() ? item.label : null"
+              (click)="onNavClick(item)"
+            >
+              <span class="d-inline-flex align-items-center gap-2 min-w-0">
+                <i [class]="'bi ' + item.icon + ' er-nav-icon flex-shrink-0'" aria-hidden="true"></i>
+                @if (!shell.sidebarCollapsed()) {
+                  <span class="er-nav-label">{{ item.label }}</span>
+                }
+              </span>
+              @if (!shell.sidebarCollapsed() && item.children?.length) {
+                <i
+                  class="bi small"
+                  [class.bi-chevron-down]="isGroupExpanded(item.id)"
+                  [class.bi-chevron-right]="!isGroupExpanded(item.id)"
+                  aria-hidden="true"
+                ></i>
+              }
+            </button>
+
+            @if (!shell.sidebarCollapsed() && item.children?.length && isGroupExpanded(item.id)) {
+              <div class="er-subnav-list">
+                @for (child of item.children; track child.id) {
+                  <button
+                    type="button"
+                    class="er-subnav-item w-100 text-start"
+                    [class.is-active]="shell.activeSidebarId() === child.id"
+                    (click)="onNavClick(child)"
+                  >
+                    {{ child.label }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </nav>
+
+      <button
+        type="button"
+        class="er-collapse-bar d-flex align-items-center justify-content-end px-3"
+        [attr.aria-label]="shell.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        (click)="shell.toggleSidebarCollapse()"
+      >
+        <i
+          class="bi"
+          [class.bi-chevron-left]="!shell.sidebarCollapsed()"
+          [class.bi-chevron-right]="shell.sidebarCollapsed()"
+          aria-hidden="true"
+        ></i>
+      </button>
+    </aside>
+
+    <!-- Mobile Navigation Drawer (< 992px) -->
+    @if (shell.mobileSidebarOpen()) {
+      <div
+        class="er-mobile-nav-backdrop d-lg-none"
+        (click)="shell.closeMobileSidebar()"
+        aria-hidden="true"
+      ></div>
+      <aside
+        class="er-mobile-nav d-lg-none d-flex flex-column"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation menu"
+      >
+        <div class="er-mobile-nav-header d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
+          <div class="min-w-0">
+            <div class="fw-semibold text-dark text-truncate">{{ shell.taxpayerDisplayName() }}</div>
+            <div class="small text-secondary">AY {{ shell.selectedAssessmentYear() }}</div>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-er-quiet er-touch-target"
+            aria-label="Close navigation menu"
+            (click)="shell.closeMobileSidebar()"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <nav class="p-2 flex-grow-1 overflow-auto">
+          @for (item of navItems; track item.id) {
+            <button
+              type="button"
+              class="er-nav-item er-nav-item--mobile w-100 d-flex align-items-center justify-content-between gap-2 mb-1"
+              [class.is-active]="shell.activeSidebarId() === item.id"
+              (click)="onNavClick(item)"
+            >
+              <span class="d-inline-flex align-items-center gap-2">
+                <i [class]="'bi ' + item.icon + ' er-nav-icon'" aria-hidden="true"></i>
+                <span>{{ item.label }}</span>
+              </span>
+              @if (item.children?.length) {
+                <i
+                  class="bi small"
+                  [class.bi-chevron-down]="isGroupExpanded(item.id)"
+                  [class.bi-chevron-right]="!isGroupExpanded(item.id)"
+                  aria-hidden="true"
+                ></i>
+              }
+            </button>
+
+            @if (item.children?.length && isGroupExpanded(item.id)) {
+              <div class="er-subnav-list mb-2">
+                @for (child of item.children; track child.id) {
+                  <button
+                    type="button"
+                    class="er-subnav-item er-subnav-item--mobile w-100 text-start"
+                    [class.is-active]="shell.activeSidebarId() === child.id"
+                    (click)="onNavClick(child)"
+                  >
+                    {{ child.label }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        </nav>
+      </aside>
+    }
+
+    <!-- Main Workspace Column -->
+    <div class="er-workspace-col d-flex flex-column flex-grow-1 min-w-0">
+      <main id="main-content" class="er-main flex-grow-1" tabindex="-1">
+        <ng-content></ng-content>
+      </main>
+
+      <!-- Subtle Portal Footer matching screenshots -->
+      <footer class="er-footer d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 px-3 py-2">
+        <span class="er-footer-copy text-center text-md-start">
+          Copyright &copy; 2026. National Board of Revenue. All rights reserved.
+        </span>
+        <span class="er-footer-dev d-inline-flex align-items-center gap-1">
+          <span class="text-secondary">Developed by</span>
+          <strong class="text-dark">Synesis IT</strong>
+        </span>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<er-toast-container />

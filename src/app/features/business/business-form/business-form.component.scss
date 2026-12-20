@@ -1,0 +1,46 @@
+.er-fieldset-legend {
+  font-size: 0.84rem;
+  color: var(--er-ink);
+}
+
+.er-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  &.is-invalid-group {
+    padding: 0.5rem;
+    border: 1px solid var(--er-danger);
+    border-radius: var(--er-radius-sm);
+    background-color: var(--er-danger-bg);
+  }
+}
+
+.er-category-option {
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-sm);
+  padding: 0.55rem 0.75rem;
+  min-height: 44px;
+  font-size: 0.84rem;
+  color: var(--er-ink);
+  background-color: var(--er-bg-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+
+  &.is-checked {
+    border-color: var(--er-primary);
+    background-color: #edf6fb;
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .er-category-grid {
+    grid-template-columns: 1fr;
+  }
+}

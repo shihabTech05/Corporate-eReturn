@@ -1,0 +1,56 @@
+import { Routes } from '@angular/router';
+import { AuditedAccountsShellComponent } from './features/audited-accounts/audited-accounts-shell/audited-accounts-shell.component';
+import { BusinessListComponent } from './features/business/business-list/business-list.component';
+import { DesignSystemShowcaseComponent } from './features/design-system/design-system-showcase.component';
+import { ServiceContextViewComponent } from './features/entry/service-selection/service-context-view.component';
+import { ServiceSelectionComponent } from './features/entry/service-selection/service-selection.component';
+
+export const APP_ROUTES: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'home',
+  },
+  {
+    path: 'home',
+    component: ServiceSelectionComponent,
+    title: 'Dashboard & Service Selection — Corporate eReturn',
+  },
+  {
+    path: 'businesses',
+    component: BusinessListComponent,
+    title: 'Manage Business — Corporate eReturn',
+  },
+  {
+    path: 'audited-accounts',
+    component: AuditedAccountsShellComponent,
+    title: 'Audited Accounts — Corporate eReturn',
+  },
+  {
+    path: 'regular-return',
+    component: ServiceContextViewComponent,
+    data: { mode: 'regular-return' },
+    title: 'Regular e-Return — Corporate eReturn',
+  },
+  {
+    path: 'revised-return',
+    component: ServiceContextViewComponent,
+    data: { mode: 'revised-return' },
+    title: 'Revised Return U/S-180(2) — Corporate eReturn',
+  },
+  {
+    path: 'tax-record',
+    component: ServiceContextViewComponent,
+    data: { mode: 'tax-record' },
+    title: 'Tax Record — Corporate eReturn',
+  },
+  {
+    path: 'design-system',
+    component: DesignSystemShowcaseComponent,
+    title: 'Design System Showcase — Corporate eReturn',
+  },
+  {
+    path: '**',
+    redirectTo: 'home',
+  },
+];
