@@ -99,3 +99,23 @@
     background-position: -200% 0;
   }
 }
+
+.er-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  header.er-topbar,
+  aside.er-sidebar,
+  footer.er-footer,
+  .er-skip-link,
+  .er-toast-stack {
+    display: none !important;
+  }
+
+  .er-main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+

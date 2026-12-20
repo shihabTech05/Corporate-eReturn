@@ -1,5 +1,5 @@
 <div class="er-audited-shell">
-  <div class="mb-2">
+  <div class="mb-2 er-shell-print-hide">
     <er-button
       label="Return to Dashboard"
       icon="bi-arrow-left"
@@ -10,121 +10,61 @@
   </div>
 
   <!-- Header matching staging.etaxnbr.gov.bd screenshots -->
-  <er-page-header
-    [title]="workspaceTitle"
-    [subtitle]="'Assessment Year ' + shell.selectedAssessmentYear() + ' · Audited Accounts Workspace'"
-  >
-    <div page-actions class="d-flex flex-wrap align-items-center gap-2">
-      <er-button
-        label="Manage Business"
-        icon="bi-gear"
-        variant="secondary"
-        size="sm"
-        (clicked)="manageDrawerOpen.set(true)"
-      />
-    </div>
-  </er-page-header>
-
-  <!-- Screenshot Tab Structure (Batches 2–6 explicitly disabled with reason) -->
-  <er-tab-nav
-    [tabs]="tabs"
-    [activeTabId]="activeTabId()"
-    ariaLabel="Audited accounts sections"
-    (tabSelected)="activeTabId.set($event)"
-  />
-
-  @if (businessState.selectedBusiness(); as biz) {
-    <section class="er-card overflow-hidden mb-3" aria-labelledby="er-ws-business-title">
-      <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <h2 id="er-ws-business-title" class="h6 fw-semibold mb-0">
-          Selected Business Context
-        </h2>
-        <er-status-badge
-          [label]="biz.hasSuppliedFinancialDataset ? 'Supplied Dataset Ready' : 'No Supplied Figures'"
-          [variant]="biz.hasSuppliedFinancialDataset ? 'success' : 'warning'"
+  <div class="er-shell-print-hide">
+    <er-page-header
+      [title]="workspaceTitle"
+      [subtitle]="'Assessment Year ' + shell.selectedAssessmentYear() + ' · Audited Accounts Workspace'"
+    >
+      <div page-actions class="d-flex flex-wrap align-items-center gap-2">
+        <er-button
+          label="Manage Business"
+          icon="bi-gear"
+          variant="secondary"
+          size="sm"
+          (clicked)="manageDrawerOpen.set(true)"
         />
       </div>
+    </er-page-header>
 
-      <div class="p-3 p-md-4">
-        <div class="row g-3 mb-3">
-          <div class="col-12 col-md-6 col-xl-4">
-            <div class="er-meta-tile p-3">
-              <div class="small text-secondary mb-1">Business Name</div>
-              <div class="fw-semibold text-dark">{{ biz.name }}</div>
-            </div>
-          </div>
-          <div class="col-12 col-sm-6 col-xl-4">
-            <div class="er-meta-tile p-3">
-              <div class="small text-secondary mb-1">Financial Year End</div>
-              <div class="fw-semibold text-dark">{{ biz.financialYearEnd }}</div>
-            </div>
-          </div>
-          <div class="col-12 col-sm-6 col-xl-4">
-            <div class="er-meta-tile p-3">
-              <div class="small text-secondary mb-1">Statement Basis</div>
-              <div class="fw-semibold text-dark">
-                {{ biz.statementBasis === 'consolidated' ? 'Consolidated (Group)' : 'Separate (Standalone)' }}
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- Exact 7-tab structure matching screenshots: Batch 2 tabs enabled, Batches 3–6 disabled with reason -->
+    <er-tab-nav
+      [tabs]="tabs"
+      [activeTabId]="activeTabId()"
+      ariaLabel="Audited accounts sections"
+      (tabSelected)="activeTabId.set($event)"
+    />
+  </div>
 
-        <div class="mb-3">
-          <div class="small text-secondary mb-2">Business Categories</div>
-          <div class="d-flex flex-wrap gap-1">
-            @for (cat of biz.categories; track cat) {
-              <span class="er-sector-chip">{{ cat }}</span>
-            }
-          </div>
-        </div>
-
-        @if (!biz.hasSuppliedFinancialDataset) {
-          <div class="mb-3">
-            <er-validation-message
-              mode="banner"
-              variant="warning"
-              title="No supplied financial statement dataset for this entity"
-              message="The supplied screenshots only include financial statement figures for ACI PLC (consolidated). Figures from ACI PLC are not copied onto this business."
-              actionLabel="Switch Business"
-              (actionClicked)="manageDrawerOpen.set(true)"
-            />
-          </div>
-        } @else {
-          <div class="mb-3">
-            <er-validation-message
-              mode="banner"
-              variant="info"
-              title="Ready for Batches 2–7"
-              message="Entry navigation and Manage Business are active in Batch 1. Auditor's Report, Balance Sheet, Income Statement, Cash Flow, Changes in Equity, Notes, and Income Computation will be enabled sequentially in Batches 2 through 7."
-            />
-          </div>
-        }
-
-        <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
-          <er-button
-            label="Manage Business Drawer"
-            icon="bi-gear"
-            variant="primary"
-            size="sm"
-            (clicked)="manageDrawerOpen.set(true)"
-          />
-          <er-button
-            label="Full Manage Business Page"
-            icon="bi-buildings"
-            variant="secondary"
-            size="sm"
-            (clicked)="openManageBusinessPage()"
-          />
-          <er-button
-            label="Design System Showcase (Batch 0)"
-            icon="bi-palette"
-            variant="quiet"
-            size="sm"
-            (clicked)="openDesignSystem()"
-          />
-        </div>
+  @if (activeBusiness(); as biz) {
+    @if (!biz.hasSuppliedFinancialDataset && activeTabId() === 'auditor-report') {
+      <div class="mb-3 er-shell-print-hide">
+        <er-validation-message
+          mode="banner"
+          variant="warning"
+          title="No supplied financial statement dataset for this entity"
+          message="The supplied screenshots only include financial statement figures and report text for ACI PLC (consolidated). Figures from ACI PLC are not copied onto this business."
+          actionLabel="Switch Business"
+          (actionClicked)="manageDrawerOpen.set(true)"
+        />
       </div>
-    </section>
+    }
+
+    @switch (activeTabId()) {
+      @case ('auditor-report') {
+        <er-auditor-report-overview
+          (editRequested)="openReportEditor()"
+          (fullViewRequested)="activeTabId.set('auditor-report-view')"
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+        />
+      }
+      @case ('auditor-report-view') {
+        <er-auditor-report-full-view
+          (editRequested)="openReportEditor()"
+          (backToOverviewRequested)="activeTabId.set('auditor-report')"
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+        />
+      }
+    }
   } @else {
     <er-empty-state
       title="No business selected for Audited Accounts"
@@ -136,6 +76,16 @@
     />
   }
 </div>
+
+<!-- 3-Step Add/Edit Audit Report Modal (Desktop modal / Mobile full-height sheet) -->
+<er-auditor-report-editor-modal
+  [open]="reportEditorOpen()"
+  [report]="auditorReportState.activeReport()"
+  [businessName]="activeBusiness()?.name ?? ''"
+  [financialYearEnd]="activeBusiness()?.financialYearEnd ?? '2026-06-30'"
+  (closed)="reportEditorOpen.set(false)"
+  (saved)="onReportSaved($event)"
+/>
 
 <!-- Manage Business Drawer matching 1. Manage Business.png overlay pattern -->
 <er-detail-drawer

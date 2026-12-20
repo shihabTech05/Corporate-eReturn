@@ -1,0 +1,190 @@
+@if (businessState.selectedBusiness(); as biz) {
+  @if (reportState.activeReport(); as report) {
+    <div class="er-full-view">
+      <!-- Top Action Bar matching "10. Auditors Report Full View.png" -->
+      <div class="er-full-view-actions d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <er-button
+          label="Back to Auditor's Report"
+          icon="bi-arrow-left"
+          variant="quiet"
+          size="sm"
+          (clicked)="backToOverviewRequested.emit()"
+        />
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <er-button
+            [label]="report.hasReport ? 'Edit Report' : 'Add Audit Report'"
+            icon="bi-pencil"
+            variant="secondary"
+            size="sm"
+            (clicked)="editRequested.emit()"
+          />
+          <er-button
+            label="Print"
+            icon="bi-printer"
+            variant="primary"
+            size="sm"
+            [disabled]="!report.hasReport"
+            disabledReason="Create an Auditor's Report before printing"
+            (clicked)="printReport()"
+          />
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Section Jump Selector (< 992px) -->
+      <div class="d-lg-none mb-3 er-print-hide">
+        <label class="form-label small fw-semibold text-secondary mb-1" for="er-full-view-mob-index">
+          Report Index
+        </label>
+        <select
+          id="er-full-view-mob-index"
+          class="form-select er-mobile-index-select"
+          [value]="activeSectionId()"
+          (change)="onMobileIndexChange($event)"
+        >
+          @for (item of indexItems; track item.id) {
+            <option [value]="item.id">
+              {{ item.indentLevel === 1 ? '— ' : '' }}{{ item.noteNumber ? item.noteNumber + ' ' : '' }}{{ item.label }}
+              {{ item.batchLabel ? '(' + item.batchLabel + ')' : '' }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="er-full-view-grid">
+        <!-- Desktop Left Index Panel matching "10. Auditors Report Full View.png" -->
+        <aside class="er-index-panel er-card overflow-hidden d-none d-lg-flex flex-column er-print-hide" aria-label="Report sections index">
+          <div class="er-section-bar">
+            <h2 class="h6 fw-semibold mb-0 text-dark">Index</h2>
+          </div>
+
+          <nav class="er-index-list p-2 overflow-auto" aria-label="Jump to report section">
+            @for (item of indexItems; track item.id) {
+              <button
+                type="button"
+                class="er-index-btn w-100 text-start d-flex align-items-center justify-content-between gap-2"
+                [class.is-active]="activeSectionId() === item.id"
+                [class.is-subitem]="item.indentLevel === 1"
+                [attr.aria-current]="activeSectionId() === item.id ? 'true' : null"
+                (click)="jumpToSection(item)"
+              >
+                <span class="d-flex align-items-baseline gap-2 min-w-0">
+                  @if (item.noteNumber) {
+                    <span class="fw-semibold text-dark flex-shrink-0">{{ item.noteNumber }}</span>
+                  }
+                  <span class="text-truncate">{{ item.label }}</span>
+                </span>
+              </button>
+            }
+          </nav>
+        </aside>
+
+        <!-- Right Report Document Area matching "10. Auditors Report Full View.png" -->
+        <div class="er-document-column min-w-0">
+          @if (report.hasReport) {
+            <article
+              id="section-auditors-report"
+              class="er-card er-document-sheet p-3 p-md-4 p-xl-5 mb-3"
+              aria-labelledby="er-full-doc-title"
+            >
+              <header class="text-center mb-4">
+                <h2 id="er-full-doc-title" class="er-doc-heading mb-1">
+                  Independent Auditor's Report
+                </h2>
+                <div class="er-doc-entity mb-1">{{ biz.name }}</div>
+                <div class="er-doc-period">For the year ended {{ formattedReportDate() }}</div>
+                @if (report.isDraft) {
+                  <div class="mt-2">
+                    <er-status-badge label="Working Draft (Local UI State)" variant="warning" />
+                  </div>
+                }
+              </header>
+
+              <er-report-content-renderer
+                [sections]="report.sections"
+                [formatting]="report.formatting"
+                [showOpinionHeading]="true"
+              />
+
+              <section class="er-doc-signatories pt-4 mt-4 border-top" aria-label="Report signatories">
+                @if (report.signatories.length > 0) {
+                  <div class="row g-3">
+                    @for (sig of report.signatories; track sig.id) {
+                      <div class="col-12 col-sm-6">
+                        <div class="er-doc-sig-box">
+                          <div class="fw-bold text-dark">{{ sig.name }}</div>
+                          <div class="small text-secondary mb-2">{{ sig.designation }}</div>
+                          <div class="small text-dark er-tabular">{{ sig.tin }}</div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="small text-secondary mb-0">No signatories recorded yet.</p>
+                }
+              </section>
+            </article>
+          } @else {
+            <section id="section-auditors-report" class="er-card p-3 p-md-4 mb-3">
+              <er-empty-state
+                title="No Auditor's Report to preview yet"
+                [description]="
+                  'Create an Auditor\'s Report for ' +
+                  biz.name +
+                  ' to generate the formatted Independent Auditor\'s Report preview.'
+                "
+                icon="bi-file-earmark-text"
+                actionLabel="Add Audit Report"
+                actionIcon="bi-plus-lg"
+                (actionClicked)="editRequested.emit()"
+              />
+            </section>
+          }
+
+          <!-- Scheduled Statement Preview Anchors (Batches 3–6) so every Index item scrolls cleanly -->
+          @for (sec of upcomingIndexSections; track sec.id) {
+            <section
+              [id]="sec.id"
+              class="er-card er-upcoming-section p-3 p-md-4 mb-3 er-print-hide"
+              [attr.aria-labelledby]="sec.id + '-title'"
+            >
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h3 [id]="sec.id + '-title'" class="h6 fw-semibold mb-0 text-dark">
+                  {{ sec.label }}
+                </h3>
+                <er-status-badge [label]="'Scheduled · ' + sec.batchLabel" variant="neutral" />
+              </div>
+              <p class="small text-secondary mb-0">
+                This financial statement preview section will populate automatically once
+                {{ sec.label }} is implemented in {{ sec.batchLabel }}.
+              </p>
+
+              @if (sec.id === 'section-notes') {
+                <div class="mt-3 pt-3 border-top d-flex flex-column gap-2">
+                  @for (note of noteSubItems; track note.id) {
+                    <div [id]="note.id" class="er-note-anchor-row d-flex align-items-center justify-content-between gap-2">
+                      <span class="small">
+                        <strong class="me-2">{{ note.noteNumber }}</strong>
+                        <span>{{ note.label }}</span>
+                      </span>
+                      <span class="small text-secondary">Batch 6</span>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
+        </div>
+      </div>
+    </div>
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to open the Full Report View."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

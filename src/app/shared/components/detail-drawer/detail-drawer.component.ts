@@ -26,6 +26,8 @@ import {
         #drawerPanel
         class="er-drawer-panel d-flex flex-column"
         [class.er-drawer-panel--wide]="size === 'lg'"
+        [class.er-drawer-panel--xl]="size === 'xl'"
+        [class.er-drawer-panel--modal]="presentation === 'modal'"
         role="dialog"
         aria-modal="true"
         [attr.aria-labelledby]="titleId"
@@ -41,7 +43,7 @@ import {
           <button
             type="button"
             class="btn btn-sm btn-er-quiet er-drawer-close"
-            aria-label="Close panel"
+            [attr.aria-label]="closeAriaLabel"
             (click)="requestClose()"
           >
             <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -84,6 +86,32 @@ import {
         width: min(680px, 100vw);
       }
 
+      .er-drawer-panel--xl {
+        width: min(940px, 100vw);
+      }
+
+      .er-drawer-panel--modal {
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        width: min(940px, calc(100vw - 2rem));
+        max-height: calc(100dvh - 2.5rem);
+        border: 1px solid var(--er-border);
+        border-radius: var(--er-radius-lg);
+        box-shadow: var(--er-shadow-md);
+        overflow: hidden;
+      }
+
+      .er-drawer-panel--modal.er-drawer-panel--wide {
+        width: min(760px, calc(100vw - 2rem));
+      }
+
+      .er-drawer-panel--modal.er-drawer-panel--xl {
+        width: min(960px, calc(100vw - 2rem));
+      }
+
       .er-drawer-header {
         padding: 1rem 1.25rem;
         border-bottom: 1px solid var(--er-border);
@@ -123,10 +151,29 @@ import {
 
       @media (max-width: 767.98px) {
         .er-drawer-panel,
-        .er-drawer-panel--wide {
+        .er-drawer-panel--wide,
+        .er-drawer-panel--xl,
+        .er-drawer-panel--modal,
+        .er-drawer-panel--modal.er-drawer-panel--wide,
+        .er-drawer-panel--modal.er-drawer-panel--xl {
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          transform: none;
           width: 100vw;
           height: 100dvh;
-          border-left: 0;
+          max-height: 100dvh;
+          border: 0;
+          border-radius: 0;
+        }
+
+        .er-drawer-body {
+          padding: 1rem;
+        }
+
+        .er-drawer-footer {
+          padding: 0.75rem 1rem;
         }
 
         .er-drawer-close {
@@ -141,8 +188,10 @@ export class DetailDrawerComponent implements OnChanges {
   @Input() open = false;
   @Input({ required: true }) title = '';
   @Input() subtitle = '';
-  @Input() size: 'md' | 'lg' = 'md';
+  @Input() size: 'md' | 'lg' | 'xl' = 'md';
+  @Input() presentation: 'drawer' | 'modal' = 'drawer';
   @Input() closeOnEscape = true;
+  @Input() closeAriaLabel = 'Close panel';
 
   @Output() closed = new EventEmitter<void>();
 

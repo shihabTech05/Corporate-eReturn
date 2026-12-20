@@ -1,0 +1,129 @@
+@if (reportState.lastSavedNotice(); as notice) {
+  <div class="mb-3">
+    <er-validation-message
+      mode="banner"
+      variant="success"
+      [message]="notice"
+      actionLabel="Dismiss"
+      (actionClicked)="reportState.clearSavedNotice()"
+    />
+  </div>
+}
+
+@if (businessState.selectedBusiness(); as biz) {
+  @if (reportState.activeReport(); as report) {
+    @if (report.hasReport) {
+      <!-- Matches "2. Auditor's Report.png" -->
+      <section class="er-card er-report-overview-card overflow-hidden" aria-labelledby="er-ar-overview-title">
+        <div
+          class="er-section-bar er-ar-overview-header d-flex flex-wrap align-items-center justify-content-between gap-2"
+        >
+          <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+            <h2 id="er-ar-overview-title" class="h6 fw-semibold mb-0 text-dark">
+              Audited Report for {{ formattedReportDate() }}
+            </h2>
+            @if (report.isDraft) {
+              <er-status-badge label="Draft (Local)" variant="warning" />
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <er-button
+              label="Edit"
+              icon="bi-pencil"
+              variant="secondary"
+              size="sm"
+              ariaLabel="Edit Auditor's Report"
+              (clicked)="editRequested.emit()"
+            />
+          </div>
+        </div>
+
+        <div class="er-ar-overview-body p-3 p-md-4">
+          <div
+            class="er-ar-scroll-pane"
+            tabindex="0"
+            role="region"
+            aria-label="Auditor's report text"
+          >
+            <er-report-content-renderer
+              [sections]="report.sections"
+              [formatting]="report.formatting"
+              [showOpinionHeading]="false"
+            />
+          </div>
+
+          <div class="er-ar-signatories-wrap pt-3 mt-3 border-top">
+            @if (report.signatories.length > 0) {
+              <div class="row g-3">
+                @for (sig of report.signatories; track sig.id) {
+                  <div class="col-12 col-md-6 col-xl-4">
+                    <article class="er-signatory-card h-100" [attr.aria-label]="'Signatory ' + sig.name">
+                      <div class="er-signatory-name">{{ sig.name }}</div>
+                      <div class="er-signatory-role">{{ sig.designation }}</div>
+                      <div class="er-signatory-tin">{{ sig.tin }}</div>
+                    </article>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="small text-secondary mb-0">
+                No signatories added yet. Select Edit to add signatory details.
+              </p>
+            }
+          </div>
+        </div>
+
+        <div
+          class="er-ar-overview-footer d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 px-3 px-md-4 py-3 border-top bg-light"
+        >
+          <div class="small text-secondary">
+            <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+            <span>{{ report.updatedAtLabel }}</span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <er-button
+              label="Edit Report"
+              icon="bi-pencil-square"
+              variant="secondary"
+              size="sm"
+              (clicked)="editRequested.emit()"
+            />
+            <er-button
+              label="Auditor's Report View"
+              icon="bi-file-earmark-text"
+              variant="primary"
+              size="sm"
+              (clicked)="fullViewRequested.emit()"
+            />
+          </div>
+        </div>
+      </section>
+    } @else {
+      <section class="er-card p-3 p-md-4" aria-labelledby="er-ar-empty-title">
+        <h2 id="er-ar-empty-title" class="visually-hidden">Auditor's Report empty state</h2>
+        <er-empty-state
+          title="Create audit report to get started"
+          [description]="
+            'After creating the auditor\'s report for ' +
+            biz.name +
+            ', the report content and signatory details will appear here.'
+          "
+          icon="bi-file-earmark-plus"
+          actionLabel="Add Audit Report"
+          actionIcon="bi-plus-lg"
+          (actionClicked)="editRequested.emit()"
+        />
+      </section>
+    }
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Choose or add a business in Manage Business to view or edit its Auditor's Report."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

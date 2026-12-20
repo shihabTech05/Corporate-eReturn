@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../../core/models/ui.models';
 import { ShellStateService } from '../../../core/state/shell-state.service';
@@ -7,9 +7,15 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
+import { AuditorReportStateService } from '../../auditor-report/auditor-report-state.service';
+import {
+  AuditorReportEditorModalComponent,
+  AuditorReportSavePayload,
+} from '../../auditor-report/auditor-report-editor/auditor-report-editor-modal.component';
+import { AuditorReportFullViewComponent } from '../../auditor-report/auditor-report-full-view/auditor-report-full-view.component';
+import { AuditorReportOverviewComponent } from '../../auditor-report/auditor-report-overview/auditor-report-overview.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
 
@@ -19,11 +25,13 @@ import { BusinessStateService } from '../../business/business-state.service';
   imports: [
     CommonModule,
     AppButtonComponent,
+    AuditorReportEditorModalComponent,
+    AuditorReportFullViewComponent,
+    AuditorReportOverviewComponent,
     BusinessListComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
     PageHeaderComponent,
-    StatusBadgeComponent,
     TabNavComponent,
     ValidationMessageComponent,
   ],
@@ -33,23 +41,18 @@ import { BusinessStateService } from '../../business/business-state.service';
 export class AuditedAccountsShellComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
+  protected readonly auditorReportState = inject(AuditorReportStateService);
   private readonly router = inject(Router);
 
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
-  protected readonly activeTabId = signal<string>('overview');
+  protected readonly reportEditorOpen = signal<boolean>(false);
+  protected readonly activeTabId = signal<string>('auditor-report');
 
   protected readonly tabs: readonly WorkspaceTabItem[] = [
     {
-      id: 'overview',
-      label: 'Workspace Overview',
-      badge: 'Batch 1',
-    },
-    {
       id: 'auditor-report',
       label: "Auditor's report",
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 2 (Auditor Report Flow)',
     },
     {
       id: 'balance-sheet',
@@ -84,13 +87,13 @@ export class AuditedAccountsShellComponent {
     {
       id: 'auditor-report-view',
       label: "Auditor's report view",
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 2 (Auditor Report Full View)',
     },
   ];
 
+  protected readonly activeBusiness = computed(() => this.businessState.selectedBusiness());
+
   get workspaceTitle(): string {
-    const active = this.businessState.selectedBusiness();
+    const active = this.activeBusiness();
     return active ? `Audited Accounts (${active.name})` : 'Audited Accounts';
   }
 
@@ -98,15 +101,31 @@ export class AuditedAccountsShellComponent {
     void this.router.navigate(['/home']);
   }
 
-  openManageBusinessPage(): void {
-    void this.router.navigate(['/businesses']);
+  openReportEditor(): void {
+    if (!this.activeBusiness()) {
+      this.manageDrawerOpen.set(true);
+      return;
+    }
+    this.reportEditorOpen.set(true);
   }
 
-  openDesignSystem(): void {
-    void this.router.navigate(['/design-system']);
+  onReportSaved(payload: AuditorReportSavePayload): void {
+    const active = this.activeBusiness();
+    if (!active) {
+      return;
+    }
+    this.auditorReportState.saveReport(
+      active.id,
+      payload.sections,
+      payload.signatories,
+      payload.formatting,
+      payload.asDraft,
+    );
+    this.reportEditorOpen.set(false);
   }
 
   onBusinessSelectedFromDrawer(): void {
     this.manageDrawerOpen.set(false);
+    this.auditorReportState.clearSavedNotice();
   }
 }

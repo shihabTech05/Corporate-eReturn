@@ -14,3 +14,9 @@
   background-color: #e6eaee;
   border-radius: 4px;
 }
+
+@media print {
+  .er-shell-print-hide {
+    display: none !important;
+  }
+}

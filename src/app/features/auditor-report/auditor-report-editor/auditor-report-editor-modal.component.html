@@ -1,0 +1,753 @@
+<er-detail-drawer
+  [open]="open"
+  [title]="modalTitle"
+  [subtitle]="businessName ? businessName + ' · Audited Accounts' : 'Audited Accounts'"
+  size="xl"
+  presentation="modal"
+  closeAriaLabel="Close Add Audit Report dialog"
+  [closeOnEscape]="!discardDialogOpen()"
+  (closed)="requestCancel()"
+>
+  <!-- 3-Step Stepper matching "3. Auditor's Report-Modal.png" & PDF Page 2 -->
+  <nav class="er-wizard-stepper mb-3" aria-label="Audit report steps">
+    <ol class="er-stepper-list list-unstyled d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2 mb-0">
+      <li class="flex-grow-1">
+        <button
+          type="button"
+          class="er-step-card w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+          [class.is-active]="currentStep() === 1"
+          [class.is-done]="currentStep() > 1 && step1Complete"
+          [attr.aria-current]="currentStep() === 1 ? 'step' : null"
+          (click)="goToStep(1)"
+        >
+          <span>
+            <span class="er-step-kicker d-block">Step 1</span>
+            <span class="er-step-label">Detail Audit Report</span>
+          </span>
+          @if (step1Complete) {
+            <span class="er-step-check" aria-hidden="true">
+              <i class="bi bi-check-circle-fill"></i>
+            </span>
+          }
+        </button>
+      </li>
+
+      <li class="er-step-sep d-none d-md-flex align-items-center" aria-hidden="true">
+        <i class="bi bi-chevron-double-right"></i>
+      </li>
+
+      <li class="flex-grow-1">
+        <button
+          type="button"
+          class="er-step-card w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+          [class.is-active]="currentStep() === 2"
+          [class.is-done]="currentStep() > 2 && step2Complete"
+          [attr.aria-current]="currentStep() === 2 ? 'step' : null"
+          (click)="goToStep(2)"
+        >
+          <span>
+            <span class="er-step-kicker d-block">Step 2</span>
+            <span class="er-step-label">Add Signatories</span>
+          </span>
+          @if (step2Complete) {
+            <span class="er-step-check" aria-hidden="true">
+              <i class="bi bi-check-circle-fill"></i>
+            </span>
+          }
+        </button>
+      </li>
+
+      <li class="er-step-sep d-none d-md-flex align-items-center" aria-hidden="true">
+        <i class="bi bi-chevron-double-right"></i>
+      </li>
+
+      <li class="flex-grow-1">
+        <button
+          type="button"
+          class="er-step-card w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+          [class.is-active]="currentStep() === 3"
+          [attr.aria-current]="currentStep() === 3 ? 'step' : null"
+          (click)="goToStep(3)"
+        >
+          <span>
+            <span class="er-step-kicker d-block">Step 3</span>
+            <span class="er-step-label">Final Preview</span>
+          </span>
+        </button>
+      </li>
+    </ol>
+  </nav>
+
+  <form [formGroup]="form" novalidate>
+    <!-- STEP 1: Input Detail Audit Report -->
+    @if (currentStep() === 1) {
+      <section aria-labelledby="er-step1-heading" formGroupName="sections">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h3 id="er-step1-heading" class="h6 fw-semibold mb-0">Input Detail Audit Report</h3>
+          <span class="small text-secondary">
+            Formatting applies to the focused section and preview
+          </span>
+        </div>
+
+        @if (step1Attempted() && !step1Complete) {
+          <div class="mb-3">
+            <er-validation-message
+              mode="banner"
+              variant="danger"
+              message="Complete the required report sections highlighted below before proceeding to Step 2."
+            />
+          </div>
+        }
+
+        <!-- Formatting Toolbar matching "3. Auditor's Report-Modal.png" -->
+        <div
+          class="er-editor-toolbar d-flex flex-wrap align-items-center gap-1 p-2 mb-3"
+          role="toolbar"
+          aria-label="Audit report formatting toolbar"
+        >
+          <label class="visually-hidden" for="er-tb-block">Paragraph style</label>
+          <select
+            id="er-tb-block"
+            class="form-select form-select-sm er-tb-select"
+            [value]="blockStyle()"
+            (change)="onBlockStyleChange($event)"
+            aria-label="Paragraph style"
+          >
+            <option value="normal" [selected]="blockStyle() === 'normal'">Normal</option>
+            <option value="h2" [selected]="blockStyle() === 'h2'">Heading 2</option>
+            <option value="h3" [selected]="blockStyle() === 'h3'">Heading 3</option>
+          </select>
+
+          <label class="visually-hidden" for="er-tb-size">Font size</label>
+          <select
+            id="er-tb-size"
+            class="form-select form-select-sm er-tb-select er-tb-select--sm"
+            [value]="formatting().fontSize"
+            (change)="onFontSizeChange($event)"
+            aria-label="Font size"
+          >
+            @for (size of fontSizes; track size) {
+              <option [value]="size" [selected]="size === formatting().fontSize">{{ size }}</option>
+            }
+          </select>
+
+          <span class="er-tb-divider" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Bold"
+            aria-label="Bold selected text"
+            (click)="applyToolbarCommand('bold')"
+          >
+            <strong>B</strong>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Italic"
+            aria-label="Italicize selected text"
+            (click)="applyToolbarCommand('italic')"
+          >
+            <em>I</em>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Underline"
+            aria-label="Underline selected text"
+            (click)="applyToolbarCommand('underline')"
+          >
+            <u>U</u>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Strikethrough"
+            aria-label="Strikethrough selected text"
+            (click)="applyToolbarCommand('strikethrough')"
+          >
+            <s>S</s>
+          </button>
+
+          <label class="er-tb-color-wrap" title="Text color">
+            <span class="visually-hidden">Text color</span>
+            <span class="er-tb-color-label" aria-hidden="true">A</span>
+            <input
+              type="color"
+              class="er-tb-color-input"
+              [value]="formatting().textColor"
+              (input)="onTextColorChange($event)"
+              aria-label="Text color"
+            />
+          </label>
+
+          <button
+            type="button"
+            class="er-tb-btn"
+            [class.is-active]="formatting().highlightColor !== 'transparent'"
+            title="Toggle background highlight"
+            aria-label="Toggle text highlight"
+            [attr.aria-pressed]="formatting().highlightColor !== 'transparent'"
+            (click)="toggleHighlight()"
+          >
+            <i class="bi bi-highlighter" aria-hidden="true"></i>
+          </button>
+
+          <span class="er-tb-divider" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Bulleted list"
+            aria-label="Insert bulleted list"
+            (click)="applyToolbarCommand('bullet-list')"
+          >
+            <i class="bi bi-list-ul" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Numbered list"
+            aria-label="Insert numbered list"
+            (click)="applyToolbarCommand('numbered-list')"
+          >
+            <i class="bi bi-list-ol" aria-hidden="true"></i>
+          </button>
+
+          <span class="er-tb-divider" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            class="er-tb-btn"
+            [class.is-active]="formatting().textAlign === 'left'"
+            title="Align left"
+            aria-label="Align left"
+            [attr.aria-pressed]="formatting().textAlign === 'left'"
+            (click)="setAlignment('left')"
+          >
+            <i class="bi bi-text-left" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            [class.is-active]="formatting().textAlign === 'center'"
+            title="Align center"
+            aria-label="Align center"
+            [attr.aria-pressed]="formatting().textAlign === 'center'"
+            (click)="setAlignment('center')"
+          >
+            <i class="bi bi-text-center" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            [class.is-active]="formatting().textAlign === 'right'"
+            title="Align right"
+            aria-label="Align right"
+            [attr.aria-pressed]="formatting().textAlign === 'right'"
+            (click)="setAlignment('right')"
+          >
+            <i class="bi bi-text-right" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            [class.is-active]="formatting().textAlign === 'justify'"
+            title="Justify"
+            aria-label="Justify text"
+            [attr.aria-pressed]="formatting().textAlign === 'justify'"
+            (click)="setAlignment('justify')"
+          >
+            <i class="bi bi-justify" aria-hidden="true"></i>
+          </button>
+
+          <span class="er-tb-divider" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Subscript"
+            aria-label="Subscript"
+            (click)="applyToolbarCommand('subscript')"
+          >
+            X<sub>2</sub>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Superscript"
+            aria-label="Superscript"
+            (click)="applyToolbarCommand('superscript')"
+          >
+            X<sup>2</sup>
+          </button>
+          <button
+            type="button"
+            class="er-tb-btn"
+            title="Insert table"
+            aria-label="Insert table"
+            (click)="applyToolbarCommand('table')"
+          >
+            <i class="bi bi-table" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="visually-hidden" role="status" aria-live="polite">
+          {{ toolbarAnnouncement() }}
+        </div>
+
+        <div class="er-editor-sections-surface p-3">
+          <er-form-field
+            label="Opinion — Introduction"
+            controlId="er-rep-opinion-intro"
+            [required]="true"
+            [error]="step1Errors().opinionIntro || null"
+          >
+            <textarea
+              id="er-rep-opinion-intro"
+              rows="4"
+              class="form-control er-report-textarea"
+              [class.is-invalid]="!!step1Errors().opinionIntro"
+              formControlName="opinionIntro"
+              [style.font-size]="formatting().fontSize"
+              [style.text-align]="formatting().textAlign"
+              [attr.aria-invalid]="!!step1Errors().opinionIntro"
+              [attr.aria-describedby]="
+                step1Errors().opinionIntro ? 'er-rep-opinion-intro-error' : null
+              "
+              placeholder="State the financial statements audited and reporting period..."
+              (focus)="onTextareaFocus('opinionIntro', $event)"
+              (input)="onSectionInput()"
+            ></textarea>
+          </er-form-field>
+
+          <er-form-field
+            label="Opinion — Conclusion"
+            controlId="er-rep-opinion-conclusion"
+            [required]="true"
+            [error]="step1Errors().opinionConclusion || null"
+          >
+            <textarea
+              id="er-rep-opinion-conclusion"
+              rows="4"
+              class="form-control er-report-textarea"
+              [class.is-invalid]="!!step1Errors().opinionConclusion"
+              formControlName="opinionConclusion"
+              [style.font-size]="formatting().fontSize"
+              [style.text-align]="formatting().textAlign"
+              [attr.aria-invalid]="!!step1Errors().opinionConclusion"
+              [attr.aria-describedby]="
+                step1Errors().opinionConclusion ? 'er-rep-opinion-conclusion-error' : null
+              "
+              placeholder="In our opinion, the accompanying financial statements give a true and fair view..."
+              (focus)="onTextareaFocus('opinionConclusion', $event)"
+              (input)="onSectionInput()"
+            ></textarea>
+          </er-form-field>
+
+          <er-form-field
+            label="Basis for Opinion"
+            controlId="er-rep-basis"
+            [required]="true"
+            [error]="step1Errors().basisForOpinion || null"
+          >
+            <textarea
+              id="er-rep-basis"
+              rows="4"
+              class="form-control er-report-textarea"
+              [class.is-invalid]="!!step1Errors().basisForOpinion"
+              formControlName="basisForOpinion"
+              [style.font-size]="formatting().fontSize"
+              [style.text-align]="formatting().textAlign"
+              [attr.aria-invalid]="!!step1Errors().basisForOpinion"
+              [attr.aria-describedby]="
+                step1Errors().basisForOpinion ? 'er-rep-basis-error' : null
+              "
+              placeholder="We conducted our audit in accordance with International Standards on Auditing (ISAs)..."
+              (focus)="onTextareaFocus('basisForOpinion', $event)"
+              (input)="onSectionInput()"
+            ></textarea>
+          </er-form-field>
+
+          <er-form-field
+            label="Key Audit Matters"
+            controlId="er-rep-kam"
+            [showOptionalTag]="true"
+          >
+            <textarea
+              id="er-rep-kam"
+              rows="5"
+              class="form-control er-report-textarea"
+              formControlName="keyAuditMatters"
+              [style.font-size]="formatting().fontSize"
+              [style.text-align]="formatting().textAlign"
+              placeholder="Describe key audit matters addressed in the context of the audit..."
+              (focus)="onTextareaFocus('keyAuditMatters', $event)"
+              (input)="onSectionInput()"
+            ></textarea>
+          </er-form-field>
+
+          <er-form-field
+            label="Report on Other Legal and Regulatory Requirements"
+            controlId="er-rep-other"
+            [showOptionalTag]="true"
+            hint="Use toolbar controls to format selected text, add bullet lists, or insert reference tables."
+          >
+            <textarea
+              id="er-rep-other"
+              rows="6"
+              class="form-control er-report-textarea"
+              formControlName="otherLegalAndRegulatory"
+              [style.font-size]="formatting().fontSize"
+              [style.text-align]="formatting().textAlign"
+              placeholder="Add governance communications and other legal/regulatory statements..."
+              (focus)="onTextareaFocus('otherLegalAndRegulatory', $event)"
+              (input)="onSectionInput()"
+            ></textarea>
+          </er-form-field>
+        </div>
+      </section>
+    }
+
+    <!-- STEP 2: Add Signatories and TIN (matches Edge Cases PDF Page 2 screenshot) -->
+    @if (currentStep() === 2) {
+      <section aria-labelledby="er-step2-heading" formArrayName="signatories">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h3 id="er-step2-heading" class="h6 fw-semibold mb-1">Add Signatories and TIN</h3>
+            <p class="small text-secondary mb-0">
+              Enter signatory details for this report. Values are kept in local UI state only.
+            </p>
+          </div>
+          <er-button
+            label="Add Signatory"
+            icon="bi-plus-lg"
+            variant="secondary"
+            size="sm"
+            (clicked)="addSignatoryRow()"
+          />
+        </div>
+
+        <div class="mb-3">
+          <er-validation-message
+            mode="banner"
+            variant="info"
+            message="Chartered Accountant identifier lookup (TIN vs DVC Number) is pending business confirmation. Enter the identifier manually as a normal UI field."
+          />
+        </div>
+
+        @if (step2ListError(); as listErr) {
+          <div class="mb-3">
+            <er-validation-message mode="banner" variant="danger" [message]="listErr" />
+          </div>
+        }
+
+        @if (signatoriesArray.length > 0) {
+          <!-- Desktop / Tablet Table matching PDF Page 2 screenshot -->
+          <div class="d-none d-md-block er-signatory-table-wrap">
+            <table class="table table-bordered align-middle mb-0 er-signatory-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="er-col-idx text-center">#</th>
+                  <th scope="col" class="er-col-desig">Designation</th>
+                  <th scope="col" class="er-col-tin">TIN</th>
+                  <th scope="col" class="er-col-name">Name</th>
+                  <th scope="col" class="er-col-act text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-er-secondary er-add-row-icon-btn"
+                      aria-label="Add signatory row"
+                      title="Add signatory row"
+                      (click)="addSignatoryRow()"
+                    >
+                      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (group of signatoriesArray.controls; track group.controls.id.value; let i = $index) {
+                  <tr [formGroupName]="i">
+                    <td class="text-center fw-medium text-secondary">{{ i + 1 }}</td>
+                    <td>
+                      <label class="visually-hidden" [attr.for]="'er-sig-desig-' + i">
+                        Signatory {{ i + 1 }} Designation
+                      </label>
+                      <select
+                        [id]="'er-sig-desig-' + i"
+                        class="form-select form-select-sm"
+                        [class.is-invalid]="!!getRowError(i).designation"
+                        formControlName="designation"
+                        [attr.aria-invalid]="!!getRowError(i).designation"
+                        (change)="onSignatoryInput()"
+                      >
+                        <option value="">Select designation</option>
+                        @for (role of designations; track role) {
+                          <option [value]="role">{{ role }}</option>
+                        }
+                      </select>
+                      @if (getRowError(i).designation; as err) {
+                        <er-validation-message mode="inline" variant="danger" [message]="err" />
+                      }
+                    </td>
+                    <td>
+                      <label class="visually-hidden" [attr.for]="'er-sig-tin-' + i">
+                        Signatory {{ i + 1 }} TIN
+                      </label>
+                      <input
+                        [id]="'er-sig-tin-' + i"
+                        type="text"
+                        class="form-control form-control-sm"
+                        [class.is-invalid]="!!getRowError(i).tin"
+                        formControlName="tin"
+                        [attr.aria-invalid]="!!getRowError(i).tin"
+                        placeholder="e.g. 123123123123"
+                        (input)="onSignatoryInput()"
+                      />
+                      @if (getRowError(i).tin; as err) {
+                        <er-validation-message mode="inline" variant="danger" [message]="err" />
+                      }
+                    </td>
+                    <td>
+                      <label class="visually-hidden" [attr.for]="'er-sig-name-' + i">
+                        Signatory {{ i + 1 }} Name
+                      </label>
+                      <input
+                        [id]="'er-sig-name-' + i"
+                        type="text"
+                        class="form-control form-control-sm"
+                        [class.is-invalid]="!!getRowError(i).name"
+                        formControlName="name"
+                        [attr.aria-invalid]="!!getRowError(i).name"
+                        placeholder="Enter full name"
+                        (input)="onSignatoryInput()"
+                      />
+                      @if (getRowError(i).name; as err) {
+                        <er-validation-message mode="inline" variant="danger" [message]="err" />
+                      }
+                    </td>
+                    <td class="text-center">
+                      <button
+                        type="button"
+                        class="btn btn-sm er-remove-sig-btn"
+                        [attr.aria-label]="'Remove signatory ' + (i + 1)"
+                        title="Remove signatory"
+                        (click)="removeSignatoryRow(i)"
+                      >
+                        <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Intentional Mobile Stacked Signatory Cards (< 768px) -->
+          <div class="d-md-none d-flex flex-column gap-3">
+            @for (group of signatoriesArray.controls; track group.controls.id.value; let i = $index) {
+              <div class="er-mobile-sig-card p-3" [formGroupName]="i">
+                <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
+                  <span class="fw-semibold small text-dark">Signatory #{{ i + 1 }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm er-remove-sig-btn"
+                    [attr.aria-label]="'Remove signatory ' + (i + 1)"
+                    (click)="removeSignatoryRow(i)"
+                  >
+                    <i class="bi bi-trash3-fill me-1" aria-hidden="true"></i>
+                    <span>Remove</span>
+                  </button>
+                </div>
+
+                <er-form-field
+                  label="Designation"
+                  [controlId]="'er-mob-sig-desig-' + i"
+                  [required]="true"
+                  [error]="getRowError(i).designation || null"
+                >
+                  <select
+                    [id]="'er-mob-sig-desig-' + i"
+                    class="form-select"
+                    [class.is-invalid]="!!getRowError(i).designation"
+                    formControlName="designation"
+                    (change)="onSignatoryInput()"
+                  >
+                    <option value="">Select designation</option>
+                    @for (role of designations; track role) {
+                      <option [value]="role">{{ role }}</option>
+                    }
+                  </select>
+                </er-form-field>
+
+                <er-form-field
+                  label="TIN"
+                  [controlId]="'er-mob-sig-tin-' + i"
+                  [required]="true"
+                  [error]="getRowError(i).tin || null"
+                >
+                  <input
+                    [id]="'er-mob-sig-tin-' + i"
+                    type="text"
+                    class="form-control"
+                    [class.is-invalid]="!!getRowError(i).tin"
+                    formControlName="tin"
+                    placeholder="e.g. 123123123123"
+                    (input)="onSignatoryInput()"
+                  />
+                </er-form-field>
+
+                <er-form-field
+                  label="Name"
+                  [controlId]="'er-mob-sig-name-' + i"
+                  [required]="true"
+                  [error]="getRowError(i).name || null"
+                >
+                  <input
+                    [id]="'er-mob-sig-name-' + i"
+                    type="text"
+                    class="form-control"
+                    [class.is-invalid]="!!getRowError(i).name"
+                    formControlName="name"
+                    placeholder="Enter full name"
+                    (input)="onSignatoryInput()"
+                  />
+                </er-form-field>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="er-empty-sig-box text-center p-4">
+            <p class="text-secondary mb-3">No signatories added yet.</p>
+            <er-button
+              label="Add First Signatory"
+              icon="bi-plus-lg"
+              variant="primary"
+              size="sm"
+              (clicked)="addSignatoryRow()"
+            />
+          </div>
+        }
+      </section>
+    }
+
+    <!-- STEP 3: Final Preview -->
+    @if (currentStep() === 3) {
+      <section aria-labelledby="er-step3-heading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h3 id="er-step3-heading" class="h6 fw-semibold mb-1">Final Preview</h3>
+            <p class="small text-secondary mb-0">
+              Review the formatted report text and signatories below before saving to your local workspace.
+            </p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <er-button
+              label="Edit Report Text"
+              icon="bi-pencil"
+              variant="quiet"
+              size="sm"
+              (clicked)="goToStep(1)"
+            />
+            <er-button
+              label="Edit Signatories"
+              icon="bi-people"
+              variant="quiet"
+              size="sm"
+              (clicked)="goToStep(2)"
+            />
+          </div>
+        </div>
+
+        <article class="er-final-preview-sheet p-3 p-md-4">
+          <header class="text-center mb-4">
+            <h4 class="er-preview-doc-title mb-1">Independent Auditor's Report</h4>
+            <div class="er-preview-entity-name">{{ businessName }}</div>
+            <div class="er-preview-date">For the year ended {{ formattedFullViewDate }}</div>
+          </header>
+
+          <er-report-content-renderer
+            [sections]="previewSections"
+            [formatting]="formatting()"
+            [showOpinionHeading]="true"
+          />
+
+          <div class="pt-3 mt-4 border-top">
+            <h5 class="small fw-semibold text-uppercase text-secondary mb-3">Signatories</h5>
+            <div class="row g-3">
+              @for (sig of previewSignatories; track sig.id) {
+                <div class="col-12 col-md-6">
+                  <div class="er-preview-sig-card">
+                    <div class="fw-bold text-dark">{{ sig.name }}</div>
+                    <div class="small text-secondary mb-2">{{ sig.designation }}</div>
+                    <div class="small text-dark er-tabular">TIN: {{ sig.tin }}</div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </article>
+      </section>
+    }
+  </form>
+
+  <!-- Footer Actions matching "3. Auditor's Report-Modal.png" & PDF Page 2 -->
+  <ng-container drawer-footer>
+    <div class="er-modal-footer-bar d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 w-100">
+      <div class="d-flex align-items-center">
+        @if (currentStep() > 1) {
+          <er-button
+            label="Back"
+            variant="primary"
+            size="sm"
+            [fullWidth]="true"
+            (clicked)="goBack()"
+          />
+        }
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 er-modal-footer-right">
+        <er-button
+          label="Cancel"
+          variant="quiet"
+          size="sm"
+          (clicked)="requestCancel()"
+        />
+        <er-button
+          label="Save Draft"
+          variant="secondary"
+          size="sm"
+          (clicked)="saveDraft()"
+        />
+        @if (currentStep() < 3) {
+          <er-button
+            label="Go to Next Step"
+            variant="primary"
+            size="sm"
+            (clicked)="goNext()"
+          />
+        } @else {
+          <er-button
+            label="Save Report"
+            icon="bi-check2"
+            variant="primary"
+            size="sm"
+            (clicked)="saveFinalReport()"
+          />
+        }
+      </div>
+    </div>
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard unsaved report changes?"
+  message="You have unsaved edits in this Auditor's Report dialog. Closing now will discard those edits."
+  confirmLabel="Discard Changes"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="keepEditing()"
+/>

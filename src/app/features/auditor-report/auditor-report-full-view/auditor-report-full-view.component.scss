@@ -1,0 +1,119 @@
+.er-full-view-grid {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.er-index-panel {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 220px);
+}
+
+.er-index-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.er-index-btn {
+  appearance: none;
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+  border: 1px solid #e7edf2;
+  border-radius: var(--er-radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--er-primary-soft);
+    border-color: var(--er-info-border);
+  }
+
+  &.is-active {
+    background-color: #dcecf7;
+    border-color: #b7d6ea;
+    color: var(--er-ink);
+    font-weight: 600;
+  }
+
+  &.is-subitem {
+    margin-left: 0.5rem;
+    width: calc(100% - 0.5rem) !important;
+    font-size: 0.81rem;
+  }
+}
+
+.er-mobile-index-select {
+  min-height: 44px;
+}
+
+.er-document-sheet {
+  background-color: var(--er-bg-surface);
+  scroll-margin-top: 1rem;
+}
+
+.er-doc-heading {
+  color: var(--er-primary);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.er-doc-entity {
+  color: var(--er-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.er-doc-period {
+  color: var(--er-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.er-doc-sig-box {
+  background-color: #f1f4f6;
+  border: 1px solid #e4e9ee;
+  border-radius: var(--er-radius-sm);
+  padding: 0.9rem 1rem;
+}
+
+.er-upcoming-section {
+  background-color: var(--er-bg-subtle);
+  scroll-margin-top: 1rem;
+}
+
+.er-note-anchor-row {
+  padding: 0.45rem 0.65rem;
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-xs);
+  scroll-margin-top: 1rem;
+}
+
+@media (max-width: 991.98px) {
+  .er-full-view-grid {
+    display: block;
+  }
+}
+
+@media print {
+  .er-full-view-actions,
+  .er-print-hide {
+    display: none !important;
+  }
+
+  .er-full-view-grid {
+    display: block;
+  }
+
+  .er-document-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
