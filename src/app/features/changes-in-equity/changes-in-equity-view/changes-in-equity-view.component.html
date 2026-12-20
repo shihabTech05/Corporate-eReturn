@@ -1,0 +1,483 @@
+@if (businessState.selectedBusiness(); as biz) {
+  @if (eqState.activeData(); as data) {
+    @if (eqState.totals(); as totals) {
+      <div class="er-eq-workspace">
+        @if (!biz.hasSuppliedFinancialDataset && totals.currentGrandTotal === 0 && totals.priorGrandTotal === 0) {
+          <div class="mb-3">
+            <er-validation-message
+              mode="banner"
+              variant="info"
+              title="Blank Changes in Equity workspace for this entity"
+              message="No supplied Changes in Equity dataset exists for this business. Use Manage Columns or Manage Fields to customize the schedule and enter balances in local UI state."
+              actionLabel="Switch Business"
+              (actionClicked)="manageBusinessRequested.emit()"
+            />
+          </div>
+        }
+
+        <!-- Main Changes in Equity Card matching "7. Changes in Equity.png" -->
+        <section class="er-card overflow-hidden mb-3" aria-labelledby="er-eq-heading">
+          <!-- Top Bar -->
+          <div class="er-eq-section-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <h2 id="er-eq-heading" class="h6 fw-semibold mb-0 text-dark">Changes in Equity</h2>
+              <er-status-badge
+                [label]="data.columns.length + ' Columns'"
+                variant="neutral"
+              />
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <er-button
+                label="Manage Fields"
+                icon="bi-pencil"
+                variant="secondary"
+                size="sm"
+                (clicked)="manageFieldsOpen.set(true)"
+              />
+              <er-button
+                label="Manage Columns"
+                icon="bi-layout-three-columns"
+                variant="secondary"
+                size="sm"
+                (clicked)="manageColumnsOpen.set(true)"
+              />
+            </div>
+          </div>
+
+          <!-- DESKTOP MATRIX VIEW (>= 992px) with sticky Account Head & sticky Total Equity -->
+          <div class="d-none d-lg-block">
+            <div class="er-eq-matrix-scroll" tabindex="0" aria-label="Changes in Equity matrix table">
+              <table class="table er-eq-table align-middle mb-0">
+                <thead>
+                  <tr class="er-eq-head-row">
+                    <th scope="col" class="er-sticky-left er-col-head">Account Head</th>
+                    @for (col of data.columns; track col.id; let ci = $index) {
+                      <th scope="col" class="er-col-data text-center">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                          <button
+                            type="button"
+                            class="er-col-move-btn"
+                            [disabled]="ci === 0"
+                            [attr.aria-label]="'Move ' + col.label + ' column left'"
+                            title="Move column left"
+                            (click)="onReorderColumn(col.id, -1)"
+                          >
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                          </button>
+                          <span class="er-col-title text-truncate" [title]="col.label">
+                            {{ col.label }}
+                          </span>
+                          <button
+                            type="button"
+                            class="er-col-move-btn"
+                            [disabled]="ci === data.columns.length - 1"
+                            [attr.aria-label]="'Move ' + col.label + ' column right'"
+                            title="Move column right"
+                            (click)="onReorderColumn(col.id, 1)"
+                          >
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </th>
+                    }
+                    <th scope="col" class="er-sticky-right er-col-total text-end">Total Equity</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <!-- Collapsible Current Financial Year Banner Row -->
+                  <tr class="er-eq-period-bar-row">
+                    <td class="er-sticky-left er-period-cell">
+                      <button
+                        type="button"
+                        class="er-eq-period-toggle d-inline-flex align-items-center gap-2 text-start"
+                        [attr.aria-expanded]="currentYearExpanded()"
+                        (click)="currentYearExpanded.set(!currentYearExpanded())"
+                      >
+                        <span class="er-chevron-badge" aria-hidden="true">
+                          <i
+                            class="bi"
+                            [class.bi-chevron-up]="currentYearExpanded()"
+                            [class.bi-chevron-down]="!currentYearExpanded()"
+                          ></i>
+                        </span>
+                        <span class="fw-semibold text-dark">
+                          Current Financial Year: {{ data.currentPeriodLabel }}
+                        </span>
+                      </button>
+                    </td>
+                    @for (col of data.columns; track col.id) {
+                      <td class="er-period-cell text-end er-tabular fw-semibold small">
+                        @if (!currentYearExpanded()) {
+                          <span [class.text-danger]="getColumnTotal(col.id) < 0">
+                            {{ getColumnTotal(col.id) | bdCurrency }}
+                          </span>
+                        }
+                      </td>
+                    }
+                    <td class="er-sticky-right er-period-cell text-end er-tabular fw-bold">
+                      @if (!currentYearExpanded()) {
+                        <span [class.text-danger]="totals.currentGrandTotal < 0">
+                          {{ totals.currentGrandTotal | bdCurrency }}
+                        </span>
+                      }
+                    </td>
+                  </tr>
+
+                  <!-- Current Year Movement Rows -->
+                  @if (currentYearExpanded()) {
+                    @for (row of data.rows; track row.id; let ri = $index) {
+                      <tr class="er-eq-data-row">
+                        <th scope="row" class="er-sticky-left er-row-head fw-medium">
+                          <div class="d-flex align-items-center gap-2">
+                            <div class="d-inline-flex flex-column er-reorder-mini">
+                              <button
+                                type="button"
+                                class="er-reorder-btn"
+                                [disabled]="ri === 0"
+                                [attr.aria-label]="'Move ' + row.label + ' up'"
+                                (click)="onReorderRow(row.id, -1)"
+                              >
+                                <i class="bi bi-caret-up-fill" aria-hidden="true"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="er-reorder-btn"
+                                [disabled]="ri === data.rows.length - 1"
+                                [attr.aria-label]="'Move ' + row.label + ' down'"
+                                (click)="onReorderRow(row.id, 1)"
+                              >
+                                <i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+                              </button>
+                            </div>
+                            <span class="small text-dark">{{ row.label }}</span>
+                          </div>
+                        </th>
+
+                        @for (col of data.columns; track col.id) {
+                          <td class="er-cell-td">
+                            <div class="input-group input-group-sm er-eq-cell-group">
+                              <button
+                                type="button"
+                                class="btn er-eq-sign-btn"
+                                [class.is-neg]="getCellValue(row, col.id) < 0"
+                                [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + col.label"
+                                (click)="onToggleCellSign(row.id, col.id)"
+                              >
+                                {{ getCellValue(row, col.id) < 0 ? '-' : '+' }}
+                              </button>
+                              <input
+                                type="text"
+                                inputmode="numeric"
+                                class="form-control text-end er-tabular"
+                                [class.text-danger]="getCellValue(row, col.id) < 0"
+                                [attr.aria-label]="row.label + ' ' + col.label"
+                                [value]="getCellValue(row, col.id) | bdCurrency"
+                                (change)="onCellAmountChange(row, col.id, $any($event.target))"
+                              />
+                            </div>
+                          </td>
+                        }
+
+                        <td class="er-sticky-right er-row-total-cell">
+                          <div
+                            class="er-readonly-total text-end er-tabular"
+                            [class.text-danger]="getRowTotal(row.id) < 0"
+                          >
+                            {{ getRowTotal(row.id) | bdCurrency }}
+                          </div>
+                        </td>
+                      </tr>
+                    }
+
+                    <!-- Closing Total Row for Current Financial Year -->
+                    <tr class="er-eq-total-row">
+                      <th scope="row" class="er-sticky-left er-total-cell text-primary fw-bold">
+                        Total
+                      </th>
+                      @for (col of data.columns; track col.id) {
+                        <td class="er-total-cell text-end er-tabular fw-bold text-primary">
+                          <span [class.text-danger]="getColumnTotal(col.id) < 0">
+                            {{ getColumnTotal(col.id) | bdCurrency }}
+                          </span>
+                        </td>
+                      }
+                      <td class="er-sticky-right er-total-cell text-end er-tabular fw-bold text-primary">
+                        <span [class.text-danger]="totals.currentGrandTotal < 0">
+                          {{ totals.currentGrandTotal | bdCurrency }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+
+                  <!-- Collapsible Previous Financial Year Row matching screenshot -->
+                  <tr class="er-eq-prior-bar-row">
+                    <td class="er-sticky-left er-prior-cell">
+                      <button
+                        type="button"
+                        class="er-eq-period-toggle d-inline-flex align-items-center gap-2 text-start"
+                        [attr.aria-expanded]="priorYearExpanded()"
+                        (click)="priorYearExpanded.set(!priorYearExpanded())"
+                      >
+                        <span class="er-chevron-badge" aria-hidden="true">
+                          <i
+                            class="bi"
+                            [class.bi-chevron-up]="priorYearExpanded()"
+                            [class.bi-chevron-down]="!priorYearExpanded()"
+                          ></i>
+                        </span>
+                        <span class="fw-semibold text-dark">
+                          Previous Financial Year: {{ data.priorPeriodLabel }}
+                        </span>
+                      </button>
+                    </td>
+                    @for (col of data.columns; track col.id) {
+                      <td class="er-prior-cell text-end er-tabular fw-semibold small">
+                        <span [class.text-danger]="getPriorYearColValue(col.id) < 0">
+                          {{ getPriorYearColValue(col.id) | bdCurrency }}
+                        </span>
+                      </td>
+                    }
+                    <td class="er-sticky-right er-prior-cell text-end er-tabular fw-bold text-dark">
+                      <span [class.text-danger]="totals.priorGrandTotal < 0">
+                        {{ totals.priorGrandTotal | bdCurrency }}
+                      </span>
+                    </td>
+                  </tr>
+
+                  @if (priorYearExpanded()) {
+                    <tr class="er-eq-data-row">
+                      <th scope="row" class="er-sticky-left er-row-head small fw-medium text-secondary">
+                        Edit closing balances ({{ data.priorPeriodLabel }})
+                      </th>
+                      @for (col of data.columns; track col.id) {
+                        <td class="er-cell-td">
+                          <input
+                            type="text"
+                            inputmode="numeric"
+                            class="form-control form-control-sm text-end er-tabular"
+                            [attr.aria-label]="'Prior year ' + col.label"
+                            [value]="getPriorYearColValue(col.id) | bdCurrency"
+                            (change)="onPriorYearAmountChange(col.id, $any($event.target))"
+                          />
+                        </td>
+                      }
+                      <td class="er-sticky-right er-row-total-cell">
+                        <div class="er-readonly-total text-end er-tabular fw-semibold">
+                          {{ totals.priorGrandTotal | bdCurrency }}
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="px-3 py-2 border-top bg-light small text-secondary d-flex align-items-center justify-content-between gap-2">
+              <span>
+                <i class="bi bi-arrows-expand-vertical me-1" aria-hidden="true"></i>
+                Scroll horizontally to inspect all {{ data.columns.length }} equity columns; <strong>Account Head</strong> and <strong>Total Equity</strong> remain pinned.
+              </span>
+              <span class="er-tabular fw-semibold text-primary">
+                Closing Equity ({{ data.currentPeriodLabel }}): {{ totals.currentGrandTotal | bdCurrency }}
+              </span>
+            </div>
+          </div>
+
+          <!-- TABLET & MOBILE STACKED CARD LAYOUT (< 992px) -->
+          <div class="d-lg-none p-3 d-flex flex-column gap-3">
+            <!-- Current Year Accordion Header -->
+            <div class="er-eq-mobile-period-bar d-flex align-items-center justify-content-between gap-2">
+              <button
+                type="button"
+                class="er-eq-period-toggle d-inline-flex align-items-center gap-2 text-start"
+                [attr.aria-expanded]="currentYearExpanded()"
+                (click)="currentYearExpanded.set(!currentYearExpanded())"
+              >
+                <span class="er-chevron-badge" aria-hidden="true">
+                  <i
+                    class="bi"
+                    [class.bi-chevron-up]="currentYearExpanded()"
+                    [class.bi-chevron-down]="!currentYearExpanded()"
+                  ></i>
+                </span>
+                <span class="fw-semibold text-dark small">
+                  Current Financial Year: {{ data.currentPeriodLabel }}
+                </span>
+              </button>
+              <strong class="small er-tabular text-primary">
+                {{ totals.currentGrandTotal | bdCurrency }}
+              </strong>
+            </div>
+
+            @if (currentYearExpanded()) {
+              @for (row of data.rows; track row.id) {
+                <article class="er-eq-mobile-card p-3">
+                  <div class="d-flex align-items-start justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                    <h3 class="h6 fs-6 fw-semibold text-dark mb-0">{{ row.label }}</h3>
+                    <span
+                      class="badge text-bg-light border er-tabular fw-bold flex-shrink-0"
+                      [class.text-danger]="getRowTotal(row.id) < 0"
+                      [class.text-primary]="getRowTotal(row.id) >= 0"
+                    >
+                      {{ getRowTotal(row.id) | bdCurrency }}
+                    </span>
+                  </div>
+
+                  <div class="row g-2">
+                    @for (col of data.columns; track col.id) {
+                      <div class="col-12 col-sm-6">
+                        <label
+                          class="form-label small fw-medium text-secondary mb-1 d-block text-truncate"
+                          [attr.for]="'mob-eq-' + row.id + '-' + col.id"
+                          [title]="col.label"
+                        >
+                          {{ col.label }}
+                        </label>
+                        <div class="input-group er-eq-cell-group">
+                          <button
+                            type="button"
+                            class="btn er-eq-sign-btn er-touch-44"
+                            [class.is-neg]="getCellValue(row, col.id) < 0"
+                            [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + col.label"
+                            (click)="onToggleCellSign(row.id, col.id)"
+                          >
+                            {{ getCellValue(row, col.id) < 0 ? '-' : '+' }}
+                          </button>
+                          <input
+                            [id]="'mob-eq-' + row.id + '-' + col.id"
+                            type="text"
+                            inputmode="numeric"
+                            class="form-control text-end er-tabular"
+                            [value]="getCellValue(row, col.id) | bdCurrency"
+                            (change)="onCellAmountChange(row, col.id, $any($event.target))"
+                          />
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </article>
+              }
+
+              <!-- Mobile Current Year Closing Summary Card -->
+              <div class="er-total-bar p-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span class="fw-bold text-primary">Total Equity ({{ data.currentPeriodLabel }})</span>
+                  <strong class="er-tabular text-primary">{{ totals.currentGrandTotal | bdCurrency }}</strong>
+                </div>
+                <div class="row g-2 small">
+                  @for (col of data.columns; track col.id) {
+                    <div class="col-12 col-sm-6 d-flex justify-content-between gap-2">
+                      <span class="text-secondary text-truncate">{{ col.label }}</span>
+                      <span class="fw-semibold er-tabular">{{ getColumnTotal(col.id) | bdCurrency }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Mobile Previous Financial Year Collapsible Summary -->
+            <div class="er-eq-mobile-prior-bar p-3">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <button
+                  type="button"
+                  class="er-eq-period-toggle d-inline-flex align-items-center gap-2 text-start"
+                  [attr.aria-expanded]="priorYearExpanded()"
+                  (click)="priorYearExpanded.set(!priorYearExpanded())"
+                >
+                  <span class="er-chevron-badge" aria-hidden="true">
+                    <i
+                      class="bi"
+                      [class.bi-chevron-up]="priorYearExpanded()"
+                      [class.bi-chevron-down]="!priorYearExpanded()"
+                    ></i>
+                  </span>
+                  <span class="fw-semibold text-dark small">
+                    Previous Financial Year: {{ data.priorPeriodLabel }}
+                  </span>
+                </button>
+                <strong class="small er-tabular text-dark">
+                  {{ totals.priorGrandTotal | bdCurrency }}
+                </strong>
+              </div>
+
+              @if (priorYearExpanded()) {
+                <div class="row g-2 pt-3 mt-2 border-top">
+                  @for (col of data.columns; track col.id) {
+                    <div class="col-12 col-sm-6">
+                      <label class="form-label small text-secondary mb-1 d-block text-truncate">
+                        {{ col.label }}
+                      </label>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control form-control-sm text-end er-tabular"
+                        [value]="getPriorYearColValue(col.id) | bdCurrency"
+                        (change)="onPriorYearAmountChange(col.id, $any($event.target))"
+                      />
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Action Bar -->
+        <div class="er-eq-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+          <div class="small text-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            @if (data.lastSavedAt) {
+              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
+            } @else {
+              <span>{{ biz.hasSuppliedFinancialDataset ? 'Supplied screenshot figures · Local UI state' : 'Local UI draft' }}</span>
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <er-button label="Save Draft" variant="primary" size="sm" (clicked)="saveDraft()" />
+            <er-button
+              label="Save & Continue"
+              icon="bi-arrow-right"
+              iconPosition="end"
+              variant="primary"
+              size="sm"
+              (clicked)="saveAndContinue()"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Manage Columns Modal ("7. Changes in Equity - Manage Column.png") -->
+      <er-manage-columns-modal
+        [open]="manageColumnsOpen()"
+        [activeColumns]="data.columns"
+        [rows]="data.rows"
+        [priorYearValues]="data.priorYearValues"
+        (closed)="manageColumnsOpen.set(false)"
+        (saved)="onManageColumnsSaved($event)"
+      />
+
+      <!-- Manage Fields Modal (Equity Movement Rows) -->
+      <er-statement-manage-fields-modal
+        [open]="manageFieldsOpen()"
+        groupId="changes-in-equity"
+        title="Manage Fields — Changes in Equity"
+        subtitle="Show, hide, or add equity movement rows"
+        [initialOptions]="manageRowOptions()"
+        (closed)="manageFieldsOpen.set(false)"
+        (saved)="onManageFieldsSaved($event)"
+      />
+    }
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to open the Changes in Equity workspace."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

@@ -1,0 +1,38 @@
+.er-mn-custom-box {
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-subtle);
+  overflow: hidden;
+}
+
+.er-mn-custom-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0.65rem 0.85rem;
+  min-height: 42px;
+}
+
+.er-mn-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.er-mn-item {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  padding: 0.7rem 0.9rem;
+  background-color: var(--er-bg-surface);
+  min-height: 44px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    border-color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+
+  &.is-selected {
+    border-color: var(--er-primary);
+    background-color: #eaf4fa;
+  }
+}

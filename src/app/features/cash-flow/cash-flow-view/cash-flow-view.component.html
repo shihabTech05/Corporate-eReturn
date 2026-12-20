@@ -1,0 +1,566 @@
+@if (businessState.selectedBusiness(); as biz) {
+  @if (cfState.activeData(); as data) {
+    @if (cfState.totals(); as totals) {
+      <div class="er-cf-workspace">
+        <!-- Quick Controls -->
+        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <er-button
+              label="Expand All"
+              icon="bi-arrows-expand"
+              variant="quiet"
+              size="sm"
+              (clicked)="expandAllGroups()"
+            />
+            <er-button
+              label="Collapse All"
+              icon="bi-arrows-collapse"
+              variant="quiet"
+              size="sm"
+              (clicked)="collapseAllGroups()"
+            />
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <er-status-badge
+              [label]="'Closing Cash (G): ' + (totals.closingCashG.current | bdCurrency)"
+              [variant]="totals.closingCashG.current < 0 ? 'warning' : 'success'"
+            />
+          </div>
+        </div>
+
+        @if (!biz.hasSuppliedFinancialDataset && !cfState.hasAnyLineItems()) {
+          <div class="mb-3">
+            <er-validation-message
+              mode="banner"
+              variant="info"
+              title="Blank Cash Flow workspace for this entity"
+              message="No supplied Cash Flow dataset exists for this business. Expand any section and use Manage Fields or direct aggregate inputs to populate figures in local UI state."
+              actionLabel="Switch Business"
+              (actionClicked)="manageBusinessRequested.emit()"
+            />
+          </div>
+        }
+
+        <!-- Main Statement of Cash Flows Card matching "6. Cash Flow Statement.png" -->
+        <section class="er-card overflow-hidden mb-3" aria-labelledby="er-cf-title">
+          <div class="er-cf-section-header d-flex align-items-center justify-content-between gap-2">
+            <h2 id="er-cf-title" class="h6 fw-semibold mb-0 text-dark">Statement of Cash Flows</h2>
+            <div class="d-none d-lg-grid er-cf-period-cols text-end fw-semibold small text-dark">
+              <span>{{ data.currentPeriodLabel }}</span>
+              <span>{{ data.priorPeriodLabel }}</span>
+            </div>
+            <span class="d-lg-none small fw-medium text-dark">
+              {{ data.currentPeriodLabel }} / {{ data.priorPeriodLabel }}
+            </span>
+          </div>
+
+          <div class="p-3 d-flex flex-column gap-3">
+            <!-- Sections A, B, C -->
+            @for (group of topGroups(); track group.id) {
+              <ng-container *ngTemplateOutlet="cashFlowGroupTpl; context: { $implicit: group }" />
+            }
+
+            <!-- Computed Bar D: Net increase/(decrease) in cash (A+B+C) -->
+            <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+              <span class="fw-bold text-primary">D. Net increase/(decrease) in cash (A+B+C)</span>
+              <div class="d-none d-lg-grid er-cf-period-cols text-end fw-bold er-tabular text-primary">
+                <span [class.text-danger]="totals.netIncreaseD.current < 0">
+                  {{ totals.netIncreaseD.current | bdCurrency }}
+                </span>
+                <span [class.text-danger]="totals.netIncreaseD.prior < 0">
+                  {{ totals.netIncreaseD.prior | bdCurrency }}
+                </span>
+              </div>
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                <span>
+                  {{ data.currentPeriodLabel }}:
+                  <span [class.text-danger]="totals.netIncreaseD.current < 0">
+                    {{ totals.netIncreaseD.current | bdCurrency }}
+                  </span>
+                </span>
+                <span>
+                  {{ data.priorPeriodLabel }}:
+                  <span [class.text-danger]="totals.netIncreaseD.prior < 0">
+                    {{ totals.netIncreaseD.prior | bdCurrency }}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Sections E, F -->
+            @for (group of bottomGroups(); track group.id) {
+              <ng-container *ngTemplateOutlet="cashFlowGroupTpl; context: { $implicit: group }" />
+            }
+
+            <!-- Computed Grand Total Bar G: Closing cash and cash equivalents (D+E+F) -->
+            <div class="er-total-bar er-cf-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+              <span class="fw-bold text-primary">G. Closing cash and cash equivalents (D+E+F)</span>
+              <div class="d-none d-lg-grid er-cf-period-cols text-end fw-bold er-tabular text-primary">
+                <span [class.text-danger]="totals.closingCashG.current < 0">
+                  {{ totals.closingCashG.current | bdCurrency }}
+                </span>
+                <span [class.text-danger]="totals.closingCashG.prior < 0">
+                  {{ totals.closingCashG.prior | bdCurrency }}
+                </span>
+              </div>
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                <span>
+                  {{ data.currentPeriodLabel }}:
+                  <span [class.text-danger]="totals.closingCashG.current < 0">
+                    {{ totals.closingCashG.current | bdCurrency }}
+                  </span>
+                </span>
+                <span>
+                  {{ data.priorPeriodLabel }}:
+                  <span [class.text-danger]="totals.closingCashG.prior < 0">
+                    {{ totals.closingCashG.prior | bdCurrency }}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Action Bar -->
+        <div class="er-cf-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+          <div class="small text-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            @if (data.lastSavedAt) {
+              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
+            } @else {
+              <span>{{ biz.hasSuppliedFinancialDataset ? 'Supplied screenshot figures · Local UI state' : 'Local UI draft' }}</span>
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <er-button label="Save Draft" variant="primary" size="sm" (clicked)="saveDraft()" />
+            <er-button
+              label="Save & Continue"
+              icon="bi-arrow-right"
+              iconPosition="end"
+              variant="primary"
+              size="sm"
+              (clicked)="saveAndContinue()"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Reusable Group Accordion Template -->
+      <ng-template #cashFlowGroupTpl let-group>
+        <div class="er-cf-group" [class.is-expanded]="isGroupExpanded(group.id)">
+          <div class="er-cf-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <button
+              type="button"
+              class="er-cf-group-toggle d-inline-flex align-items-center gap-2 text-start"
+              [attr.aria-expanded]="isGroupExpanded(group.id)"
+              [attr.aria-controls]="'cf-panel-' + group.id"
+              (click)="toggleGroup(group.id)"
+            >
+              <span class="er-chevron-badge" aria-hidden="true">
+                <i
+                  class="bi"
+                  [class.bi-chevron-up]="isGroupExpanded(group.id)"
+                  [class.bi-chevron-down]="!isGroupExpanded(group.id)"
+                ></i>
+              </span>
+              <span class="fw-semibold text-dark">{{ group.title }}</span>
+            </button>
+
+            @if (!isGroupExpanded(group.id)) {
+              <div class="d-none d-lg-grid er-cf-period-cols text-end fw-semibold small er-tabular">
+                <span [class.text-danger]="getGroupTotal(group.id).current < 0">
+                  {{ getGroupTotal(group.id).current | bdCurrency }}
+                </span>
+                <span [class.text-danger]="getGroupTotal(group.id).prior < 0">
+                  {{ getGroupTotal(group.id).prior | bdCurrency }}
+                </span>
+              </div>
+              <div class="d-lg-none d-flex flex-wrap gap-3 small er-tabular w-100 ps-4">
+                <span>
+                  <span class="text-secondary me-1">{{ data.currentPeriodLabel }}:</span>
+                  <strong [class.text-danger]="getGroupTotal(group.id).current < 0">
+                    {{ getGroupTotal(group.id).current | bdCurrency }}
+                  </strong>
+                </span>
+                <span>
+                  <span class="text-secondary me-1">{{ data.priorPeriodLabel }}:</span>
+                  <strong [class.text-danger]="getGroupTotal(group.id).prior < 0">
+                    {{ getGroupTotal(group.id).prior | bdCurrency }}
+                  </strong>
+                </span>
+              </div>
+            } @else {
+              <er-button
+                label="Manage Fields"
+                icon="bi-pencil"
+                variant="secondary"
+                size="sm"
+                (clicked)="openManageFields(group.id)"
+              />
+            }
+          </div>
+
+          @if (isGroupExpanded(group.id)) {
+            <div [id]="'cf-panel-' + group.id" class="p-2 p-md-3 d-flex flex-column gap-2">
+              @if (group.rows.length > 0) {
+                @for (row of group.rows; track row.id; let i = $index) {
+                  <!-- Desktop Row -->
+                  <div class="d-none d-lg-grid er-cf-row-desktop align-items-center">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                      <div class="d-inline-flex flex-column er-reorder-mini">
+                        <button
+                          type="button"
+                          class="er-reorder-btn"
+                          [disabled]="i === 0"
+                          [attr.aria-label]="'Move ' + row.label + ' up'"
+                          (click)="onReorderRow(group.id, row.id, -1)"
+                        >
+                          <i class="bi bi-caret-up-fill" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="er-reorder-btn"
+                          [disabled]="i === group.rows.length - 1"
+                          [attr.aria-label]="'Move ' + row.label + ' down'"
+                          (click)="onReorderRow(group.id, row.id, 1)"
+                        >
+                          <i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        class="er-row-label-btn text-start text-truncate"
+                        (click)="openNotesModal(group.id, row.id)"
+                      >
+                        {{ row.label }}
+                      </button>
+                      @if (isComputedRow(row)) {
+                        <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                      }
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-end gap-1">
+                      @if (row.noteNumber) {
+                        <button
+                          type="button"
+                          class="btn btn-sm er-note-ref-btn"
+                          [attr.aria-label]="'Edit Note ' + row.noteNumber + ' for ' + row.label"
+                          (click)="openNotesModal(group.id, row.id)"
+                        >
+                          {{ row.noteNumber }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm er-note-unlink-btn"
+                          [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
+                          (click)="requestInlineUnlink(group.id, row)"
+                        >
+                          <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="btn btn-sm er-note-calc-btn"
+                          [attr.aria-label]="'Add note and breakdown for ' + row.label"
+                          (click)="openNotesModal(group.id, row.id)"
+                        >
+                          <i class="bi bi-calculator-fill" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </div>
+
+                    <div>
+                      @if (isComputedRow(row)) {
+                        <button
+                          type="button"
+                          class="er-computed-amount-btn w-100 text-end er-tabular"
+                          [class.text-danger]="getRowAmounts(row).current < 0"
+                          (click)="openNotesModal(group.id, row.id)"
+                        >
+                          {{ getRowAmounts(row).current | bdCurrency }}
+                        </button>
+                      } @else {
+                        <div class="input-group input-group-sm er-cf-amount-group">
+                          <button
+                            type="button"
+                            class="btn er-cf-sign-btn"
+                            [class.is-neg]="getDisplaySign(row, 'current') === '-'"
+                            [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
+                            (click)="onToggleRowSign(group.id, row.id, 'current')"
+                          >
+                            {{ getDisplaySign(row, 'current') }}
+                          </button>
+                          <label class="visually-hidden" [attr.for]="'cf-cur-' + row.id">
+                            {{ row.label }} {{ data.currentPeriodLabel }}
+                          </label>
+                          <input
+                            [id]="'cf-cur-' + row.id"
+                            type="text"
+                            inputmode="numeric"
+                            class="form-control text-end er-tabular"
+                            [class.text-danger]="row.currentAmount < 0"
+                            [value]="row.currentAmount | bdCurrency"
+                            (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target))"
+                          />
+                        </div>
+                      }
+                    </div>
+
+                    <div>
+                      @if (isComputedRow(row)) {
+                        <button
+                          type="button"
+                          class="er-computed-amount-btn w-100 text-end er-tabular"
+                          [class.text-danger]="getRowAmounts(row).prior < 0"
+                          (click)="openNotesModal(group.id, row.id)"
+                        >
+                          {{ getRowAmounts(row).prior | bdCurrency }}
+                        </button>
+                      } @else {
+                        <div class="input-group input-group-sm er-cf-amount-group">
+                          <button
+                            type="button"
+                            class="btn er-cf-sign-btn"
+                            [class.is-neg]="getDisplaySign(row, 'prior') === '-'"
+                            [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
+                            (click)="onToggleRowSign(group.id, row.id, 'prior')"
+                          >
+                            {{ getDisplaySign(row, 'prior') }}
+                          </button>
+                          <label class="visually-hidden" [attr.for]="'cf-pri-' + row.id">
+                            {{ row.label }} {{ data.priorPeriodLabel }}
+                          </label>
+                          <input
+                            [id]="'cf-pri-' + row.id"
+                            type="text"
+                            inputmode="numeric"
+                            class="form-control text-end er-tabular"
+                            [class.text-danger]="row.priorAmount < 0"
+                            [value]="row.priorAmount | bdCurrency"
+                            (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target))"
+                          />
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Mobile Card (< 992px) -->
+                  <article class="d-lg-none er-cf-mobile-card p-3">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                      <div class="min-w-0">
+                        <div class="fw-semibold text-dark">{{ row.label }}</div>
+                        @if (isComputedRow(row)) {
+                          <div class="mt-1">
+                            <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                          </div>
+                        }
+                      </div>
+                      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <er-button
+                          [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
+                          icon="bi-calculator"
+                          variant="secondary"
+                          size="sm"
+                          (clicked)="openNotesModal(group.id, row.id)"
+                        />
+                        @if (row.noteNumber) {
+                          <button
+                            type="button"
+                            class="btn btn-sm er-note-unlink-btn er-touch-44"
+                            [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
+                            (click)="requestInlineUnlink(group.id, row)"
+                          >
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="row g-2 pt-2 border-top">
+                      <div class="col-12 col-sm-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1" [attr.for]="'mob-cf-cur-' + row.id">
+                          {{ data.currentPeriodLabel }}
+                        </label>
+                        @if (isComputedRow(row)) {
+                          <div class="er-computed-readonly-box er-tabular">
+                            {{ getRowAmounts(row).current | bdCurrency }}
+                          </div>
+                        } @else {
+                          <div class="input-group er-cf-amount-group">
+                            <button
+                              type="button"
+                              class="btn er-cf-sign-btn er-touch-44"
+                              [class.is-neg]="getDisplaySign(row, 'current') === '-'"
+                              (click)="onToggleRowSign(group.id, row.id, 'current')"
+                            >
+                              {{ getDisplaySign(row, 'current') }}
+                            </button>
+                            <input
+                              [id]="'mob-cf-cur-' + row.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control text-end er-tabular"
+                              [value]="row.currentAmount | bdCurrency"
+                              (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target))"
+                            />
+                          </div>
+                        }
+                      </div>
+
+                      <div class="col-12 col-sm-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1" [attr.for]="'mob-cf-pri-' + row.id">
+                          {{ data.priorPeriodLabel }}
+                        </label>
+                        @if (isComputedRow(row)) {
+                          <div class="er-computed-readonly-box er-tabular">
+                            {{ getRowAmounts(row).prior | bdCurrency }}
+                          </div>
+                        } @else {
+                          <div class="input-group er-cf-amount-group">
+                            <button
+                              type="button"
+                              class="btn er-cf-sign-btn er-touch-44"
+                              [class.is-neg]="getDisplaySign(row, 'prior') === '-'"
+                              (click)="onToggleRowSign(group.id, row.id, 'prior')"
+                            >
+                              {{ getDisplaySign(row, 'prior') }}
+                            </button>
+                            <input
+                              [id]="'mob-cf-pri-' + row.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control text-end er-tabular"
+                              [value]="row.priorAmount | bdCurrency"
+                              (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target))"
+                            />
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </article>
+                }
+              } @else if (group.usesAggregateSummary) {
+                <div class="er-aggregate-box p-3">
+                  <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
+                    <div class="small text-secondary">
+                      Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Cash Flow screenshot. Adjust the totals below or use <strong>Manage Fields</strong> to add individual cash flow items.
+                    </div>
+                    <er-button
+                      label="Add Line Items"
+                      icon="bi-plus-lg"
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="openManageFields(group.id)"
+                    />
+                  </div>
+                  <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                      <label class="form-label small fw-semibold mb-1" [attr.for]="'cf-agg-cur-' + group.id">
+                        Total ({{ data.currentPeriodLabel }})
+                      </label>
+                      <input
+                        [id]="'cf-agg-cur-' + group.id"
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control form-control-sm text-end er-tabular"
+                        [value]="group.aggregateCurrent | bdCurrency"
+                        (change)="onAggregateAmountChange(group.id, 'current', $any($event.target))"
+                      />
+                    </div>
+                    <div class="col-12 col-sm-6">
+                      <label class="form-label small fw-semibold mb-1" [attr.for]="'cf-agg-pri-' + group.id">
+                        Total ({{ data.priorPeriodLabel }})
+                      </label>
+                      <input
+                        [id]="'cf-agg-pri-' + group.id"
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control form-control-sm text-end er-tabular"
+                        [value]="group.aggregatePrior | bdCurrency"
+                        (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target))"
+                      />
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <div class="text-center py-3">
+                  <p class="small text-secondary mb-2">No line items added under {{ group.title }} yet.</p>
+                  <er-button
+                    label="Manage Fields"
+                    icon="bi-plus-lg"
+                    variant="secondary"
+                    size="sm"
+                    (clicked)="openManageFields(group.id)"
+                  />
+                </div>
+              }
+
+              <!-- Group Subtotal Bar -->
+              <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
+                <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
+                <div class="d-none d-lg-grid er-cf-period-cols text-end fw-bold er-tabular text-primary">
+                  <span [class.text-danger]="getGroupTotal(group.id).current < 0">
+                    {{ getGroupTotal(group.id).current | bdCurrency }}
+                  </span>
+                  <span [class.text-danger]="getGroupTotal(group.id).prior < 0">
+                    {{ getGroupTotal(group.id).prior | bdCurrency }}
+                  </span>
+                </div>
+                <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                  <span>{{ data.currentPeriodLabel }}: {{ getGroupTotal(group.id).current | bdCurrency }}</span>
+                  <span>{{ data.priorPeriodLabel }}: {{ getGroupTotal(group.id).prior | bdCurrency }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Manage Fields Modal -->
+      <er-statement-manage-fields-modal
+        [open]="manageFieldsGroupId() !== null"
+        [groupId]="manageFieldsGroupId()"
+        [title]="manageFieldsGroup() ? 'Manage Fields — ' + manageFieldsGroup()!.title : 'Manage Fields'"
+        [initialOptions]="manageFieldsOptions()"
+        (closed)="manageFieldsGroupId.set(null)"
+        (saved)="onManageFieldsSaved($event)"
+      />
+
+      <!-- Notes & Breakdowns Modal -->
+      <er-statement-breakdown-modal
+        [open]="notesTarget() !== null"
+        [groupId]="notesTarget()?.groupId ?? null"
+        [row]="activeNotesRow()"
+        [allNoteAssignments]="allNoteAssignments"
+        [currentPeriodLabel]="data.currentPeriodLabel"
+        [priorPeriodLabel]="data.priorPeriodLabel"
+        (closed)="notesTarget.set(null)"
+        (saved)="onNotesSaved($event)"
+        (unlinked)="onNotesUnlinked($event)"
+      />
+
+      <!-- Inline Note Unlink Confirmation -->
+      <er-confirm-dialog
+        [open]="unlinkTarget() !== null"
+        title="Remove note reference?"
+        [message]="'Unlink the note reference from ' + (unlinkTarget()?.label ?? 'this cash flow item') + '? Its amount will remain editable directly.'"
+        confirmLabel="Unlink Note"
+        cancelLabel="Cancel"
+        variant="destructive"
+        (confirmed)="confirmInlineUnlink()"
+        (cancelled)="unlinkTarget.set(null)"
+      />
+    }
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to open the Cash Flow Statement workspace."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

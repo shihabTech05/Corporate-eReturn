@@ -11,6 +11,7 @@
 .er-brand {
   line-height: 1;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .er-brand-wordmark {
@@ -18,6 +19,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--er-brand-green);
+  white-space: nowrap;
 }
 
 .er-brand-r {
@@ -207,12 +209,16 @@
 }
 
 @media (max-width: 575.98px) {
+  .er-topbar {
+    padding-inline: 0.625rem !important;
+  }
+
   .er-brand-wordmark {
     font-size: 1.25rem;
   }
 
   .er-year-select {
-    min-width: 98px;
+    min-width: 94px;
     font-size: 0.78rem;
   }
 
@@ -220,3 +226,22 @@
     padding: 0.75rem 0.75rem 1rem;
   }
 }
+
+@media (max-width: 399.98px) {
+  .er-brand-wordmark {
+    font-size: 1.125rem;
+  }
+
+  .er-year-select {
+    min-width: 84px;
+    padding-inline: 0.45rem 1.5rem;
+    font-size: 0.75rem;
+  }
+
+  .er-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 0.72rem;
+  }
+}
+

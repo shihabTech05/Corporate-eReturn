@@ -1,0 +1,158 @@
+<er-detail-drawer
+  [open]="open"
+  title="Manage Columns"
+  subtitle="Show, hide, or add equity columns"
+  presentation="modal"
+  size="lg"
+  [closeOnEscape]="!hasNestedDialog"
+  (closed)="requestClose()"
+>
+  <div class="d-flex flex-column gap-3">
+    <!-- Search Input matching screenshot -->
+    <div class="input-group input-group-sm">
+      <span class="input-group-text bg-white border-end-0 text-secondary">
+        <i class="bi bi-search" aria-hidden="true"></i>
+      </span>
+      <label class="visually-hidden" for="er-eq-mc-search">Search equity columns</label>
+      <input
+        id="er-eq-mc-search"
+        type="search"
+        class="form-control border-start-0"
+        placeholder="Search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <!-- Optional Add Custom Column -->
+    <div class="er-mc-create-box">
+      <button
+        type="button"
+        class="er-mc-create-toggle w-100 d-flex align-items-center justify-content-between"
+        [attr.aria-expanded]="customExpanded()"
+        (click)="customExpanded.set(!customExpanded())"
+      >
+        <span class="d-inline-flex align-items-center gap-2 fw-semibold small text-primary">
+          <i class="bi bi-plus-circle" aria-hidden="true"></i>
+          Add Custom Column
+        </span>
+        <i
+          class="bi"
+          [class.bi-chevron-up]="customExpanded()"
+          [class.bi-chevron-down]="!customExpanded()"
+          aria-hidden="true"
+        ></i>
+      </button>
+
+      @if (customExpanded()) {
+        <div class="p-3 pt-2 border-top bg-white">
+          <label class="form-label small fw-medium mb-1" for="er-eq-mc-custom">
+            Custom Column Heading
+          </label>
+          <div class="d-flex gap-2">
+            <input
+              id="er-eq-mc-custom"
+              type="text"
+              class="form-control form-control-sm"
+              placeholder="e.g. General reserve"
+              [ngModel]="customName()"
+              (ngModelChange)="customName.set($event); customError.set(null)"
+              (keydown.enter)="$event.preventDefault(); createCustomColumn()"
+            />
+            <er-button
+              label="Add"
+              variant="primary"
+              size="sm"
+              (clicked)="createCustomColumn()"
+            />
+          </div>
+          @if (customError()) {
+            <div class="mt-2">
+              <er-validation-message [message]="customError()!" variant="danger" />
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between small text-secondary">
+      <span>Equity reserve &amp; capital columns</span>
+      <span>{{ selectedCount() }} active</span>
+    </div>
+
+    <!-- Column Checklist matching "7. Changes in Equity - Manage Column.png" -->
+    <div class="er-mc-list d-flex flex-column gap-2" role="group" aria-label="Equity columns">
+      @for (opt of filteredOptions(); track opt.id) {
+        <div class="er-mc-card" [class.is-checked]="opt.checked" [class.is-locked]="opt.locked">
+          <div class="d-flex align-items-center justify-content-between gap-2">
+            <label class="d-flex align-items-center gap-2 min-w-0 flex-grow-1 mb-0 er-mc-label">
+              <input
+                type="checkbox"
+                class="form-check-input mt-0 flex-shrink-0"
+                [checked]="opt.checked"
+                [disabled]="opt.locked"
+                (change)="toggleOption(opt.id)"
+              />
+              <span class="small fw-medium text-dark text-break">{{ opt.label }}</span>
+            </label>
+
+            <div class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+              @if (opt.locked) {
+                <span class="small text-secondary" title="Core required column">
+                  <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                </span>
+              }
+              <button
+                type="button"
+                class="btn btn-sm er-info-btn"
+                [attr.aria-expanded]="expandedInfoId() === opt.id"
+                [attr.aria-label]="'More info about ' + opt.label"
+                [title]="opt.description"
+                (click)="toggleInfo(opt.id, $event)"
+              >
+                <i class="bi bi-question-circle" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          @if (expandedInfoId() === opt.id) {
+            <div class="small text-secondary mt-2 pt-2 border-top">
+              {{ opt.description }}
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="text-center py-3 small text-secondary">
+          No columns match "{{ searchQuery() }}".
+        </div>
+      }
+    </div>
+  </div>
+
+  <ng-container drawer-footer>
+    <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
+    <er-button label="Save & Add Column" variant="primary" size="sm" (clicked)="requestSave()" />
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="removeConfirmOpen()"
+  title="Remove columns with entered balances?"
+  [message]="'Unchecking these columns will hide and remove their balances from Changes in Equity: ' + populatedRemovedNames() + '. Continue?'"
+  confirmLabel="Remove Columns"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmRemovePopulated()"
+  (cancelled)="removeConfirmOpen.set(false)"
+/>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard column changes?"
+  message="You have unsaved changes in Manage Columns. Closing now will discard your selections."
+  confirmLabel="Discard Changes"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>

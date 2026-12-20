@@ -69,74 +69,45 @@ The consolidated and separate statements of financial position and statements of
 };
 
 /**
- * Index navigation matching screenshot "10. Auditors Report Full View.png".
- * Future statement sections (Batches 3-6) are shown transparently as scheduled sections.
+ * Base section index matching screenshot "10. Auditors Report Full View.png".
+ * Note entries are appended dynamically from the live note registry.
  */
 export const FULL_REPORT_INDEX_ITEMS: readonly FullReportIndexItem[] = [
   {
     id: 'section-auditors-report',
     label: "Auditor's report",
     indentLevel: 0,
-    availableInBatch: 'batch-2',
+    availableInBatch: 'implemented',
   },
   {
     id: 'section-balance-sheet',
     label: 'Balance sheet',
     indentLevel: 0,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 3',
+    availableInBatch: 'implemented',
   },
   {
     id: 'section-income-statement',
     label: 'Income statement',
     indentLevel: 0,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 4',
+    availableInBatch: 'implemented',
   },
   {
     id: 'section-cashflow',
     label: 'Cashflow',
     indentLevel: 0,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 4',
+    availableInBatch: 'implemented',
   },
   {
     id: 'section-changes-in-equity',
     label: 'Changes in equity',
     indentLevel: 0,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 5',
+    availableInBatch: 'implemented',
   },
   {
     id: 'section-notes',
     label: 'Notes',
     indentLevel: 0,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 6',
-  },
-  {
-    id: 'section-note-1',
-    noteNumber: '1',
-    label: 'Reporting entity',
-    indentLevel: 1,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 6',
-  },
-  {
-    id: 'section-note-1-1',
-    noteNumber: '1.1',
-    label: 'Company profile',
-    indentLevel: 1,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 6',
-  },
-  {
-    id: 'section-note-1-2',
-    noteNumber: '1.2',
-    label: 'Nature of business',
-    indentLevel: 1,
-    availableInBatch: 'upcoming',
-    batchLabel: 'Batch 6',
+    availableInBatch: 'implemented',
   },
 ];
 

@@ -1,0 +1,66 @@
+.er-mf-create-box {
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-subtle);
+  overflow: hidden;
+}
+
+.er-mf-create-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0.65rem 0.85rem;
+  min-height: 40px;
+}
+
+.er-mf-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.er-mf-item {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  padding: 0.6rem 0.75rem;
+  background-color: var(--er-bg-surface);
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover:not(.is-locked) {
+    border-color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+
+  &.is-checked {
+    border-color: #9dc5d8;
+    background-color: #f4f9fc;
+  }
+
+  &.is-locked {
+    cursor: default;
+    background-color: var(--er-bg-subtle);
+  }
+}
+
+.er-sign-pill {
+  min-width: 30px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid var(--er-border-strong);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+  font-weight: 700;
+
+  &.is-active {
+    background-color: var(--er-primary);
+    border-color: var(--er-primary);
+    color: #ffffff;
+  }
+
+  &.is-neg.is-active {
+    background-color: var(--er-danger);
+    border-color: var(--er-danger);
+    color: #ffffff;
+  }
+}

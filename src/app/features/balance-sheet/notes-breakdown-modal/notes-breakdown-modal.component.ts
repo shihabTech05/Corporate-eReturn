@@ -11,7 +11,11 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { parseCurrencyInput } from '../../../core/utils/financial-rules';
+import {
+  NoteAssignment,
+  parseCurrencyInput,
+  validateUniqueNoteMapping,
+} from '../../../core/utils/financial-rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
@@ -19,24 +23,32 @@ import { FormFieldComponent } from '../../../shared/components/form-field/form-f
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
-import { PPE_PROPERTY_TYPES } from '../balance-sheet.mock-data';
+import { BS_BANK_CATALOG, PPE_PROPERTY_TYPES } from '../balance-sheet.mock-data';
 import {
   AmountSign,
   BalanceSheetAccountRow,
   BalanceSheetGroup,
   BalanceSheetGroupId,
+  BankLoanBreakdownRow,
   GeneralBreakdownRow,
   NotesBreakdownSavePayload,
   PpeBreakdownRow,
   PpeComputedRow,
+  ShareCapitalAuthorizedInfo,
+  ShareholderBreakdownRow,
 } from '../balance-sheet.models';
 import {
+  calculateBankLoanTotals,
   calculateGeneralBreakdownTotals,
   calculatePpeScheduleTotals,
+  calculateShareCapitalTotals,
   checkDuplicateBalanceSheetNote,
   computePpeRow,
   PpeRowValidationErrors,
+  ShareholderRowValidationErrors,
+  validateBankLoanRows,
   validatePpeRows,
+  validateShareholderRows,
 } from '../balance-sheet.rules';
 
 @Component({
@@ -64,6 +76,7 @@ export class NotesBreakdownModalComponent implements OnChanges {
   @Input() groupId: BalanceSheetGroupId | null = null;
   @Input() row: BalanceSheetAccountRow | null = null;
   @Input() allGroups: readonly BalanceSheetGroup[] = [];
+  @Input() externalNoteAssignments: readonly NoteAssignment[] = [];
   @Input() currentPeriodLabel = '30 JUN 2026';
   @Input() priorPeriodLabel = '01 JUL 2025';
 
@@ -72,6 +85,7 @@ export class NotesBreakdownModalComponent implements OnChanges {
   @Output() unlinked = new EventEmitter<{ groupId: BalanceSheetGroupId; rowId: string }>();
 
   protected readonly propertyTypes = PPE_PROPERTY_TYPES;
+  protected readonly bankCatalog = BS_BANK_CATALOG;
 
   protected readonly metaForm = this.fb.nonNullable.group({
     noteNumber: [''],
@@ -84,6 +98,14 @@ export class NotesBreakdownModalComponent implements OnChanges {
   protected readonly isPartialSourceBreakdown = signal<boolean>(false);
   protected readonly generalRows = signal<GeneralBreakdownRow[]>([]);
   protected readonly ppeRows = signal<PpeBreakdownRow[]>([]);
+  protected readonly bankLoanRows = signal<BankLoanBreakdownRow[]>([]);
+  protected readonly shareCapitalAuthorized = signal<ShareCapitalAuthorizedInfo>({
+    currentShares: 0,
+    currentValue: 0,
+    priorShares: 0,
+    priorValue: 0,
+  });
+  protected readonly shareholderRows = signal<ShareholderBreakdownRow[]>([]);
 
   protected readonly isDirty = signal<boolean>(false);
   protected readonly submitAttempted = signal<boolean>(false);
@@ -91,12 +113,24 @@ export class NotesBreakdownModalComponent implements OnChanges {
   protected readonly noteNameError = signal<string | null>(null);
   protected readonly generalRowError = signal<string | null>(null);
   protected readonly ppeErrors = signal<Readonly<Record<string, PpeRowValidationErrors>>>({});
+  protected readonly bankLoanError = signal<string | null>(null);
+  protected readonly shareholderErrors = signal<
+    Readonly<Record<string, ShareholderRowValidationErrors>>
+  >({});
 
   protected readonly discardDialogOpen = signal<boolean>(false);
   protected readonly unlinkDialogOpen = signal<boolean>(false);
 
   protected readonly generalTotals = computed(() =>
     calculateGeneralBreakdownTotals(this.generalRows()),
+  );
+
+  protected readonly bankLoanTotals = computed(() =>
+    calculateBankLoanTotals(this.bankLoanRows()),
+  );
+
+  protected readonly shareCapitalTotals = computed(() =>
+    calculateShareCapitalTotals(this.shareholderRows()),
   );
 
   protected readonly ppeComputedMap = computed<Readonly<Record<string, PpeComputedRow>>>(() => {
@@ -121,6 +155,13 @@ export class NotesBreakdownModalComponent implements OnChanges {
       this.isPartialSourceBreakdown.set(!!this.row.isPartialSourceBreakdown);
       this.generalRows.set(this.row.generalRows.map((g) => ({ ...g })));
       this.ppeRows.set(this.row.ppeRows.map((p) => ({ ...p })));
+      this.bankLoanRows.set((this.row.bankLoanRows ?? []).map((b) => ({ ...b })));
+      this.shareCapitalAuthorized.set(
+        this.row.shareCapitalAuthorized
+          ? { ...this.row.shareCapitalAuthorized }
+          : { currentShares: 0, currentValue: 0, priorShares: 0, priorValue: 0 },
+      );
+      this.shareholderRows.set((this.row.shareholderRows ?? []).map((s) => ({ ...s })));
 
       this.isDirty.set(false);
       this.submitAttempted.set(false);
@@ -128,6 +169,8 @@ export class NotesBreakdownModalComponent implements OnChanges {
       this.noteNameError.set(null);
       this.generalRowError.set(null);
       this.ppeErrors.set({});
+      this.bankLoanError.set(null);
+      this.shareholderErrors.set({});
       this.discardDialogOpen.set(false);
       this.unlinkDialogOpen.set(false);
     }
@@ -137,12 +180,31 @@ export class NotesBreakdownModalComponent implements OnChanges {
     return this.row?.breakdownKind === 'ppe';
   }
 
+  get isBankOrLoanMode(): boolean {
+    return this.row?.breakdownKind === 'bank' || this.row?.breakdownKind === 'loan';
+  }
+
+  get isSharesMode(): boolean {
+    return this.row?.breakdownKind === 'shares';
+  }
+
+  get modalSize(): 'md' | 'lg' | 'xl' | 'xxl' {
+    return this.isPpeMode || this.isSharesMode ? 'xxl' : 'xl';
+  }
+
   get modalTitle(): string {
-    return this.isPpeMode ? 'Property, Plant & Equipment' : 'Add Notes and breakdowns';
+    if (this.isPpeMode) {
+      return 'Property, Plant & Equipment';
+    }
+    return 'Add Notes and breakdowns';
   }
 
   get modalSubtitle(): string {
-    return this.row ? this.row.label : '';
+    if (!this.row) {
+      return '';
+    }
+    const groupTitle = this.allGroups.find((g) => g.id === this.groupId)?.title;
+    return groupTitle ? `${groupTitle} > ${this.row.label}` : this.row.label;
   }
 
   get hasNestedDialog(): boolean {
@@ -172,7 +234,10 @@ export class NotesBreakdownModalComponent implements OnChanges {
     if (!this.row) {
       return true;
     }
-    const check = checkDuplicateBalanceSheetNote(raw, this.row.id, this.allGroups);
+    const check =
+      this.externalNoteAssignments.length > 0
+        ? validateUniqueNoteMapping(raw, this.row.id, this.externalNoteAssignments)
+        : checkDuplicateBalanceSheetNote(raw, this.row.id, this.allGroups);
     if (check.isDuplicate && check.message) {
       this.noteNumberError.set(check.message);
       return false;
@@ -377,6 +442,177 @@ export class NotesBreakdownModalComponent implements OnChanges {
     );
   }
 
+  // --- Bank & Long-Term Loan Row Handlers ---
+
+  addBankLoanRow(): void {
+    const newRow: BankLoanBreakdownRow = {
+      id: `bl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      bankName: '',
+      customBankName: '',
+      branchName: '',
+      accountNumber: '',
+      currentSign: '+',
+      currentMagnitude: 0,
+      priorSign: '+',
+      priorMagnitude: 0,
+    };
+    this.bankLoanRows.update((list) => [...list, newRow]);
+    this.bankLoanError.set(null);
+    this.isDirty.set(true);
+  }
+
+  removeBankLoanRow(rowId: string): void {
+    this.bankLoanRows.update((list) => list.filter((r) => r.id !== rowId));
+    this.bankLoanError.set(null);
+    this.isDirty.set(true);
+  }
+
+  updateBankLoanField<K extends keyof BankLoanBreakdownRow>(
+    rowId: string,
+    field: K,
+    value: BankLoanBreakdownRow[K],
+  ): void {
+    this.bankLoanRows.update((list) =>
+      list.map((r) => {
+        if (r.id !== rowId) {
+          return r;
+        }
+        const next = { ...r, [field]: value };
+        if (field === 'bankName' && value !== 'Other') {
+          next.customBankName = '';
+        }
+        return next;
+      }),
+    );
+    this.bankLoanError.set(null);
+    this.isDirty.set(true);
+  }
+
+  toggleBankLoanSign(rowId: string, period: 'current' | 'prior'): void {
+    this.bankLoanRows.update((list) =>
+      list.map((r) => {
+        if (r.id !== rowId) {
+          return r;
+        }
+        if (period === 'current') {
+          const nextSign: AmountSign = r.currentSign === '+' ? '-' : '+';
+          return { ...r, currentSign: nextSign };
+        }
+        const nextSign: AmountSign = r.priorSign === '+' ? '-' : '+';
+        return { ...r, priorSign: nextSign };
+      }),
+    );
+    this.isDirty.set(true);
+  }
+
+  updateBankLoanAmount(rowId: string, period: 'current' | 'prior', rawValue: string): void {
+    const parsed = parseCurrencyInput(rawValue);
+    const magnitude = parsed === null ? 0 : Math.abs(parsed);
+    const explicitNeg = parsed !== null && parsed < 0;
+
+    this.bankLoanRows.update((list) =>
+      list.map((r) => {
+        if (r.id !== rowId) {
+          return r;
+        }
+        if (period === 'current') {
+          return {
+            ...r,
+            currentMagnitude: magnitude,
+            currentSign: explicitNeg ? '-' : r.currentSign,
+          };
+        }
+        return {
+          ...r,
+          priorMagnitude: magnitude,
+          priorSign: explicitNeg ? '-' : r.priorSign,
+        };
+      }),
+    );
+    this.isDirty.set(true);
+  }
+
+  // --- Share Capital Handlers ---
+
+  updateAuthorizedCapital(
+    field: keyof ShareCapitalAuthorizedInfo,
+    rawValue: string,
+  ): void {
+    const parsed = parseCurrencyInput(rawValue);
+    const safeVal = parsed === null ? 0 : Math.max(0, parsed);
+    this.shareCapitalAuthorized.update((info) => ({
+      ...info,
+      [field]: safeVal,
+    }));
+    this.isDirty.set(true);
+  }
+
+  addShareholderRow(): void {
+    const newRow: ShareholderBreakdownRow = {
+      id: `sh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      havingTin: false,
+      tin: '',
+      name: '',
+      currentShares: 0,
+      currentValue: 0,
+      priorShares: 0,
+      priorValue: 0,
+    };
+    this.shareholderRows.update((list) => [...list, newRow]);
+    this.isDirty.set(true);
+  }
+
+  removeShareholderRow(rowId: string): void {
+    this.shareholderRows.update((list) => list.filter((r) => r.id !== rowId));
+    this.shareholderErrors.set(validateShareholderRows(this.shareholderRows()));
+    this.isDirty.set(true);
+  }
+
+  updateShareholderHavingTin(rowId: string, havingTin: boolean): void {
+    this.shareholderRows.update((list) =>
+      list.map((r) =>
+        r.id === rowId
+          ? {
+              ...r,
+              havingTin,
+              tin: havingTin ? r.tin : '',
+            }
+          : r,
+      ),
+    );
+    this.isDirty.set(true);
+    if (this.submitAttempted()) {
+      this.shareholderErrors.set(validateShareholderRows(this.shareholderRows()));
+    }
+  }
+
+  updateShareholderTextField(rowId: string, field: 'tin' | 'name', value: string): void {
+    this.shareholderRows.update((list) =>
+      list.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)),
+    );
+    this.isDirty.set(true);
+    if (this.submitAttempted() || field === 'tin') {
+      this.shareholderErrors.set(validateShareholderRows(this.shareholderRows()));
+    }
+  }
+
+  updateShareholderNumericField(
+    rowId: string,
+    field: 'currentShares' | 'currentValue' | 'priorShares' | 'priorValue',
+    rawValue: string,
+  ): void {
+    const parsed = parseCurrencyInput(rawValue);
+    const safeVal = parsed === null ? 0 : Math.max(0, parsed);
+    this.shareholderRows.update((list) =>
+      list.map((r) => (r.id === rowId ? { ...r, [field]: safeVal } : r)),
+    );
+    this.isDirty.set(true);
+  }
+
+  getShareholderRowError(rowId: string): ShareholderRowValidationErrors {
+    return this.shareholderErrors()[rowId] ?? {};
+  }
+
   // --- Save / Cancel / Unlink ---
 
   save(stayOpen: boolean): void {
@@ -393,6 +629,18 @@ export class NotesBreakdownModalComponent implements OnChanges {
       const ppeErrs = validatePpeRows(this.ppeRows());
       this.ppeErrors.set(ppeErrs);
       if (Object.keys(ppeErrs).length > 0) {
+        rowsOk = false;
+      }
+    } else if (this.isBankOrLoanMode) {
+      const blErr = validateBankLoanRows(this.bankLoanRows());
+      this.bankLoanError.set(blErr);
+      if (blErr) {
+        rowsOk = false;
+      }
+    } else if (this.isSharesMode) {
+      const shErrs = validateShareholderRows(this.shareholderRows());
+      this.shareholderErrors.set(shErrs);
+      if (Object.keys(shErrs).length > 0) {
         rowsOk = false;
       }
     } else if (this.calculationEnabled()) {
@@ -416,7 +664,22 @@ export class NotesBreakdownModalComponent implements OnChanges {
           current: this.ppeTotals().closingWdv,
           prior: this.ppeTotals().openingWdv,
         }
-      : this.generalTotals();
+      : this.isBankOrLoanMode
+        ? this.bankLoanTotals()
+        : this.isSharesMode
+          ? {
+              current: this.shareCapitalTotals().currentValue,
+              prior: this.shareCapitalTotals().priorValue,
+            }
+          : this.generalTotals();
+
+    const effectiveCalcEnabled = this.isPpeMode
+      ? true
+      : this.isBankOrLoanMode
+        ? this.bankLoanRows().length > 0
+        : this.isSharesMode
+          ? this.shareholderRows().length > 0
+          : this.calculationEnabled();
 
     this.isDirty.set(false);
     this.saved.emit({
@@ -425,10 +688,13 @@ export class NotesBreakdownModalComponent implements OnChanges {
       noteNumber: this.metaForm.controls.noteNumber.value.trim(),
       noteName: this.metaForm.controls.noteName.value.trim(),
       noteDescription: this.metaForm.controls.noteDescription.value,
-      calculationEnabled: this.isPpeMode ? true : this.calculationEnabled(),
+      calculationEnabled: effectiveCalcEnabled,
       isPartialSourceBreakdown: this.isPartialSourceBreakdown(),
       generalRows: this.generalRows(),
       ppeRows: this.ppeRows(),
+      bankLoanRows: this.bankLoanRows(),
+      shareCapitalAuthorized: this.shareCapitalAuthorized(),
+      shareholderRows: this.shareholderRows(),
       computedCurrentAmount: computedTotals.current,
       computedPriorAmount: computedTotals.prior,
       stayOpen,

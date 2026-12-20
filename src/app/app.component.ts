@@ -49,16 +49,8 @@ export class AppComponent {
       'revised-return': '/revised-return',
       'tax-record': '/tax-record',
       'audited-accounts': '/audited-accounts',
-      'income-computation': '/audited-accounts',
+      'income-computation': '/income-computation',
     };
-
-    if (item.id === 'income-computation') {
-      this.toast.show(
-        'Income Computation Sheet',
-        'info',
-        'Scheduled for Batch 7. Opening Audited Accounts workspace context.'
-      );
-    }
 
     const target = routeMap[item.id] ?? '/home';
     void this.router.navigate([target]);
@@ -73,7 +65,9 @@ export class AppComponent {
   }
 
   private syncSidebarWithUrl(url: string): void {
-    if (url.startsWith('/audited-accounts') || url.startsWith('/businesses') || url.startsWith('/design-system')) {
+    if (url.startsWith('/income-computation')) {
+      this.shell.activeSidebarId.set('income-computation');
+    } else if (url.startsWith('/audited-accounts') || url.startsWith('/businesses') || url.startsWith('/design-system')) {
       this.shell.activeSidebarId.set('audited-accounts');
     } else if (url.startsWith('/regular-return')) {
       this.shell.activeSidebarId.set('regular-return');

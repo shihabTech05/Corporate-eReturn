@@ -1,0 +1,164 @@
+<er-detail-drawer
+  [open]="open"
+  [title]="modalTitle"
+  [subtitle]="modalSubtitle"
+  presentation="modal"
+  size="lg"
+  [closeOnEscape]="!discardDialogOpen()"
+  (closed)="requestClose()"
+>
+  <form [formGroup]="form" class="d-flex flex-column gap-3" (ngSubmit)="$event.preventDefault()">
+    @if (isLinkedStatementNote && editingNode) {
+      <er-validation-message
+        mode="banner"
+        variant="info"
+        [title]="'Synced from ' + editingNode.sourceLabel"
+        message="Updating the Note Number, Title, or Description here updates the linked line item across the workspace. To modify itemized calculation rows or PPE schedules, open the note from its statement tab."
+      />
+    }
+
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <er-form-field
+          label="Note Number"
+          controlId="er-ne-number"
+          [required]="true"
+          [error]="noteNumberError()"
+          hint="Unique across all statements & Notes (e.g. 2, 1.4, 42)."
+        >
+          <input
+            id="er-ne-number"
+            type="text"
+            class="form-control form-control-sm"
+            [class.is-invalid]="!!noteNumberError()"
+            formControlName="noteNumber"
+            placeholder="e.g. 2"
+            (input)="onInput()"
+          />
+        </er-form-field>
+      </div>
+
+      <div class="col-12 col-md-8">
+        <er-form-field
+          label="Note Title"
+          controlId="er-ne-title"
+          [required]="true"
+          [error]="titleError()"
+        >
+          <input
+            id="er-ne-title"
+            type="text"
+            class="form-control form-control-sm"
+            [class.is-invalid]="!!titleError()"
+            formControlName="title"
+            placeholder="Enter note title"
+            (input)="onInput()"
+          />
+        </er-form-field>
+      </div>
+    </div>
+
+    @if (!isLinkedStatementNote) {
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <er-form-field
+            label="Parent Note (Optional)"
+            controlId="er-ne-parent"
+            hint="Group this note as a sub-note under an existing disclosure note."
+          >
+            <select
+              id="er-ne-parent"
+              class="form-select form-select-sm"
+              formControlName="parentId"
+              (change)="isDirty.set(true)"
+            >
+              <option value="">None (Top-level note)</option>
+              @for (parent of availableParents; track parent.id) {
+                <option [value]="parent.id">{{ parent.noteNumber }} {{ parent.title }}</option>
+              }
+            </select>
+          </er-form-field>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <er-form-field
+            [label]="currentPeriodLabel + ' (BDT)'"
+            controlId="er-ne-cur"
+            hint="Optional summary value"
+          >
+            <input
+              id="er-ne-cur"
+              type="text"
+              inputmode="numeric"
+              class="form-control form-control-sm text-end er-tabular"
+              formControlName="currentAmountText"
+              (input)="isDirty.set(true)"
+            />
+          </er-form-field>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <er-form-field
+            [label]="priorPeriodLabel + ' (BDT)'"
+            controlId="er-ne-pri"
+            hint="Optional prior value"
+          >
+            <input
+              id="er-ne-pri"
+              type="text"
+              inputmode="numeric"
+              class="form-control form-control-sm text-end er-tabular"
+              formControlName="priorAmountText"
+              (input)="isDirty.set(true)"
+            />
+          </er-form-field>
+        </div>
+      </div>
+    } @else if (editingNode) {
+      <div class="p-2 px-3 rounded border bg-light d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+        <span class="text-secondary">
+          Linked Amounts ({{ editingNode.sourceLabel }}):
+        </span>
+        <span class="er-tabular fw-semibold text-dark">
+          {{ currentPeriodLabel }}: {{ editingNode.currentAmount | bdCurrency }} ·
+          {{ priorPeriodLabel }}: {{ editingNode.priorAmount | bdCurrency }}
+        </span>
+      </div>
+    }
+
+    <er-form-field
+      label="Note Description / Disclosure Text"
+      controlId="er-ne-desc"
+    >
+      <textarea
+        id="er-ne-desc"
+        rows="6"
+        class="form-control form-control-sm"
+        formControlName="description"
+        placeholder="Enter accounting policy, corporate disclosure, or breakdown narrative..."
+        (input)="isDirty.set(true)"
+      ></textarea>
+    </er-form-field>
+  </form>
+
+  <ng-container drawer-footer>
+    <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
+    <er-button
+      [label]="mode === 'edit' ? 'Save Changes' : 'Save Note'"
+      variant="primary"
+      size="sm"
+      (clicked)="save()"
+    />
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard unsaved note edits?"
+  message="You have unsaved changes in this note editor. Closing now will discard them."
+  confirmLabel="Discard Changes"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>

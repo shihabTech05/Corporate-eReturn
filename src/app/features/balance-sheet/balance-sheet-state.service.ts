@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ToastService } from '../../core/state/toast.service';
+import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
 import { BusinessStateService } from '../business/business-state.service';
 import {
   createAciBalanceSheetData,
@@ -33,13 +34,16 @@ export class BalanceSheetStateService {
     if (!biz) {
       return null;
     }
-    const existing = this.store()[biz.id];
-    if (existing) {
-      return existing;
-    }
-    return biz.hasSuppliedFinancialDataset
-      ? createAciBalanceSheetData(biz.id)
-      : createEmptyBalanceSheetData(biz.id);
+    const base =
+      this.store()[biz.id] ??
+      (biz.hasSuppliedFinancialDataset
+        ? createAciBalanceSheetData(biz.id)
+        : createEmptyBalanceSheetData(biz.id));
+    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
+    return base.currentPeriodLabel === periods.currentPeriodLabel &&
+      base.priorPeriodLabel === periods.priorPeriodLabel
+      ? base
+      : { ...base, ...periods };
   });
 
   readonly totals = computed<BalanceSheetTotalsSummary | null>(() => {
@@ -194,6 +198,8 @@ export class BalanceSheetStateService {
               isPartialSourceBreakdown: false,
               generalRows: [],
               ppeRows: [],
+              bankLoanRows: [],
+              shareholderRows: [],
             };
           }),
         };
@@ -283,10 +289,14 @@ export class BalanceSheetStateService {
               return row;
             }
             targetLabel = row.label;
+            const bankLen = payload.bankLoanRows?.length ?? 0;
+            const shareLen = payload.shareholderRows?.length ?? 0;
             const useComputed =
               payload.calculationEnabled &&
               !payload.isPartialSourceBreakdown &&
               ((row.breakdownKind === 'ppe' && payload.ppeRows.length > 0) ||
+                ((row.breakdownKind === 'bank' || row.breakdownKind === 'loan') && bankLen > 0) ||
+                (row.breakdownKind === 'shares' && shareLen > 0) ||
                 (row.breakdownKind === 'general' && payload.generalRows.length > 0));
 
             return {
@@ -298,6 +308,11 @@ export class BalanceSheetStateService {
               isPartialSourceBreakdown: payload.isPartialSourceBreakdown,
               generalRows: payload.generalRows.map((g) => ({ ...g })),
               ppeRows: payload.ppeRows.map((p) => ({ ...p })),
+              bankLoanRows: payload.bankLoanRows?.map((b) => ({ ...b })) ?? row.bankLoanRows ?? [],
+              shareCapitalAuthorized: payload.shareCapitalAuthorized
+                ? { ...payload.shareCapitalAuthorized }
+                : row.shareCapitalAuthorized,
+              shareholderRows: payload.shareholderRows?.map((s) => ({ ...s })) ?? row.shareholderRows ?? [],
               currentAmount:
                 useComputed && payload.computedCurrentAmount !== null
                   ? payload.computedCurrentAmount
@@ -359,5 +374,35 @@ export class BalanceSheetStateService {
     }
     const row = group.rows.find((r) => r.id === rowId);
     return row ? { group, row } : null;
+  }
+
+  /** Updates linked note metadata directly from the Notes workspace tab */
+  updateLinkedNoteMeta(
+    rowId: string,
+    noteNumber: string,
+    noteName: string,
+    noteDescription: string,
+  ): boolean {
+    let matched = false;
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => ({
+        ...group,
+        rows: group.rows.map((row) => {
+          if (row.id !== rowId) {
+            return row;
+          }
+          matched = true;
+          return {
+            ...row,
+            noteNumber: noteNumber.trim(),
+            noteName: noteName.trim() || row.label,
+            noteDescription,
+          };
+        }),
+      })),
+    }));
+    return matched;
   }
 }

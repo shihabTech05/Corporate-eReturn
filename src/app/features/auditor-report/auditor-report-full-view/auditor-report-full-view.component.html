@@ -2,7 +2,7 @@
   @if (reportState.activeReport(); as report) {
     <div class="er-full-view">
       <!-- Top Action Bar matching "10. Auditors Report Full View.png" -->
-      <div class="er-full-view-actions d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div class="er-full-view-actions d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-print-hide">
         <er-button
           label="Back to Auditor's Report"
           icon="bi-arrow-left"
@@ -24,8 +24,8 @@
             icon="bi-printer"
             variant="primary"
             size="sm"
-            [disabled]="!report.hasReport"
-            disabledReason="Create an Auditor's Report before printing"
+            [disabled]="!report.hasReport && !bsState.hasAnyLineItems() && !isState.hasAnyNonZeroValues()"
+            disabledReason="Add an Auditor's Report or statement figures before printing"
             (clicked)="printReport()"
           />
         </div>
@@ -42,10 +42,9 @@
           [value]="activeSectionId()"
           (change)="onMobileIndexChange($event)"
         >
-          @for (item of indexItems; track item.id) {
+          @for (item of indexItems(); track item.id) {
             <option [value]="item.id">
               {{ item.indentLevel === 1 ? '— ' : '' }}{{ item.noteNumber ? item.noteNumber + ' ' : '' }}{{ item.label }}
-              {{ item.batchLabel ? '(' + item.batchLabel + ')' : '' }}
             </option>
           }
         </select>
@@ -59,7 +58,7 @@
           </div>
 
           <nav class="er-index-list p-2 overflow-auto" aria-label="Jump to report section">
-            @for (item of indexItems; track item.id) {
+            @for (item of indexItems(); track item.id) {
               <button
                 type="button"
                 class="er-index-btn w-100 text-start d-flex align-items-center justify-content-between gap-2"
@@ -68,7 +67,7 @@
                 [attr.aria-current]="activeSectionId() === item.id ? 'true' : null"
                 (click)="jumpToSection(item)"
               >
-                <span class="d-flex align-items-baseline gap-2 min-w-0">
+                <span class="d-flex align-items-baseline gap-2 min-w-0 w-100 overflow-hidden">
                   @if (item.noteNumber) {
                     <span class="fw-semibold text-dark flex-shrink-0">{{ item.noteNumber }}</span>
                   }
@@ -79,8 +78,9 @@
           </nav>
         </aside>
 
-        <!-- Right Report Document Area matching "10. Auditors Report Full View.png" -->
+        <!-- Right Complete Audited Accounts Document Stream -->
         <div class="er-document-column min-w-0">
+          <!-- 1. Independent Auditor's Report -->
           @if (report.hasReport) {
             <article
               id="section-auditors-report"
@@ -94,8 +94,8 @@
                 <div class="er-doc-entity mb-1">{{ biz.name }}</div>
                 <div class="er-doc-period">For the year ended {{ formattedReportDate() }}</div>
                 @if (report.isDraft) {
-                  <div class="mt-2">
-                    <er-status-badge label="Working Draft (Local UI State)" variant="warning" />
+                  <div class="mt-2 er-print-hide">
+                    <er-status-badge label="Working Draft" variant="warning" />
                   </div>
                 }
               </header>
@@ -141,39 +141,500 @@
             </section>
           }
 
-          <!-- Scheduled Statement Preview Anchors (Batches 3–6) so every Index item scrolls cleanly -->
-          @for (sec of upcomingIndexSections; track sec.id) {
-            <section
-              [id]="sec.id"
-              class="er-card er-upcoming-section p-3 p-md-4 mb-3 er-print-hide"
-              [attr.aria-labelledby]="sec.id + '-title'"
-            >
-              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                <h3 [id]="sec.id + '-title'" class="h6 fw-semibold mb-0 text-dark">
-                  {{ sec.label }}
-                </h3>
-                <er-status-badge [label]="'Scheduled · ' + sec.batchLabel" variant="neutral" />
-              </div>
-              <p class="small text-secondary mb-0">
-                This financial statement preview section will populate automatically once
-                {{ sec.label }} is implemented in {{ sec.batchLabel }}.
-              </p>
+          <!-- 2. Live Balance Sheet Section -->
+          <section
+            id="section-balance-sheet"
+            class="er-card er-document-sheet p-3 p-md-4 mb-3"
+            aria-labelledby="er-full-bs-title"
+          >
+            <header class="text-center mb-3 pb-2 border-bottom">
+              <h2 id="er-full-bs-title" class="er-doc-heading mb-1">
+                Statement of Financial Position (Balance Sheet)
+              </h2>
+              <div class="er-doc-entity fs-6 mb-1">{{ biz.name }}</div>
+              @if (bsState.activeData(); as bsData) {
+                <div class="er-doc-period">As at {{ bsData.currentPeriodLabel }}</div>
+              }
+            </header>
 
-              @if (sec.id === 'section-notes') {
-                <div class="mt-3 pt-3 border-top d-flex flex-column gap-2">
-                  @for (note of noteSubItems; track note.id) {
-                    <div [id]="note.id" class="er-note-anchor-row d-flex align-items-center justify-content-between gap-2">
-                      <span class="small">
-                        <strong class="me-2">{{ note.noteNumber }}</strong>
-                        <span>{{ note.label }}</span>
-                      </span>
-                      <span class="small text-secondary">Batch 6</span>
-                    </div>
-                  }
+            @if (bsState.activeData(); as bsData) {
+              @if (bsState.totals(); as bsTotals) {
+                @if (!bsTotals.currentReconciliation.isBalanced) {
+                  <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                    {{ bsTotals.currentReconciliation.message }}
+                  </div>
+                }
+
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                    <thead>
+                      <tr class="er-full-table-head">
+                        <th scope="col">Particulars</th>
+                        <th scope="col" class="text-center" style="width: 72px;">Notes</th>
+                        <th scope="col" class="text-end" style="width: 170px;">{{ bsData.currentPeriodLabel }}</th>
+                        <th scope="col" class="text-end" style="width: 170px;">{{ bsData.priorPeriodLabel }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (group of bsData.groups; track group.id) {
+                        <tr class="er-full-group-row">
+                          <th scope="colgroup" colspan="4" class="fw-semibold text-dark">{{ group.title }}</th>
+                        </tr>
+                        @if (group.rows.length > 0) {
+                          @for (row of group.rows; track row.id) {
+                            <tr>
+                              <td class="ps-3">{{ row.label }}</td>
+                              <td class="text-center fw-semibold text-primary">{{ row.noteNumber || '—' }}</td>
+                              <td class="text-end er-tabular" [class.text-danger]="getBsRowAmounts(row).current < 0">
+                                {{ getBsRowAmounts(row).current | bdCurrency }}
+                              </td>
+                              <td class="text-end er-tabular" [class.text-danger]="getBsRowAmounts(row).prior < 0">
+                                {{ getBsRowAmounts(row).prior | bdCurrency }}
+                              </td>
+                            </tr>
+                          }
+                        } @else if (group.usesAggregateSummary) {
+                          <tr>
+                            <td class="ps-3 text-secondary fst-italic">{{ group.title }} (Summary total)</td>
+                            <td class="text-center">—</td>
+                            <td class="text-end er-tabular">{{ group.aggregateCurrent | bdCurrency }}</td>
+                            <td class="text-end er-tabular">{{ group.aggregatePrior | bdCurrency }}</td>
+                          </tr>
+                        }
+                        <tr class="er-full-subtotal-row fw-semibold">
+                          <td colspan="2">{{ group.totalLabel }}</td>
+                          <td class="text-end er-tabular">{{ getBsGroupTotal(group.id).current | bdCurrency }}</td>
+                          <td class="text-end er-tabular">{{ getBsGroupTotal(group.id).prior | bdCurrency }}</td>
+                        </tr>
+                        @if (group.id === 'current-asset') {
+                          <tr class="er-full-total-row fw-bold">
+                            <td colspan="2">Total Assets</td>
+                            <td class="text-end er-tabular">{{ bsTotals.totalAssetsCurrent | bdCurrency }}</td>
+                            <td class="text-end er-tabular">{{ bsTotals.totalAssetsPrior | bdCurrency }}</td>
+                          </tr>
+                        }
+                        @if (group.id === 'current-liabilities') {
+                          <tr class="er-full-total-row fw-bold">
+                            <td colspan="2">Total Equity and Liabilities</td>
+                            <td class="text-end er-tabular">{{ bsTotals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</td>
+                            <td class="text-end er-tabular">{{ bsTotals.totalEquityAndLiabilitiesPrior | bdCurrency }}</td>
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  </table>
                 </div>
               }
-            </section>
-          }
+            }
+          </section>
+
+          <!-- 3. Live Income Statement Section -->
+          <section
+            id="section-income-statement"
+            class="er-card er-document-sheet p-3 p-md-4 mb-3"
+            aria-labelledby="er-full-is-title"
+          >
+            <header class="text-center mb-3 pb-2 border-bottom">
+              <h2 id="er-full-is-title" class="er-doc-heading mb-1">
+                Statement of Profit or Loss and Other Comprehensive Income
+              </h2>
+              <div class="er-doc-entity fs-6 mb-1">{{ biz.name }}</div>
+              @if (isState.activeData(); as isData) {
+                <div class="er-doc-period">For the year ended {{ isData.currentPeriodLabel }}</div>
+              }
+            </header>
+
+            @if (isState.activeData(); as isData) {
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                  <thead>
+                    <tr class="er-full-table-head">
+                      <th scope="col">Particulars</th>
+                      <th scope="col" class="text-center" style="width: 72px;">Notes</th>
+                      <th scope="col" class="text-end" style="width: 170px;">{{ isData.currentPeriodLabel }}</th>
+                      <th scope="col" class="text-end" style="width: 170px;">{{ isData.priorPeriodLabel }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (block of isData.blocks; track block.id) {
+                      @for (row of block.rows; track row.id) {
+                        <tr>
+                          <td>{{ getIsRowLabel(row) }}</td>
+                          <td class="text-center fw-semibold text-primary">{{ row.noteNumber || '—' }}</td>
+                          <td class="text-end er-tabular" [class.text-danger]="getIsRowAmounts(row).current < 0">
+                            {{ getIsRowAmounts(row).current | bdCurrency }}
+                          </td>
+                          <td class="text-end er-tabular" [class.text-danger]="getIsRowAmounts(row).prior < 0">
+                            {{ getIsRowAmounts(row).prior | bdCurrency }}
+                          </td>
+                        </tr>
+                      }
+                      <tr class="er-full-total-row fw-bold">
+                        <td colspan="2">{{ block.subtotalLabel }}</td>
+                        <td class="text-end er-tabular" [class.text-danger]="getIsCumulative(block.id).current < 0">
+                          {{ getIsCumulative(block.id).current | bdCurrency }}
+                        </td>
+                        <td class="text-end er-tabular" [class.text-danger]="getIsCumulative(block.id).prior < 0">
+                          {{ getIsCumulative(block.id).prior | bdCurrency }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          <!-- 4. Live Cash Flow Statement Section -->
+          <section
+            id="section-cashflow"
+            class="er-card er-document-sheet p-3 p-md-4 mb-3"
+            aria-labelledby="er-full-cf-title"
+          >
+            <header class="text-center mb-3 pb-2 border-bottom">
+              <h2 id="er-full-cf-title" class="er-doc-heading mb-1">
+                Statement of Cash Flows
+              </h2>
+              <div class="er-doc-entity fs-6 mb-1">{{ biz.name }}</div>
+              @if (cfState.activeData(); as cfData) {
+                <div class="er-doc-period">For the year ended {{ cfData.currentPeriodLabel }}</div>
+              }
+            </header>
+
+            @if (cfState.activeData(); as cfData) {
+              @if (cfState.totals(); as cfTotals) {
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                    <thead>
+                      <tr class="er-full-table-head">
+                        <th scope="col">Particulars</th>
+                        <th scope="col" class="text-center" style="width: 72px;">Notes</th>
+                        <th scope="col" class="text-end" style="width: 170px;">{{ cfData.currentPeriodLabel }}</th>
+                        <th scope="col" class="text-end" style="width: 170px;">{{ cfData.priorPeriodLabel }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (group of cfData.groups; track group.id) {
+                        <tr class="er-full-group-row">
+                          <th scope="colgroup" colspan="4" class="fw-semibold text-dark">{{ group.title }}</th>
+                        </tr>
+                        @if (group.rows.length > 0) {
+                          @for (row of group.rows; track row.id) {
+                            <tr>
+                              <td class="ps-3">{{ row.label }}</td>
+                              <td class="text-center fw-semibold text-primary">{{ row.noteNumber || '—' }}</td>
+                              <td class="text-end er-tabular" [class.text-danger]="getCfRowAmounts(row).current < 0">
+                                {{ getCfRowAmounts(row).current | bdCurrency }}
+                              </td>
+                              <td class="text-end er-tabular" [class.text-danger]="getCfRowAmounts(row).prior < 0">
+                                {{ getCfRowAmounts(row).prior | bdCurrency }}
+                              </td>
+                            </tr>
+                          }
+                        }
+                        <tr class="er-full-subtotal-row fw-semibold">
+                          <td colspan="2">{{ group.totalLabel }}</td>
+                          <td class="text-end er-tabular" [class.text-danger]="getCfGroupTotal(group.id).current < 0">
+                            {{ getCfGroupTotal(group.id).current | bdCurrency }}
+                          </td>
+                          <td class="text-end er-tabular" [class.text-danger]="getCfGroupTotal(group.id).prior < 0">
+                            {{ getCfGroupTotal(group.id).prior | bdCurrency }}
+                          </td>
+                        </tr>
+                        @if (group.code === 'C') {
+                          <tr class="er-full-total-row fw-bold">
+                            <td colspan="2">D. Net increase / (decrease) in cash &amp; cash equivalents (A + B + C)</td>
+                            <td class="text-end er-tabular" [class.text-danger]="cfTotals.netIncreaseD.current < 0">
+                              {{ cfTotals.netIncreaseD.current | bdCurrency }}
+                            </td>
+                            <td class="text-end er-tabular" [class.text-danger]="cfTotals.netIncreaseD.prior < 0">
+                              {{ cfTotals.netIncreaseD.prior | bdCurrency }}
+                            </td>
+                          </tr>
+                        }
+                      }
+                      <tr class="er-full-total-row fw-bold">
+                        <td colspan="2">G. Cash and cash equivalents at the end of the period (D + E + F)</td>
+                        <td class="text-end er-tabular" [class.text-danger]="cfTotals.closingCashG.current < 0">
+                          {{ cfTotals.closingCashG.current | bdCurrency }}
+                        </td>
+                        <td class="text-end er-tabular" [class.text-danger]="cfTotals.closingCashG.prior < 0">
+                          {{ cfTotals.closingCashG.prior | bdCurrency }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          </section>
+
+          <!-- 5. Live Changes in Equity Section -->
+          <section
+            id="section-changes-in-equity"
+            class="er-card er-document-sheet p-3 p-md-4 mb-3"
+            aria-labelledby="er-full-eq-title"
+          >
+            <header class="text-center mb-3 pb-2 border-bottom">
+              <h2 id="er-full-eq-title" class="er-doc-heading mb-1">
+                Statement of Changes in Equity
+              </h2>
+              <div class="er-doc-entity fs-6 mb-1">{{ biz.name }}</div>
+              @if (eqState.activeData(); as eqData) {
+                <div class="er-doc-period">For the year ended {{ eqData.currentPeriodLabel }}</div>
+              }
+            </header>
+
+            @if (eqState.activeData(); as eqData) {
+              @if (eqState.totals(); as eqTotals) {
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                    <thead>
+                      <tr class="er-full-table-head">
+                        <th scope="col">Account Head</th>
+                        @for (col of eqData.columns; track col.id) {
+                          <th scope="col" class="text-end">{{ col.label }}</th>
+                        }
+                        <th scope="col" class="text-end">Total Equity</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of eqData.rows; track row.id) {
+                        <tr>
+                          <td>{{ row.label }}</td>
+                          @for (col of eqData.columns; track col.id) {
+                            <td class="text-end er-tabular" [class.text-danger]="getEqCellValue(row, col.id) < 0">
+                              {{ getEqCellValue(row, col.id) | bdCurrency }}
+                            </td>
+                          }
+                          <td class="text-end er-tabular fw-semibold" [class.text-danger]="getEqRowTotal(row.id) < 0">
+                            {{ getEqRowTotal(row.id) | bdCurrency }}
+                          </td>
+                        </tr>
+                      }
+                      <tr class="er-full-total-row fw-bold">
+                        <td>Balance as at {{ eqData.currentPeriodLabel }}</td>
+                        @for (col of eqData.columns; track col.id) {
+                          <td class="text-end er-tabular" [class.text-danger]="getEqColumnTotal(col.id) < 0">
+                            {{ getEqColumnTotal(col.id) | bdCurrency }}
+                          </td>
+                        }
+                        <td class="text-end er-tabular" [class.text-danger]="eqTotals.currentGrandTotal < 0">
+                          {{ eqTotals.currentGrandTotal | bdCurrency }}
+                        </td>
+                      </tr>
+                      <tr class="er-full-subtotal-row">
+                        <td class="fw-semibold">Previous Financial Year ({{ eqData.priorPeriodLabel }})</td>
+                        @for (col of eqData.columns; track col.id) {
+                          <td class="text-end er-tabular" [class.text-danger]="getEqPriorYearValue(col.id) < 0">
+                            {{ getEqPriorYearValue(col.id) | bdCurrency }}
+                          </td>
+                        }
+                        <td class="text-end er-tabular fw-bold" [class.text-danger]="eqTotals.priorGrandTotal < 0">
+                          {{ eqTotals.priorGrandTotal | bdCurrency }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          </section>
+
+          <!-- 6. Live Notes to the Financial Statements Section -->
+          <section
+            id="section-notes"
+            class="er-card er-document-sheet p-3 p-md-4 mb-3"
+            aria-labelledby="er-full-notes-title"
+          >
+            <header class="text-center mb-4 pb-2 border-bottom">
+              <h2 id="er-full-notes-title" class="er-doc-heading mb-1">
+                Notes to the Financial Statements
+              </h2>
+              <div class="er-doc-entity fs-6 mb-1">{{ biz.name }}</div>
+              <div class="er-doc-period">For the year ended {{ formattedReportDate() }}</div>
+            </header>
+
+            @if (flattenedNotes().length > 0) {
+              <div class="d-flex flex-column gap-4">
+                @for (entry of flattenedNotes(); track entry.node.id) {
+                  <article [id]="entry.anchorId" class="er-full-note-block">
+                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+                      <h3 class="h6 fw-bold text-dark mb-0">
+                        <span class="text-primary me-1">{{ entry.node.noteNumber }}</span>
+                        {{ entry.node.title }}
+                      </h3>
+                      @if (entry.node.source !== 'standalone') {
+                        <span class="small text-secondary">{{ entry.node.sourceLabel }}</span>
+                      }
+                    </div>
+
+                    @if (entry.node.description.trim()) {
+                      <p class="small text-body mb-2 er-note-prose">{{ entry.node.description }}</p>
+                    }
+
+                    @if (entry.node.children.length > 0) {
+                      <div class="table-responsive mb-2">
+                        <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                          <thead>
+                            <tr class="er-full-table-head">
+                              <th scope="col">Sub-note</th>
+                              <th scope="col" class="text-center" style="width: 72px;">Note</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }}</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (child of entry.node.children; track child.id) {
+                              <tr>
+                                <td>{{ child.title }}</td>
+                                <td class="text-center">{{ child.noteNumber }}</td>
+                                <td class="text-end er-tabular">{{ child.currentAmount | bdCurrency }}</td>
+                                <td class="text-end er-tabular">{{ child.priorAmount | bdCurrency }}</td>
+                              </tr>
+                            }
+                            <tr class="er-full-subtotal-row fw-semibold">
+                              <td colspan="2">Total</td>
+                              <td class="text-end er-tabular">{{ getChildTotal(entry.node).current | bdCurrency }}</td>
+                              <td class="text-end er-tabular">{{ getChildTotal(entry.node).prior | bdCurrency }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    } @else if (entry.node.generalRows.length > 0) {
+                      <div class="table-responsive mb-2">
+                        <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                          <thead>
+                            <tr class="er-full-table-head">
+                              <th scope="col">Particulars</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }}</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (gRow of entry.node.generalRows; track gRow.id) {
+                              <tr>
+                                <td>{{ gRow.particulars }}</td>
+                                <td class="text-end er-tabular" [class.text-danger]="getGeneralRowAmounts(gRow).current < 0">
+                                  {{ getGeneralRowAmounts(gRow).current | bdCurrency }}
+                                </td>
+                                <td class="text-end er-tabular" [class.text-danger]="getGeneralRowAmounts(gRow).prior < 0">
+                                  {{ getGeneralRowAmounts(gRow).prior | bdCurrency }}
+                                </td>
+                              </tr>
+                            }
+                            <tr class="er-full-subtotal-row fw-semibold">
+                              <td>Total</td>
+                              <td class="text-end er-tabular">{{ entry.node.currentAmount | bdCurrency }}</td>
+                              <td class="text-end er-tabular">{{ entry.node.priorAmount | bdCurrency }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    } @else if ((entry.node.bankLoanRows?.length ?? 0) > 0) {
+                      <div class="table-responsive mb-2">
+                        <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                          <thead>
+                            <tr class="er-full-table-head">
+                              <th scope="col">Bank Name</th>
+                              <th scope="col">Branch / Account</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }}</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (bl of entry.node.bankLoanRows ?? []; track bl.id) {
+                              <tr>
+                                <td>{{ bl.bankName === 'Other' ? bl.customBankName : bl.bankName }}</td>
+                                <td class="er-tabular">{{ bl.branchName || '—' }} {{ bl.accountNumber ? '· ' + bl.accountNumber : '' }}</td>
+                                <td class="text-end er-tabular" [class.text-danger]="getBankLoanRowAmounts(bl).current < 0">
+                                  {{ getBankLoanRowAmounts(bl).current | bdCurrency }}
+                                </td>
+                                <td class="text-end er-tabular" [class.text-danger]="getBankLoanRowAmounts(bl).prior < 0">
+                                  {{ getBankLoanRowAmounts(bl).prior | bdCurrency }}
+                                </td>
+                              </tr>
+                            }
+                            <tr class="er-full-subtotal-row fw-semibold">
+                              <td colspan="2">Total</td>
+                              <td class="text-end er-tabular">{{ entry.node.currentAmount | bdCurrency }}</td>
+                              <td class="text-end er-tabular">{{ entry.node.priorAmount | bdCurrency }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    } @else if ((entry.node.shareholderRows?.length ?? 0) > 0) {
+                      <div class="table-responsive mb-2">
+                        <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                          <thead>
+                            <tr class="er-full-table-head">
+                              <th scope="col">Shareholder</th>
+                              <th scope="col">TIN</th>
+                              <th scope="col" class="text-end">{{ statementPeriodLabels().currentPeriodLabel }} Shares</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }} Value</th>
+                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }} Value</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (sh of entry.node.shareholderRows ?? []; track sh.id) {
+                              <tr>
+                                <td>{{ sh.name }}</td>
+                                <td class="er-tabular">{{ sh.havingTin ? sh.tin : '—' }}</td>
+                                <td class="text-end er-tabular">{{ sh.currentShares | bdCurrency }}</td>
+                                <td class="text-end er-tabular">{{ sh.currentValue | bdCurrency }}</td>
+                                <td class="text-end er-tabular">{{ sh.priorValue | bdCurrency }}</td>
+                              </tr>
+                            }
+                            <tr class="er-full-subtotal-row fw-semibold">
+                              <td colspan="2">Total</td>
+                              <td class="text-end er-tabular">{{ getShareCapitalTotals(entry.node).currentShares | bdCurrency }}</td>
+                              <td class="text-end er-tabular">{{ entry.node.currentAmount | bdCurrency }}</td>
+                              <td class="text-end er-tabular">{{ entry.node.priorAmount | bdCurrency }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    } @else if (entry.node.ppeRows.length > 0) {
+                      <div class="table-responsive mb-2">
+                        <table class="table table-sm table-bordered align-middle mb-0 er-full-stmt-table">
+                          <thead>
+                            <tr class="er-full-table-head">
+                              <th scope="col">Property Type</th>
+                              <th scope="col" class="text-end">WDV ({{ statementPeriodLabels().priorPeriodLabel }})</th>
+                              <th scope="col" class="text-end">Additions</th>
+                              <th scope="col" class="text-end">WDV ({{ statementPeriodLabels().currentPeriodLabel }})</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (ppe of entry.node.ppeRows; track ppe.id) {
+                              <tr>
+                                <td>{{ ppe.propertyType === 'Other' ? ppe.customPropertyType : ppe.propertyType }}</td>
+                                <td class="text-end er-tabular">{{ ppe.openingWdv | bdCurrency }}</td>
+                                <td class="text-end er-tabular">{{ ppe.addition | bdCurrency }}</td>
+                                <td class="text-end er-tabular">{{ getPpeClosingWdv(ppe) | bdCurrency }}</td>
+                              </tr>
+                            }
+                            <tr class="er-full-subtotal-row fw-semibold">
+                              <td colspan="3">Carrying Amount ({{ statementPeriodLabels().currentPeriodLabel }})</td>
+                              <td class="text-end er-tabular">{{ entry.node.currentAmount | bdCurrency }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    } @else if (entry.node.source !== 'standalone') {
+                      <div class="small er-tabular text-secondary">
+                        Current Period: <strong class="text-dark">{{ entry.node.currentAmount | bdCurrency }}</strong>
+                        · Prior Period: <strong class="text-dark">{{ entry.node.priorAmount | bdCurrency }}</strong>
+                      </div>
+                    }
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="small text-secondary mb-0">No disclosure or statement notes recorded for {{ biz.name }} yet.</p>
+            }
+          </section>
         </div>
       </div>
     </div>

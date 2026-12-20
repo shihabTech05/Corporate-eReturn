@@ -1,0 +1,378 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ToastService } from '../../core/state/toast.service';
+import { deriveStatementPeriodLabels } from '../../core/utils/financial-rules';
+import {
+  StatementAccountRow,
+  StatementBreakdownSavePayload,
+  StatementManageFieldOption,
+} from '../audited-accounts/shared/statement-line.models';
+import { BusinessStateService } from '../business/business-state.service';
+import { createAciCashFlowData, createEmptyCashFlowData } from './cash-flow.mock-data';
+import {
+  CashFlowGroup,
+  CashFlowGroupId,
+  CashFlowTotalsSummary,
+  CashFlowWorkspaceData,
+} from './cash-flow.models';
+import { calculateCashFlowTotals, isCashFlowRowComputed } from './cash-flow.rules';
+
+@Injectable({ providedIn: 'root' })
+export class CashFlowStateService {
+  private readonly businessState = inject(BusinessStateService);
+  private readonly toast = inject(ToastService);
+
+  private readonly store = signal<Readonly<Record<string, CashFlowWorkspaceData>>>({
+    'biz-aci': createAciCashFlowData('biz-aci'),
+  });
+
+  readonly activeData = computed<CashFlowWorkspaceData | null>(() => {
+    const biz = this.businessState.selectedBusiness();
+    if (!biz) {
+      return null;
+    }
+    const base =
+      this.store()[biz.id] ??
+      (biz.hasSuppliedFinancialDataset
+        ? createAciCashFlowData(biz.id)
+        : createEmptyCashFlowData(biz.id));
+    const periods = deriveStatementPeriodLabels(biz.financialYearEnd);
+    return base.currentPeriodLabel === periods.currentPeriodLabel &&
+      base.priorPeriodLabel === periods.priorPeriodLabel
+      ? base
+      : { ...base, ...periods };
+  });
+
+  readonly totals = computed<CashFlowTotalsSummary | null>(() => {
+    const data = this.activeData();
+    return data ? calculateCashFlowTotals(data.groups) : null;
+  });
+
+  readonly hasAnyLineItems = computed<boolean>(() => {
+    const data = this.activeData();
+    if (!data) {
+      return false;
+    }
+    return data.groups.some(
+      (g) => g.rows.length > 0 || (g.usesAggregateSummary && (g.aggregateCurrent !== 0 || g.aggregatePrior !== 0)),
+    );
+  });
+
+  private updateActiveWorkspace(
+    updater: (current: CashFlowWorkspaceData) => CashFlowWorkspaceData,
+  ): void {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return;
+    }
+    const next = updater(current);
+    this.store.update((map) => ({
+      ...map,
+      [biz.id]: next,
+    }));
+  }
+
+  updateRowAmount(
+    groupId: CashFlowGroupId,
+    rowId: string,
+    period: 'current' | 'prior',
+    signedAmount: number,
+  ): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        return {
+          ...group,
+          rows: group.rows.map((row) => {
+            if (row.id !== rowId || isCashFlowRowComputed(row)) {
+              return row;
+            }
+            return period === 'current'
+              ? { ...row, currentAmount: signedAmount }
+              : { ...row, priorAmount: signedAmount };
+          }),
+        };
+      }),
+    }));
+  }
+
+  toggleRowSign(groupId: CashFlowGroupId, rowId: string, period: 'current' | 'prior'): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        return {
+          ...group,
+          rows: group.rows.map((row) => {
+            if (row.id !== rowId || isCashFlowRowComputed(row)) {
+              return row;
+            }
+            if (period === 'current') {
+              if (row.currentAmount === 0) {
+                return { ...row, defaultSign: row.defaultSign === '-' ? '+' : '-' };
+              }
+              return { ...row, currentAmount: -row.currentAmount };
+            }
+            if (row.priorAmount === 0) {
+              return { ...row, defaultSign: row.defaultSign === '-' ? '+' : '-' };
+            }
+            return { ...row, priorAmount: -row.priorAmount };
+          }),
+        };
+      }),
+    }));
+  }
+
+  updateAggregateTotal(
+    groupId: CashFlowGroupId,
+    period: 'current' | 'prior',
+    signedAmount: number,
+  ): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId || !group.usesAggregateSummary || group.rows.length > 0) {
+          return group;
+        }
+        return period === 'current'
+          ? { ...group, aggregateCurrent: signedAmount }
+          : { ...group, aggregatePrior: signedAmount };
+      }),
+    }));
+  }
+
+  reorderRow(groupId: CashFlowGroupId, rowId: string, direction: -1 | 1): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        const index = group.rows.findIndex((r) => r.id === rowId);
+        const target = index + direction;
+        if (index < 0 || target < 0 || target >= group.rows.length) {
+          return group;
+        }
+        const nextRows = [...group.rows];
+        const [moved] = nextRows.splice(index, 1);
+        nextRows.splice(target, 0, moved);
+        return { ...group, rows: nextRows };
+      }),
+    }));
+  }
+
+  applyManageFields(
+    groupId: CashFlowGroupId,
+    selectedOptions: readonly StatementManageFieldOption[],
+  ): void {
+    let groupTitle = '';
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        groupTitle = group.title;
+        const existingById = new Map(group.rows.map((r) => [r.id, r]));
+        const nextRows: StatementAccountRow[] = [];
+
+        for (const opt of selectedOptions) {
+          if (!opt.checked) {
+            continue;
+          }
+          const existing = existingById.get(opt.id);
+          if (existing) {
+            nextRows.push(existing);
+          } else {
+            nextRows.push({
+              id: opt.id.startsWith('cat-')
+                ? `cf-row-${groupId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+                : opt.id,
+              label: opt.label.trim(),
+              noteNumber: '',
+              noteName: opt.label.trim(),
+              noteDescription: '',
+              defaultSign: opt.defaultSign,
+              currentAmount: 0,
+              priorAmount: 0,
+              calculationEnabled: false,
+              locked: opt.locked,
+              generalRows: [],
+            });
+          }
+        }
+
+        const nextUsesAggregate = nextRows.length === 0 ? group.usesAggregateSummary : false;
+        return {
+          ...group,
+          usesAggregateSummary: nextUsesAggregate,
+          rows: nextRows,
+        };
+      }),
+    }));
+
+    if (groupTitle) {
+      this.toast.show(
+        'Cash Flow fields updated',
+        'success',
+        `Updated line items for ${groupTitle} in local UI state.`,
+      );
+    }
+  }
+
+  saveBreakdown(payload: StatementBreakdownSavePayload): void {
+    let targetLabel = '';
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== payload.groupId) {
+          return group;
+        }
+        return {
+          ...group,
+          rows: group.rows.map((row) => {
+            if (row.id !== payload.rowId) {
+              return row;
+            }
+            targetLabel = row.label;
+            const useComputed = payload.calculationEnabled && payload.generalRows.length > 0;
+            return {
+              ...row,
+              noteNumber: payload.noteNumber.trim(),
+              noteName: payload.noteName.trim() || row.label,
+              noteDescription: payload.noteDescription,
+              calculationEnabled: payload.calculationEnabled,
+              generalRows: payload.generalRows.map((g) => ({ ...g })),
+              currentAmount:
+                useComputed && payload.computedCurrentAmount !== null
+                  ? payload.computedCurrentAmount
+                  : row.currentAmount,
+              priorAmount:
+                useComputed && payload.computedPriorAmount !== null
+                  ? payload.computedPriorAmount
+                  : row.priorAmount,
+            };
+          }),
+        };
+      }),
+    }));
+
+    if (targetLabel) {
+      this.toast.show(
+        payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
+        'success',
+        `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local UI state.`,
+      );
+    }
+  }
+
+  unlinkNote(groupId: CashFlowGroupId, rowId: string): void {
+    let unlinkedLabel = '';
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        return {
+          ...group,
+          rows: group.rows.map((row) => {
+            if (row.id !== rowId) {
+              return row;
+            }
+            unlinkedLabel = row.label;
+            return {
+              ...row,
+              noteNumber: '',
+              noteDescription: '',
+              calculationEnabled: false,
+              generalRows: [],
+            };
+          }),
+        };
+      }),
+    }));
+
+    if (unlinkedLabel) {
+      this.toast.show(
+        'Note unlinked',
+        'info',
+        `Removed note mapping from "${unlinkedLabel}". Its amount remains editable directly.`,
+      );
+    }
+  }
+
+  updateLinkedNoteMeta(
+    rowId: string,
+    noteNumber: string,
+    noteName: string,
+    noteDescription: string,
+  ): boolean {
+    let matched = false;
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => ({
+        ...group,
+        rows: group.rows.map((row) => {
+          if (row.id !== rowId) {
+            return row;
+          }
+          matched = true;
+          return {
+            ...row,
+            noteNumber: noteNumber.trim(),
+            noteName: noteName.trim() || row.label,
+            noteDescription,
+          };
+        }),
+      })),
+    }));
+    return matched;
+  }
+
+  saveDraft(): void {
+    const formattedTime = new Date().toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      lastSavedAt: formattedTime,
+    }));
+    this.toast.show(
+      'Cash Flow draft saved',
+      'success',
+      `Saved in local in-memory workspace at ${formattedTime}.`,
+    );
+  }
+
+  getGroupById(groupId: CashFlowGroupId): CashFlowGroup | null {
+    return this.activeData()?.groups.find((g) => g.id === groupId) ?? null;
+  }
+
+  getRowById(
+    groupId: CashFlowGroupId,
+    rowId: string,
+  ): { group: CashFlowGroup; row: StatementAccountRow } | null {
+    const group = this.getGroupById(groupId);
+    if (!group) {
+      return null;
+    }
+    const row = group.rows.find((r) => r.id === rowId);
+    return row ? { group, row } : null;
+  }
+}

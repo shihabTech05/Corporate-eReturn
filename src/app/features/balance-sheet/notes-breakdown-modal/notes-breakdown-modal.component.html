@@ -2,7 +2,7 @@
   [open]="open"
   [title]="modalTitle"
   [subtitle]="modalSubtitle"
-  [size]="isPpeMode ? 'xxl' : 'xl'"
+  [size]="modalSize"
   presentation="modal"
   closeAriaLabel="Close Notes and breakdowns dialog"
   [closeOnEscape]="!hasNestedDialog"
@@ -489,6 +489,682 @@
             <div class="d-flex justify-content-between small fw-bold text-primary pt-1 border-top">
               <span>WDV as on {{ currentPeriodLabel }}</span>
               <span class="er-tabular">{{ ppeTotals().closingWdv | bdCurrency }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    } @else if (isBankOrLoanMode) {
+      <!-- MODE B1: BANK / LONG-TERM LOAN BREAKDOWN (Edge Cases PDF Pages 4–5 Tables 2 & 4) -->
+      <section aria-labelledby="er-bankloan-heading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 mb-2 border-top">
+          <div>
+            <h3 id="er-bankloan-heading" class="h6 fw-semibold mb-0 text-dark">
+              {{ row.label }}
+            </h3>
+            <p class="small text-secondary mb-0">
+              Parent Balance Sheet amounts compute automatically from bank/loan entries below (read-only on Balance Sheet when rows exist).
+            </p>
+          </div>
+          <er-button
+            label="Add Row"
+            icon="bi-plus-circle"
+            variant="secondary"
+            size="sm"
+            (clicked)="addBankLoanRow()"
+          />
+        </div>
+
+        @if (bankLoanError(); as blErr) {
+          <div class="mb-3">
+            <er-validation-message mode="banner" variant="danger" [message]="blErr" />
+          </div>
+        }
+
+        <!-- Desktop & Tablet Table (>= 768px) -->
+        <div class="d-none d-md-block er-general-table-wrap mb-3">
+          <table class="table table-bordered align-middle mb-0 er-general-table er-bank-table">
+            <thead>
+              <tr>
+                <th scope="col" class="er-col-bank">Bank Name</th>
+                <th scope="col">Branch Name</th>
+                <th scope="col">Account Number</th>
+                <th scope="col" class="er-col-amt text-end">{{ currentPeriodLabel }}</th>
+                <th scope="col" class="er-col-amt text-end">{{ priorPeriodLabel }}</th>
+                <th scope="col" class="er-col-act text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of bankLoanRows(); track item.id; let i = $index) {
+                <tr>
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'bl-bank-' + item.id">
+                      Row {{ i + 1 }} Bank Name
+                    </label>
+                    <select
+                      [id]="'bl-bank-' + item.id"
+                      class="form-select form-select-sm"
+                      [ngModel]="item.bankName"
+                      (ngModelChange)="updateBankLoanField(item.id, 'bankName', $event)"
+                    >
+                      <option value="">Select bank</option>
+                      @for (bank of bankCatalog; track bank) {
+                        <option [value]="bank">{{ bank }}</option>
+                      }
+                    </select>
+                    @if (item.bankName === 'Other') {
+                      <input
+                        type="text"
+                        class="form-control form-control-sm mt-1"
+                        placeholder="Enter bank name *"
+                        [ngModel]="item.customBankName"
+                        (ngModelChange)="updateBankLoanField(item.id, 'customBankName', $event)"
+                      />
+                    }
+                  </td>
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'bl-branch-' + item.id">
+                      Row {{ i + 1 }} Branch Name
+                    </label>
+                    <input
+                      [id]="'bl-branch-' + item.id"
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="Branch name"
+                      [ngModel]="item.branchName"
+                      (ngModelChange)="updateBankLoanField(item.id, 'branchName', $event)"
+                    />
+                  </td>
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'bl-acc-' + item.id">
+                      Row {{ i + 1 }} Account Number
+                    </label>
+                    <input
+                      [id]="'bl-acc-' + item.id"
+                      type="text"
+                      class="form-control form-control-sm er-tabular"
+                      placeholder="Account number"
+                      [ngModel]="item.accountNumber"
+                      (ngModelChange)="updateBankLoanField(item.id, 'accountNumber', $event)"
+                    />
+                  </td>
+                  <td>
+                    <div class="input-group input-group-sm er-signed-group">
+                      <button
+                        type="button"
+                        class="btn er-sign-btn"
+                        [class.is-neg]="item.currentSign === '-'"
+                        [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + currentPeriodLabel"
+                        (click)="toggleBankLoanSign(item.id, 'current')"
+                      >
+                        {{ item.currentSign }}
+                      </button>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control text-end er-tabular"
+                        [class.text-danger]="item.currentSign === '-'"
+                        [value]="item.currentMagnitude | bdCurrency"
+                        (change)="updateBankLoanAmount(item.id, 'current', $any($event.target).value)"
+                      />
+                    </div>
+                  </td>
+                  <td>
+                    <div class="input-group input-group-sm er-signed-group">
+                      <button
+                        type="button"
+                        class="btn er-sign-btn"
+                        [class.is-neg]="item.priorSign === '-'"
+                        [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + priorPeriodLabel"
+                        (click)="toggleBankLoanSign(item.id, 'prior')"
+                      >
+                        {{ item.priorSign }}
+                      </button>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control text-end er-tabular"
+                        [class.text-danger]="item.priorSign === '-'"
+                        [value]="item.priorMagnitude | bdCurrency"
+                        (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target).value)"
+                      />
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm er-trash-btn"
+                      [attr.aria-label]="'Remove bank row ' + (i + 1)"
+                      (click)="removeBankLoanRow(item.id)"
+                    >
+                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-center py-3 text-secondary small">
+                    No bank/loan rows added yet. Click <strong>Add Row</strong> to add entries.
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="er-general-total-row fw-bold">
+                <td colspan="3">
+                  <div class="d-flex align-items-center gap-2">
+                    <span>Total Amount</span>
+                    <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
+                  </div>
+                </td>
+                <td class="text-end er-tabular" [class.text-danger]="bankLoanTotals().current < 0">
+                  {{ bankLoanTotals().current | bdCurrency }}
+                </td>
+                <td class="text-end er-tabular" [class.text-danger]="bankLoanTotals().prior < 0">
+                  {{ bankLoanTotals().prior | bdCurrency }}
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Mobile Stacked Bank/Loan Cards (< 768px) -->
+        <div class="d-md-none d-flex flex-column gap-3 mb-3">
+          @for (item of bankLoanRows(); track item.id; let i = $index) {
+            <article class="er-mobile-breakdown-card p-3">
+              <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                <span class="fw-semibold small text-dark">Account #{{ i + 1 }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm er-trash-btn"
+                  [attr.aria-label]="'Remove bank row ' + (i + 1)"
+                  (click)="removeBankLoanRow(item.id)"
+                >
+                  <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              <er-form-field label="Bank Name" [controlId]="'mob-bl-bank-' + item.id" [required]="true">
+                <select
+                  [id]="'mob-bl-bank-' + item.id"
+                  class="form-select"
+                  [ngModel]="item.bankName"
+                  (ngModelChange)="updateBankLoanField(item.id, 'bankName', $event)"
+                >
+                  <option value="">Select bank</option>
+                  @for (bank of bankCatalog; track bank) {
+                    <option [value]="bank">{{ bank }}</option>
+                  }
+                </select>
+              </er-form-field>
+              @if (item.bankName === 'Other') {
+                <er-form-field label="Custom Bank Name" [controlId]="'mob-bl-custom-' + item.id" [required]="true">
+                  <input
+                    [id]="'mob-bl-custom-' + item.id"
+                    type="text"
+                    class="form-control"
+                    placeholder="Enter bank name"
+                    [ngModel]="item.customBankName"
+                    (ngModelChange)="updateBankLoanField(item.id, 'customBankName', $event)"
+                  />
+                </er-form-field>
+              }
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-bl-br-' + item.id">Branch Name</label>
+                  <input
+                    [id]="'mob-bl-br-' + item.id"
+                    type="text"
+                    class="form-control form-control-sm"
+                    [ngModel]="item.branchName"
+                    (ngModelChange)="updateBankLoanField(item.id, 'branchName', $event)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-bl-acc-' + item.id">Account Number</label>
+                  <input
+                    [id]="'mob-bl-acc-' + item.id"
+                    type="text"
+                    class="form-control form-control-sm er-tabular"
+                    [ngModel]="item.accountNumber"
+                    (ngModelChange)="updateBankLoanField(item.id, 'accountNumber', $event)"
+                  />
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-12">
+                  <label class="form-label small fw-medium mb-1">{{ currentPeriodLabel }}</label>
+                  <div class="input-group er-signed-group">
+                    <button type="button" class="btn er-sign-btn" [class.is-neg]="item.currentSign === '-'" (click)="toggleBankLoanSign(item.id, 'current')">
+                      {{ item.currentSign }}
+                    </button>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control text-end er-tabular"
+                      [value]="item.currentMagnitude | bdCurrency"
+                      (change)="updateBankLoanAmount(item.id, 'current', $any($event.target).value)"
+                    />
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-medium mb-1">{{ priorPeriodLabel }}</label>
+                  <div class="input-group er-signed-group">
+                    <button type="button" class="btn er-sign-btn" [class.is-neg]="item.priorSign === '-'" (click)="toggleBankLoanSign(item.id, 'prior')">
+                      {{ item.priorSign }}
+                    </button>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control text-end er-tabular"
+                      [value]="item.priorMagnitude | bdCurrency"
+                      (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target).value)"
+                    />
+                  </div>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="text-center py-3 text-secondary small border rounded">
+              No rows added yet. Click <strong>Add Row</strong> above to begin.
+            </div>
+          }
+
+          <div class="er-mobile-total-summary p-3">
+            <div class="fw-semibold text-dark mb-2">Total Amount</div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{{ currentPeriodLabel }}</span>
+              <strong class="er-tabular">{{ bankLoanTotals().current | bdCurrency }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small">
+              <span>{{ priorPeriodLabel }}</span>
+              <strong class="er-tabular">{{ bankLoanTotals().prior | bdCurrency }}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    } @else if (isSharesMode) {
+      <!-- MODE B2: ISSUED AND PAID-UP SHARE CAPITAL (Edge Cases PDF Page 5 Table 3) -->
+      <section aria-labelledby="er-shares-heading">
+        <!-- Authorized Capital Sub-Table -->
+        <div class="er-auth-capital-box mb-3">
+          <div class="d-none d-lg-block table-responsive">
+            <table class="table table-bordered align-middle mb-0 er-general-table">
+              <thead>
+                <tr>
+                  <th scope="col" rowspan="2" class="align-middle" style="min-width: 180px;">Authorized Capital</th>
+                  <th scope="colgroup" colspan="2" class="text-center">{{ currentPeriodLabel }}</th>
+                  <th scope="colgroup" colspan="2" class="text-center">{{ priorPeriodLabel }}</th>
+                </tr>
+                <tr>
+                  <th scope="col" class="text-end">No. of Share</th>
+                  <th scope="col" class="text-end">Value</th>
+                  <th scope="col" class="text-end">No. of Share</th>
+                  <th scope="col" class="text-end">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="fw-medium text-dark">Authorized Capital</td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      aria-label="Authorized Capital Current No. of Shares"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="shareCapitalAuthorized().currentShares | bdCurrency"
+                      (change)="updateAuthorizedCapital('currentShares', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      aria-label="Authorized Capital Current Value"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="shareCapitalAuthorized().currentValue | bdCurrency"
+                      (change)="updateAuthorizedCapital('currentValue', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      aria-label="Authorized Capital Prior No. of Shares"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="shareCapitalAuthorized().priorShares | bdCurrency"
+                      (change)="updateAuthorizedCapital('priorShares', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      aria-label="Authorized Capital Prior Value"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="shareCapitalAuthorized().priorValue | bdCurrency"
+                      (change)="updateAuthorizedCapital('priorValue', $any($event.target).value)"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Authorized Capital Card (< 992px) -->
+          <div class="d-lg-none p-3">
+            <div class="fw-semibold text-dark small mb-2">Authorized Capital</div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small text-secondary mb-1">{{ currentPeriodLabel }} Shares</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control form-control-sm text-end er-tabular"
+                  [value]="shareCapitalAuthorized().currentShares | bdCurrency"
+                  (change)="updateAuthorizedCapital('currentShares', $any($event.target).value)"
+                />
+              </div>
+              <div class="col-6">
+                <label class="form-label small text-secondary mb-1">{{ currentPeriodLabel }} Value</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control form-control-sm text-end er-tabular"
+                  [value]="shareCapitalAuthorized().currentValue | bdCurrency"
+                  (change)="updateAuthorizedCapital('currentValue', $any($event.target).value)"
+                />
+              </div>
+              <div class="col-6">
+                <label class="form-label small text-secondary mb-1">{{ priorPeriodLabel }} Shares</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control form-control-sm text-end er-tabular"
+                  [value]="shareCapitalAuthorized().priorShares | bdCurrency"
+                  (change)="updateAuthorizedCapital('priorShares', $any($event.target).value)"
+                />
+              </div>
+              <div class="col-6">
+                <label class="form-label small text-secondary mb-1">{{ priorPeriodLabel }} Value</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control form-control-sm text-end er-tabular"
+                  [value]="shareCapitalAuthorized().priorValue | bdCurrency"
+                  (change)="updateAuthorizedCapital('priorValue', $any($event.target).value)"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shareholder Table Header -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div>
+            <h3 id="er-shares-heading" class="h6 fw-semibold mb-0 text-dark">
+              Issued and paid-up share capital
+            </h3>
+            <p class="small text-secondary mb-0">
+              Enable "Having TIN?" to enter a 12-digit TIN for a shareholder. Paid-up values calculate total share capital automatically.
+            </p>
+          </div>
+          <er-button
+            label="Add Row"
+            icon="bi-plus-circle"
+            variant="secondary"
+            size="sm"
+            (clicked)="addShareholderRow()"
+          />
+        </div>
+
+        <!-- Desktop Shareholder Schedule (>= 992px) -->
+        <div class="d-none d-lg-block er-general-table-wrap mb-3">
+          <table class="table table-bordered align-middle mb-0 er-general-table er-shares-table">
+            <thead>
+              <tr>
+                <th scope="col" rowspan="2" class="text-center align-middle" style="width: 82px;">Having TIN?</th>
+                <th scope="col" rowspan="2" class="align-middle" style="min-width: 150px;">TIN</th>
+                <th scope="col" rowspan="2" class="align-middle" style="min-width: 180px;">Name</th>
+                <th scope="colgroup" colspan="2" class="text-center">{{ currentPeriodLabel }}</th>
+                <th scope="colgroup" colspan="2" class="text-center">{{ priorPeriodLabel }}</th>
+                <th scope="col" rowspan="2" class="text-center align-middle er-col-act">Action</th>
+              </tr>
+              <tr>
+                <th scope="col" class="text-end">No. of Share</th>
+                <th scope="col" class="text-end">Value</th>
+                <th scope="col" class="text-end">No. of Share</th>
+                <th scope="col" class="text-end">Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of shareholderRows(); track item.id; let i = $index) {
+                <tr>
+                  <td class="text-center">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      [checked]="item.havingTin"
+                      [attr.aria-label]="'Row ' + (i + 1) + ' Having TIN?'"
+                      (change)="updateShareholderHavingTin(item.id, $any($event.target).checked)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      maxlength="12"
+                      inputmode="numeric"
+                      class="form-control form-control-sm er-tabular"
+                      [disabled]="!item.havingTin"
+                      [class.is-invalid]="!!getShareholderRowError(item.id).tin"
+                      [placeholder]="item.havingTin ? '12-digit TIN' : '—'"
+                      [ngModel]="item.tin"
+                      (ngModelChange)="updateShareholderTextField(item.id, 'tin', $event)"
+                    />
+                    @if (getShareholderRowError(item.id).tin; as err) {
+                      <er-validation-message mode="inline" variant="danger" [message]="err" />
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      [class.is-invalid]="!!getShareholderRowError(item.id).name"
+                      placeholder="Shareholder name *"
+                      [ngModel]="item.name"
+                      (ngModelChange)="updateShareholderTextField(item.id, 'name', $event)"
+                    />
+                    @if (getShareholderRowError(item.id).name; as err) {
+                      <er-validation-message mode="inline" variant="danger" [message]="err" />
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="item.currentShares | bdCurrency"
+                      (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="item.currentValue | bdCurrency"
+                      (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="item.priorShares | bdCurrency"
+                      (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [value]="item.priorValue | bdCurrency"
+                      (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target).value)"
+                    />
+                  </td>
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm er-trash-btn"
+                      [attr.aria-label]="'Remove shareholder row ' + (i + 1)"
+                      (click)="removeShareholderRow(item.id)"
+                    >
+                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="text-center py-3 text-secondary small">
+                    No shareholders added yet. Click <strong>Add Row</strong> to add share capital breakdown rows.
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="er-general-total-row fw-bold">
+                <td colspan="3">Total Amount</td>
+                <td class="text-end er-tabular text-secondary">{{ shareCapitalTotals().currentShares | bdCurrency }}</td>
+                <td class="text-end er-tabular text-primary">{{ shareCapitalTotals().currentValue | bdCurrency }}</td>
+                <td class="text-end er-tabular text-secondary">{{ shareCapitalTotals().priorShares | bdCurrency }}</td>
+                <td class="text-end er-tabular text-primary">{{ shareCapitalTotals().priorValue | bdCurrency }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Mobile Shareholder Cards (< 992px) -->
+        <div class="d-lg-none d-flex flex-column gap-3 mb-3">
+          @for (item of shareholderRows(); track item.id; let i = $index) {
+            <article class="er-mobile-breakdown-card p-3">
+              <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                <span class="fw-semibold small text-dark">Shareholder #{{ i + 1 }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm er-trash-btn"
+                  [attr.aria-label]="'Remove shareholder row ' + (i + 1)"
+                  (click)="removeShareholderRow(item.id)"
+                >
+                  <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="form-check mb-2">
+                <input
+                  [id]="'mob-sh-htin-' + item.id"
+                  type="checkbox"
+                  class="form-check-input"
+                  [checked]="item.havingTin"
+                  (change)="updateShareholderHavingTin(item.id, $any($event.target).checked)"
+                />
+                <label class="form-check-label small fw-medium" [attr.for]="'mob-sh-htin-' + item.id">
+                  Having TIN?
+                </label>
+              </div>
+              <er-form-field
+                label="TIN (12 digits)"
+                [controlId]="'mob-sh-tin-' + item.id"
+                [required]="item.havingTin"
+                [error]="getShareholderRowError(item.id).tin || null"
+              >
+                <input
+                  [id]="'mob-sh-tin-' + item.id"
+                  type="text"
+                  maxlength="12"
+                  inputmode="numeric"
+                  class="form-control er-tabular"
+                  [disabled]="!item.havingTin"
+                  [class.is-invalid]="!!getShareholderRowError(item.id).tin"
+                  [placeholder]="item.havingTin ? '12-digit TIN' : 'Disabled when Having TIN? is unchecked'"
+                  [ngModel]="item.tin"
+                  (ngModelChange)="updateShareholderTextField(item.id, 'tin', $event)"
+                />
+              </er-form-field>
+              <er-form-field
+                label="Name"
+                [controlId]="'mob-sh-name-' + item.id"
+                [required]="true"
+                [error]="getShareholderRowError(item.id).name || null"
+              >
+                <input
+                  [id]="'mob-sh-name-' + item.id"
+                  type="text"
+                  class="form-control"
+                  [class.is-invalid]="!!getShareholderRowError(item.id).name"
+                  placeholder="Shareholder name"
+                  [ngModel]="item.name"
+                  (ngModelChange)="updateShareholderTextField(item.id, 'name', $event)"
+                />
+              </er-form-field>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small mb-1">{{ currentPeriodLabel }} Shares</label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.currentShares | bdCurrency"
+                    (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">{{ currentPeriodLabel }} Value</label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.currentValue | bdCurrency"
+                    (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">{{ priorPeriodLabel }} Shares</label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.priorShares | bdCurrency"
+                    (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target).value)"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">{{ priorPeriodLabel }} Value</label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control form-control-sm text-end er-tabular"
+                    [value]="item.priorValue | bdCurrency"
+                    (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target).value)"
+                  />
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="text-center py-3 text-secondary small border rounded">
+              No shareholders added yet. Click <strong>Add Row</strong> above.
+            </div>
+          }
+
+          <div class="er-mobile-total-summary p-3">
+            <div class="fw-semibold text-dark mb-2">Total Paid-up Share Capital</div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{{ currentPeriodLabel }} Value</span>
+              <strong class="er-tabular text-primary">{{ shareCapitalTotals().currentValue | bdCurrency }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small">
+              <span>{{ priorPeriodLabel }} Value</span>
+              <strong class="er-tabular text-primary">{{ shareCapitalTotals().priorValue | bdCurrency }}</strong>
             </div>
           </div>
         </div>

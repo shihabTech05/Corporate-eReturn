@@ -1,0 +1,224 @@
+@if (businessState.selectedBusiness(); as biz) {
+  @if (icState.activeData(); as data) {
+    @if (icState.totals(); as totals) {
+      <div class="er-cert-workspace">
+        <!-- Action Row matching "12. Appen 10 Certificate.png": Print left, English/Bangla right -->
+        <div class="er-cert-toolbar er-print-hide d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <er-button
+              label="Print"
+              icon="bi-printer"
+              variant="secondary"
+              size="sm"
+              (clicked)="printCertificate()"
+            />
+            <er-button
+              label="Edit Computation"
+              icon="bi-pencil"
+              variant="quiet"
+              size="sm"
+              (clicked)="backToComputationRequested.emit()"
+            />
+          </div>
+
+          <div class="btn-group er-lang-switcher" role="group" aria-label="Certificate language">
+            <button
+              type="button"
+              class="btn btn-sm er-lang-btn"
+              [class.is-active]="language() === 'en'"
+              [attr.aria-pressed]="language() === 'en'"
+              (click)="setLanguage('en')"
+            >
+              English
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm er-lang-btn"
+              [class.is-active]="language() === 'bn'"
+              [attr.aria-pressed]="language() === 'bn'"
+              (click)="setLanguage('bn')"
+            >
+              Bangla
+            </button>
+          </div>
+        </div>
+
+        @if (language() === 'bn') {
+          <div class="mb-3 er-print-hide">
+            <er-validation-message
+              mode="banner"
+              variant="info"
+              title="Bangla certificate template not supplied"
+              message="The Bangla statutory wording for Appendix 10 was not supplied in the reference materials. Switch back to English to preview or print the supplied Appendix 10 Certificate."
+              actionLabel="Switch to English"
+              (actionClicked)="setLanguage('en')"
+            />
+          </div>
+        } @else {
+          <!-- Formal APPENDIX 10 Document Card matching "12. Appen 10 Certificate.png" -->
+          <article class="er-card er-cert-paper p-3 p-md-4 p-xl-5 mb-4" aria-labelledby="er-cert-title">
+            <header class="text-center pb-3 mb-4 border-bottom">
+              <div class="er-cert-appendix">APPENDIX 10</div>
+              <h1 id="er-cert-title" class="er-cert-heading my-1">
+                CERTIFICATE OF INCOME COMPUTATION
+              </h1>
+              <div class="small text-dark">Under Section 73 of the Income Tax Act, 2023</div>
+            </header>
+
+            <div class="er-cert-body small text-dark lh-lg">
+              <p class="mb-3">
+                I/We,
+                <span class="er-cert-blank">{{ data.professional.name || '\u00A0' }}</span>,
+                Member/Registration No.
+                <span class="er-cert-blank">{{ data.professional.memberNumber || '\u00A0' }}</span>,
+                Name of the Taxpayer
+                <span class="fw-semibold">{{ data.taxpayerName }}</span>,
+                TIN
+                <span class="fw-semibold">{{ data.taxpayerTin }}</span>,
+                Date of End of Income Year
+                <span class="fw-semibold">{{ periodMeta().endOfIncomeYear }}</span>,
+                Financial Year related Income Year
+                <span class="fw-semibold">{{ periodMeta().incomeFinancialYear }}</span>,
+                and Assessment Year related to the Financial Year
+                <span class="fw-semibold">{{ periodMeta().assessmentYearLabel }}</span>,
+                hereby certify that the income from business or profession amounting to
+                <span class="fw-semibold">Tk. {{ totals.incomeFromBusiness | bdCurrency }}</span>
+                and total income amounting to
+                <span class="fw-semibold">Tk. {{ totals.incomeFromBusiness | bdCurrency }}</span>
+                have been computed in accordance with the provisions of the Income Tax Act, 2023.
+                The Income Computation Sheet (ICS) is attached herewith.
+              </p>
+
+              <p class="mb-3">
+                I/We hereby certify that the total income has been computed after making adjustments
+                for all admissible and inadmissible income and expenses in accordance with the
+                provisions of the Income Tax Act, 2023.
+              </p>
+
+              <p class="mb-4">
+                Based on the information, documents examined, and applicable laws, I/We certify that
+                the taxpayer's income from business or profession, together with the total income,
+                has been computed lawfully as stated in the attached Income Computation Sheet.
+              </p>
+
+              <p class="mb-4">
+                <strong>Enclosure:</strong> Income Computation Sheet
+              </p>
+
+              <div class="er-cert-signature-block d-flex flex-column gap-3 pt-2">
+                <div>
+                  <div class="fw-bold mb-1">
+                    Name of the Registered Chartered Accountant / Cost and Management Accountant / Income Tax Lawyer:
+                  </div>
+                  <div class="er-cert-sig-line">
+                    {{ data.professional.name || '\u00A0' }}
+                  </div>
+                </div>
+
+                <div>
+                  <span class="fw-bold me-2">Member/Registration No.:</span>
+                  <span class="er-cert-sig-line er-cert-sig-line--inline">
+                    {{ data.professional.memberNumber || '\u00A0' }}
+                  </span>
+                </div>
+
+                <div>
+                  <span class="fw-bold me-2">Signature:</span>
+                  <span class="er-cert-sig-line er-cert-sig-line--inline">&nbsp;</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Embedded Income Computation Sheet Summary Card matching "12. Appen 10 Certificate.png" -->
+          <article class="er-card er-cert-ics-card p-3 p-md-4" aria-labelledby="er-cert-ics-heading">
+            <div class="er-cert-ics-banner text-center fw-bold text-dark mb-3">
+              <h2 id="er-cert-ics-heading" class="h6 fw-bold mb-0">Income Computation Sheet</h2>
+            </div>
+
+            <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 small">
+              <div>
+                <strong class="text-dark">Company Name:</strong>
+                <span class="ms-1 text-uppercase">{{ data.taxpayerName }}</span>
+              </div>
+              <div>
+                <strong class="text-dark">Assessment Year:</strong>
+                <span class="ms-1">{{ periodMeta().assessmentYearLabel }}</span>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-bordered align-middle mb-0 small er-cert-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="text-center">Particulars</th>
+                    <th scope="col" class="text-end" style="width: 180px;">Amount</th>
+                    <th scope="col" class="text-end" style="width: 180px;">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Net Profit Before Tax As Per Statement Of Comprehensive Income</td>
+                    <td class="text-end"></td>
+                    <td class="text-end er-tabular">{{ data.netProfitBeforeTax | bdCurrency }}</td>
+                  </tr>
+
+                  @for (group of data.groups; track group.id) {
+                    <tr class="er-cert-group-row">
+                      <td colspan="3" class="fw-bold text-dark">{{ group.title }}</td>
+                    </tr>
+                    @for (row of group.rows; track row.id) {
+                      <tr>
+                        <td class="ps-4">{{ row.label }}</td>
+                        <td class="text-end er-tabular">{{ row.amount | bdCurrency }}</td>
+                        <td class="text-end"></td>
+                      </tr>
+                    }
+                    <tr class="er-cert-subtotal-row">
+                      <td class="fw-bold text-dark">{{ group.subtotalLabel }}</td>
+                      <td></td>
+                      <td class="text-end fw-bold er-tabular">
+                        {{ totals.groupSubtotals[group.id] | bdCurrency }}
+                      </td>
+                    </tr>
+                    <tr class="er-cert-cumulative-row">
+                      <td class="fw-bold text-dark">{{ group.cumulativeLabel }}</td>
+                      <td></td>
+                      <td class="text-end fw-bold er-tabular">
+                        {{ totals.groupCumulatives[group.id] | bdCurrency }}
+                      </td>
+                    </tr>
+                  }
+
+                  <tr>
+                    <td class="ps-4">Less: Allowable Entertainment Expenses</td>
+                    <td class="text-end er-tabular">{{ data.allowableEntertainment | bdCurrency }}</td>
+                    <td class="text-end"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="er-cert-grand-row">
+                    <td class="fw-bold text-dark">Income From Business</td>
+                    <td></td>
+                    <td class="text-end fw-bold er-tabular">
+                      {{ totals.incomeFromBusiness | bdCurrency }}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to view the Appendix 10 Certificate."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

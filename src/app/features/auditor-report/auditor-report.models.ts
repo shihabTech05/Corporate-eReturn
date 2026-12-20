@@ -106,6 +106,6 @@ export interface FullReportIndexItem {
   readonly label: string;
   readonly noteNumber?: string;
   readonly indentLevel?: 0 | 1;
-  readonly availableInBatch: 'batch-2' | 'upcoming';
+  readonly availableInBatch: 'implemented' | 'batch-2' | 'upcoming';
   readonly batchLabel?: string;
 }

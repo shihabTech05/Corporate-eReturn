@@ -1,0 +1,90 @@
+<div class="er-ic-shell">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-print-hide">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <er-button
+        label="Return to Dashboard"
+        icon="bi-arrow-left"
+        variant="quiet"
+        size="sm"
+        (clicked)="returnToDashboard()"
+      />
+      <er-button
+        label="Audited Accounts"
+        icon="bi-journal-check"
+        variant="quiet"
+        size="sm"
+        (clicked)="openAuditedAccounts()"
+      />
+    </div>
+
+    <er-button
+      label="Manage Business"
+      icon="bi-gear"
+      variant="secondary"
+      size="sm"
+      (clicked)="manageDrawerOpen.set(true)"
+    />
+  </div>
+
+  <!-- Centered Top Sub-Tab Toggle matching Screenshots 11 & 12 -->
+  <nav class="d-flex justify-content-center mb-3 er-print-hide" aria-label="Income Computation sections">
+    <div class="btn-group er-ic-subtabs" role="tablist" aria-label="Income Computation views">
+      <button
+        type="button"
+        role="tab"
+        class="btn btn-sm er-ic-subtab-btn"
+        [class.is-active]="activeSubTab() === 'computation'"
+        [attr.aria-selected]="activeSubTab() === 'computation'"
+        (click)="activeSubTab.set('computation')"
+      >
+        Income Computation Sheet
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="btn btn-sm er-ic-subtab-btn"
+        [class.is-active]="activeSubTab() === 'appendix-10'"
+        [attr.aria-selected]="activeSubTab() === 'appendix-10'"
+        (click)="activeSubTab.set('appendix-10')"
+      >
+        Appendix 10 Certificate
+      </button>
+    </div>
+  </nav>
+
+  @if (activeSubTab() === 'computation') {
+    <er-income-computation-view
+      (manageBusinessRequested)="manageDrawerOpen.set(true)"
+      (openCertificateRequested)="activeSubTab.set('appendix-10')"
+    />
+  } @else {
+    <er-appendix-10-certificate
+      (manageBusinessRequested)="manageDrawerOpen.set(true)"
+      (backToComputationRequested)="activeSubTab.set('computation')"
+    />
+  }
+</div>
+
+<er-detail-drawer
+  [open]="manageDrawerOpen()"
+  title="Manage Business"
+  subtitle="Select, add, edit, or remove businesses"
+  size="lg"
+  [closeOnEscape]="!nestedOverlayOpen()"
+  (closed)="manageDrawerOpen.set(false)"
+>
+  <er-business-list
+    [embedded]="true"
+    (businessOpened)="onBusinessSelectedFromDrawer()"
+    (subOverlayOpenChange)="nestedOverlayOpen.set($event)"
+  />
+
+  <ng-container drawer-footer>
+    <er-button
+      label="Close"
+      variant="secondary"
+      size="sm"
+      (clicked)="manageDrawerOpen.set(false)"
+    />
+  </ng-container>
+</er-detail-drawer>

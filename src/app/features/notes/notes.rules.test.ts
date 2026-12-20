@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { createAciNotesData } from './notes.mock-data';
+import {
+  buildNoteHierarchy,
+  collectStandaloneNoteAssignments,
+  compareNoteNumbers,
+  filterNoteTree,
+  validateNoteDraft,
+} from './notes.rules';
+
+describe('notes.rules', () => {
+  it('sorts dotted and integer note numbers naturally', () => {
+    const sorted = ['31', '1.3.1', '10', '1', '8', '1.2', '1.1', '1.3'].sort(compareNoteNumbers);
+    assert.deepEqual(sorted, ['1', '1.1', '1.2', '1.3', '1.3.1', '8', '10', '31']);
+  });
+
+  it('builds ACI PLC 3-level hierarchy and filters while retaining parent chain', () => {
+    const aci = createAciNotesData('biz-aci');
+    const flat = aci.notes.map((n) => ({
+      ...n,
+      source: 'standalone' as const,
+      sourceLabel: 'Disclosure',
+      sourceGroupId: null,
+      sourceGroupTitle: null,
+      breakdownKind: 'general' as const,
+      ppeRows: [],
+    }));
+
+    const tree = buildNoteHierarchy(flat);
+    assert.equal(tree.length, 1);
+    assert.equal(tree[0].noteNumber, '1');
+    assert.equal(tree[0].children.length, 3);
+    assert.equal(tree[0].children[2].children.length, 3);
+
+    const filtered = filterNoteTree(tree, 'ACI Salt');
+    assert.equal(filtered.length, 1);
+    assert.equal(filtered[0].noteNumber, '1');
+    assert.equal(filtered[0].children.length, 1);
+    assert.equal(filtered[0].children[0].noteNumber, '1.3');
+    assert.equal(filtered[0].children[0].children[0].title, 'ACI Salt Limited');
+  });
+
+  it('blocks duplicate note numbers across standalone Notes and linked statements', () => {
+    const aci = createAciNotesData('biz-aci');
+    const allAssignments = [
+      ...collectStandaloneNoteAssignments(aci.notes),
+      {
+        locationId: 'row-ppe',
+        locationLabel: 'Property, Plant and Equipment (Non Current Asset)',
+        noteNumber: '8',
+      },
+      {
+        locationId: 'is-revenue',
+        locationLabel: 'Revenue (Income Statement · Revenue & Cost of Sales)',
+        noteNumber: '31',
+      },
+    ];
+
+    const dupBs = validateNoteDraft('8', 'Duplicate PPE Note', 'new-note', allAssignments);
+    assert.equal(dupBs.isValid, false);
+    assert.match(dupBs.noteNumberError ?? '', /Property, Plant and Equipment/);
+
+    const dupIs = validateNoteDraft('31', 'Duplicate Revenue Note', 'new-note', allAssignments);
+    assert.equal(dupIs.isValid, false);
+    assert.match(dupIs.noteNumberError ?? '', /Revenue/);
+
+    const selfEdit = validateNoteDraft('1.1', 'Company profile', 'note-1-1', allAssignments);
+    assert.equal(selfEdit.isValid, true);
+
+    const fresh = validateNoteDraft('99', 'Contingencies', 'new-note', allAssignments);
+    assert.equal(fresh.isValid, true);
+  });
+});

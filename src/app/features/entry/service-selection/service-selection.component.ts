@@ -59,13 +59,6 @@ export class ServiceSelectionComponent {
   }
 
   onServiceClick(service: EntryServiceCard): void {
-    if (service.id === 'income-computation') {
-      this.toast.show(
-        'Income Computation Sheet',
-        'info',
-        'Scheduled for Batch 7. Opening Audited Accounts workspace context.'
-      );
-    }
     void this.router.navigate([service.route]);
   }
 

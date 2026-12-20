@@ -12,17 +12,40 @@ import {
   BalanceSheetGroup,
   BalanceSheetGroupId,
   BalanceSheetTotalsSummary,
+  BankLoanBreakdownRow,
+  BreakdownKind,
   GeneralBreakdownRow,
   ManageFieldOption,
   PpeBreakdownRow,
   PpeComputedRow,
   PpeScheduleTotals,
+  ShareholderBreakdownRow,
 } from './balance-sheet.models';
 
 /**
  * Determines whether a Balance Sheet parent account head is driven automatically
  * by child-level breakdown inputs and therefore must remain read-only.
  */
+export function inferBreakdownKindFromLabel(label: string): BreakdownKind {
+  const key = label.trim().toLowerCase();
+  if (key === 'property, plant and equipment') {
+    return 'ppe';
+  }
+  if (key === 'cash at bank') {
+    return 'bank';
+  }
+  if (key === 'long-term loan' || key === 'long term loan') {
+    return 'loan';
+  }
+  if (
+    key === 'issued and paid-up share capital' ||
+    key === 'issued & paid-up share capital'
+  ) {
+    return 'shares';
+  }
+  return 'general';
+}
+
 export function isRowComputedFromChildren(row: BalanceSheetAccountRow): boolean {
   if (!row.calculationEnabled) {
     return false;
@@ -32,6 +55,12 @@ export function isRowComputedFromChildren(row: BalanceSheetAccountRow): boolean 
   }
   if (row.breakdownKind === 'ppe') {
     return row.ppeRows.length > 0;
+  }
+  if (row.breakdownKind === 'bank' || row.breakdownKind === 'loan') {
+    return (row.bankLoanRows?.length ?? 0) > 0;
+  }
+  if (row.breakdownKind === 'shares') {
+    return (row.shareholderRows?.length ?? 0) > 0;
   }
   return row.generalRows.length > 0;
 }
@@ -192,7 +221,105 @@ export function getEffectiveRowAmounts(
       prior: ppeTotals.openingWdv,
     };
   }
+  if (row.breakdownKind === 'bank' || row.breakdownKind === 'loan') {
+    return calculateBankLoanTotals(row.bankLoanRows ?? []);
+  }
+  if (row.breakdownKind === 'shares') {
+    const totals = calculateShareCapitalTotals(row.shareholderRows ?? []);
+    return {
+      current: totals.currentValue,
+      prior: totals.priorValue,
+    };
+  }
   return calculateGeneralBreakdownTotals(row.generalRows);
+}
+
+/**
+ * Computes net signed totals for Cash at bank and Long-term loan breakdown tables.
+ */
+export function calculateBankLoanTotals(
+  rows: readonly BankLoanBreakdownRow[],
+): { current: number; prior: number } {
+  const currentChildren: SignedChildEntry[] = rows.map((row) => ({
+    id: row.id,
+    label: row.bankName === 'Other' ? row.customBankName : row.bankName,
+    sign: row.currentSign,
+    magnitude: row.currentMagnitude,
+  }));
+  const priorChildren: SignedChildEntry[] = rows.map((row) => ({
+    id: row.id,
+    label: row.bankName === 'Other' ? row.customBankName : row.bankName,
+    sign: row.priorSign,
+    magnitude: row.priorMagnitude,
+  }));
+  return {
+    current: calculateParentNetFromChildren(currentChildren).netValue,
+    prior: calculateParentNetFromChildren(priorChildren).netValue,
+  };
+}
+
+export function validateBankLoanRows(rows: readonly BankLoanBreakdownRow[]): string | null {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row.bankName.trim()) {
+      return `Row ${i + 1}: Select a Bank Name.`;
+    }
+    if (row.bankName === 'Other' && !row.customBankName.trim()) {
+      return `Row ${i + 1}: Enter Bank Name when "Other" is selected.`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Computes share count and paid-up value totals across shareholder rows.
+ */
+export function calculateShareCapitalTotals(rows: readonly ShareholderBreakdownRow[]): {
+  readonly currentShares: number;
+  readonly currentValue: number;
+  readonly priorShares: number;
+  readonly priorValue: number;
+} {
+  let currentShares = 0;
+  let currentValue = 0;
+  let priorShares = 0;
+  let priorValue = 0;
+
+  for (const r of rows) {
+    currentShares += Number.isFinite(r.currentShares) ? r.currentShares : 0;
+    currentValue += Number.isFinite(r.currentValue) ? r.currentValue : 0;
+    priorShares += Number.isFinite(r.priorShares) ? r.priorShares : 0;
+    priorValue += Number.isFinite(r.priorValue) ? r.priorValue : 0;
+  }
+
+  return { currentShares, currentValue, priorShares, priorValue };
+}
+
+export interface ShareholderRowValidationErrors {
+  readonly name?: string;
+  readonly tin?: string;
+}
+
+export function validateShareholderRows(
+  rows: readonly ShareholderBreakdownRow[],
+): Readonly<Record<string, ShareholderRowValidationErrors>> {
+  const errors: Record<string, ShareholderRowValidationErrors> = {};
+  for (const row of rows) {
+    const err: { name?: string; tin?: string } = {};
+    if (!row.name.trim()) {
+      err.name = 'Shareholder name is required.';
+    }
+    if (row.havingTin) {
+      const trimmedTin = row.tin.trim();
+      if (!/^\d{12}$/.test(trimmedTin)) {
+        err.tin = 'Enter a valid 12-digit TIN.';
+      }
+    }
+    if (err.name || err.tin) {
+      errors[row.id] = err;
+    }
+  }
+  return errors;
 }
 
 /**
@@ -347,7 +474,6 @@ export function buildManageFieldOptions(
       continue;
     }
     seenLower.add(key);
-    const isPpe = key === 'property, plant and equipment';
     options.push({
       id: `cat-${group.id}-${key.replace(/[^a-z0-9]+/g, '-')}`,
       label: catalogLabel,
@@ -356,7 +482,7 @@ export function buildManageFieldOptions(
       noteNumber: '',
       hasValues: false,
       isExistingRow: false,
-      breakdownKind: isPpe ? 'ppe' : 'general',
+      breakdownKind: inferBreakdownKindFromLabel(catalogLabel),
     });
   }
 

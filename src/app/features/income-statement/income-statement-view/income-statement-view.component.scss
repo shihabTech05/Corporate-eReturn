@@ -1,0 +1,202 @@
+.er-stmt-section-header {
+  background-color: var(--er-header-tint);
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--er-border-strong);
+}
+
+.er-stmt-period-cols {
+  grid-template-columns: 224px 224px;
+  gap: 0.75rem;
+}
+
+.er-block-caption {
+  letter-spacing: 0.03em;
+  font-size: 0.74rem;
+}
+
+.er-stmt-row-desktop {
+  grid-template-columns: minmax(220px, 1fr) 92px 224px 224px;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+
+  &:hover {
+    border-color: var(--er-border-strong);
+    background-color: #fbfdfe;
+  }
+}
+
+.er-reorder-mini {
+  line-height: 1;
+}
+
+.er-reorder-btn {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  color: var(--er-ink-muted);
+  font-size: 0.65rem;
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    color: var(--er-primary);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+  }
+}
+
+.er-row-label-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--er-ink);
+
+  &:hover {
+    color: var(--er-primary);
+    text-decoration: underline;
+  }
+}
+
+.er-note-ref-btn {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 0.45rem;
+  border: 1px solid var(--er-border-strong);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &:hover {
+    border-color: var(--er-primary);
+    color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+}
+
+.er-note-unlink-btn,
+.er-note-calc-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--er-border-strong);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+
+  &:hover {
+    border-color: var(--er-primary);
+    color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+}
+
+.er-note-unlink-btn:hover {
+  border-color: var(--er-danger-border);
+  color: var(--er-danger);
+  background-color: var(--er-danger-bg);
+}
+
+.er-computed-amount-btn {
+  border: 1px solid var(--er-border-strong);
+  border-radius: 4px;
+  background-color: var(--er-bg-readonly);
+  color: var(--er-ink);
+  padding: 0.32rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--er-primary);
+    background-color: #e4eef4;
+  }
+}
+
+.er-computed-readonly-box {
+  border: 1px solid var(--er-border-strong);
+  border-radius: 4px;
+  background-color: var(--er-bg-readonly);
+  color: var(--er-ink);
+  padding: 0.5rem 0.75rem;
+  text-align: right;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.er-stmt-amount-group {
+  .er-stmt-sign-btn {
+    min-width: 34px;
+    border: 1px solid var(--er-border-strong);
+    background-color: var(--er-bg-subtle);
+    color: var(--er-ink);
+    font-weight: 700;
+
+    &.is-neg {
+      color: var(--er-danger);
+      background-color: var(--er-danger-bg);
+      border-color: var(--er-danger-border);
+    }
+  }
+}
+
+.er-touch-44 {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.er-stmt-mobile-card {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+}
+
+.er-empty-block {
+  border: 1px dashed var(--er-border-strong);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-subtle);
+}
+
+.er-is-final-total {
+  background: linear-gradient(90deg, #e5f3f9 0%, #c8e3f0 100%);
+  border: 1px solid #b5d5e6;
+  border-left: 4px solid var(--er-primary);
+}
+
+.er-stmt-footer-bar {
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  padding: 0.75rem 1rem;
+}
+
+.er-preset-chip {
+  border: 1px solid var(--er-border-strong);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+  font-size: 0.78rem;
+  padding: 0.25rem 0.55rem;
+
+  &:hover {
+    border-color: var(--er-primary);
+    color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+
+  &.is-selected {
+    background-color: var(--er-primary);
+    border-color: var(--er-primary);
+    color: #ffffff;
+  }
+}

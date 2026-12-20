@@ -1,0 +1,263 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ToastService } from '../../core/state/toast.service';
+import { StatementManageFieldOption } from '../audited-accounts/shared/statement-line.models';
+import { BusinessStateService } from '../business/business-state.service';
+import { IncomeStatementStateService } from '../income-statement/income-statement-state.service';
+import { createComputationWorkspaceData } from './income-computation.mock-data';
+import {
+  ComputationGroup,
+  ComputationGroupId,
+  ComputationLineItem,
+  ComputationProfessionalInfo,
+  ComputationTotalsSummary,
+  IncomeComputationWorkspaceData,
+} from './income-computation.models';
+import { calculateIncomeComputationTotals } from './income-computation.rules';
+
+@Injectable({ providedIn: 'root' })
+export class IncomeComputationStateService {
+  private readonly businessState = inject(BusinessStateService);
+  private readonly incomeStatementState = inject(IncomeStatementStateService);
+  private readonly toast = inject(ToastService);
+
+  private readonly store = signal<Readonly<Record<string, IncomeComputationWorkspaceData>>>({});
+
+  readonly activeData = computed<IncomeComputationWorkspaceData | null>(() => {
+    const biz = this.businessState.selectedBusiness();
+    if (!biz) {
+      return null;
+    }
+    const existing = this.store()[biz.id];
+    if (existing) {
+      return existing.taxpayerName === biz.name
+        ? existing
+        : { ...existing, taxpayerName: biz.name };
+    }
+    const defaultTin = biz.hasSuppliedFinancialDataset ? '196297769500' : '100000000010';
+    return createComputationWorkspaceData(biz.id, biz.name, defaultTin);
+  });
+
+  readonly totals = computed<ComputationTotalsSummary | null>(() => {
+    const data = this.activeData();
+    return data ? calculateIncomeComputationTotals(data) : null;
+  });
+
+  private updateActiveWorkspace(
+    updater: (current: IncomeComputationWorkspaceData) => IncomeComputationWorkspaceData,
+  ): void {
+    const biz = this.businessState.selectedBusiness();
+    const current = this.activeData();
+    if (!biz || !current) {
+      return;
+    }
+    const next = updater(current);
+    this.store.update((map) => ({
+      ...map,
+      [biz.id]: next,
+    }));
+  }
+
+  updateProfessional(patch: Partial<ComputationProfessionalInfo>): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      professional: {
+        ...data.professional,
+        ...patch,
+      },
+    }));
+  }
+
+  updateTurnover(amount: number): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      turnover: amount,
+    }));
+  }
+
+  updateNetProfitBeforeTax(signedAmount: number): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      netProfitBeforeTax: signedAmount,
+      netProfitSign: signedAmount < 0 ? '-' : '+',
+    }));
+  }
+
+  toggleNetProfitSign(): void {
+    this.updateActiveWorkspace((data) => {
+      if (data.netProfitBeforeTax === 0) {
+        return {
+          ...data,
+          isDraft: true,
+          netProfitSign: data.netProfitSign === '-' ? '+' : '-',
+        };
+      }
+      const nextAmount = -data.netProfitBeforeTax;
+      return {
+        ...data,
+        isDraft: true,
+        netProfitBeforeTax: nextAmount,
+        netProfitSign: nextAmount < 0 ? '-' : '+',
+      };
+    });
+  }
+
+  updateLineAmount(groupId: ComputationGroupId, rowId: string, signedAmount: number): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        return {
+          ...group,
+          rows: group.rows.map((row) =>
+            row.id === rowId
+              ? {
+                  ...row,
+                  amount: signedAmount,
+                  defaultSign: signedAmount < 0 ? '-' : signedAmount > 0 ? '+' : row.defaultSign,
+                }
+              : row,
+          ),
+        };
+      }),
+    }));
+  }
+
+  toggleLineSign(groupId: ComputationGroupId, rowId: string): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        return {
+          ...group,
+          rows: group.rows.map((row) => {
+            if (row.id !== rowId) {
+              return row;
+            }
+            if (row.amount === 0) {
+              return { ...row, defaultSign: row.defaultSign === '-' ? '+' : '-' };
+            }
+            const flipped = -row.amount;
+            return {
+              ...row,
+              amount: flipped,
+              defaultSign: flipped < 0 ? '-' : '+',
+            };
+          }),
+        };
+      }),
+    }));
+  }
+
+  updateAllowableEntertainment(amount: number): void {
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      allowableEntertainment: amount,
+    }));
+  }
+
+  copyFromIncomeStatement(): void {
+    const isData = this.incomeStatementState.activeData();
+    const isTotals = this.incomeStatementState.totals();
+    if (!isData || !isTotals) {
+      return;
+    }
+    const revRow = isData.blocks[0]?.rows[0];
+    const turnover = revRow ? revRow.currentAmount : 0;
+    const netProfitBeforeTax = isTotals.profitBeforeTax.current;
+
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      turnover,
+      netProfitBeforeTax,
+      netProfitSign: netProfitBeforeTax < 0 ? '-' : '+',
+    }));
+
+    this.toast.show(
+      'Income Statement amounts copied',
+      'success',
+      'Turnover and Profit Before Tax from the active Income Statement were copied into local computation state.',
+    );
+  }
+
+  applyManageFields(
+    groupId: ComputationGroupId,
+    selectedOptions: readonly StatementManageFieldOption[],
+  ): void {
+    let groupTitle = '';
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      groups: data.groups.map((group) => {
+        if (group.id !== groupId) {
+          return group;
+        }
+        groupTitle = group.title;
+        const existingById = new Map(group.rows.map((r) => [r.id, r]));
+        const nextRows: ComputationLineItem[] = [];
+
+        for (const opt of selectedOptions) {
+          if (!opt.checked) {
+            continue;
+          }
+          const existing = existingById.get(opt.id);
+          if (existing) {
+            nextRows.push(existing);
+          } else {
+            nextRows.push({
+              id: opt.id.startsWith('cat-')
+                ? `ic-row-${groupId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+                : opt.id,
+              label: opt.label.trim(),
+              amount: 0,
+              defaultSign: opt.defaultSign,
+              hasSignToggle: true,
+              locked: opt.locked,
+            });
+          }
+        }
+
+        return { ...group, rows: nextRows };
+      }),
+    }));
+
+    if (groupTitle) {
+      this.toast.show(
+        'Computation fields updated',
+        'success',
+        `Updated fields under "${groupTitle}" in local UI state.`,
+      );
+    }
+  }
+
+  saveDraft(): void {
+    const formattedTime = new Date().toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      lastSavedAt: formattedTime,
+    }));
+    this.toast.show(
+      'Income Computation draft saved',
+      'success',
+      `Saved in local in-memory workspace at ${formattedTime}.`,
+    );
+  }
+
+  getGroupById(groupId: ComputationGroupId): ComputationGroup | null {
+    return this.activeData()?.groups.find((g) => g.id === groupId) ?? null;
+  }
+}

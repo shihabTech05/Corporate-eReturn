@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
-import { parseCurrencyInput } from '../../../core/utils/financial-rules';
+import { Component, computed, EventEmitter, inject, Input, Output, signal } from '@angular/core';
+import { ToastService } from '../../../core/state/toast.service';
+import { formatBdCurrency, NoteAssignment, parseCurrencyInput } from '../../../core/utils/financial-rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
@@ -46,8 +47,12 @@ import { NotesBreakdownModalComponent } from '../notes-breakdown-modal/notes-bre
 export class BalanceSheetViewComponent {
   protected readonly businessState = inject(BusinessStateService);
   protected readonly bsState = inject(BalanceSheetStateService);
+  private readonly toast = inject(ToastService);
+
+  @Input() allNoteAssignments: readonly NoteAssignment[] = [];
 
   @Output() manageBusinessRequested = new EventEmitter<void>();
+  @Output() continueRequested = new EventEmitter<void>();
 
   /**
    * Default matches "4. Balance Sheet-Extended View.png":
@@ -153,13 +158,20 @@ export class BalanceSheetViewComponent {
     groupId: BalanceSheetGroupId,
     row: BalanceSheetAccountRow,
     period: 'current' | 'prior',
-    rawValue: string,
+    inputEl: HTMLInputElement,
   ): void {
+    const rawValue = inputEl.value;
+    const currentVal = period === 'current' ? row.currentAmount : row.priorAmount;
     const parsed = parseCurrencyInput(rawValue);
     if (parsed === null) {
+      inputEl.value = formatBdCurrency(currentVal);
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a valid number (commas and parentheses are supported).',
+      );
       return;
     }
-    const currentVal = period === 'current' ? row.currentAmount : row.priorAmount;
     const isCurrentlyNeg = currentVal < 0;
     const hasExplicitSign =
       rawValue.trim().startsWith('-') ||
@@ -185,10 +197,20 @@ export class BalanceSheetViewComponent {
   onAggregateAmountChange(
     groupId: BalanceSheetGroupId,
     period: 'current' | 'prior',
-    rawValue: string,
+    inputEl: HTMLInputElement,
   ): void {
+    const rawValue = inputEl.value;
+    const group = this.bsState.getGroupById(groupId);
+    const existing =
+      period === 'current' ? (group?.aggregateCurrent ?? 0) : (group?.aggregatePrior ?? 0);
     const parsed = parseCurrencyInput(rawValue);
     if (parsed === null) {
+      inputEl.value = formatBdCurrency(existing);
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a valid section total (commas and parentheses are supported).',
+      );
       return;
     }
     this.bsState.updateAggregateTotal(groupId, period, parsed);
@@ -250,5 +272,10 @@ export class BalanceSheetViewComponent {
 
   saveDraft(): void {
     this.bsState.saveDraft();
+  }
+
+  saveAndContinue(): void {
+    this.bsState.saveDraft();
+    this.continueRequested.emit();
   }
 }

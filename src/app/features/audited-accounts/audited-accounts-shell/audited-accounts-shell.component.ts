@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../../core/models/ui.models';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
@@ -19,6 +20,11 @@ import { AuditorReportOverviewComponent } from '../../auditor-report/auditor-rep
 import { BalanceSheetViewComponent } from '../../balance-sheet/balance-sheet-view/balance-sheet-view.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { CashFlowViewComponent } from '../../cash-flow/cash-flow-view/cash-flow-view.component';
+import { ChangesInEquityViewComponent } from '../../changes-in-equity/changes-in-equity-view/changes-in-equity-view.component';
+import { IncomeStatementViewComponent } from '../../income-statement/income-statement-view/income-statement-view.component';
+import { NotesViewComponent } from '../../notes/notes-view/notes-view.component';
+import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-registry.service';
 
 @Component({
   selector: 'er-audited-accounts-shell',
@@ -31,8 +37,12 @@ import { BusinessStateService } from '../../business/business-state.service';
     AuditorReportOverviewComponent,
     BalanceSheetViewComponent,
     BusinessListComponent,
+    CashFlowViewComponent,
+    ChangesInEquityViewComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
+    IncomeStatementViewComponent,
+    NotesViewComponent,
     PageHeaderComponent,
     TabNavComponent,
     ValidationMessageComponent,
@@ -44,12 +54,23 @@ export class AuditedAccountsShellComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly auditorReportState = inject(AuditorReportStateService);
+  protected readonly noteRegistry = inject(AuditedAccountsNoteRegistryService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly reportEditorOpen = signal<boolean>(false);
   protected readonly activeTabId = signal<string>('auditor-report');
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const requestedTab = params.get('tab');
+      if (requestedTab && this.tabs.some((t) => t.id === requestedTab)) {
+        this.activeTabId.set(requestedTab);
+      }
+    });
+  }
 
   protected readonly tabs: readonly WorkspaceTabItem[] = [
     {
@@ -63,26 +84,18 @@ export class AuditedAccountsShellComponent {
     {
       id: 'income-statement',
       label: 'Income statement',
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 4 (Income & Cash Flow Statements)',
     },
     {
       id: 'cashflow',
       label: 'Cashflow',
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 4 (Income & Cash Flow Statements)',
     },
     {
       id: 'changes-in-equity',
       label: 'Changes in equity',
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 5 (Changes in Equity)',
     },
     {
       id: 'notes',
       label: 'Notes',
-      disabled: true,
-      disabledReason: 'Scheduled for Batch 6 (Notes & Manage Notes)',
     },
     {
       id: 'auditor-report-view',
@@ -99,6 +112,10 @@ export class AuditedAccountsShellComponent {
 
   returnToDashboard(): void {
     void this.router.navigate(['/home']);
+  }
+
+  openIncomeComputation(): void {
+    void this.router.navigate(['/income-computation']);
   }
 
   openReportEditor(): void {

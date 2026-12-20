@@ -13,9 +13,21 @@
   <div class="er-shell-print-hide">
     <er-page-header
       [title]="workspaceTitle"
-      [subtitle]="'Assessment Year ' + shell.selectedAssessmentYear() + ' · Audited Accounts Workspace'"
+      [subtitle]="
+        'Assessment Year ' +
+        shell.selectedAssessmentYear() +
+        (activeBusiness() ? ' · FY End ' + activeBusiness()!.financialYearEnd : '') +
+        ' · Audited Accounts Workspace'
+      "
     >
       <div page-actions class="d-flex flex-wrap align-items-center gap-2">
+        <er-button
+          label="Income Computation Sheet"
+          icon="bi-calculator"
+          variant="secondary"
+          size="sm"
+          (clicked)="openIncomeComputation()"
+        />
         <er-button
           label="Manage Business"
           icon="bi-gear"
@@ -26,7 +38,7 @@
       </div>
     </er-page-header>
 
-    <!-- Exact 7-tab structure matching screenshots: Batch 2 tabs enabled, Batches 3–6 disabled with reason -->
+    <!-- All 7 Audited Accounts tabs enabled (Batches 2–6 complete) -->
     <er-tab-nav
       [tabs]="tabs"
       [activeTabId]="activeTabId()"
@@ -59,7 +71,35 @@
       }
       @case ('balance-sheet') {
         <er-balance-sheet-view
+          [allNoteAssignments]="noteRegistry.allNoteAssignments()"
           (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (continueRequested)="activeTabId.set('income-statement')"
+        />
+      }
+      @case ('income-statement') {
+        <er-income-statement-view
+          [allNoteAssignments]="noteRegistry.allNoteAssignments()"
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (continueRequested)="activeTabId.set('cashflow')"
+        />
+      }
+      @case ('cashflow') {
+        <er-cash-flow-view
+          [allNoteAssignments]="noteRegistry.allNoteAssignments()"
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (continueRequested)="activeTabId.set('changes-in-equity')"
+        />
+      }
+      @case ('changes-in-equity') {
+        <er-changes-in-equity-view
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (continueRequested)="activeTabId.set('notes')"
+        />
+      }
+      @case ('notes') {
+        <er-notes-view
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (navigateToTabRequested)="activeTabId.set($event)"
         />
       }
       @case ('auditor-report-view') {

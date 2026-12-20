@@ -165,3 +165,22 @@
   border-radius: var(--er-radius-sm);
   background-color: var(--er-primary-soft);
 }
+
+.er-col-bank {
+  min-width: 210px;
+}
+
+.er-bank-table {
+  min-width: 820px;
+}
+
+.er-shares-table {
+  min-width: 960px;
+}
+
+.er-auth-capital-box {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+  overflow: hidden;
+}

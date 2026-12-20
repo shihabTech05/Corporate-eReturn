@@ -1,0 +1,270 @@
+<er-detail-drawer
+  [open]="open"
+  title="Add Notes and breakdowns"
+  [subtitle]="row?.label ?? ''"
+  presentation="modal"
+  size="xl"
+  [closeOnEscape]="!hasNestedDialog"
+  (closed)="requestClose()"
+>
+  @if (row) {
+    <form [formGroup]="metaForm" class="d-flex flex-column gap-3" (ngSubmit)="$event.preventDefault()">
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <er-form-field
+            label="Note Number"
+            controlId="er-stmt-note-number"
+            [required]="true"
+            [error]="noteNumberError()"
+            hint="Unique across Balance Sheet, Income Statement, Cash Flow, and Notes."
+          >
+            <input
+              id="er-stmt-note-number"
+              type="text"
+              class="form-control form-control-sm"
+              [class.is-invalid]="!!noteNumberError()"
+              formControlName="noteNumber"
+              placeholder="e.g. 31"
+              (input)="onMetaInput()"
+            />
+          </er-form-field>
+        </div>
+
+        <div class="col-12 col-md-8">
+          <er-form-field
+            label="Note Name"
+            controlId="er-stmt-note-name"
+            [required]="true"
+            [error]="noteNameError()"
+          >
+            <input
+              id="er-stmt-note-name"
+              type="text"
+              class="form-control form-control-sm"
+              [class.is-invalid]="!!noteNameError()"
+              formControlName="noteName"
+              placeholder="Enter note title"
+              (input)="onMetaInput()"
+            />
+          </er-form-field>
+        </div>
+      </div>
+
+      <!-- Collapsible Note Description -->
+      <div class="er-desc-panel">
+        <button
+          type="button"
+          class="er-desc-toggle w-100 d-flex align-items-center justify-content-between"
+          [attr.aria-expanded]="descriptionExpanded()"
+          (click)="descriptionExpanded.set(!descriptionExpanded())"
+        >
+          <span class="d-inline-flex align-items-center gap-2 small fw-semibold text-dark">
+            <i class="bi bi-plus-circle text-primary" aria-hidden="true"></i>
+            Note Description
+          </span>
+          <i
+            class="bi"
+            [class.bi-chevron-up]="descriptionExpanded()"
+            [class.bi-chevron-down]="!descriptionExpanded()"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        @if (descriptionExpanded()) {
+          <div class="p-3 pt-2 border-top bg-white">
+            <label class="visually-hidden" for="er-stmt-note-desc">Note Description</label>
+            <textarea
+              id="er-stmt-note-desc"
+              rows="3"
+              class="form-control form-control-sm"
+              formControlName="noteDescription"
+              placeholder="Enter supporting note disclosure text..."
+              (input)="isDirty.set(true)"
+            ></textarea>
+          </div>
+        }
+      </div>
+
+      <!-- Calculation Toggle -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+        <div class="form-check form-switch mb-0">
+          <input
+            id="er-stmt-calc-toggle"
+            class="form-check-input"
+            type="checkbox"
+            role="switch"
+            [checked]="calculationEnabled()"
+            (change)="toggleCalculation($any($event.target).checked)"
+          />
+          <label class="form-check-label small fw-semibold text-dark" for="er-stmt-calc-toggle">
+            Want to add Calculation?
+          </label>
+        </div>
+
+        @if (calculationEnabled()) {
+          <er-button
+            label="Add Row"
+            icon="bi-plus-lg"
+            variant="secondary"
+            size="sm"
+            (clicked)="addGeneralRow()"
+          />
+        }
+      </div>
+
+      @if (calculationEnabled()) {
+        <div class="er-calc-notice small text-secondary d-flex align-items-center gap-2">
+          <er-status-badge label="Auto-computed parent" variant="info" icon="bi-calculator" />
+          <span>Parent amount is computed automatically from signed child lines and becomes read-only.</span>
+        </div>
+
+        @if (generalRowError()) {
+          <er-validation-message [message]="generalRowError()!" variant="danger" />
+        }
+
+        <div class="table-responsive er-calc-table-wrap">
+          <table class="table table-bordered align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th scope="col" style="min-width: 220px;">Particulars</th>
+                <th scope="col" class="text-end" style="min-width: 195px;">{{ currentPeriodLabel }}</th>
+                <th scope="col" class="text-end" style="min-width: 195px;">{{ priorPeriodLabel }}</th>
+                <th scope="col" class="text-center" style="width: 52px;">
+                  <span class="visually-hidden">Delete</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of generalRows(); track item.id) {
+                <tr>
+                  <td>
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="Line item particulars"
+                      [attr.aria-label]="'Particulars for row ' + ($index + 1)"
+                      [ngModel]="item.particulars"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="updateGeneralParticulars(item.id, $event)"
+                    />
+                  </td>
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <button
+                        type="button"
+                        class="btn er-sign-btn"
+                        [class.is-neg]="item.currentSign === '-'"
+                        [attr.aria-label]="'Toggle current sign for ' + (item.particulars || 'row')"
+                        (click)="toggleGeneralSign(item.id, 'current')"
+                      >
+                        {{ item.currentSign }}
+                      </button>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control text-end er-tabular"
+                        [value]="item.currentMagnitude | bdCurrency"
+                        (change)="updateGeneralAmount(item.id, 'current', $any($event.target).value)"
+                      />
+                    </div>
+                  </td>
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <button
+                        type="button"
+                        class="btn er-sign-btn"
+                        [class.is-neg]="item.priorSign === '-'"
+                        [attr.aria-label]="'Toggle prior sign for ' + (item.particulars || 'row')"
+                        (click)="toggleGeneralSign(item.id, 'prior')"
+                      >
+                        {{ item.priorSign }}
+                      </button>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="form-control text-end er-tabular"
+                        [value]="item.priorMagnitude | bdCurrency"
+                        (change)="updateGeneralAmount(item.id, 'prior', $any($event.target).value)"
+                      />
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger er-del-btn"
+                      [attr.aria-label]="'Remove ' + (item.particulars || 'row')"
+                      (click)="removeGeneralRow(item.id)"
+                    >
+                      <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="text-center py-3 text-secondary">
+                    No breakdown rows yet. Click <strong>Add Row</strong> to itemize this account head.
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="table-light fw-bold">
+                <td>Total Amount</td>
+                <td class="text-end er-tabular" [class.text-danger]="generalTotals().current < 0">
+                  {{ generalTotals().current | bdCurrency }}
+                </td>
+                <td class="text-end er-tabular" [class.text-danger]="generalTotals().prior < 0">
+                  {{ generalTotals().prior | bdCurrency }}
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </form>
+  }
+
+  <ng-container drawer-footer>
+    <div class="w-100 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        @if (canUnlinkNote) {
+          <er-button
+            label="Unlink Note"
+            icon="bi-x-circle"
+            variant="destructive"
+            size="sm"
+            (clicked)="unlinkDialogOpen.set(true)"
+          />
+        }
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
+        <er-button label="Save Draft" variant="secondary" size="sm" (clicked)="save(true)" />
+        <er-button label="Save & Close" variant="primary" size="sm" (clicked)="save(false)" />
+      </div>
+    </div>
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="unlinkDialogOpen()"
+  title="Unlink note reference?"
+  message="Unlinking removes this note mapping and child breakdown from the account head while keeping the current statement amount editable."
+  confirmLabel="Unlink Note"
+  cancelLabel="Cancel"
+  variant="destructive"
+  (confirmed)="confirmUnlink()"
+  (cancelled)="unlinkDialogOpen.set(false)"
+/>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard unsaved note changes?"
+  message="You have unsaved changes to this note and breakdown. Closing now will discard those edits."
+  confirmLabel="Discard Changes"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>

@@ -1,0 +1,62 @@
+.er-mc-create-box {
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-subtle);
+  overflow: hidden;
+}
+
+.er-mc-create-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0.6rem 0.85rem;
+  min-height: 40px;
+}
+
+.er-mc-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.er-mc-card {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  padding: 0.65rem 0.8rem;
+  background-color: var(--er-bg-surface);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover:not(.is-locked) {
+    border-color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+
+  &.is-checked {
+    border-color: #9dc5d8;
+    background-color: #f4f9fc;
+  }
+
+  &.is-locked {
+    background-color: var(--er-bg-subtle);
+  }
+}
+
+.er-mc-label {
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.er-info-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--er-ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    color: var(--er-primary);
+  }
+}

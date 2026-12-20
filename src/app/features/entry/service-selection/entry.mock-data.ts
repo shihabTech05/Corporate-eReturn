@@ -45,12 +45,12 @@ export const ENTRY_QUICK_SERVICES: readonly EntryServiceCard[] = [
   {
     id: 'income-computation',
     title: 'Income Computation Sheet',
-    description: 'Business income adjustments and Appendix 10 certificate (scheduled for Batch 7).',
+    description: 'Compute taxable business income adjustments and preview the Appendix 10 Certificate.',
     icon: 'bi-calculator',
-    route: '/audited-accounts',
-    statusLabel: 'Batch 7',
-    statusVariant: 'warning',
-    actionLabel: 'Preview Context',
+    route: '/income-computation',
+    statusLabel: 'Available',
+    statusVariant: 'success',
+    actionLabel: 'Open',
   },
   {
     id: 'revised-return',

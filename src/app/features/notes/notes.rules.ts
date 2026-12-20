@@ -1,0 +1,201 @@
+import {
+  NoteAssignment,
+  validateUniqueNoteMapping,
+} from '../../core/utils/financial-rules';
+import { StandaloneNoteItem, UnifiedNoteNode } from './notes.models';
+
+/**
+ * Compares dotted note numbers naturally (e.g. "1" < "1.1" < "1.2" < "1.3.1" < "8" < "10" < "31").
+ */
+export function compareNoteNumbers(a: string, b: string): number {
+  const partsA = a
+    .trim()
+    .split('.')
+    .map((p) => {
+      const n = Number(p);
+      return Number.isFinite(n) ? n : p.toLowerCase();
+    });
+  const partsB = b
+    .trim()
+    .split('.')
+    .map((p) => {
+      const n = Number(p);
+      return Number.isFinite(n) ? n : p.toLowerCase();
+    });
+
+  const maxLen = Math.max(partsA.length, partsB.length);
+  for (let i = 0; i < maxLen; i++) {
+    const va = partsA[i];
+    const vb = partsB[i];
+    if (va === undefined) return -1;
+    if (vb === undefined) return 1;
+    if (va === vb) continue;
+    if (typeof va === 'number' && typeof vb === 'number') {
+      return va - vb;
+    }
+    return String(va).localeCompare(String(vb));
+  }
+  return 0;
+}
+
+/**
+ * Builds a sorted hierarchical tree from flat unified note items using parentId.
+ */
+export function buildNoteHierarchy(
+  flatNotes: readonly Omit<UnifiedNoteNode, 'children'>[],
+): UnifiedNoteNode[] {
+  const map = new Map<string, Omit<UnifiedNoteNode, 'children'> & { children: UnifiedNoteNode[] }>();
+  for (const note of flatNotes) {
+    map.set(note.id, { ...note, children: [] });
+  }
+
+  const roots: (Omit<UnifiedNoteNode, 'children'> & { children: UnifiedNoteNode[] })[] = [];
+
+  for (const node of map.values()) {
+    if (node.parentId && map.has(node.parentId)) {
+      map.get(node.parentId)!.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+
+  const sortRecursive = (
+    list: (Omit<UnifiedNoteNode, 'children'> & { children: UnifiedNoteNode[] })[],
+  ): UnifiedNoteNode[] => {
+    list.sort((a, b) => compareNoteNumbers(a.noteNumber, b.noteNumber));
+    for (const item of list) {
+      if (item.children.length > 0) {
+        sortRecursive(
+          item.children as (Omit<UnifiedNoteNode, 'children'> & { children: UnifiedNoteNode[] })[],
+        );
+      }
+    }
+    return list;
+  };
+
+  return sortRecursive(roots);
+}
+
+/**
+ * Filters a note tree by note number or title while preserving parent chains of matching descendants.
+ */
+export function filterNoteTree(
+  nodes: readonly UnifiedNoteNode[],
+  rawQuery: string,
+): UnifiedNoteNode[] {
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) {
+    return [...nodes];
+  }
+
+  const results: UnifiedNoteNode[] = [];
+  for (const node of nodes) {
+    const selfMatches =
+      node.noteNumber.toLowerCase().includes(query) ||
+      node.title.toLowerCase().includes(query) ||
+      node.sourceLabel.toLowerCase().includes(query);
+
+    const filteredChildren = filterNoteTree(node.children, query);
+
+    if (selfMatches || filteredChildren.length > 0) {
+      results.push({
+        ...node,
+        children: selfMatches && filteredChildren.length === 0 ? node.children : filteredChildren,
+      });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Finds a note node by id inside a hierarchical tree.
+ */
+export function findNoteInTree(
+  nodes: readonly UnifiedNoteNode[],
+  id: string | null,
+): UnifiedNoteNode | null {
+  if (!id) {
+    return null;
+  }
+  for (const node of nodes) {
+    if (node.id === id) {
+      return node;
+    }
+    const found = findNoteInTree(node.children, id);
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * Collects standalone note assignments for cross-statement duplicate note checks.
+ */
+export function collectStandaloneNoteAssignments(
+  notes: readonly StandaloneNoteItem[],
+): readonly NoteAssignment[] {
+  const assignments: NoteAssignment[] = [];
+  for (const note of notes) {
+    const trimmed = note.noteNumber.trim();
+    if (trimmed) {
+      assignments.push({
+        locationId: note.id,
+        locationLabel: `${note.title} (Notes)`,
+        noteNumber: trimmed,
+      });
+    }
+  }
+  return assignments;
+}
+
+/**
+ * Validates note number and title against all note assignments across Balance Sheet,
+ * Income Statement, Cash Flow, and Standalone Notes.
+ */
+export function validateNoteDraft(
+  noteNumber: string,
+  title: string,
+  currentLocationId: string,
+  allAssignments: readonly NoteAssignment[],
+): { isValid: boolean; noteNumberError: string | null; titleError: string | null } {
+  const trimmedNum = noteNumber.trim();
+  const trimmedTitle = title.trim();
+
+  let noteNumberError: string | null = null;
+  if (!trimmedNum) {
+    noteNumberError = 'Note number is required.';
+  } else {
+    const dup = validateUniqueNoteMapping(trimmedNum, currentLocationId, allAssignments);
+    if (dup.isDuplicate && dup.message) {
+      noteNumberError = dup.message;
+    }
+  }
+
+  const titleError = !trimmedTitle ? 'Note title is required.' : null;
+
+  return {
+    isValid: !noteNumberError && !titleError,
+    noteNumberError,
+    titleError,
+  };
+}
+
+/**
+ * Computes summary table totals across direct children of a parent note.
+ */
+export function calculateChildSummaryTotals(
+  node: UnifiedNoteNode,
+): { current: number; prior: number } {
+  let current = 0;
+  let prior = 0;
+  for (const child of node.children) {
+    current += child.currentAmount;
+    prior += child.priorAmount;
+  }
+  return {
+    current: Object.is(current, -0) ? 0 : current,
+    prior: Object.is(prior, -0) ? 0 : prior,
+  };
+}

@@ -1,0 +1,328 @@
+@if (businessState.selectedBusiness(); as biz) {
+  @if (icState.activeData(); as data) {
+    @if (icState.totals(); as totals) {
+      <div class="er-ic-workspace">
+        <!-- Centered Page Heading + Company Row matching "11. Income Computation Sheet.png" -->
+        <h1 class="er-ic-main-title text-center mb-3">
+          Computation of Income From Business and Tax Liability
+        </h1>
+
+        <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
+          <div class="small text-dark">
+            <span class="fw-semibold">Company Name:</span>
+            <span class="ms-1 text-uppercase fw-semibold">{{ data.taxpayerName }}</span>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <er-button
+              label="Copy Statement Amounts"
+              icon="bi-arrow-down-circle"
+              variant="secondary"
+              size="sm"
+              (clicked)="copyStatementAmounts()"
+            />
+            <er-status-badge
+              [label]="'Income From Business: ' + (totals.incomeFromBusiness | bdCurrency)"
+              [variant]="totals.incomeFromBusiness < 0 ? 'warning' : 'info'"
+            />
+          </div>
+        </div>
+
+        <!-- Professional Information Form matching "11. Income Computation Sheet.png" -->
+        <section class="er-ic-prof-section mb-3" aria-label="Registered professional information">
+          <div class="row g-3">
+            <div class="col-12">
+              <er-form-field
+                label="Name of the Registered Chartered Accountant / Cost and Management Accountant / Income Tax Lawyer"
+                controlId="er-ic-prof-name"
+                [required]="true"
+                [error]="professionalValidation().nameError"
+              >
+                <input
+                  id="er-ic-prof-name"
+                  type="text"
+                  class="form-control form-control-sm"
+                  [class.is-invalid]="!!professionalValidation().nameError"
+                  placeholder="Name"
+                  [ngModel]="data.professional.name"
+                  (ngModelChange)="onProfessionalNameChange($event)"
+                />
+              </er-form-field>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <er-form-field
+                label="Designation"
+                controlId="er-ic-prof-designation"
+                [required]="true"
+                [error]="professionalValidation().designationError"
+              >
+                <select
+                  id="er-ic-prof-designation"
+                  class="form-select form-select-sm"
+                  [class.is-invalid]="!!professionalValidation().designationError"
+                  [ngModel]="data.professional.designation"
+                  (ngModelChange)="onDesignationChange($event)"
+                >
+                  <option value="">Select Designation</option>
+                  @for (des of designations; track des) {
+                    <option [value]="des">{{ des }}</option>
+                  }
+                </select>
+              </er-form-field>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <er-form-field
+                label="Member/Registration No."
+                controlId="er-ic-prof-member"
+                [required]="true"
+                [error]="professionalValidation().memberNumberError"
+              >
+                <input
+                  id="er-ic-prof-member"
+                  type="text"
+                  class="form-control form-control-sm"
+                  [class.is-invalid]="!!professionalValidation().memberNumberError"
+                  placeholder="Member/Registration No."
+                  [ngModel]="data.professional.memberNumber"
+                  (ngModelChange)="onMemberNumberChange($event)"
+                />
+              </er-form-field>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Computation Sheet Card matching "11. Income Computation Sheet.png" -->
+        <section class="er-card overflow-hidden mb-3" aria-labelledby="er-ic-table-heading">
+          <div class="er-ic-table-header d-flex align-items-center justify-content-between gap-2">
+            <h2 id="er-ic-table-heading" class="h6 fw-semibold mb-0 text-dark">Particulars</h2>
+            <span class="small fw-semibold text-dark">Amount</span>
+          </div>
+
+          <div class="p-3 d-flex flex-column gap-2">
+            <!-- Starting Row 1: Business Sell/Receipt (Turnover) -->
+            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+              <label class="er-ic-row-label mb-0" for="er-ic-turnover">
+                Business Sell/Receipt (Turnover)
+              </label>
+              <div class="er-ic-amount-col">
+                <input
+                  id="er-ic-turnover"
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control form-control-sm text-end er-tabular"
+                  [value]="data.turnover | bdCurrency"
+                  (change)="onTurnoverChange($event)"
+                />
+              </div>
+            </div>
+
+            <!-- Starting Row 2: Net Profit Before Tax As Per Statement Of Comprehensive Income -->
+            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+              <label class="er-ic-row-label mb-0" for="er-ic-net-profit">
+                Net Profit Before Tax As Per Statement Of Comprehensive Income
+              </label>
+              <div class="er-ic-amount-col">
+                <div class="input-group input-group-sm er-ic-signed-group">
+                  <button
+                    type="button"
+                    class="btn er-ic-sign-btn"
+                    [class.is-neg]="data.netProfitSign === '-'"
+                    aria-label="Toggle sign for Net Profit Before Tax"
+                    (click)="icState.toggleNetProfitSign()"
+                  >
+                    {{ data.netProfitSign }}
+                  </button>
+                  <input
+                    id="er-ic-net-profit"
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control text-end er-tabular"
+                    [class.text-danger]="data.netProfitBeforeTax < 0"
+                    [value]="formatSignedDisplay(data.netProfitBeforeTax, data.netProfitSign)"
+                    (change)="onNetProfitChange($event)"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 Collapsible Adjustment Groups -->
+            @for (group of data.groups; track group.id) {
+              <div class="er-ic-group mt-1">
+                <div class="er-ic-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <button
+                    type="button"
+                    class="er-ic-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    [attr.aria-expanded]="isGroupExpanded(group.id)"
+                    [attr.aria-controls]="'ic-panel-' + group.id"
+                    (click)="toggleGroup(group.id)"
+                  >
+                    <span class="er-ic-chevron-badge" aria-hidden="true">
+                      <i
+                        class="bi"
+                        [class.bi-chevron-up]="isGroupExpanded(group.id)"
+                        [class.bi-chevron-down]="!isGroupExpanded(group.id)"
+                      ></i>
+                    </span>
+                    <span class="fw-semibold text-dark">{{ group.title }}</span>
+                  </button>
+
+                  <er-button
+                    label="Manage Fields"
+                    icon="bi-pencil"
+                    variant="secondary"
+                    size="sm"
+                    (clicked)="openManageFields(group.id)"
+                  />
+                </div>
+
+                @if (isGroupExpanded(group.id)) {
+                  <div [id]="'ic-panel-' + group.id" class="p-2 p-md-3 d-flex flex-column gap-2">
+                    @for (row of group.rows; track row.id) {
+                      <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+                        <label class="er-ic-row-label mb-0" [for]="'ic-row-' + row.id">
+                          {{ row.label }}
+                        </label>
+                        <div class="er-ic-amount-col">
+                          @if (row.hasSignToggle) {
+                            <div class="input-group input-group-sm er-ic-signed-group">
+                              <button
+                                type="button"
+                                class="btn er-ic-sign-btn"
+                                [class.is-neg]="getRowDisplaySign(row) === '-'"
+                                [attr.aria-label]="'Toggle sign for ' + row.label"
+                                (click)="icState.toggleLineSign(group.id, row.id)"
+                              >
+                                {{ getRowDisplaySign(row) }}
+                              </button>
+                              <input
+                                [id]="'ic-row-' + row.id"
+                                type="text"
+                                inputmode="numeric"
+                                class="form-control text-end er-tabular"
+                                [class.text-danger]="row.amount < 0"
+                                [value]="formatSignedDisplay(row.amount, getRowDisplaySign(row))"
+                                (change)="onLineAmountChange(group.id, row, $event)"
+                              />
+                            </div>
+                          } @else {
+                            <input
+                              [id]="'ic-row-' + row.id"
+                              type="text"
+                              inputmode="numeric"
+                              class="form-control form-control-sm text-end er-tabular"
+                              [class.text-danger]="row.amount < 0"
+                              [value]="row.amount | bdCurrency"
+                              (change)="onLineAmountChange(group.id, row, $event)"
+                            />
+                          }
+                        </div>
+                      </div>
+                    } @empty {
+                      <div class="text-center py-3 small text-secondary">
+                        No fields selected for {{ group.title }}. Use <strong>Manage Fields</strong> to add lines.
+                      </div>
+                    }
+                  </div>
+                }
+
+                <!-- Subtotal Bar -->
+                <div class="er-ic-total-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
+                  <span class="fw-bold text-primary">{{ group.subtotalLabel }}</span>
+                  <span
+                    class="fw-bold er-tabular text-primary"
+                    [class.text-danger]="totals.groupSubtotals[group.id] < 0"
+                  >
+                    {{ totals.groupSubtotals[group.id] | bdCurrency }}
+                  </span>
+                </div>
+
+                <!-- Cumulative Calculated Income Bar -->
+                <div class="er-ic-total-bar er-ic-cumulative-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2 mt-2">
+                  <span class="fw-bold text-primary">{{ group.cumulativeLabel }}</span>
+                  <span
+                    class="fw-bold er-tabular text-primary"
+                    [class.text-danger]="totals.groupCumulatives[group.id] < 0"
+                  >
+                    {{ totals.groupCumulatives[group.id] | bdCurrency }}
+                  </span>
+                </div>
+              </div>
+            }
+
+            <!-- Final Allowable Entertainment Row & Income From Business Grand Total -->
+            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mt-1">
+              <label class="er-ic-row-label mb-0" for="er-ic-entertainment">
+                Less: Allowable Entertainment Expenses
+              </label>
+              <div class="er-ic-amount-col">
+                <input
+                  id="er-ic-entertainment"
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control form-control-sm text-end er-tabular"
+                  [value]="data.allowableEntertainment | bdCurrency"
+                  (change)="onEntertainmentChange($event)"
+                />
+              </div>
+            </div>
+
+            <div class="er-ic-total-bar er-ic-grand-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
+              <span class="fw-bold text-primary">Income From Business</span>
+              <span
+                class="fw-bold er-tabular text-primary"
+                [class.text-danger]="totals.incomeFromBusiness < 0"
+              >
+                {{ totals.incomeFromBusiness | bdCurrency }}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Action Bar -->
+        <div class="er-ic-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+          <div class="small text-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            @if (data.lastSavedAt) {
+              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
+            } @else {
+              <span>Local UI workspace state</span>
+            }
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <er-button label="Save Draft" variant="secondary" size="sm" (clicked)="saveDraft()" />
+            <er-button
+              label="Save & View Appendix 10"
+              icon="bi-file-earmark-check"
+              variant="primary"
+              size="sm"
+              (clicked)="saveAndViewCertificate()"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Manage Fields Modal -->
+      <er-statement-manage-fields-modal
+        [open]="manageFieldsGroupId() !== null"
+        [groupId]="manageFieldsGroupId()"
+        [title]="manageFieldsGroup() ? 'Manage Fields — ' + manageFieldsGroup()!.title : 'Manage Fields'"
+        [initialOptions]="manageFieldsOptions()"
+        defaultNewSign="+"
+        (closed)="manageFieldsGroupId.set(null)"
+        (saved)="onManageFieldsSaved($event)"
+      />
+    }
+  }
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to open the Income Computation Sheet."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

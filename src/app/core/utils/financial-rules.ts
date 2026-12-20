@@ -236,3 +236,54 @@ export function validateDepreciationRate(
     message: null,
   };
 }
+
+const UPPER_MONTHS = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+] as const;
+
+/**
+ * Derives upper-case period column labels ("30 JUN 2026" and "01 JUL 2025")
+ * from an ISO financialYearEnd date ("2026-06-30").
+ */
+export function deriveStatementPeriodLabels(
+  financialYearEnd: string | null | undefined,
+): { readonly currentPeriodLabel: string; readonly priorPeriodLabel: string } {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((financialYearEnd || '').trim());
+  if (!match) {
+    return { currentPeriodLabel: '30 JUN 2026', priorPeriodLabel: '01 JUL 2025' };
+  }
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const endDate = new Date(Date.UTC(year, monthIndex, day));
+  if (Number.isNaN(endDate.getTime()) || monthIndex < 0 || monthIndex > 11) {
+    return { currentPeriodLabel: '30 JUN 2026', priorPeriodLabel: '01 JUL 2025' };
+  }
+
+  const formatUpper = (d: Date): string => {
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mmm = UPPER_MONTHS[d.getUTCMonth()];
+    const yyyy = d.getUTCFullYear();
+    return `${dd} ${mmm} ${yyyy}`;
+  };
+
+  // Opening comparative date = (FY End - 1 year) + 1 day (e.g. 2026-06-30 -> 2025-07-01)
+  const startDate = new Date(Date.UTC(year - 1, monthIndex, day + 1));
+
+  return {
+    currentPeriodLabel: formatUpper(endDate),
+    priorPeriodLabel: formatUpper(startDate),
+  };
+}
+

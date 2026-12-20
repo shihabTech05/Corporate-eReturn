@@ -1,0 +1,168 @@
+<er-detail-drawer
+  [open]="open"
+  [title]="title"
+  [subtitle]="subtitle"
+  presentation="modal"
+  size="lg"
+  [closeOnEscape]="!hasNestedDialog"
+  (closed)="requestClose()"
+>
+  <div class="d-flex flex-column gap-3">
+    <!-- Search Input -->
+    <div class="input-group input-group-sm">
+      <span class="input-group-text bg-white border-end-0 text-secondary">
+        <i class="bi bi-search" aria-hidden="true"></i>
+      </span>
+      <label class="visually-hidden" for="er-stmt-mf-search">Search fields</label>
+      <input
+        id="er-stmt-mf-search"
+        type="search"
+        class="form-control border-start-0"
+        placeholder="Search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <!-- Collapsible Create New Field -->
+    <div class="er-mf-create-box">
+      <button
+        type="button"
+        class="er-mf-create-toggle w-100 d-flex align-items-center justify-content-between"
+        [attr.aria-expanded]="createExpanded()"
+        (click)="createExpanded.set(!createExpanded())"
+      >
+        <span class="d-inline-flex align-items-center gap-2 fw-semibold small text-primary">
+          <i class="bi bi-plus-circle" aria-hidden="true"></i>
+          Create New Field
+        </span>
+        <i
+          class="bi"
+          [class.bi-chevron-up]="createExpanded()"
+          [class.bi-chevron-down]="!createExpanded()"
+          aria-hidden="true"
+        ></i>
+      </button>
+
+      @if (createExpanded()) {
+        <div class="p-3 pt-2 border-top bg-white">
+          <label class="form-label small fw-medium mb-1" for="er-stmt-mf-custom">
+            Custom Field Name
+          </label>
+          <div class="d-flex flex-column flex-sm-row gap-2">
+            <input
+              id="er-stmt-mf-custom"
+              type="text"
+              class="form-control form-control-sm"
+              placeholder="Enter custom field name..."
+              [ngModel]="customFieldName()"
+              (ngModelChange)="customFieldName.set($event); customFieldError.set(null)"
+              (keydown.enter)="$event.preventDefault(); createCustomField()"
+            />
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <button
+                type="button"
+                class="btn btn-sm er-sign-pill"
+                [class.is-active]="customFieldSign() === '+'"
+                aria-label="Positive sign default"
+                title="Default positive (+)"
+                (click)="customFieldSign.set('+')"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm er-sign-pill is-neg"
+                [class.is-active]="customFieldSign() === '-'"
+                aria-label="Negative sign default"
+                title="Default negative (-)"
+                (click)="customFieldSign.set('-')"
+              >
+                -
+              </button>
+              <er-button
+                label="Create"
+                variant="primary"
+                size="sm"
+                (clicked)="createCustomField()"
+              />
+            </div>
+          </div>
+          @if (customFieldError()) {
+            <div class="mt-2">
+              <er-validation-message [message]="customFieldError()!" variant="danger" />
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Checklist -->
+    <div class="d-flex align-items-center justify-content-between small text-secondary">
+      <span>Available fields</span>
+      <span>{{ selectedCount() }} selected</span>
+    </div>
+
+    <div class="er-mf-list d-flex flex-column gap-2" role="group" aria-label="Available statement fields">
+      @for (opt of filteredOptions(); track opt.id) {
+        <label
+          class="er-mf-item d-flex align-items-center justify-content-between gap-2"
+          [class.is-checked]="opt.checked"
+          [class.is-locked]="opt.locked"
+        >
+          <span class="d-flex align-items-center gap-2 min-w-0">
+            <input
+              type="checkbox"
+              class="form-check-input mt-0 flex-shrink-0"
+              [checked]="opt.checked"
+              [disabled]="opt.locked"
+              (change)="toggleOption(opt.id)"
+            />
+            <span class="small fw-medium text-dark text-break">{{ opt.label }}</span>
+          </span>
+          <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+            @if (opt.noteNumber) {
+              <span class="badge text-bg-light border text-secondary">Note {{ opt.noteNumber }}</span>
+            }
+            @if (opt.locked) {
+              <span class="small text-secondary" title="Required line item">
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+              </span>
+            }
+          </span>
+        </label>
+      } @empty {
+        <div class="text-center py-3 small text-secondary">
+          No fields match "{{ searchQuery() }}".
+        </div>
+      }
+    </div>
+  </div>
+
+  <ng-container drawer-footer>
+    <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
+    <er-button label="Save & Add Field" variant="primary" size="sm" (clicked)="requestSave()" />
+  </ng-container>
+</er-detail-drawer>
+
+<er-confirm-dialog
+  [open]="removeConfirmOpen()"
+  title="Remove populated fields?"
+  [message]="'Unchecking these fields will remove their saved amounts from this statement: ' + populatedRemovedNames() + '. Do you want to continue?'"
+  confirmLabel="Remove Fields"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmRemovePopulated()"
+  (cancelled)="removeConfirmOpen.set(false)"
+/>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  title="Discard field changes?"
+  message="You have unsaved field selections in Manage Fields. Closing now will discard those changes."
+  confirmLabel="Discard Changes"
+  cancelLabel="Keep Editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>

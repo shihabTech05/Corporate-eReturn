@@ -20,6 +20,21 @@ export const PPE_PROPERTY_TYPES: readonly string[] = [
   'Other',
 ];
 
+export const BS_BANK_CATALOG: readonly string[] = [
+  'BRAC Bank PLC',
+  'Bank Asia PLC',
+  'City Bank PLC',
+  'Eastern Bank PLC',
+  'Dhaka Bank PLC',
+  'Dutch-Bangla Bank PLC',
+  'Mercantile Bank PLC',
+  'Sonali Bank PLC',
+  'IDLC Finance Limited',
+  'Bangladesh Infrastructure Finance Fund Limited',
+  'Alliance Finance PLC',
+  'Other',
+];
+
 /**
  * Available field catalogs per Balance Sheet group.
  * Non Current Asset catalog matches "4. Balance Sheet-Manage Field.png".
@@ -41,6 +56,7 @@ export const BALANCE_SHEET_FIELD_CATALOG: Readonly<Record<BalanceSheetGroupId, r
     ],
     'current-asset': [
       'Cash and cash equivalents',
+      'Cash at bank',
       'Inventories',
       'Trade receivables',
       'Other receivables',

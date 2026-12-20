@@ -4,6 +4,7 @@ import { BusinessListComponent } from './features/business/business-list/busines
 import { DesignSystemShowcaseComponent } from './features/design-system/design-system-showcase.component';
 import { ServiceContextViewComponent } from './features/entry/service-selection/service-context-view.component';
 import { ServiceSelectionComponent } from './features/entry/service-selection/service-selection.component';
+import { IncomeComputationShellComponent } from './features/income-computation/income-computation-shell/income-computation-shell.component';
 
 export const APP_ROUTES: Routes = [
   {
@@ -25,6 +26,11 @@ export const APP_ROUTES: Routes = [
     path: 'audited-accounts',
     component: AuditedAccountsShellComponent,
     title: 'Audited Accounts — Corporate eReturn',
+  },
+  {
+    path: 'income-computation',
+    component: IncomeComputationShellComponent,
+    title: 'Income Computation Sheet — Corporate eReturn',
   },
   {
     path: 'regular-return',

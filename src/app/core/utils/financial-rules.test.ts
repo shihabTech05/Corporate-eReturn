@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   calculateParentNetFromChildren,
+  deriveStatementPeriodLabels,
   formatBdCurrency,
   parseCurrencyInput,
   reconcileBalanceSheet,
@@ -88,5 +89,23 @@ describe('financial-rules: duplicate note mapping & depreciation rate', () => {
     assert.equal(validateDepreciationRate(-0.1).isValid, false);
     assert.equal(validateDepreciationRate(100.5).isValid, false);
     assert.equal(validateDepreciationRate('').isValid, false);
+  });
+});
+
+describe('financial-rules: statement period label derivation', () => {
+  it('derives current and prior reporting dates from standard Bangladesh FY end', () => {
+    const june = deriveStatementPeriodLabels('2026-06-30');
+    assert.equal(june.currentPeriodLabel, '30 JUN 2026');
+    assert.equal(june.priorPeriodLabel, '01 JUL 2025');
+
+    const dec = deriveStatementPeriodLabels('2025-12-31');
+    assert.equal(dec.currentPeriodLabel, '31 DEC 2025');
+    assert.equal(dec.priorPeriodLabel, '01 JAN 2025');
+  });
+
+  it('falls back safely when financialYearEnd is empty or malformed', () => {
+    const fallback = deriveStatementPeriodLabels('');
+    assert.equal(fallback.currentPeriodLabel, '30 JUN 2026');
+    assert.equal(fallback.priorPeriodLabel, '01 JUL 2025');
   });
 });

@@ -1,0 +1,108 @@
+.er-ic-main-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--er-primary);
+}
+
+.er-ic-table-header {
+  background-color: var(--er-header-tint);
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--er-border-strong);
+}
+
+.er-ic-row {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+}
+
+.er-ic-row-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--er-ink);
+}
+
+.er-ic-amount-col {
+  width: 100%;
+
+  @media (min-width: 768px) {
+    width: 240px;
+    flex-shrink: 0;
+  }
+}
+
+.er-ic-signed-group {
+  .er-ic-sign-btn {
+    min-width: 36px;
+    border: 1px solid var(--er-border-strong);
+    background-color: var(--er-bg-subtle);
+    color: var(--er-ink);
+    font-weight: 700;
+
+    &.is-neg {
+      color: var(--er-danger);
+      background-color: var(--er-danger-bg);
+      border-color: var(--er-danger-border);
+    }
+  }
+}
+
+.er-ic-group {
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+  overflow: hidden;
+}
+
+.er-ic-group-bar {
+  background-color: var(--er-header-tint);
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--er-border-strong);
+}
+
+.er-ic-group-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.er-ic-chevron-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #214e6b;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+}
+
+.er-ic-total-bar {
+  background: linear-gradient(90deg, #e7f1f6 0%, #d5e6ef 100%);
+  border-top: 1px solid #bfd7e5;
+  border-left: 4px solid var(--er-primary);
+  font-size: 0.88rem;
+}
+
+.er-ic-cumulative-bar {
+  border-radius: var(--er-radius-sm);
+  border: 1px solid #bfd7e5;
+  border-left: 4px solid var(--er-primary);
+}
+
+.er-ic-grand-bar {
+  border-radius: var(--er-radius-sm);
+  border: 1px solid #aac9db;
+  border-left: 4px solid var(--er-primary);
+  background: linear-gradient(90deg, #e5f3f9 0%, #c8e3f0 100%);
+}
+
+.er-ic-footer-bar {
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  padding: 0.75rem 1rem;
+}

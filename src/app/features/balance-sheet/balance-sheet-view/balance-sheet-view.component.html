@@ -254,7 +254,7 @@
                                   class="form-control text-end er-tabular"
                                   [class.text-danger]="row.currentAmount < 0"
                                   [value]="row.currentAmount | bdCurrency"
-                                  (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                  (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target))"
                                 />
                               </div>
                             }
@@ -294,7 +294,7 @@
                                   class="form-control text-end er-tabular"
                                   [class.text-danger]="row.priorAmount < 0"
                                   [value]="row.priorAmount | bdCurrency"
-                                  (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                  (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target))"
                                 />
                               </div>
                             }
@@ -359,7 +359,7 @@
                                     inputmode="numeric"
                                     class="form-control text-end er-tabular"
                                     [value]="row.currentAmount | bdCurrency"
-                                    (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                    (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target))"
                                   />
                                 </div>
                               }
@@ -390,7 +390,7 @@
                                     inputmode="numeric"
                                     class="form-control text-end er-tabular"
                                     [value]="row.priorAmount | bdCurrency"
-                                    (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                    (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target))"
                                   />
                                 </div>
                               }
@@ -424,7 +424,7 @@
                               inputmode="numeric"
                               class="form-control form-control-sm text-end er-tabular"
                               [value]="group.aggregateCurrent | bdCurrency"
-                              (change)="onAggregateAmountChange(group.id, 'current', $any($event.target).value)"
+                              (change)="onAggregateAmountChange(group.id, 'current', $any($event.target))"
                             />
                           </div>
                           <div class="col-12 col-sm-6">
@@ -437,7 +437,7 @@
                               inputmode="numeric"
                               class="form-control form-control-sm text-end er-tabular"
                               [value]="group.aggregatePrior | bdCurrency"
-                              (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target).value)"
+                              (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target))"
                             />
                           </div>
                         </div>
@@ -649,7 +649,7 @@
                                   inputmode="numeric"
                                   class="form-control text-end er-tabular"
                                   [value]="row.currentAmount | bdCurrency"
-                                  (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                  (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target))"
                                 />
                               </div>
                             }
@@ -685,7 +685,7 @@
                                   inputmode="numeric"
                                   class="form-control text-end er-tabular"
                                   [value]="row.priorAmount | bdCurrency"
-                                  (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                  (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target))"
                                 />
                               </div>
                             }
@@ -703,13 +703,25 @@
                                 </div>
                               }
                             </div>
-                            <er-button
-                              [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
-                              icon="bi-calculator"
-                              variant="secondary"
-                              size="sm"
-                              (clicked)="openNotesModal(group.id, row.id)"
-                            />
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                              <er-button
+                                [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
+                                icon="bi-calculator"
+                                variant="secondary"
+                                size="sm"
+                                (clicked)="openNotesModal(group.id, row.id)"
+                              />
+                              @if (row.noteNumber) {
+                                <button
+                                  type="button"
+                                  class="btn btn-sm er-note-unlink-btn er-touch-44"
+                                  [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
+                                  (click)="requestInlineUnlink(group.id, row)"
+                                >
+                                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                              }
+                            </div>
                           </div>
                           <div class="row g-2 pt-2 border-top">
                             <div class="col-12 col-sm-6">
@@ -736,7 +748,7 @@
                                     inputmode="numeric"
                                     class="form-control text-end er-tabular"
                                     [value]="row.currentAmount | bdCurrency"
-                                    (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target).value)"
+                                    (change)="onDirectAmountChange(group.id, row, 'current', $any($event.target))"
                                   />
                                 </div>
                               }
@@ -765,7 +777,7 @@
                                     inputmode="numeric"
                                     class="form-control text-end er-tabular"
                                     [value]="row.priorAmount | bdCurrency"
-                                    (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target).value)"
+                                    (change)="onDirectAmountChange(group.id, row, 'prior', $any($event.target))"
                                   />
                                 </div>
                               }
@@ -798,7 +810,7 @@
                               inputmode="numeric"
                               class="form-control form-control-sm text-end er-tabular"
                               [value]="group.aggregateCurrent | bdCurrency"
-                              (change)="onAggregateAmountChange(group.id, 'current', $any($event.target).value)"
+                              (change)="onAggregateAmountChange(group.id, 'current', $any($event.target))"
                             />
                           </div>
                           <div class="col-12 col-sm-6">
@@ -811,7 +823,7 @@
                               inputmode="numeric"
                               class="form-control form-control-sm text-end er-tabular"
                               [value]="group.aggregatePrior | bdCurrency"
-                              (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target).value)"
+                              (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target))"
                             />
                           </div>
                         </div>
@@ -884,8 +896,7 @@
               iconPosition="end"
               variant="primary"
               size="sm"
-              [disabled]="true"
-              disabledReason="Income statement is scheduled for Batch 4"
+              (clicked)="saveAndContinue()"
             />
           </div>
         </div>
@@ -905,6 +916,7 @@
         [groupId]="notesTarget()?.groupId ?? null"
         [row]="activeNotesRow()"
         [allGroups]="data.groups"
+        [externalNoteAssignments]="allNoteAssignments"
         [currentPeriodLabel]="data.currentPeriodLabel"
         [priorPeriodLabel]="data.priorPeriodLabel"
         (closed)="notesTarget.set(null)"

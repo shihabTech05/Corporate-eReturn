@@ -8,7 +8,7 @@
 .er-index-panel {
   position: sticky;
   top: 1rem;
-  max-height: calc(100dvh - 220px);
+  max-height: calc(100dvh - 180px);
 }
 
 .er-index-list {
@@ -23,7 +23,7 @@
   color: var(--er-ink);
   border: 1px solid #e7edf2;
   border-radius: var(--er-radius-sm);
-  padding: 0.6rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
@@ -65,7 +65,7 @@
 
 .er-doc-entity {
   color: var(--er-primary);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
@@ -82,17 +82,43 @@
   padding: 0.9rem 1rem;
 }
 
-.er-upcoming-section {
-  background-color: var(--er-bg-subtle);
-  scroll-margin-top: 1rem;
+.er-full-stmt-table {
+  font-size: 0.84rem;
+
+  .er-full-table-head th {
+    background-color: var(--er-table-head-bg);
+    color: var(--er-table-head-text);
+    font-weight: 600;
+  }
+
+  .er-full-group-row th {
+    background-color: #eff6fa;
+  }
+
+  .er-full-subtotal-row td {
+    background-color: #f6f9fb;
+  }
+
+  .er-full-total-row td {
+    background-color: #dcecf7;
+    color: var(--er-primary);
+  }
 }
 
-.er-note-anchor-row {
-  padding: 0.45rem 0.65rem;
-  background-color: var(--er-bg-surface);
-  border: 1px solid var(--er-border);
-  border-radius: var(--er-radius-xs);
+.er-full-note-block {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--er-border);
   scroll-margin-top: 1rem;
+
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+.er-note-prose {
+  white-space: pre-line;
+  line-height: 1.55;
 }
 
 @media (max-width: 991.98px) {
@@ -114,6 +140,7 @@
   .er-document-sheet {
     border: 0 !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 0 0 1rem 0 !important;
+    break-inside: avoid-page;
   }
 }

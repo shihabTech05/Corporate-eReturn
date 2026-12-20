@@ -1,0 +1,48 @@
+.er-desc-panel {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-subtle);
+  overflow: hidden;
+}
+
+.er-desc-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0.6rem 0.85rem;
+  min-height: 40px;
+}
+
+.er-calc-notice {
+  background-color: var(--er-bg-subtle);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  padding: 0.5rem 0.75rem;
+}
+
+.er-calc-table-wrap {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+}
+
+.er-sign-btn {
+  min-width: 32px;
+  border: 1px solid var(--er-border-strong);
+  background-color: var(--er-bg-subtle);
+  color: var(--er-ink);
+  font-weight: 700;
+
+  &.is-neg {
+    color: var(--er-danger);
+    background-color: var(--er-danger-bg);
+    border-color: var(--er-danger-border);
+  }
+}
+
+.er-del-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

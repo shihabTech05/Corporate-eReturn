@@ -1,0 +1,541 @@
+@if (businessState.selectedBusiness(); as biz) {
+  <div class="er-notes-workspace">
+    @if (!biz.hasSuppliedFinancialDataset && noteRegistry.unifiedNoteTree().length === 0) {
+      <div class="mb-3">
+        <er-validation-message
+          mode="banner"
+          variant="info"
+          title="Blank Notes workspace for this entity"
+          message="No supplied disclosure notes exist for this business. Click + Add Note to create disclosure notes or assign note references inside Balance Sheet, Income Statement, or Cash Flow."
+          actionLabel="Switch Business"
+          (actionClicked)="manageBusinessRequested.emit()"
+        />
+      </div>
+    }
+
+    <!-- Two-Pane Layout matching "8. Notes.png" -->
+    <div class="row g-3 align-items-start">
+      <!-- LEFT PANE: Notes Index -->
+      <div class="col-12 col-lg-4 col-xl-3">
+        <section class="er-card overflow-hidden er-notes-index-card" aria-labelledby="er-notes-index-title">
+          <div class="er-notes-pane-header d-flex align-items-center justify-content-between gap-2">
+            <h2 id="er-notes-index-title" class="h6 fw-semibold mb-0 text-dark">Notes Index</h2>
+            <er-button
+              label="Add Note"
+              icon="bi-plus-lg"
+              variant="secondary"
+              size="sm"
+              (clicked)="openAddNoteFlow()"
+            />
+          </div>
+
+          <div class="p-3 d-flex flex-column gap-3">
+            <!-- Search Input matching screenshot -->
+            <div class="input-group input-group-sm">
+              <label class="visually-hidden" for="er-notes-search">Search by number or title</label>
+              <input
+                id="er-notes-search"
+                type="search"
+                class="form-control"
+                placeholder="Search by number or title"
+                [ngModel]="searchQuery()"
+                (ngModelChange)="searchQuery.set($event)"
+              />
+              <span class="input-group-text bg-white text-secondary">
+                <i class="bi bi-search" aria-hidden="true"></i>
+              </span>
+            </div>
+
+            <!-- Hierarchical Note Tree -->
+            <nav class="er-notes-tree" aria-label="Audited accounts notes index">
+              @if (filteredTree().length > 0) {
+                @for (node of filteredTree(); track node.id) {
+                  <ng-container
+                    *ngTemplateOutlet="noteTreeItemTpl; context: { $implicit: node, depth: 0 }"
+                  />
+                }
+              } @else {
+                <div class="text-center py-4 small text-secondary">
+                  @if (searchQuery().trim()) {
+                    No notes match "{{ searchQuery() }}".
+                  } @else {
+                    No notes added yet. Click <strong>+ Add Note</strong> to start.
+                  }
+                </div>
+              }
+            </nav>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT PANE: Notes Description -->
+      <div class="col-12 col-lg-8 col-xl-9">
+        <section class="er-card overflow-hidden er-notes-detail-card" aria-labelledby="er-notes-desc-title">
+          <div class="er-notes-pane-header d-flex align-items-center justify-content-between gap-2">
+            <h2 id="er-notes-desc-title" class="h6 fw-semibold mb-0 text-dark">Notes Description</h2>
+            @if (selectedNote(); as note) {
+              <er-status-badge
+                [label]="note.sourceLabel"
+                [variant]="getSourceBadgeVariant(note.source)"
+              />
+            }
+          </div>
+
+          <div class="p-3 p-md-4">
+            @if (selectedNote(); as note) {
+              <!-- Selected Note Header + Edit / Delete Actions matching "8. Notes.png" -->
+              <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+                <div class="min-w-0">
+                  <h3 class="h5 fw-bold text-dark mb-1">
+                    <span class="text-primary me-1">{{ note.noteNumber }}</span>
+                    {{ note.title }}
+                  </h3>
+                  @if (note.source !== 'standalone' && note.sourceGroupTitle) {
+                    <div class="small text-secondary">
+                      Linked from <strong>{{ note.sourceLabel }}</strong> · {{ note.sourceGroupTitle }}
+                    </div>
+                  }
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                  @if (note.source !== 'standalone') {
+                    <er-button
+                      [label]="'View in ' + note.sourceLabel"
+                      icon="bi-box-arrow-up-right"
+                      variant="quiet"
+                      size="sm"
+                      (clicked)="openSourceStatement(note.source)"
+                    />
+                  }
+                  <er-button
+                    label="Edit Note"
+                    icon="bi-pencil"
+                    variant="secondary"
+                    size="sm"
+                    (clicked)="openEditNote()"
+                  />
+                  <er-button
+                    [label]="note.source === 'standalone' ? 'Delete Note' : 'Unlink Note'"
+                    icon="bi-trash"
+                    variant="destructive"
+                    size="sm"
+                    (clicked)="deleteConfirmOpen.set(true)"
+                  />
+                </div>
+              </div>
+
+              <!-- Parent Note Summary Table matching "8. Notes.png" (green-tinted current period column) -->
+              @if (note.children.length > 0) {
+                <div class="table-responsive mb-4">
+                  <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                    <thead>
+                      <tr class="er-note-table-head">
+                        <th scope="col">Property</th>
+                        <th scope="col" class="text-center" style="width: 90px;">Notes</th>
+                        <th scope="col" class="text-end er-current-col" style="min-width: 150px;">
+                          {{ currentPeriodLabel }}
+                        </th>
+                        <th scope="col" class="text-end" style="min-width: 150px;">
+                          {{ priorPeriodLabel }}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (child of note.children; track child.id) {
+                        <tr>
+                          <td>
+                            <button
+                              type="button"
+                              class="btn btn-link btn-sm p-0 text-start text-decoration-none fw-medium text-dark er-child-link"
+                              (click)="selectNote(child)"
+                            >
+                              {{ child.title }}
+                            </button>
+                          </td>
+                          <td class="text-center fw-semibold text-primary">{{ child.noteNumber }}</td>
+                          <td class="text-end er-tabular er-current-col">
+                            {{ child.currentAmount | bdCurrency }}
+                          </td>
+                          <td class="text-end er-tabular">
+                            {{ child.priorAmount | bdCurrency }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr class="fw-bold">
+                        <td colspan="2">Total</td>
+                        <td class="text-end er-tabular er-current-col">
+                          {{ selectedChildTotals().current | bdCurrency }}
+                        </td>
+                        <td class="text-end er-tabular">
+                          {{ selectedChildTotals().prior | bdCurrency }}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <!-- Child Sub-Note Narratives rendered sequentially matching "8. Notes.png" -->
+                <div class="d-flex flex-column gap-4">
+                  @for (child of note.children; track child.id) {
+                    <article class="er-subnote-section">
+                      <h4 class="h6 fw-bold text-dark mb-2">
+                        <span class="text-primary me-1">{{ child.noteNumber }}</span>
+                        {{ child.title }}
+                      </h4>
+                      @if (child.description) {
+                        <p class="small text-dark lh-lg mb-2">{{ child.description }}</p>
+                      }
+                      @if (child.children.length > 0) {
+                        <div class="ps-3 border-start d-flex flex-column gap-2 mt-2">
+                          @for (grand of child.children; track grand.id) {
+                            <div>
+                              <div class="small fw-semibold text-dark">
+                                <span class="text-primary me-1">{{ grand.noteNumber }}</span>
+                                {{ grand.title }}
+                              </div>
+                              @if (grand.description) {
+                                <p class="small text-secondary mb-0">{{ grand.description }}</p>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </article>
+                  }
+                </div>
+              } @else {
+                <!-- Single / Leaf Note Description & Financial Breakdown -->
+                @if (note.description) {
+                  <p class="small text-dark lh-lg mb-4">{{ note.description }}</p>
+                } @else {
+                  <p class="small text-secondary fst-italic mb-4">
+                    No disclosure text entered yet. Click <strong>Edit Note</strong> to add narrative details.
+                  </p>
+                }
+
+                <!-- Linked Statement Reported Summary Box -->
+                @if (note.source !== 'standalone' || note.currentAmount !== 0 || note.priorAmount !== 0) {
+                  <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                      <thead>
+                        <tr class="er-note-table-head">
+                          <th scope="col">Particulars</th>
+                          <th scope="col" class="text-center" style="width: 90px;">Note</th>
+                          <th scope="col" class="text-end er-current-col" style="min-width: 160px;">
+                            {{ currentPeriodLabel }}
+                          </th>
+                          <th scope="col" class="text-end" style="min-width: 160px;">
+                            {{ priorPeriodLabel }}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="fw-medium">{{ note.title }}</td>
+                          <td class="text-center fw-semibold text-primary">{{ note.noteNumber }}</td>
+                          <td class="text-end er-tabular fw-semibold er-current-col" [class.text-danger]="note.currentAmount < 0">
+                            {{ note.currentAmount | bdCurrency }}
+                          </td>
+                          <td class="text-end er-tabular" [class.text-danger]="note.priorAmount < 0">
+                            {{ note.priorAmount | bdCurrency }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                }
+
+                <!-- Linked General Breakdown Schedule -->
+                @if (note.generalRows.length > 0) {
+                  <h4 class="h6 fw-semibold text-dark mb-2">Supporting Breakdown</h4>
+                  <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                      <thead>
+                        <tr class="er-note-table-head">
+                          <th scope="col">Particulars</th>
+                          <th scope="col" class="text-end er-current-col">{{ currentPeriodLabel }}</th>
+                          <th scope="col" class="text-end">{{ priorPeriodLabel }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (item of note.generalRows; track item.id) {
+                          <tr>
+                            <td>{{ item.particulars }}</td>
+                            <td class="text-end er-tabular er-current-col">
+                              {{ (item.currentSign === '-' ? -item.currentMagnitude : item.currentMagnitude) | bdCurrency }}
+                            </td>
+                            <td class="text-end er-tabular">
+                              {{ (item.priorSign === '-' ? -item.priorMagnitude : item.priorMagnitude) | bdCurrency }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr class="fw-bold">
+                          <td>Breakdown Total</td>
+                          <td class="text-end er-tabular er-current-col">
+                            {{ selectedGeneralTotals().current | bdCurrency }}
+                          </td>
+                          <td class="text-end er-tabular">
+                            {{ selectedGeneralTotals().prior | bdCurrency }}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                }
+
+                <!-- Linked PPE Schedule Preview (e.g., Note 8 Property, Plant and Equipment) -->
+                @if (note.breakdownKind === 'ppe' && note.ppeRows.length > 0 && selectedPpeTotals(); as ppeTotals) {
+                  <h4 class="h6 fw-semibold text-dark mb-2">Property, Plant &amp; Equipment Schedule</h4>
+                  <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                      <thead>
+                        <tr class="er-note-table-head">
+                          <th scope="col">Property Type &amp; Description</th>
+                          <th scope="col" class="text-end">Opening WDV</th>
+                          <th scope="col" class="text-end">Addition</th>
+                          <th scope="col" class="text-end">Disposal</th>
+                          <th scope="col" class="text-end er-current-col">Closing WDV</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (ppe of note.ppeRows; track ppe.id; let pi = $index) {
+                          <tr>
+                            <td>
+                              <div class="fw-medium text-dark">
+                                {{ ppe.propertyType === 'Other' ? ppe.customPropertyType : ppe.propertyType }}
+                              </div>
+                              @if (ppe.description) {
+                                <div class="text-secondary" style="font-size: 0.76rem;">{{ ppe.description }}</div>
+                              }
+                            </td>
+                            <td class="text-end er-tabular">{{ ppe.openingWdv | bdCurrency }}</td>
+                            <td class="text-end er-tabular">{{ ppe.addition | bdCurrency }}</td>
+                            <td class="text-end er-tabular">{{ ppe.disposal | bdCurrency }}</td>
+                            <td class="text-end er-tabular fw-semibold er-current-col">
+                              {{ getPpeClosingWdv(pi) | bdCurrency }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr class="fw-bold">
+                          <td>Total</td>
+                          <td class="text-end er-tabular">{{ ppeTotals.openingWdv | bdCurrency }}</td>
+                          <td class="text-end er-tabular">{{ ppeTotals.addition | bdCurrency }}</td>
+                          <td class="text-end er-tabular">{{ ppeTotals.disposal | bdCurrency }}</td>
+                          <td class="text-end er-tabular er-current-col">{{ ppeTotals.closingWdv | bdCurrency }}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                }
+
+                <!-- Linked Bank / Long-Term Loan Schedule Preview -->
+                @if ((note.breakdownKind === 'bank' || note.breakdownKind === 'loan') && (note.bankLoanRows?.length ?? 0) > 0) {
+                  <h4 class="h6 fw-semibold text-dark mb-2">{{ note.title }} Breakdown</h4>
+                  <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                      <thead>
+                        <tr class="er-note-table-head">
+                          <th scope="col">Bank Name</th>
+                          <th scope="col">Branch Name</th>
+                          <th scope="col">Account Number</th>
+                          <th scope="col" class="text-end er-current-col">{{ currentPeriodLabel }}</th>
+                          <th scope="col" class="text-end">{{ priorPeriodLabel }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (bl of note.bankLoanRows ?? []; track bl.id) {
+                          <tr>
+                            <td>{{ bl.bankName === 'Other' ? bl.customBankName : bl.bankName }}</td>
+                            <td>{{ bl.branchName || '—' }}</td>
+                            <td class="er-tabular">{{ bl.accountNumber || '—' }}</td>
+                            <td class="text-end er-tabular er-current-col">
+                              {{ (bl.currentSign === '-' ? -bl.currentMagnitude : bl.currentMagnitude) | bdCurrency }}
+                            </td>
+                            <td class="text-end er-tabular">
+                              {{ (bl.priorSign === '-' ? -bl.priorMagnitude : bl.priorMagnitude) | bdCurrency }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr class="fw-bold">
+                          <td colspan="3">Total Amount</td>
+                          <td class="text-end er-tabular er-current-col">
+                            {{ selectedBankLoanTotals().current | bdCurrency }}
+                          </td>
+                          <td class="text-end er-tabular">
+                            {{ selectedBankLoanTotals().prior | bdCurrency }}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                }
+
+                <!-- Linked Share Capital Schedule Preview -->
+                @if (note.breakdownKind === 'shares' && (note.shareholderRows?.length ?? 0) > 0 && selectedShareCapitalTotals(); as shTotals) {
+                  <h4 class="h6 fw-semibold text-dark mb-2">Share Capital Schedule</h4>
+                  @if (note.shareCapitalAuthorized; as authCap) {
+                    <div class="small text-secondary mb-2">
+                      Authorized Capital:
+                      <strong>{{ authCap.currentShares | bdCurrency }}</strong> shares ({{ currentPeriodLabel }} value:
+                      <strong class="er-tabular">{{ authCap.currentValue | bdCurrency }}</strong>)
+                    </div>
+                  }
+                  <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                      <thead>
+                        <tr class="er-note-table-head">
+                          <th scope="col">Shareholder</th>
+                          <th scope="col">TIN</th>
+                          <th scope="col" class="text-end">{{ currentPeriodLabel }} Shares</th>
+                          <th scope="col" class="text-end er-current-col">{{ currentPeriodLabel }} Value</th>
+                          <th scope="col" class="text-end">{{ priorPeriodLabel }} Value</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (sh of note.shareholderRows ?? []; track sh.id) {
+                          <tr>
+                            <td>{{ sh.name }}</td>
+                            <td class="er-tabular">{{ sh.havingTin ? sh.tin : '—' }}</td>
+                            <td class="text-end er-tabular">{{ sh.currentShares | bdCurrency }}</td>
+                            <td class="text-end er-tabular er-current-col">{{ sh.currentValue | bdCurrency }}</td>
+                            <td class="text-end er-tabular">{{ sh.priorValue | bdCurrency }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr class="fw-bold">
+                          <td colspan="2">Total</td>
+                          <td class="text-end er-tabular">{{ shTotals.currentShares | bdCurrency }}</td>
+                          <td class="text-end er-tabular er-current-col">{{ shTotals.currentValue | bdCurrency }}</td>
+                          <td class="text-end er-tabular">{{ shTotals.priorValue | bdCurrency }}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                }
+              }
+            } @else {
+              <er-empty-state
+                title="No note selected"
+                description="Select a note from the Notes Index or click + Add Note to create a disclosure note."
+                icon="bi-journal-text"
+                actionLabel="Add Note"
+                actionIcon="bi-plus-lg"
+                (actionClicked)="openAddNoteFlow()"
+              />
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recursive Tree Node Template -->
+  <ng-template #noteTreeItemTpl let-node let-depth="depth">
+    <div class="er-tree-node" [style.paddingLeft.px]="depth * 14">
+      <div
+        class="er-tree-row d-flex align-items-center gap-1"
+        [class.is-active]="selectedNote()?.id === node.id"
+      >
+        @if (node.children.length > 0) {
+          <button
+            type="button"
+            class="er-tree-expand-btn flex-shrink-0"
+            [attr.aria-expanded]="isExpanded(node.id)"
+            [attr.aria-label]="'Toggle sub-notes for ' + node.noteNumber + ' ' + node.title"
+            (click)="toggleExpand(node.id, $event)"
+          >
+            <i
+              class="bi"
+              [class.bi-chevron-down]="isExpanded(node.id)"
+              [class.bi-chevron-right]="!isExpanded(node.id)"
+              aria-hidden="true"
+            ></i>
+          </button>
+        } @else {
+          <span class="er-tree-leaf-spacer flex-shrink-0" aria-hidden="true"></span>
+        }
+
+        <button
+          type="button"
+          class="er-tree-select-btn text-start flex-grow-1 min-w-0 d-flex align-items-center justify-content-between gap-2"
+          (click)="selectNote(node)"
+        >
+          <span class="text-truncate">
+            <strong class="me-1">{{ node.noteNumber }}</strong>
+            <span>{{ node.title }}</span>
+          </span>
+          @if (node.source !== 'standalone') {
+            <span class="er-tree-source-tag flex-shrink-0" [title]="'Linked from ' + node.sourceLabel">
+              {{ node.source === 'balance-sheet' ? 'BS' : node.source === 'income-statement' ? 'IS' : 'CF' }}
+            </span>
+          }
+        </button>
+      </div>
+
+      @if (node.children.length > 0 && isExpanded(node.id)) {
+        <div class="er-tree-children">
+          @for (child of node.children; track child.id) {
+            <ng-container
+              *ngTemplateOutlet="noteTreeItemTpl; context: { $implicit: child, depth: depth + 1 }"
+            />
+          }
+        </div>
+      }
+    </div>
+  </ng-template>
+
+  <!-- Manage Notes Template Picker Modal ("9. Manage Notes.png") -->
+  <er-manage-notes-modal
+    [open]="manageNotesOpen()"
+    (closed)="manageNotesOpen.set(false)"
+    (proceedRequested)="onProceedFromManageNotes($event)"
+  />
+
+  <!-- Note Create / Edit Modal with cross-statement duplicate validation -->
+  <er-note-editor-modal
+    [open]="editorOpen()"
+    [mode]="editorMode()"
+    [initialTitle]="editorInitialTitle()"
+    [editingNode]="editorMode() === 'edit' ? selectedNote() : null"
+    [standaloneParentCandidates]="notesState.activeData()?.notes ?? []"
+    [allNoteAssignments]="noteRegistry.allNoteAssignments()"
+    [currentPeriodLabel]="currentPeriodLabel"
+    [priorPeriodLabel]="priorPeriodLabel"
+    (closed)="editorOpen.set(false)"
+    (saved)="onNoteSaved($event)"
+  />
+
+  <!-- Delete / Unlink Confirmation -->
+  <er-confirm-dialog
+    [open]="deleteConfirmOpen()"
+    [title]="selectedNote()?.source === 'standalone' ? 'Delete disclosure note?' : 'Unlink statement note?'"
+    [message]="
+      selectedNote()?.source === 'standalone'
+        ? 'Delete Note ' + (selectedNote()?.noteNumber ?? '') + ' (' + (selectedNote()?.title ?? '') + ') and any nested sub-notes from local UI state?'
+        : 'Unlink Note ' + (selectedNote()?.noteNumber ?? '') + ' from ' + (selectedNote()?.sourceLabel ?? 'its statement') + '? The line item amount will be retained.'
+    "
+    [confirmLabel]="selectedNote()?.source === 'standalone' ? 'Delete Note' : 'Unlink Note'"
+    cancelLabel="Cancel"
+    variant="destructive"
+    (confirmed)="confirmDeleteSelected()"
+    (cancelled)="deleteConfirmOpen.set(false)"
+  />
+} @else {
+  <er-empty-state
+    title="Select a business first"
+    description="Select a business in Manage Business to open the Notes workspace."
+    icon="bi-building-exclamation"
+    actionLabel="Manage Business"
+    actionIcon="bi-gear"
+    (actionClicked)="manageBusinessRequested.emit()"
+  />
+}

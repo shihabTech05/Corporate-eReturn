@@ -11,7 +11,7 @@ export type BalanceSheetGroupId =
 
 export type BalanceSheetViewMode = 'summary' | 'extended';
 
-export type BreakdownKind = 'general' | 'ppe';
+export type BreakdownKind = 'general' | 'ppe' | 'bank' | 'loan' | 'shares';
 
 export type AmountSign = '+' | '-';
 
@@ -22,6 +22,36 @@ export interface GeneralBreakdownRow {
   readonly currentMagnitude: number;
   readonly priorSign: AmountSign;
   readonly priorMagnitude: number;
+}
+
+export interface BankLoanBreakdownRow {
+  readonly id: string;
+  readonly bankName: string;
+  readonly customBankName: string;
+  readonly branchName: string;
+  readonly accountNumber: string;
+  readonly currentSign: AmountSign;
+  readonly currentMagnitude: number;
+  readonly priorSign: AmountSign;
+  readonly priorMagnitude: number;
+}
+
+export interface ShareCapitalAuthorizedInfo {
+  readonly currentShares: number;
+  readonly currentValue: number;
+  readonly priorShares: number;
+  readonly priorValue: number;
+}
+
+export interface ShareholderBreakdownRow {
+  readonly id: string;
+  readonly havingTin: boolean;
+  readonly tin: string;
+  readonly name: string;
+  readonly currentShares: number;
+  readonly currentValue: number;
+  readonly priorShares: number;
+  readonly priorValue: number;
 }
 
 export interface PpeBreakdownRow {
@@ -79,6 +109,9 @@ export interface BalanceSheetAccountRow {
   readonly locked?: boolean;
   readonly generalRows: readonly GeneralBreakdownRow[];
   readonly ppeRows: readonly PpeBreakdownRow[];
+  readonly bankLoanRows?: readonly BankLoanBreakdownRow[];
+  readonly shareCapitalAuthorized?: ShareCapitalAuthorizedInfo;
+  readonly shareholderRows?: readonly ShareholderBreakdownRow[];
 }
 
 export interface BalanceSheetGroup {
@@ -140,6 +173,9 @@ export interface NotesBreakdownSavePayload {
   readonly isPartialSourceBreakdown: boolean;
   readonly generalRows: readonly GeneralBreakdownRow[];
   readonly ppeRows: readonly PpeBreakdownRow[];
+  readonly bankLoanRows?: readonly BankLoanBreakdownRow[];
+  readonly shareCapitalAuthorized?: ShareCapitalAuthorizedInfo;
+  readonly shareholderRows?: readonly ShareholderBreakdownRow[];
   readonly computedCurrentAmount: number | null;
   readonly computedPriorAmount: number | null;
   readonly stayOpen: boolean;

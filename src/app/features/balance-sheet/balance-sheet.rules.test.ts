@@ -4,13 +4,18 @@ import { createAciBalanceSheetData } from './balance-sheet.mock-data';
 import {
   buildManageFieldOptions,
   calculateBalanceSheetTotals,
+  calculateBankLoanTotals,
   calculateGeneralBreakdownTotals,
   calculatePpeScheduleTotals,
+  calculateShareCapitalTotals,
   checkDuplicateBalanceSheetNote,
   computePpeRow,
   findPopulatedRemovedFields,
+  inferBreakdownKindFromLabel,
   isRowComputedFromChildren,
+  validateBankLoanRows,
   validatePpeRows,
+  validateShareholderRows,
 } from './balance-sheet.rules';
 
 describe('balance-sheet.rules: totals, reconciliation, and parent-child calculation', () => {
@@ -203,5 +208,156 @@ describe('balance-sheet.rules: Manage Fields helpers', () => {
     const removedPopulated = findPopulatedRemovedFields(toggled);
     assert.equal(removedPopulated.length, 1);
     assert.equal(removedPopulated[0].label, 'Intangible assets');
+  });
+});
+
+describe('balance-sheet.rules: specialized Cash at bank, Long-term loan, and Share Capital schedules', () => {
+  it('infers specialized breakdown kinds from standard account head labels', () => {
+    assert.equal(inferBreakdownKindFromLabel('Property, Plant and Equipment'), 'ppe');
+    assert.equal(inferBreakdownKindFromLabel('Cash at bank'), 'bank');
+    assert.equal(inferBreakdownKindFromLabel('Long-term loan'), 'loan');
+    assert.equal(inferBreakdownKindFromLabel('Issued and paid-up share capital'), 'shares');
+    assert.equal(inferBreakdownKindFromLabel('Intangible assets'), 'general');
+  });
+
+  it('calculates net bank/loan totals across signed entries and validates bank selection / Other', () => {
+    const totals = calculateBankLoanTotals([
+      {
+        id: 'b1',
+        bankName: 'BRAC Bank PLC',
+        customBankName: '',
+        branchName: 'Gulshan',
+        accountNumber: '1234',
+        currentSign: '+',
+        currentMagnitude: 800000,
+        priorSign: '+',
+        priorMagnitude: 500000,
+      },
+      {
+        id: 'b2',
+        bankName: 'Other',
+        customBankName: 'NRB Bank PLC',
+        branchName: 'Motijheel',
+        accountNumber: '9988',
+        currentSign: '-',
+        currentMagnitude: 150000,
+        priorSign: '+',
+        priorMagnitude: 50000,
+      },
+    ]);
+
+    assert.equal(totals.current, 650000);
+    assert.equal(totals.prior, 550000);
+
+    assert.equal(
+      validateBankLoanRows([
+        {
+          id: 'b-ok',
+          bankName: 'BRAC Bank PLC',
+          customBankName: '',
+          branchName: 'Gulshan',
+          accountNumber: '1234',
+          currentSign: '+',
+          currentMagnitude: 100,
+          priorSign: '+',
+          priorMagnitude: 100,
+        },
+      ]),
+      null,
+    );
+
+    assert.ok(
+      validateBankLoanRows([
+        {
+          id: 'b-other-empty',
+          bankName: 'Other',
+          customBankName: '  ',
+          branchName: '',
+          accountNumber: '',
+          currentSign: '+',
+          currentMagnitude: 0,
+          priorSign: '+',
+          priorMagnitude: 0,
+        },
+      ]),
+    );
+  });
+
+  it('computes shareholder totals and validates 12-digit TIN only when Having TIN? is checked', () => {
+    const totals = calculateShareCapitalTotals([
+      {
+        id: 's1',
+        havingTin: true,
+        tin: '123456789012',
+        name: 'Fayad Mohib Khan',
+        currentShares: 10000,
+        currentValue: 1000000,
+        priorShares: 8000,
+        priorValue: 800000,
+      },
+      {
+        id: 's2',
+        havingTin: false,
+        tin: '',
+        name: 'Sponsor Shareholder',
+        currentShares: 5000,
+        currentValue: 500000,
+        priorShares: 5000,
+        priorValue: 500000,
+      },
+    ]);
+
+    assert.equal(totals.currentShares, 15000);
+    assert.equal(totals.currentValue, 1500000);
+    assert.equal(totals.priorShares, 13000);
+    assert.equal(totals.priorValue, 1300000);
+
+    const errors = validateShareholderRows([
+      {
+        id: 'valid-tin',
+        havingTin: true,
+        tin: '123456789012',
+        name: 'ValidTIN',
+        currentShares: 1,
+        currentValue: 10,
+        priorShares: 1,
+        priorValue: 10,
+      },
+      {
+        id: 'valid-no-tin',
+        havingTin: false,
+        tin: '',
+        name: 'NoTIN',
+        currentShares: 1,
+        currentValue: 10,
+        priorShares: 1,
+        priorValue: 10,
+      },
+      {
+        id: 'bad-tin',
+        havingTin: true,
+        tin: '12345',
+        name: 'ShortTIN',
+        currentShares: 0,
+        currentValue: 0,
+        priorShares: 0,
+        priorValue: 0,
+      },
+      {
+        id: 'missing-name',
+        havingTin: false,
+        tin: '',
+        name: '   ',
+        currentShares: 0,
+        currentValue: 0,
+        priorShares: 0,
+        priorValue: 0,
+      },
+    ]);
+
+    assert.equal(errors['valid-tin'], undefined);
+    assert.equal(errors['valid-no-tin'], undefined);
+    assert.ok(errors['bad-tin']?.tin);
+    assert.ok(errors['missing-name']?.name);
   });
 });

@@ -3,12 +3,47 @@ import { Component, EventEmitter, Output, computed, inject, signal } from '@angu
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
+import { AuditedAccountsNoteRegistryService } from '../../audited-accounts/audited-accounts-note-registry.service';
+import { StatementAccountRow } from '../../audited-accounts/shared/statement-line.models';
+import { BalanceSheetStateService } from '../../balance-sheet/balance-sheet-state.service';
+import { deriveStatementPeriodLabels } from '../../../core/utils/financial-rules';
+import {
+  BalanceSheetAccountRow,
+  BalanceSheetGroupId,
+  BankLoanBreakdownRow,
+  GeneralBreakdownRow,
+  PpeBreakdownRow,
+} from '../../balance-sheet/balance-sheet.models';
+import {
+  calculateShareCapitalTotals,
+  computePpeRow,
+  getEffectiveRowAmounts,
+} from '../../balance-sheet/balance-sheet.rules';
 import { BusinessStateService } from '../../business/business-state.service';
+import { CashFlowStateService } from '../../cash-flow/cash-flow-state.service';
+import { CashFlowGroupId } from '../../cash-flow/cash-flow.models';
+import { getEffectiveCashFlowRowAmounts } from '../../cash-flow/cash-flow.rules';
+import { ChangesInEquityStateService } from '../../changes-in-equity/changes-in-equity-state.service';
+import { EquityMovementRow } from '../../changes-in-equity/changes-in-equity.models';
+import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
+import { IncomeStatementBlockId } from '../../income-statement/income-statement.models';
+import {
+  getEffectiveIncomeRowAmounts,
+  resolveIncomeRowDisplayLabel,
+} from '../../income-statement/income-statement.rules';
+import { UnifiedNoteNode } from '../../notes/notes.models';
 import { AuditorReportStateService } from '../auditor-report-state.service';
 import { FULL_REPORT_INDEX_ITEMS } from '../auditor-report.mock-data';
 import { FullReportIndexItem } from '../auditor-report.models';
 import { formatAuditReportDate } from '../auditor-report.rules';
 import { ReportContentRendererComponent } from '../report-content-renderer.component';
+
+export interface FullViewNoteEntry {
+  readonly anchorId: string;
+  readonly depth: number;
+  readonly node: UnifiedNoteNode;
+}
 
 @Component({
   selector: 'er-auditor-report-full-view',
@@ -16,6 +51,7 @@ import { ReportContentRendererComponent } from '../report-content-renderer.compo
   imports: [
     CommonModule,
     AppButtonComponent,
+    BdCurrencyPipe,
     EmptyStateComponent,
     ReportContentRendererComponent,
     StatusBadgeComponent,
@@ -26,25 +62,149 @@ import { ReportContentRendererComponent } from '../report-content-renderer.compo
 export class AuditorReportFullViewComponent {
   protected readonly businessState = inject(BusinessStateService);
   protected readonly reportState = inject(AuditorReportStateService);
+  protected readonly bsState = inject(BalanceSheetStateService);
+  protected readonly isState = inject(IncomeStatementStateService);
+  protected readonly cfState = inject(CashFlowStateService);
+  protected readonly eqState = inject(ChangesInEquityStateService);
+  protected readonly noteRegistry = inject(AuditedAccountsNoteRegistryService);
 
   @Output() editRequested = new EventEmitter<void>();
   @Output() backToOverviewRequested = new EventEmitter<void>();
   @Output() manageBusinessRequested = new EventEmitter<void>();
 
-  protected readonly indexItems = FULL_REPORT_INDEX_ITEMS;
   protected readonly activeSectionId = signal<string>('section-auditors-report');
 
   protected readonly formattedReportDate = computed(() =>
     formatAuditReportDate(this.businessState.selectedBusiness()?.financialYearEnd, 'fullView'),
   );
 
-  protected readonly upcomingIndexSections = FULL_REPORT_INDEX_ITEMS.filter(
-    (item) => item.availableInBatch === 'upcoming' && item.indentLevel === 0,
-  );
+  protected readonly statementPeriodLabels = computed(() => {
+    const bs = this.bsState.activeData();
+    if (bs) {
+      return {
+        currentPeriodLabel: bs.currentPeriodLabel,
+        priorPeriodLabel: bs.priorPeriodLabel,
+      };
+    }
+    return deriveStatementPeriodLabels(this.businessState.selectedBusiness()?.financialYearEnd);
+  });
 
-  protected readonly noteSubItems = FULL_REPORT_INDEX_ITEMS.filter(
-    (item) => item.indentLevel === 1,
-  );
+  protected readonly flattenedNotes = computed<readonly FullViewNoteEntry[]>(() => {
+    const out: FullViewNoteEntry[] = [];
+    const visit = (nodes: readonly UnifiedNoteNode[], depth: number): void => {
+      for (const node of nodes) {
+        out.push({
+          anchorId: this.noteAnchorId(node.noteNumber, node.id),
+          depth,
+          node,
+        });
+        if (node.children.length > 0) {
+          visit(node.children, depth + 1);
+        }
+      }
+    };
+    visit(this.noteRegistry.unifiedNoteTree(), 0);
+    return out;
+  });
+
+  protected readonly indexItems = computed<readonly FullReportIndexItem[]>(() => {
+    const base: FullReportIndexItem[] = [...FULL_REPORT_INDEX_ITEMS];
+    for (const entry of this.flattenedNotes()) {
+      base.push({
+        id: entry.anchorId,
+        noteNumber: entry.node.noteNumber,
+        label: entry.node.title,
+        indentLevel: 1,
+        availableInBatch: 'implemented',
+      });
+    }
+    return base;
+  });
+
+  protected noteAnchorId(noteNumber: string, fallbackId: string): string {
+    const slug = noteNumber
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return slug ? `section-note-${slug}` : `section-note-${fallbackId}`;
+  }
+
+  protected getBsGroupTotal(groupId: BalanceSheetGroupId): { current: number; prior: number } {
+    return this.bsState.totals()?.groupTotals[groupId] ?? { current: 0, prior: 0 };
+  }
+
+  protected getBsRowAmounts(row: BalanceSheetAccountRow): { current: number; prior: number } {
+    return getEffectiveRowAmounts(row);
+  }
+
+  protected getGeneralRowAmounts(row: GeneralBreakdownRow): { current: number; prior: number } {
+    const cur = row.currentSign === '-' ? -Math.abs(row.currentMagnitude) : Math.abs(row.currentMagnitude);
+    const pri = row.priorSign === '-' ? -Math.abs(row.priorMagnitude) : Math.abs(row.priorMagnitude);
+    return { current: cur, prior: pri };
+  }
+
+  protected getBankLoanRowAmounts(row: BankLoanBreakdownRow): { current: number; prior: number } {
+    const cur = row.currentSign === '-' ? -Math.abs(row.currentMagnitude) : Math.abs(row.currentMagnitude);
+    const pri = row.priorSign === '-' ? -Math.abs(row.priorMagnitude) : Math.abs(row.priorMagnitude);
+    return { current: cur, prior: pri };
+  }
+
+  protected getShareCapitalTotals(node: UnifiedNoteNode) {
+    return calculateShareCapitalTotals(node.shareholderRows ?? []);
+  }
+
+  protected getPpeClosingWdv(row: PpeBreakdownRow): number {
+    return computePpeRow(row).closingWdv;
+  }
+
+  protected getIsRowLabel(row: StatementAccountRow): string {
+    const terminology = this.isState.activeData()?.terminology;
+    return terminology ? resolveIncomeRowDisplayLabel(row, terminology) : row.label;
+  }
+
+  protected getIsRowAmounts(row: StatementAccountRow): { current: number; prior: number } {
+    return getEffectiveIncomeRowAmounts(row);
+  }
+
+  protected getIsCumulative(blockId: IncomeStatementBlockId): { current: number; prior: number } {
+    return this.isState.totals()?.cumulativeTotals[blockId] ?? { current: 0, prior: 0 };
+  }
+
+  protected getCfGroupTotal(groupId: CashFlowGroupId): { current: number; prior: number } {
+    return this.cfState.totals()?.groupTotals[groupId] ?? { current: 0, prior: 0 };
+  }
+
+  protected getCfRowAmounts(row: StatementAccountRow): { current: number; prior: number } {
+    return getEffectiveCashFlowRowAmounts(row);
+  }
+
+  protected getEqCellValue(row: EquityMovementRow, colId: string): number {
+    return row.values[colId] ?? 0;
+  }
+
+  protected getEqRowTotal(rowId: string): number {
+    return this.eqState.totals()?.rowTotals[rowId] ?? 0;
+  }
+
+  protected getEqColumnTotal(colId: string): number {
+    return this.eqState.totals()?.columnTotals[colId] ?? 0;
+  }
+
+  protected getEqPriorYearValue(colId: string): number {
+    return this.eqState.activeData()?.priorYearValues[colId] ?? 0;
+  }
+
+  protected getChildTotal(
+    node: UnifiedNoteNode,
+  ): { current: number; prior: number } {
+    return node.children.reduce(
+      (acc, child) => ({
+        current: acc.current + child.currentAmount,
+        prior: acc.prior + child.priorAmount,
+      }),
+      { current: 0, prior: 0 },
+    );
+  }
 
   protected jumpToSection(item: FullReportIndexItem): void {
     this.activeSectionId.set(item.id);
@@ -59,7 +219,7 @@ export class AuditorReportFullViewComponent {
     if (!id) {
       return;
     }
-    const found = this.indexItems.find((item) => item.id === id);
+    const found = this.indexItems().find((item) => item.id === id);
     if (found) {
       this.jumpToSection(found);
     }
