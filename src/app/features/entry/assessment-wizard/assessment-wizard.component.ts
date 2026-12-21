@@ -59,7 +59,7 @@ export const INCOME_SOURCE_FLAGS: readonly string[] = [
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="er-card p-3 p-md-4">
+    <div [class.er-card]="!embeddedInPanel" [class.p-3]="!embeddedInPanel" [class.p-md-4]="!embeddedInPanel">
       <!-- Wizard Progress Header -->
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-4 border-bottom">
         <div>
@@ -563,6 +563,7 @@ export class AssessmentWizardComponent {
   private readonly elRef = inject(ElementRef<HTMLElement>);
 
   @Input() startAtReview = false;
+  @Input() embeddedInPanel = false;
   @Output() completed = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
 
@@ -760,7 +761,12 @@ export class AssessmentWizardComponent {
     const targetBizId = this.selectedBusinessId() || this.businessState.selectedBusiness()?.id || '';
     const writeEntries: { slice: string; ok: boolean; error?: string }[] = [];
     if (targetBizId) {
-      this.businessState.selectBusiness(targetBizId);
+      const selRes = this.businessState.selectBusiness(targetBizId);
+      writeEntries.push({
+        slice: 'Active Business',
+        ok: selRes.writeResult.ok,
+        error: selRes.writeResult.error,
+      });
       const fyRes = this.businessState.updateFinancialYearEnd(targetBizId, this.incomeToDate());
       writeEntries.push({ slice: 'Business Profile', ok: fyRes.ok, error: fyRes.error });
     }

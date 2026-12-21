@@ -6,6 +6,7 @@ import {
   collectIncomeStatementNoteAssignments,
   getEffectiveIncomeRowAmounts,
   resolveIncomeRowDisplayLabel,
+  resolveLiveTurnover,
   validateTerminology,
 } from './income-statement.rules';
 
@@ -90,5 +91,52 @@ describe('income-statement.rules', () => {
     const numbers = assignments.map((a) => a.noteNumber);
 
     assert.deepEqual(numbers, ['31', '32', '34', '33', '35', '73', '36']);
+  });
+
+  it('resolves live turnover by stable Revenue ID and honors calculated child totals even when rows are reordered', () => {
+    const aci = createAciIncomeStatementData('biz-aci');
+    const [revRow, cogsRow] = aci.blocks[0].rows;
+    const reorderedBlocks = [
+      {
+        ...aci.blocks[0],
+        rows: [
+          cogsRow,
+          {
+            ...revRow,
+            currentAmount: 999,
+            calculationEnabled: true,
+            generalRows: [
+              {
+                id: 'r1',
+                particulars: 'Export sales',
+                currentSign: '+',
+                currentMagnitude: 14000000,
+                priorSign: '+',
+                priorMagnitude: 10000000,
+              },
+              {
+                id: 'r2',
+                particulars: 'Local sales',
+                currentSign: '+',
+                currentMagnitude: 6500000,
+                priorSign: '+',
+                priorMagnitude: 5000000,
+              },
+              {
+                id: 'r3',
+                particulars: 'Trade discounts',
+                currentSign: '-',
+                currentMagnitude: 500000,
+                priorSign: '-',
+                priorMagnitude: 200000,
+              },
+            ],
+          },
+        ],
+      },
+      ...aci.blocks.slice(1),
+    ];
+
+    assert.equal(resolveLiveTurnover(reorderedBlocks), 20000000);
   });
 });

@@ -1,5 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { StorageService, StorageWriteResult } from './storage.service';
+import {
+  getLastAuditedTabScoped,
+  setLastAuditedTabScoped,
+} from './workspace-slice.rules';
 
 export interface RevisionDraft {
   readonly businessId: string;
@@ -128,28 +132,30 @@ export class ShellStateService {
     this.activeTabId.set(id);
   }
 
-  setLastAuditedTab(businessId: string, tabId: string): void {
+  setLastAuditedTab(businessId: string, tabId: string, assessmentYear?: string): void {
     // Only record actual audited-accounts tabs; never overwrite with income-computation or appendix-10
     if (!businessId || !(tabId in AUDITED_TAB_LABELS)) {
       return;
     }
-    this.lastAuditedTabByBusiness.update((map) => ({
-      ...map,
-      [businessId]: tabId,
-    }));
+    const ay = assessmentYear ?? this.selectedAssessmentYear();
+    this.lastAuditedTabByBusiness.update((map) =>
+      setLastAuditedTabScoped(map, businessId, ay, tabId, AUDITED_TAB_LABELS),
+    );
     this.persist();
   }
 
-  getLastAuditedTab(businessId?: string | null): string {
-    if (!businessId) {
-      return 'balance-sheet';
-    }
-    const saved = this.lastAuditedTabByBusiness()[businessId];
-    return saved && saved in AUDITED_TAB_LABELS ? saved : 'balance-sheet';
+  getLastAuditedTab(businessId?: string | null, assessmentYear?: string): string {
+    const ay = assessmentYear ?? this.selectedAssessmentYear();
+    return getLastAuditedTabScoped(
+      this.lastAuditedTabByBusiness(),
+      businessId,
+      ay,
+      AUDITED_TAB_LABELS,
+    );
   }
 
-  getLastAuditedTabLabel(businessId?: string | null): string {
-    return AUDITED_TAB_LABELS[this.getLastAuditedTab(businessId)] ?? 'Balance sheet';
+  getLastAuditedTabLabel(businessId?: string | null, assessmentYear?: string): string {
+    return AUDITED_TAB_LABELS[this.getLastAuditedTab(businessId, assessmentYear)] ?? 'Balance sheet';
   }
 
   markDraftSaved(): StorageWriteResult {

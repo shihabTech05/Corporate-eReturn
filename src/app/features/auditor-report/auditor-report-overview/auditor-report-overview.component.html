@@ -11,9 +11,39 @@
 }
 
 @if (businessState.selectedBusiness(); as biz) {
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <button
+        type="button"
+        class="btn btn-sm btn-link px-0 py-0 text-decoration-none text-secondary d-inline-flex align-items-center gap-1 mb-1"
+        (click)="goToTaxAssessment()"
+      >
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Tax assessment</span>
+      </button>
+      <h1 class="h4 fw-bold mb-1 text-dark">Auditor's report</h1>
+      <p class="small text-secondary mb-0">Review report content and auditor details</p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 pt-md-3">
+      <er-button
+        label="Attach report"
+        icon="bi-paperclip"
+        variant="secondary"
+        size="sm"
+        (clicked)="editRequested.emit()"
+      />
+      <er-button
+        label="Edit report"
+        icon="bi-pencil"
+        variant="primary"
+        size="sm"
+        (clicked)="editRequested.emit()"
+      />
+    </div>
+  </div>
+
   @if (reportState.activeReport(); as report) {
     @if (report.hasReport) {
-      <!-- Matches "2. Auditor's Report.png" -->
       <section class="er-card er-report-overview-card overflow-hidden" aria-labelledby="er-ar-overview-title">
         <div
           class="er-section-bar er-ar-overview-header d-flex flex-wrap align-items-center justify-content-between gap-2"
@@ -82,13 +112,6 @@
             <span>{{ report.updatedAtLabel }}</span>
           </div>
           <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button
-              label="Edit Report"
-              icon="bi-pencil-square"
-              variant="secondary"
-              size="sm"
-              (clicked)="editRequested.emit()"
-            />
             <er-button
               label="Auditor's Report View"
               icon="bi-file-earmark-text"

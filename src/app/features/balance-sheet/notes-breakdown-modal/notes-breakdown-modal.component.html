@@ -3,14 +3,29 @@
   [title]="modalTitle"
   [subtitle]="modalSubtitle"
   [size]="modalSize"
-  presentation="modal"
+  presentation="panel"
   closeAriaLabel="Close Notes and breakdowns dialog"
   [closeOnEscape]="!hasNestedDialog"
   (closed)="requestClose()"
 >
   @if (row) {
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <div class="p-2 px-3 rounded-3 bg-light border">
+          <div class="small text-secondary text-truncate">{{ currentPeriodLabel }}</div>
+          <div class="fw-bold er-tabular text-dark fs-6">{{ effectiveCurrentTotal() | bdCurrency }}</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="p-2 px-3 rounded-3 bg-light border">
+          <div class="small text-secondary text-truncate">{{ priorPeriodLabel }}</div>
+          <div class="fw-bold er-tabular text-dark fs-6">{{ effectivePriorTotal() | bdCurrency }}</div>
+        </div>
+      </div>
+    </div>
+
     <form [formGroup]="metaForm" novalidate>
-      <!-- Note Number & Note Name matching "4. Balance Sheet-Notes Modal.png" & PDF Page 3–4 -->
+      <!-- Note Number & Note Name -->
       <div class="row g-3 mb-2">
         <div class="col-12 col-md-4">
           <er-form-field

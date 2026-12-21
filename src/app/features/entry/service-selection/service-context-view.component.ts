@@ -5,11 +5,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { AssessmentWizardComponent } from '../assessment-wizard/assessment-wizard.component';
 
@@ -23,11 +24,12 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
     ReactiveFormsModule,
     AppButtonComponent,
     AssessmentWizardComponent,
+    ConfirmDialogComponent,
+    DetailDrawerComponent,
     EmptyStateComponent,
     FormFieldComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
-    ValidationMessageComponent,
   ],
   template: `
     <div class="er-service-context">
@@ -79,79 +81,67 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-rev-title">
           <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 id="er-rev-title" class="h6 fw-semibold mb-0">
-              Revised Return U/S-180(2) — Section 180(2) Revision Draft
+              Revised Return U/S-180(2) — Revision Draft Summary
             </h2>
             @if (activeRevisionDraft(); as draft) {
               <er-status-badge [label]="draft.updatedAtLabel" variant="success" />
+            } @else {
+              <er-status-badge label="No draft saved" variant="neutral" />
             }
           </div>
 
           <div class="p-3 p-md-4">
             @if (businessState.selectedBusiness(); as biz) {
-              <form [formGroup]="revisionForm" novalidate (ngSubmit)="saveRevisionDraft()">
-                <div class="row g-3">
+              @if (activeRevisionDraft(); as draft) {
+                <div class="row g-3 mb-3">
                   <div class="col-12 col-md-6">
-                    <er-form-field
-                      label="Original return reference"
-                      controlId="er-rev-orig-ref"
-                      [required]="true"
-                      [error]="origRefError()"
-                    >
-                      <input
-                        id="er-rev-orig-ref"
-                        type="text"
-                        class="form-control"
-                        [class.is-invalid]="!!origRefError()"
-                        formControlName="originalReturnRef"
-                        placeholder="e.g. NBR-CORP-2026-00419"
-                        [attr.aria-invalid]="!!origRefError()"
-                      />
-                    </er-form-field>
-                  </div>
-
-                  <div class="col-12 col-md-6">
-                    <div class="form-label fw-medium small text-secondary mb-1">Active Business &amp; AY</div>
-                    <div class="form-control bg-light text-dark small">
-                      {{ biz.name }} · AY {{ shell.selectedAssessmentYear() }}
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                      <div class="small text-secondary mb-1">Original return reference</div>
+                      <div class="fw-semibold text-dark">{{ draft.originalReturnRef }}</div>
                     </div>
                   </div>
-
+                  <div class="col-12 col-md-6">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                      <div class="small text-secondary mb-1">Active entity &amp; assessment year</div>
+                      <div class="fw-semibold text-dark">
+                        {{ biz.name }} · AY {{ shell.selectedAssessmentYear() }}
+                      </div>
+                    </div>
+                  </div>
                   <div class="col-12">
-                    <er-form-field
-                      label="Reason for revision"
-                      controlId="er-rev-reason"
-                      [required]="true"
-                      [error]="reasonError()"
-                    >
-                      <textarea
-                        id="er-rev-reason"
-                        rows="4"
-                        class="form-control"
-                        [class.is-invalid]="!!reasonError()"
-                        formControlName="reason"
-                        placeholder="State grounds for filing a revised corporate return under Section 180(2)..."
-                        [attr.aria-invalid]="!!reasonError()"
-                      ></textarea>
-                    </er-form-field>
+                    <div class="p-3 rounded-3 bg-light border">
+                      <div class="small text-secondary mb-1">Reason for revision</div>
+                      <div class="text-dark small">{{ draft.reason }}</div>
+                    </div>
                   </div>
                 </div>
 
-                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3 pt-3 border-top">
+                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 pt-2 border-top">
                   <er-button
-                    label="Cancel"
-                    variant="quiet"
+                    label="View Tax Record"
+                    icon="bi-folder2"
+                    variant="secondary"
                     size="sm"
-                    (clicked)="goHome()"
+                    (clicked)="goTaxRecord()"
                   />
                   <er-button
-                    label="Save draft"
-                    icon="bi-save"
+                    label="Edit Revision Draft"
+                    icon="bi-pencil"
                     variant="primary"
                     size="sm"
-                    type="submit"
+                    (clicked)="openRevisionPanel()"
                   />
                 </div>
-              </form>
+              } @else {
+                <er-empty-state
+                  title="No revised return draft for this assessment year"
+                  description="Prepare a Section 180(2) revised corporate return draft in the side editor while keeping your entity summary visible."
+                  icon="bi-file-earmark-diff"
+                  actionLabel="Create Revision Draft"
+                  actionIcon="bi-pencil-square"
+                  (actionClicked)="openRevisionPanel()"
+                />
+              }
             } @else {
               <er-empty-state
                 title="Select a business first"
@@ -164,6 +154,90 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
             }
           </div>
         </section>
+
+        <!-- Right-Side Revision Draft Panel -->
+        <er-detail-drawer
+          [open]="revisionPanelOpen()"
+          title="Revised Return U/S-180(2)"
+          [subtitle]="'AY ' + shell.selectedAssessmentYear() + ' · Revision draft'"
+          size="md"
+          presentation="panel"
+          closeAriaLabel="Close Revised Return editor panel"
+          [closeOnEscape]="!discardRevisionConfirmOpen()"
+          (closed)="requestCloseRevisionPanel()"
+        >
+          @if (businessState.selectedBusiness(); as biz) {
+            <form [formGroup]="revisionForm" novalidate id="er-revision-panel-form" (ngSubmit)="saveRevisionDraft()">
+              <div class="p-3 rounded-3 bg-light border mb-3">
+                <div class="small text-secondary">Active Business &amp; AY</div>
+                <div class="fw-semibold text-dark small">
+                  {{ biz.name }} · AY {{ shell.selectedAssessmentYear() }}
+                </div>
+              </div>
+
+              <er-form-field
+                label="Original return reference"
+                controlId="er-rev-orig-ref"
+                [required]="true"
+                [error]="origRefError()"
+              >
+                <input
+                  id="er-rev-orig-ref"
+                  type="text"
+                  class="form-control"
+                  [class.is-invalid]="!!origRefError()"
+                  formControlName="originalReturnRef"
+                  placeholder="e.g. NBR-CORP-2026-00419"
+                  [attr.aria-invalid]="!!origRefError()"
+                />
+              </er-form-field>
+
+              <er-form-field
+                label="Reason for revision"
+                controlId="er-rev-reason"
+                [required]="true"
+                [error]="reasonError()"
+              >
+                <textarea
+                  id="er-rev-reason"
+                  rows="5"
+                  class="form-control"
+                  [class.is-invalid]="!!reasonError()"
+                  formControlName="reason"
+                  placeholder="State grounds for filing a revised corporate return under Section 180(2)..."
+                  [attr.aria-invalid]="!!reasonError()"
+                ></textarea>
+              </er-form-field>
+            </form>
+          }
+
+          <ng-container drawer-footer>
+            <er-button
+              label="Cancel"
+              variant="quiet"
+              size="sm"
+              (clicked)="requestCloseRevisionPanel()"
+            />
+            <er-button
+              label="Save draft"
+              icon="bi-save"
+              variant="primary"
+              size="sm"
+              (clicked)="saveRevisionDraft()"
+            />
+          </ng-container>
+        </er-detail-drawer>
+
+        <er-confirm-dialog
+          [open]="discardRevisionConfirmOpen()"
+          title="Discard unsaved revision draft?"
+          message="You have unsaved edits in the Revised Return draft panel. Closing now will discard them."
+          confirmLabel="Discard Changes"
+          cancelLabel="Keep Editing"
+          variant="destructive"
+          (confirmed)="confirmDiscardRevision()"
+          (cancelled)="discardRevisionConfirmOpen.set(false)"
+        />
       } @else if (mode === 'tax-record') {
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
           <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -306,10 +380,98 @@ type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
             </div>
           </section>
 
-          <er-assessment-wizard
-            (completed)="goAuditedAccounts()"
-            (cancelled)="goHome()"
-          />
+          <section class="er-card overflow-hidden mb-3" aria-labelledby="er-assessment-summary-heading">
+            <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <h2 id="er-assessment-summary-heading" class="h6 fw-semibold mb-0">
+                Regular eReturn Assessment Setup
+              </h2>
+              @if (activeAssessmentDraft(); as draft) {
+                <er-status-badge
+                  [label]="draft.completed ? 'Confirmed' : draft.updatedAtLabel"
+                  [variant]="draft.completed ? 'success' : 'info'"
+                />
+              } @else {
+                <er-status-badge label="Not started" variant="neutral" />
+              }
+            </div>
+
+            <div class="p-3 p-md-4">
+              @if (activeAssessmentDraft(); as draft) {
+                <div class="row g-3 mb-3">
+                  <div class="col-12 col-md-4">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                      <div class="small text-secondary mb-1">Income year period</div>
+                      <div class="fw-semibold text-dark small">
+                        {{ draft.incomeFromDate }} to {{ draft.incomeToDate }}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                      <div class="small text-secondary mb-1">Status &amp; location</div>
+                      <div class="fw-semibold text-dark small">
+                        {{ draft.assesseeStatus }} · {{ draft.businessLocation }}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                      <div class="small text-secondary mb-1">Taxable income</div>
+                      <div class="fw-semibold text-dark small text-capitalize">
+                        {{ draft.hasTaxableIncome }}
+                        @if (draft.incomeHeads.length) {
+                          · {{ draft.incomeHeads.length }} head(s)
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
+                  <er-button
+                    label="Edit Assessment"
+                    icon="bi-sliders"
+                    variant="primary"
+                    size="sm"
+                    (clicked)="wizardPanelOpen.set(true)"
+                  />
+                </div>
+              } @else {
+                <er-empty-state
+                  title="Configure assessment period & declarations"
+                  description="Open the Regular eReturn setup panel on the right to choose your income year, assessee status, location, and tax declarations."
+                  icon="bi-sliders"
+                  actionLabel="Start Assessment"
+                  actionIcon="bi-arrow-right"
+                  (actionClicked)="wizardPanelOpen.set(true)"
+                />
+              }
+            </div>
+          </section>
+
+          <er-detail-drawer
+            [open]="wizardPanelOpen()"
+            title="Regular eReturn Assessment Setup"
+            [subtitle]="'AY ' + shell.selectedAssessmentYear() + ' · ' + biz.name"
+            size="lg"
+            presentation="panel"
+            closeAriaLabel="Close assessment setup panel"
+            (closed)="wizardPanelOpen.set(false)"
+          >
+            <er-assessment-wizard
+              [embeddedInPanel]="true"
+              (completed)="onWizardCompleted()"
+              (cancelled)="wizardPanelOpen.set(false)"
+            />
+
+            <ng-container drawer-footer>
+              <er-button
+                label="Close"
+                variant="secondary"
+                size="sm"
+                (clicked)="wizardPanelOpen.set(false)"
+              />
+            </ng-container>
+          </er-detail-drawer>
         } @else {
           <section class="er-card p-3">
             <er-empty-state
@@ -335,6 +497,9 @@ export class ServiceContextViewComponent {
   protected readonly businessState = inject(BusinessStateService);
 
   protected readonly submitAttempted = signal<boolean>(false);
+  protected readonly revisionPanelOpen = signal<boolean>(false);
+  protected readonly discardRevisionConfirmOpen = signal<boolean>(false);
+  protected readonly wizardPanelOpen = signal<boolean>(false);
 
   protected readonly revisionForm = this.fb.nonNullable.group({
     originalReturnRef: ['', [Validators.required]],
@@ -343,6 +508,13 @@ export class ServiceContextViewComponent {
 
   protected readonly activeRevisionDraft = computed(() =>
     this.shell.getRevisionDraft(this.businessState.selectedBusiness()?.id),
+  );
+
+  protected readonly activeAssessmentDraft = computed(() =>
+    this.shell.getAssessmentDraft(
+      this.businessState.selectedBusiness()?.id,
+      this.shell.selectedAssessmentYear(),
+    ),
   );
 
   constructor() {
@@ -405,6 +577,31 @@ export class ServiceContextViewComponent {
     return null;
   }
 
+  openRevisionPanel(): void {
+    const bizId = this.businessState.selectedBusiness()?.id;
+    const existing = this.shell.getRevisionDraft(bizId);
+    this.submitAttempted.set(false);
+    this.revisionForm.reset({
+      originalReturnRef: existing?.originalReturnRef ?? '',
+      reason: existing?.reason ?? '',
+    });
+    this.revisionPanelOpen.set(true);
+  }
+
+  requestCloseRevisionPanel(): void {
+    if (this.revisionForm.dirty) {
+      this.discardRevisionConfirmOpen.set(true);
+      return;
+    }
+    this.revisionPanelOpen.set(false);
+  }
+
+  confirmDiscardRevision(): void {
+    this.discardRevisionConfirmOpen.set(false);
+    this.revisionForm.markAsPristine();
+    this.revisionPanelOpen.set(false);
+  }
+
   saveRevisionDraft(): void {
     this.submitAttempted.set(true);
     const biz = this.businessState.selectedBusiness();
@@ -424,6 +621,8 @@ export class ServiceContextViewComponent {
       );
       return;
     }
+    this.revisionForm.markAsPristine();
+    this.revisionPanelOpen.set(false);
     this.toast.show(
       'Revised return draft saved',
       'success',
@@ -432,12 +631,21 @@ export class ServiceContextViewComponent {
     void this.router.navigate(['/tax-record']);
   }
 
+  onWizardCompleted(): void {
+    this.wizardPanelOpen.set(false);
+    this.goAuditedAccounts();
+  }
+
   goHome(): void {
     void this.router.navigate(['/home']);
   }
 
   goBusinesses(): void {
     void this.router.navigate(['/businesses']);
+  }
+
+  goTaxRecord(): void {
+    void this.router.navigate(['/tax-record']);
   }
 
   goAuditedAccounts(): void {

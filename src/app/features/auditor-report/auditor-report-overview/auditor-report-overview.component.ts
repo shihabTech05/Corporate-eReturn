@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -24,6 +25,7 @@ import { ReportContentRendererComponent } from '../report-content-renderer.compo
   styleUrl: './auditor-report-overview.component.scss',
 })
 export class AuditorReportOverviewComponent {
+  private readonly router = inject(Router);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly reportState = inject(AuditorReportStateService);
 
@@ -34,4 +36,8 @@ export class AuditorReportOverviewComponent {
   protected readonly formattedReportDate = computed(() =>
     formatAuditReportDate(this.businessState.selectedBusiness()?.financialYearEnd, 'overview'),
   );
+
+  goToTaxAssessment(): void {
+    void this.router.navigate(['/regular-return']);
+  }
 }

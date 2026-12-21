@@ -3,79 +3,59 @@
   [title]="modalTitle"
   [subtitle]="businessName ? businessName + ' · Audited Accounts' : 'Audited Accounts'"
   size="xl"
-  presentation="modal"
+  presentation="panel"
+  [stepLabel]="stepHeaderLabel"
+  [progressPercent]="stepProgressPercent"
   closeAriaLabel="Close Add Audit Report dialog"
   [closeOnEscape]="!discardDialogOpen()"
   (closed)="requestCancel()"
 >
-  <!-- 3-Step Stepper matching "3. Auditor's Report-Modal.png" & PDF Page 2 -->
-  <nav class="er-wizard-stepper mb-3" aria-label="Audit report steps">
-    <ol class="er-stepper-list list-unstyled d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2 mb-0">
-      <li class="flex-grow-1">
-        <button
-          type="button"
-          class="er-step-card w-100 d-flex align-items-center justify-content-between gap-2 text-start"
-          [class.is-active]="currentStep() === 1"
-          [class.is-done]="currentStep() > 1 && step1Complete"
-          [attr.aria-current]="currentStep() === 1 ? 'step' : null"
-          (click)="goToStep(1)"
-        >
-          <span>
-            <span class="er-step-kicker d-block">Step 1</span>
-            <span class="er-step-label">Detail Audit Report</span>
-          </span>
-          @if (step1Complete) {
-            <span class="er-step-check" aria-hidden="true">
-              <i class="bi bi-check-circle-fill"></i>
-            </span>
-          }
-        </button>
-      </li>
-
-      <li class="er-step-sep d-none d-md-flex align-items-center" aria-hidden="true">
-        <i class="bi bi-chevron-double-right"></i>
-      </li>
-
-      <li class="flex-grow-1">
-        <button
-          type="button"
-          class="er-step-card w-100 d-flex align-items-center justify-content-between gap-2 text-start"
-          [class.is-active]="currentStep() === 2"
-          [class.is-done]="currentStep() > 2 && step2Complete"
-          [attr.aria-current]="currentStep() === 2 ? 'step' : null"
-          (click)="goToStep(2)"
-        >
-          <span>
-            <span class="er-step-kicker d-block">Step 2</span>
-            <span class="er-step-label">Add Signatories</span>
-          </span>
-          @if (step2Complete) {
-            <span class="er-step-check" aria-hidden="true">
-              <i class="bi bi-check-circle-fill"></i>
-            </span>
-          }
-        </button>
-      </li>
-
-      <li class="er-step-sep d-none d-md-flex align-items-center" aria-hidden="true">
-        <i class="bi bi-chevron-double-right"></i>
-      </li>
-
-      <li class="flex-grow-1">
-        <button
-          type="button"
-          class="er-step-card w-100 d-flex align-items-center justify-content-between gap-2 text-start"
-          [class.is-active]="currentStep() === 3"
-          [attr.aria-current]="currentStep() === 3 ? 'step' : null"
-          (click)="goToStep(3)"
-        >
-          <span>
-            <span class="er-step-kicker d-block">Step 3</span>
-            <span class="er-step-label">Final Preview</span>
-          </span>
-        </button>
-      </li>
-    </ol>
+  <!-- Compact Step Selector (progress line sits in panel header) -->
+  <nav class="mb-3" aria-label="Audit report steps">
+    <div class="d-flex align-items-center gap-1 p-1 rounded-3 bg-light border">
+      <button
+        type="button"
+        class="btn btn-sm flex-fill border-0 fw-medium"
+        [class.bg-white]="currentStep() === 1"
+        [class.text-primary]="currentStep() === 1"
+        [class.shadow-xs]="currentStep() === 1"
+        [class.text-secondary]="currentStep() !== 1"
+        [attr.aria-current]="currentStep() === 1 ? 'step' : null"
+        (click)="goToStep(1)"
+      >
+        1. Details
+        @if (step1Complete) {
+          <i class="bi bi-check-circle-fill text-success ms-1" aria-hidden="true"></i>
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm flex-fill border-0 fw-medium"
+        [class.bg-white]="currentStep() === 2"
+        [class.text-primary]="currentStep() === 2"
+        [class.shadow-xs]="currentStep() === 2"
+        [class.text-secondary]="currentStep() !== 2"
+        [attr.aria-current]="currentStep() === 2 ? 'step' : null"
+        (click)="goToStep(2)"
+      >
+        2. Signatories
+        @if (step2Complete) {
+          <i class="bi bi-check-circle-fill text-success ms-1" aria-hidden="true"></i>
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm flex-fill border-0 fw-medium"
+        [class.bg-white]="currentStep() === 3"
+        [class.text-primary]="currentStep() === 3"
+        [class.shadow-xs]="currentStep() === 3"
+        [class.text-secondary]="currentStep() !== 3"
+        [attr.aria-current]="currentStep() === 3 ? 'step' : null"
+        (click)="goToStep(3)"
+      >
+        3. Preview
+      </button>
+    </div>
   </nav>
 
   <form [formGroup]="form" novalidate>

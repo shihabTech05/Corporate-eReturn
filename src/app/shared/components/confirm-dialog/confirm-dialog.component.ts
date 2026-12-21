@@ -6,10 +6,14 @@ import {
   HostListener,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   SimpleChanges,
   ViewChild,
+  computed,
+  inject,
 } from '@angular/core';
+import { PanelStateService } from '../../../core/state/panel-state.service';
 import { AppButtonComponent } from '../app-button/app-button.component';
 
 @Component({
@@ -18,99 +22,239 @@ import { AppButtonComponent } from '../app-button/app-button.component';
   imports: [CommonModule, AppButtonComponent],
   template: `
     @if (open) {
-      <div class="er-modal-backdrop" (click)="onCancel()" aria-hidden="true"></div>
       <div
-        class="er-modal-shell d-flex align-items-center justify-content-center p-3"
-        role="presentation"
+        class="er-confirm-backdrop"
+        [class.er-confirm-backdrop--docked]="!isBlocking()"
+        (click)="onCancel()"
+        aria-hidden="true"
+      ></div>
+      <aside
+        #dialogSurface
+        class="er-confirm-panel d-flex flex-column"
+        [class.er-confirm-panel--docked]="!isBlocking()"
+        [class.er-confirm-panel--tablet]="isTablet()"
+        [class.er-confirm-panel--mobile]="isMobile()"
+        role="alertdialog"
+        [attr.aria-modal]="isBlocking() ? 'true' : null"
+        [attr.aria-labelledby]="titleId"
+        [attr.aria-describedby]="descId"
+        tabindex="-1"
       >
-        <div
-          #dialogSurface
-          class="er-modal-dialog"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-labelledby]="titleId"
-          [attr.aria-describedby]="descId"
-          tabindex="-1"
-        >
-          <div class="er-modal-header d-flex align-items-center justify-content-between gap-2">
-            <h2 [id]="titleId" class="h6 fw-bold mb-0">{{ title }}</h2>
-            <button
-              type="button"
-              class="btn btn-sm btn-er-quiet"
-              aria-label="Close dialog"
-              (click)="onCancel()"
-            >
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
-            </button>
+        <div class="er-confirm-header d-flex align-items-start justify-content-between gap-2">
+          <div class="min-w-0">
+            <div class="er-confirm-eyebrow">
+              {{ variant === 'destructive' ? 'Confirm action' : 'Confirmation' }}
+            </div>
+            <h2 [id]="titleId" class="er-confirm-title mb-0">{{ title }}</h2>
           </div>
-          <div [id]="descId" class="er-modal-body">
-            <p class="mb-0 text-secondary">{{ message }}</p>
-            <ng-content></ng-content>
-          </div>
-          <div class="er-modal-footer d-flex flex-wrap justify-content-end gap-2">
-            <er-button
-              [label]="cancelLabel"
-              variant="secondary"
-              size="sm"
-              (clicked)="onCancel()"
-            />
-            <er-button
-              [label]="confirmLabel"
-              [variant]="variant"
-              size="sm"
-              (clicked)="confirmed.emit()"
-            />
-          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-er-quiet er-confirm-close"
+            aria-label="Close confirmation"
+            (click)="onCancel()"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
         </div>
-      </div>
+
+        <div [id]="descId" class="er-confirm-body flex-grow-1 overflow-auto">
+          <div
+            class="er-confirm-callout"
+            [class.er-confirm-callout--danger]="variant === 'destructive'"
+          >
+            <i
+              class="bi"
+              [class.bi-exclamation-triangle-fill]="variant === 'destructive'"
+              [class.bi-info-circle-fill]="variant !== 'destructive'"
+              aria-hidden="true"
+            ></i>
+            <p class="mb-0">{{ message }}</p>
+          </div>
+          <ng-content></ng-content>
+        </div>
+
+        <div class="er-confirm-footer d-flex flex-wrap justify-content-end gap-2">
+          <er-button
+            [label]="cancelLabel"
+            variant="secondary"
+            size="sm"
+            (clicked)="onCancel()"
+          />
+          <er-button
+            [label]="confirmLabel"
+            [variant]="variant"
+            size="sm"
+            (clicked)="confirmed.emit()"
+          />
+        </div>
+      </aside>
     }
   `,
   styles: [
     `
-      .er-modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background-color: rgba(15, 23, 42, 0.5);
-        z-index: var(--er-z-backdrop);
+      @keyframes er-confirm-slide-in {
+        from {
+          transform: translateX(16px);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
       }
 
-      .er-modal-shell {
+      .er-confirm-backdrop {
         position: fixed;
         inset: 0;
-        z-index: var(--er-z-modal);
-        pointer-events: none;
+        background-color: rgba(15, 23, 42, 0.36);
+        z-index: calc(var(--er-z-modal) - 1);
       }
 
-      .er-modal-dialog {
-        pointer-events: auto;
-        width: min(460px, 100%);
+      .er-confirm-backdrop--docked {
+        top: var(--er-panel-top, 18px);
+        right: 18px;
+        bottom: var(--er-panel-bottom, 18px);
+        left: auto;
+        width: var(--er-panel-width, clamp(440px, 39vw, 680px));
+        background-color: rgba(242, 244, 247, 0.58);
+        border-radius: 16px;
+      }
+
+      .er-confirm-panel {
+        position: fixed;
+        top: var(--er-panel-top, 18px);
+        right: 18px;
+        bottom: var(--er-panel-bottom, 18px);
+        left: auto;
+        width: var(--er-panel-width, clamp(440px, 39vw, 680px));
         background-color: var(--er-bg-surface);
-        border: 1px solid var(--er-border);
-        border-radius: var(--er-radius-md);
+        border: 1px solid var(--er-border-strong);
+        border-radius: 16px;
         box-shadow: var(--er-shadow-md);
+        z-index: var(--er-z-modal);
         outline: none;
         overflow: hidden;
+        animation: er-confirm-slide-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      .er-modal-header {
-        padding: 0.9rem 1.15rem;
+      .er-confirm-panel--tablet {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(500px, 92vw);
+        height: 100dvh;
+        border: 0;
+        border-left: 1px solid var(--er-border-strong);
+        border-radius: 16px 0 0 16px;
+      }
+
+      .er-confirm-panel--mobile {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100vw;
+        height: 100dvh;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .er-confirm-header {
+        padding: 1rem 1.25rem;
         border-bottom: 1px solid var(--er-border);
+        flex-shrink: 0;
       }
 
-      .er-modal-body {
-        padding: 1.15rem;
-        font-size: 0.875rem;
+      .er-confirm-eyebrow {
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--er-ink-muted);
+        margin-bottom: 0.15rem;
       }
 
-      .er-modal-footer {
-        padding: 0.85rem 1.15rem;
+      .er-confirm-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--er-ink);
+      }
+
+      .er-confirm-close {
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: 10px;
+      }
+
+      .er-confirm-body {
+        padding: 1.25rem;
+        font-size: 0.9rem;
+        color: var(--er-ink-secondary);
+      }
+
+      .er-confirm-callout {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.95rem 1rem;
+        border-radius: 12px;
+        background: var(--er-info-bg);
+        border: 1px solid var(--er-info-border);
+        color: var(--er-ink);
+      }
+
+      .er-confirm-callout--danger {
+        background: var(--er-danger-bg);
+        border-color: var(--er-danger-border);
+
+        .bi {
+          color: var(--er-danger);
+        }
+      }
+
+      .er-confirm-callout .bi {
+        font-size: 1.1rem;
+        margin-top: 0.1rem;
+        flex-shrink: 0;
+      }
+
+      .er-confirm-footer {
+        padding: 0.9rem 1.25rem;
         background-color: var(--er-bg-subtle);
         border-top: 1px solid var(--er-border);
+        flex-shrink: 0;
+      }
+
+      @media (max-width: 760px) {
+        .er-confirm-header {
+          padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem 0.75rem;
+        }
+
+        .er-confirm-body {
+          padding: 1rem;
+        }
+
+        .er-confirm-footer {
+          padding: 0.85rem 1rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        .er-confirm-close {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .er-confirm-panel {
+          animation: none;
+        }
       }
     `,
   ],
 })
-export class ConfirmDialogComponent implements OnChanges {
+export class ConfirmDialogComponent implements OnChanges, OnDestroy {
+  private readonly panelState = inject(PanelStateService);
+
   @Input() open = false;
   @Input({ required: true }) title = '';
   @Input({ required: true }) message = '';
@@ -123,31 +267,57 @@ export class ConfirmDialogComponent implements OnChanges {
 
   @ViewChild('dialogSurface') private dialogSurface?: ElementRef<HTMLElement>;
 
+  private readonly overlayId = `er-confirm-${Math.random().toString(36).slice(2, 9)}`;
   readonly titleId = `er-dialog-title-${Math.random().toString(36).slice(2, 8)}`;
   readonly descId = `er-dialog-desc-${Math.random().toString(36).slice(2, 8)}`;
   private previouslyFocused: HTMLElement | null = null;
+  private isRegistered = false;
+
+  protected readonly isMobile = computed(() => this.panelState.mode() === 'mobile');
+  protected readonly isTablet = computed(() => this.panelState.mode() === 'tablet');
+  protected readonly isBlocking = computed(() => this.panelState.mode() !== 'docked');
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open']) {
       if (this.open) {
+        if (!this.isRegistered) {
+          this.panelState.register(this.overlayId, 'confirm');
+          this.isRegistered = true;
+        }
         this.previouslyFocused =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
         window.setTimeout(() => {
+          this.panelState.requestMeasure();
           this.dialogSurface?.nativeElement.focus();
         }, 0);
-      } else if (!changes['open'].firstChange && this.previouslyFocused) {
-        const toRestore = this.previouslyFocused;
-        this.previouslyFocused = null;
-        window.setTimeout(() => toRestore.focus(), 0);
+      } else {
+        if (this.isRegistered) {
+          this.panelState.unregister(this.overlayId);
+          this.isRegistered = false;
+        }
+        if (!changes['open'].firstChange && this.previouslyFocused) {
+          const toRestore = this.previouslyFocused;
+          this.previouslyFocused = null;
+          window.setTimeout(() => toRestore.focus(), 0);
+        }
       }
     }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.open) {
-      this.onCancel();
+  ngOnDestroy(): void {
+    if (this.isRegistered) {
+      this.panelState.unregister(this.overlayId);
+      this.isRegistered = false;
     }
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event?: Event): void {
+    if (!this.open || !this.panelState.isTop(this.overlayId)) {
+      return;
+    }
+    event?.stopPropagation();
+    this.onCancel();
   }
 
   onCancel(): void {

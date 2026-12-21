@@ -80,6 +80,53 @@ export function makeWorkspaceSliceKey(
 }
 
 /**
+ * Resolves the last visited audited-accounts tab for a (businessId, assessmentYear) pair,
+ * falling back to legacy businessId-only keys for backward compatibility.
+ */
+export function getLastAuditedTabScoped(
+  map: Readonly<Record<string, string>>,
+  businessId: string | null | undefined,
+  assessmentYear: string,
+  validTabs: Readonly<Record<string, string>>,
+  fallbackTab = 'balance-sheet',
+): string {
+  if (!businessId) {
+    return fallbackTab;
+  }
+  const compositeKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+  const scoped = map[compositeKey];
+  if (scoped && scoped in validTabs) {
+    return scoped;
+  }
+  const legacy = map[businessId];
+  if (legacy && legacy in validTabs) {
+    return legacy;
+  }
+  return fallbackTab;
+}
+
+/**
+ * Updates the lastAuditedTab map using a year-scoped composite key (businessId::AY).
+ * Ignores unknown tab IDs so non-audited tabs cannot overwrite the audited resume target.
+ */
+export function setLastAuditedTabScoped(
+  map: Readonly<Record<string, string>>,
+  businessId: string,
+  assessmentYear: string,
+  tabId: string,
+  validTabs: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  if (!businessId || !(tabId in validTabs)) {
+    return map;
+  }
+  const compositeKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+  return {
+    ...map,
+    [compositeKey]: tabId,
+  };
+}
+
+/**
  * Resolves a scoped workspace slice with strict precedence:
  * 1. In-memory edits for the exact (businessId, assessmentYear) slice.
  * 2. Persisted browser storage snapshot for that exact slice, validated for shape.

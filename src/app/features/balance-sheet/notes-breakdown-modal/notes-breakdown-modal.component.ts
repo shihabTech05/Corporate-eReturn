@@ -143,6 +143,44 @@ export class NotesBreakdownModalComponent implements OnChanges {
 
   protected readonly ppeTotals = computed(() => calculatePpeScheduleTotals(this.ppeRows()));
 
+  protected effectiveCurrentTotal(): number {
+    if (this.isPpeMode) {
+      return this.ppeTotals().closingWdv;
+    }
+    if (this.isBankOrLoanMode) {
+      return this.bankLoanRows().length > 0
+        ? this.bankLoanTotals().current
+        : (this.row?.currentAmount ?? 0);
+    }
+    if (this.isSharesMode) {
+      return this.shareholderRows().length > 0
+        ? this.shareCapitalTotals().currentValue
+        : (this.row?.currentAmount ?? 0);
+    }
+    return this.calculationEnabled()
+      ? this.generalTotals().current
+      : (this.row?.currentAmount ?? 0);
+  }
+
+  protected effectivePriorTotal(): number {
+    if (this.isPpeMode) {
+      return this.ppeTotals().openingWdv;
+    }
+    if (this.isBankOrLoanMode) {
+      return this.bankLoanRows().length > 0
+        ? this.bankLoanTotals().prior
+        : (this.row?.priorAmount ?? 0);
+    }
+    if (this.isSharesMode) {
+      return this.shareholderRows().length > 0
+        ? this.shareCapitalTotals().priorValue
+        : (this.row?.priorAmount ?? 0);
+    }
+    return this.calculationEnabled()
+      ? this.generalTotals().prior
+      : (this.row?.priorAmount ?? 0);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if ((changes['open'] || changes['row']) && this.open && this.row) {
       this.metaForm.reset({

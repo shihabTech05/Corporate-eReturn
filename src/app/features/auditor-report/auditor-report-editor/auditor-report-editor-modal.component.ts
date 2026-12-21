@@ -149,7 +149,22 @@ export class AuditorReportEditorModalComponent implements OnChanges {
   }
 
   get modalTitle(): string {
-    return this.report?.hasReport ? 'Add Audit Report' : 'Add Audit Report';
+    switch (this.currentStep()) {
+      case 1:
+        return 'Detail audit report';
+      case 2:
+        return 'Add signatories';
+      default:
+        return 'Final preview';
+    }
+  }
+
+  get stepHeaderLabel(): string {
+    return `Auditor’s report · Step ${this.currentStep()} of 3`;
+  }
+
+  get stepProgressPercent(): number {
+    return this.currentStep() === 1 ? 33 : this.currentStep() === 2 ? 67 : 100;
   }
 
   get formattedFullViewDate(): string {

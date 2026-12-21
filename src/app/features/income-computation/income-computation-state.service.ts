@@ -9,6 +9,7 @@ import {
 import { StatementManageFieldOption } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
 import { IncomeStatementStateService } from '../income-statement/income-statement-state.service';
+import { resolveLiveTurnover } from '../income-statement/income-statement.rules';
 import { createComputationWorkspaceData } from './income-computation.mock-data';
 import {
   ComputationGroup,
@@ -55,9 +56,8 @@ export class IncomeComputationStateService {
     if (!isData || !isTotals) {
       return { turnover: 0, netProfitBeforeTax: 0 };
     }
-    const revRow = isData.blocks[0]?.rows[0];
     return {
-      turnover: revRow ? revRow.currentAmount : 0,
+      turnover: resolveLiveTurnover(isData.blocks),
       netProfitBeforeTax: isTotals.profitBeforeTax.current,
     };
   });
@@ -235,8 +235,7 @@ export class IncomeComputationStateService {
     if (!isData || !isTotals) {
       return;
     }
-    const revRow = isData.blocks[0]?.rows[0];
-    const turnover = revRow ? revRow.currentAmount : 0;
+    const turnover = resolveLiveTurnover(isData.blocks);
     const netProfitBeforeTax = isTotals.profitBeforeTax.current;
 
     this.updateActiveWorkspace((data) => ({

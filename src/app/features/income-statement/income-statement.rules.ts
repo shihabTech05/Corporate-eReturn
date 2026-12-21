@@ -36,6 +36,36 @@ export function getEffectiveIncomeRowAmounts(
 }
 
 /**
+ * Locates the Revenue row across Income Statement blocks by stable ID
+ * (`is-revenue` or `is-rev-*`), avoiding brittle positional lookups.
+ */
+export function findRevenueRow(
+  blocks: readonly IncomeStatementBlock[],
+): StatementAccountRow | null {
+  for (const block of blocks) {
+    for (const row of block.rows) {
+      if (row.id === 'is-revenue' || row.id.startsWith('is-rev-')) {
+        return row;
+      }
+    }
+  }
+  const revBlock = blocks.find((b) => b.id === 'revenue-cogs');
+  return revBlock?.rows[0] ?? null;
+}
+
+/**
+ * Computes the effective current-period turnover from Income Statement blocks,
+ * honoring calculated breakdown children when enabled on the Revenue row.
+ */
+export function resolveLiveTurnover(blocks: readonly IncomeStatementBlock[]): number {
+  const revRow = findRevenueRow(blocks);
+  if (!revRow) {
+    return 0;
+  }
+  return getEffectiveIncomeRowAmounts(revRow).current;
+}
+
+/**
  * Computes block deltas and cumulative Income Statement subtotals:
  * 1. Gross Profit = sum(revenue-cogs)
  * 2. Operating Profit = Gross Profit + sum(operating)

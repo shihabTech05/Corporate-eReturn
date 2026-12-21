@@ -123,26 +123,43 @@ export class BusinessListComponent {
       return;
     }
 
+    if (result.writeResult && !result.writeResult.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        result.writeResult.error ?? 'Business updated in memory only; browser storage write failed.'
+      );
+      return;
+    }
+
     this.closeForm();
     this.toast.show(
       editing ? 'Business updated' : 'Business added',
       'success',
-      result.record ? `"${result.record.name}" saved in local prototype state.` : undefined
+      result.record ? `"${result.record.name}" saved in browser storage.` : undefined
     );
   }
 
   onViewBusiness(business: BusinessRecord): void {
-    const selected = this.businessState.selectBusiness(business.id);
+    const { record: selected, writeResult } = this.businessState.selectBusiness(business.id);
     if (!selected) {
       return;
     }
-    this.toast.show(
-      'Business selected',
-      'info',
-      selected.hasSuppliedFinancialDataset
-        ? `Opened Audited Accounts for ${selected.name}.`
-        : `Switched workspace to ${selected.name}. Pre-populated illustrative figures remain specific to Padma Textiles Ltd.`
-    );
+    if (!writeResult.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeResult.error ?? `Switched to ${selected.name} in memory only; browser storage write failed.`
+      );
+    } else {
+      this.toast.show(
+        'Business selected',
+        'info',
+        selected.hasSuppliedFinancialDataset
+          ? `Opened Audited Accounts for ${selected.name}.`
+          : `Switched workspace to ${selected.name}. Pre-populated illustrative figures remain specific to Padma Textiles Ltd.`
+      );
+    }
     this.businessOpened.emit(selected);
     if (!this.embedded) {
       void this.router.navigate(['/audited-accounts']);
@@ -166,14 +183,23 @@ export class BusinessListComponent {
     }
     this.deleteTarget.set(null);
     this.subOverlayOpenChange.emit(this.formOpen());
-    const removed = this.businessState.deleteBusiness(target.id);
-    if (removed) {
-      this.toast.show(
-        'Business removed',
-        'warning',
-        `"${removed.name}" was removed from the local list.`
-      );
+    const { record: removed, writeResult } = this.businessState.deleteBusiness(target.id);
+    if (!removed) {
+      return;
     }
+    if (!writeResult.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeResult.error ?? `"${removed.name}" was removed in memory only; browser storage write failed.`
+      );
+      return;
+    }
+    this.toast.show(
+      'Business removed',
+      'warning',
+      `"${removed.name}" was removed from browser storage.`
+    );
   }
 
   openAuditedWorkspace(): void {
@@ -181,8 +207,16 @@ export class BusinessListComponent {
   }
 
   restoreDefaults(): void {
-    this.businessState.restoreSampleBusinesses();
+    const writeResult = this.businessState.restoreSampleBusinesses();
     this.clearFilters();
+    if (!writeResult.ok) {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeResult.error ?? 'Sample businesses restored in memory only; browser storage write failed.'
+      );
+      return;
+    }
     this.toast.show('Sample businesses restored', 'success');
   }
 }

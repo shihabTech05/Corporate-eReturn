@@ -1,0 +1,262 @@
+CORPORATE ERETURN — GEMINI IMPLEMENTATION AND LIVE RELEASE MASTER PROMPT
+
+ROLE AND OUTCOME
+
+You are implementing the Corporate eReturn interactive web prototype in the existing GitHub repository shihabTech05/Corporate-eReturn. The public site is https://shihabtech05.github.io/Corporate-eReturn/. Inspect the latest main branch and open pull requests first. Continue from the newest working code, preserve approved behavior, and complete the remaining journeys and the real GitHub Pages release.
+
+This prompt contains the design and functional requirements you need. You do not need me to upload a screenshot, PDF or ZIP. If the repository is connected, inspect its existing components, rules, tests and any reference material under public/assets/aistudio. Those reference files are historical design evidence and should stay in the repository. They do not need to be published with the app.
+
+The deliverable is a complete, responsive, interactive corporate tax return prototype. Use illustrative browser-local data. Do not introduce a backend, SQL database, authentication, real payments, real filing, external identity verification, or production tax certification. The public website hosts the working prototype. Never claim that a return was submitted or a certificate was signed.
+
+1. START WITH THE CURRENT PROJECT
+
+The existing implementation uses Angular 19 standalone components, TypeScript, SCSS, Bootstrap 5 and Bootstrap Icons. Keep that stack and the current component architecture. Use Angular signals, forms and routing consistently. Do not replace the app with React, a generic landing page or a static mockup.
+
+Inspect app.routes.ts, app.config.ts, app.component.ts, core/state, core/utils, shared/components, shared/styles and every feature under src/app/features. Review package.json, bun.lock, angular.json, index.html, public and .github/workflows/deploy-pages.yml. Run the existing checks before modifying working features. Reconcile current main, active PRs and the deployed version. Do not overwrite changes from another contributor.
+
+The release baseline includes a working Angular Pages build. The earlier blank site came from publishing the raw Angular index on GitHub Pages. A favicon error alone did not explain the blank page. Preserve the Pages build workflow and its project base path. Check the latest actual state rather than assuming a successful Actions run proves the site works.
+
+2. APPROVED NAVIGATION
+
+Keep these original navigation items and labels.
+
+- Home
+- Submission, an expandable parent with only Revised Return U/S-180(2) underneath
+- Tax Record
+- Income Computation Sheet
+
+The blue primary button is My Tax Return. Its menu contains exactly two choices in this order.
+
+- Regular eReturn
+- Audited Account
+
+Regular eReturn and Audited Account belong in this primary menu. Do not add them to the sidebar. Do not add Source of income, Expenditure, Tax ledger, Assets & liabilities or Return review as new sidebar items. Those were explored in a different individual dashboard concept and are outside this corporate navigation.
+
+The logo returns Home. Clicking Submission expands or collapses its child. Support keyboard operation, Escape, outside click and focus return. Highlight the current destination with a pale blue background, blue text and a slim left accent. Preserve the existing route URLs where possible.
+
+Home opens the dashboard. Regular eReturn opens the company overview and assessment journey. Audited Account opens the audited workspace for the selected business and assessment year. Tax Record opens saved working drafts and an honest submitted-return empty state. Income Computation Sheet opens the computation and Appendix 10 view. Keep Manage business accessible from contextual actions. The design-system showcase may remain on its existing development route without a main navigation item.
+
+3. VISUAL DESIGN
+
+Create a restrained, polished government tax workspace. Use Poppins with local bundled fonts and system fallbacks. Use Noto Sans Bengali as a fallback for Bengali text when available. Keep readable body text around 16px, labels around 14px, headings around 20–26px, clear focus rings and tabular numbers.
+
+Use a cool grey page background around #F2F4F7, white cards, subtle #E2E6EB borders, charcoal #1E293B text and muted secondary text. Primary blue is #285DA8 with darker hover and pale #EAF1FD selected surfaces. Use quiet amber for drafts or reconciliation warnings, green for success and red for errors. Use consistent spacing in 4px increments, 14–18px card radii, light shadows and thin line icons. Make currency amounts readable with ৳ where appropriate and Bangladesh digit grouping such as 12,00,000.
+
+The banner must be minimal. Use a very light blue to near-white background, dark text and a small original report illustration with a chart and checkmark. Avoid a dark purple or loud illustration. The desktop hero shows In progress, Audited Accounts, Continue from the last section, the business name, a blue Continue action and a quiet Manage business action. Keep the illustration decorative. Avoid extra marketing sections or repeated status cards.
+
+4. DESKTOP DASHBOARD
+
+Use a centered two-column layout. The left sidebar is about 252px wide, with a white rounded logo card, full-width blue My Tax Return button and a white navigation card. The green eReturn wordmark has a small red accent. The navigation fills the available height without crowding the content.
+
+The main area starts with Dashboard, selected company name, business category and financial year end. Place the Assessment year selector in a compact white control at the right. Offer the existing years 2026-2027, 2025-2026 and 2024-2025. Changing the year must change the actual active data context.
+
+Below the header place the minimal Audited Accounts hero. On first entry Continue opens Balance sheet. After visiting a different audited tab, Continue resumes that tab for the selected business and year. Opening computation directly must not change the saved audited position.
+
+Keep the existing compact Quick access card with useful rows for Regular eReturn, Income Computation Sheet and Tax Record. Each row has a small icon, title, one short explanation and a trailing chevron. The rows are shortcuts and do not change the approved sidebar. Avoid duplicate banners, giant analytics charts, fake metrics and excessive badges.
+
+When no business is selected, show a clear empty state with Manage business. When a draft is available, show its real state and context. Do not claim a draft exists when it does not.
+
+5. RESPONSIVE AND MOBILE
+
+At 760px and below, use a dedicated mobile shell with a sticky white header, green eReturn logo, compact assessment year control and menu button. The menu exposes the same original navigation and the primary return choices. Use 12–16px page gutters.
+
+Use a modest light-blue illustrated banner with a readable dark heading and assessment-year context. Keep the two return actions in a light tray when the existing mobile banner uses them. The action labels are Regular eReturn and Audited Account. The illustration can suggest a financial document and Bangladesh with a small flag and subdued shapes. Avoid strong purple backgrounds. The next white draft card shows the business name, current section and a full-width Continue action. Keep quick access compact.
+
+Keep the existing mobile dock for Home, Records and Report, plus a blue Return action that opens the same two-option menu upward. Hide the dock inside the full-screen financial workspace. Respect safe-area insets, leave enough bottom padding to prevent overlap and keep menus above the content.
+
+For financial tables, show stacked labeled rows on narrow screens. Display the account name, current and comparative values, note and Details action without horizontal page overflow. Use full width for single-period values. Wide schedules and equity matrices become labeled field groups with all fields accessible. Allow a contained horizontal scroll only for dense previews that cannot be stacked cleanly.
+
+Editors open as accessible dialogs on desktop and rounded bottom sheets on mobile. Keep their body scrollable and actions reachable above the keyboard. Use at least 44px touch targets where practical, readable 16px inputs, keyboard focus management and descriptive accessible names for icon-only actions. Test 320, 390, 430, 760, 768, 1024 and 1440px widths and 844 x 390 landscape.
+
+6. FINANCIAL WORKSPACE
+
+Use the full viewport and hide the dashboard sidebar, header and dock. The top row contains a labeled Return to Dashboard button with a left arrow, company name, category, assessment year, financial year end, Manage business, Save draft and close. Return to Dashboard always goes Home. Previous moves within the journey. Close returns Home after handling unsaved editor changes. Add a slim blue progress line and a white tab strip with a pale blue selected pill.
+
+The seven audited tabs, in order, are
+
+1. Auditor's report
+2. Balance sheet
+3. Income statement
+4. Cash flow statement
+5. Changes in equity
+6. Notes
+7. Auditor's report view
+
+On first entry select Balance sheet. Retain the last audited tab per business and assessment year. Previous and Next must work. From the final audited view, Next opens Income Computation Sheet, then Appendix 10. The final action returns to Dashboard. A direct computation or certificate visit must not overwrite the last audited tab. Keep the selected tab visible on mobile. Give controls accessible labels and preserve browser back and forward behavior.
+
+Use consistent headings, explanatory text, contextual actions and a sticky step footer. Keep the mobile footer compact. Handle nested dialogs without closing the parent on Escape or backdrop click. Restore focus when closing.
+
+7. COMPANY MANAGEMENT AND STATE
+
+Manage business opens a searchable contextual drawer or sheet. Support Add, Edit, Open and confirmed Delete for nonactive businesses. Validate required names, duplicate names, category selection and a real financial year end. Support Trading, Service, Bank And Finance, Manufacturing And Trading and Insurance, including the existing multi-select behavior. Preserve consolidated and separate statement basis.
+
+Seed Padma Textiles Ltd. as Manufacturing And Trading, Shapla Consulting Ltd. as Service and Meghna Imports Ltd. as Trading. Give every business a stable ID. New businesses start with blank financial amounts. For service businesses use Service income and Cost of services in place of Revenue and Cost of goods sold. Custom terminology changes labels without losing row IDs or values.
+
+Use versioned localStorage envelopes. Scope statements, notes, reports, computation, assessment drafts, revision drafts and last audited tab by business ID and assessment year. Load the exact persisted slice before default seeds. Keep in-memory edits scoped to the same identity. Changing year or business must not leak values across slices. Restore selected business and year on refresh. Handle malformed storage, unavailable storage and quota errors without losing in-memory edits.
+
+Save draft must only show success after all required writes succeed. Aggregate the result of every affected slice. A failed write shows the relevant warning and allows retry. Save draft in an editor keeps the editor open with staged values. Save & close validates and applies. Cancel discards staged changes after confirmation if dirty. Keep invalid unfinished values in an explicit draft only when they cannot safely affect totals.
+
+8. REGULAR ERETURN AND REVISED RETURN
+
+The company overview shows the selected business and assessment year. Provide working entry points for Tax assessment, Audited Accounts, Income Computation Sheet and Appendix 10. If no business exists, offer Manage business.
+
+The assessment wizard has three input steps and a review. Provide progress, Previous, Next, Edit from review and confirmation. Preserve answers when navigating.
+
+Step 1 shows read-only Corporate Tax and the selected assessment year. Offer July–June, January–December and Custom range. Derive presets from the selected year. For 2026-2027, July–June is 01 Jul 2025 to 30 Jun 2026, and January–December is 01 Jan 2026 to 31 Dec 2026. Custom dates must be valid and From must not be after To. Apply the confirmed period consistently to statements, report and certificate. Preserve custom dates when reopening.
+
+Step 2 has Status of assessee choices Company, Firm, AOP, Trust, Co-Operative, Other Artificial Juridical Person, Local Authority, NGO, Corporation and Fund. Company reveals Public Company. Location choices are City Corporation, EPZ and Others. Preserve conditional answers and validation.
+
+Step 3 asks whether there is taxable income. Yes reveals Income from Rent, Income from Agriculture, Income from Business, Capital Gains, Income from Financial Assets and Income from Other Sources. Include the existing source flags for income earned outside Bangladesh, income from JV, and subsidiary or associated income. Require at least one head or source when Yes is selected. No clears dependent selections. Include Yes/No questions for fully tax-exempt income and CSR donation under 6th schedule part 2. Focus the first invalid field and show inline errors.
+
+Review all answers before confirming. Save the assessment for the selected business and year, allow editing and continue to the audited workspace. Keep the business category selection and financial period in sync with the rest of the interface.
+
+Revised Return U/S-180(2) opens a local draft form with required original return reference and reason. Cancel returns Home. Save draft persists locally and Tax Record shows the reference and an Edit Draft action. Do not invent submitted returns. Tax Record links to relevant saved drafts, report preview, computation and certificate.
+
+9. SHARED FINANCIAL TABLES
+
+Use consistent financial tables for Particulars, Note, current period, comparative period and Details. Derive period labels from the confirmed income dates. Use compact light grey section headers, white rows, subtle separators, right-aligned figures and weighted totals. Display negative amounts in parentheses. Distinguish blank, invalid and zero values. Preserve numeric precision for calculations.
+
+Support Expand all, Collapse all and individual section toggles with totals visible when collapsed. Manage fields opens a searchable selector with checked and locked required fields. Allow custom fields and reordering. Confirm before removing populated rows or columns. Preserve stable IDs.
+
+Click an account, note or Details to open the appropriate editor. Manual rows have both period amounts and explicit sign controls. Calculated parent amounts are read-only and derive from signed children. Do not count a parent and its children twice. Include calculation requires valid named children and a note number. Preview totals while editing and preserve prior values on cancel.
+
+Use one normalized note registry across Balance sheet, Income statement, Cash flow and standalone Notes for the active business and year. Trim whitespace, support dotted references such as 1.1, allow editing the same owner and reject duplicate numbers. Report previews reference the same note. Confirm unlinking or deletion and retain the account amount where appropriate.
+
+Validate both periods. Show an amber difference with amounts and a Review difference action when the balance sheet or cash flow does not reconcile. Show green only when both periods reconcile. Never silently create balancing entries or overwrite another statement.
+
+10. ILLUSTRATIVE FINANCIAL DATA
+
+Keep the existing Padma example in BDT. The amounts below are in millions, current / comparative. Multiply by 1,000,000 when storing full BDT values. Use them as acceptance fixtures.
+
+Balance sheet
+- Property, plant and equipment 12 / 10, note 8
+- Intangible assets 1 / 1, note 9
+- Cash at bank 4 / 3, note 10
+- Inventories 5 / 4, note 11
+- Trade receivables 3 / 2, note 12
+- Cash in hand 1 / 1
+- Issued and paid-up share capital 10 / 10, note 13
+- Retained earnings 5 / 3, note 14
+- Long-term loan 6 / 5, note 15
+- Lease liabilities 1 / 1
+- Trade payables 3 / 1, note 16
+- Accrued expenses 1 / 1
+- Total assets and equity plus liabilities both equal 26 / 21.
+
+Show Summary and Extended views, Assets and Equity and liabilities panels, and quick access to PPE, Cash at bank, Inventories, Share capital and Long-term loan.
+
+Income statement
+- Revenue 20 / 17, note 17
+- Cost of goods sold -12 / -10, note 18
+- Administration -3 / -3, note 19
+- Finance costs -1 / -1
+- Workers' participation fund -0.2 / -0.2
+- Income tax -1.8 / -1.3
+- Show gross profit, operating profit, profit before contribution, profit before tax 3.8 / 2.8 and profit after tax 2 / 1.5.
+
+Cash flow
+- Operating 4 / 3, investing -4 / -2, financing 1 / 0
+- Net change 1 / 1, opening cash 4 / 3, exchange effect 0 / 0, closing cash 5 / 4
+- Compare closing cash with bank plus cash in hand. Link discrepancies to the relevant statement.
+
+Changes in equity
+- Columns Share capital, Share premium, Retained earnings and Capital reserve
+- Opening balance 10, 0, 3, 0. Profit after tax adds 2 to retained earnings. Dividends start at zero. Closing equity is 15.
+- Show row and column totals and compare with balance sheet equity. Manage columns and fields without silent data loss.
+- Additional columns include Assets revaluation reserve, Additional paid-in capital, Dividend equalisation reserve, Equity for parent company, Fair value reserve and Foreign currency translation reserve.
+
+11. SUPPORTING SCHEDULES
+
+Use tailored editors, not one generic table for every account. Include note number, account head, description, editable rows, live totals, add, remove, reorder, Save draft, Save & close and Cancel.
+
+Property, plant and equipment
+- Type, description, original value, opening WDV, additions, accumulated depreciation, disposal, total, rate, depreciation charge and closing WDV.
+- Types Buildings, Machinery, Vehicles, Furniture, Computers and Other. Require details for Other.
+- Example Buildings original 8, opening 7, additions 2, rate 10%. Machinery original 5, opening 3, additions 2, rate 22%. Other deductions zero. Closing 8.1 and 3.9, total 12. Opening total 10.
+- For this illustrative prototype, base equals opening plus additions minus accumulated depreciation minus disposal. Charge equals base times rate divided by 100, rounded to two decimals. Closing equals base minus charge. Warn when accumulated depreciation exceeds opening WDV. Validate rates from 0 through 100 inclusive. Keep derived columns read-only.
+
+Cash at bank
+- Bank, branch, account number as text, current and comparative amounts with signs.
+- BRAC Bank, Gulshan, 012345, 2.5 / 2. City Bank, Banani, 021908, 1.5 / 1.
+- Offer Eastern Bank, Dhaka Bank, Bank Asia, Sonali Bank, Dutch-Bangla Bank and Other. Require an Other name. Preserve leading zeros and sum multiple rows.
+
+Issued and paid-up share capital
+- Separate Authorized capital with number of shares and value in both periods. Example 2,000,000 shares and 20,000,000 BDT each period.
+- Shareholder rows include Having TIN, conditional 12-digit TIN, name, shares and value for each period. N. Rahman has 600,000 shares worth 6 million, T. Alam has 400,000 shares worth 4 million, both periods.
+- Sum counts and values. Only paid-up value rolls into the balance sheet. Authorized capital is not paid-up capital.
+
+Long-term loan
+- Institution, branch, account number, current and comparative balances. Eastern Bank 4 / 3 and BRAC Bank 2 / 2. Support multiple signed rows and automatic totals. Keep loan data separate from bank assets.
+
+Changes in equity
+- Preserve all matrix fields in mobile row editing. Confirm removing populated rows or columns and show reconciliation.
+
+General breakdown
+- Particulars and signed amounts for both periods. Inventories starts with Materials 3 / 2 and Finished goods 2 / 2. Support nested notes where appropriate and negative net totals. Enable breakdowns for other manual accounts.
+
+12. AUDITOR REPORT AND NOTES
+
+An empty report offers Create new auditor's report. A populated report offers Edit and View report. The editor has Detail audit report, Add signatories and Final preview steps. Support addressee or introduction, Opinion, Basis for opinion, Key audit matters and Other matters or other legal and regulatory content as modeled in the project. Preserve rich text, lists, simple tables and formatting. Sanitize pasted content and render safely.
+
+Allow local PDF or TXT selection with filename and removal. Explain that PDF metadata is local and the actual report is not verified or extracted. Ask before importing TXT content into the opinion. Support multiple signatories with role, name and identifier. Simulate lookup using Managing Director TIN 100000000001 for Nasim Rahman, Signing Director TIN 100000000002 for Tania Alam, and Chartered Accountant DVC-1001 or TIN 100000000003 for Sadia Karim. The CA identifier is provisional. Show no-match and retry, and prevent duplicate signers. Do not imply government verification.
+
+The report view has section links for narrative and signatories, balance sheet, income, cash flow, equity and notes. Render the active business's current saved figures and schedules. Print hides navigation and controls, preserves readable values and avoids clipped columns.
+
+Notes has a searchable index by number or title and a detail panel. Support hierarchy, edit, unlink or delete with confirmation and links to schedules. Start with note 1 Basis of preparation. Add note opens a searchable catalogue with Authorized Capital, Basis of measurement, Basis of preparation, Company Description, Contingencies, Corporate information, Date of authorisation and custom title. Validate uniqueness and prevent parent cycles. Changes must appear consistently in the statements, notes and report.
+
+13. INCOME COMPUTATION AND APPENDIX 10
+
+Provide professional name, designation and member or registration number. Designations are Chartered Accountant, Cost and Management Accountant and Income Tax Lawyer. Flag missing required details.
+
+Turnover and net profit before tax are read-only live values from the income statement. They update after edits and after refresh. The computation and certificate use the same source. Do not rely on a manual copy action.
+
+Show five adjustment groups with editable amounts, sign controls where applicable, Manage fields and running subtotals.
+
+1. Less income for separate consideration, including financial assets and agriculture.
+2. Add expenses for separate consideration, including depreciation, amortization, promotion, foreign travel, entertainment and free samples.
+3. Add inadmissible expenses, including excess perquisites, salary outside banking channels, rental outside banking channels, capital expenditure and unrelated expenses.
+4. Less admissible expenses, including tax depreciation and amortisation under the 3rd Schedule, royalty, promotion, foreign travel and free samples.
+5. Less allowable entertainment expenses.
+
+The illustrative result is profit before tax minus group 1 plus group 2 plus group 3 minus group 4 minus group 5. The initial Padma result is 3,800,000 BDT. Adding 50,000 inadmissible expense gives 3,850,000 BDT. Preserve manual adjustments while live source values change.
+
+Appendix 10 is an unsigned printable Certificate of Income Computation preview. Show the active company name, fictional 12-digit company TIN, financial year dates, assessment year, professional details, income from business, total income and attached computation with adjustments. Retain the prototype's Section 73 of the Income Tax Act, 2023 reference caption. Leave signature space blank. Indicate missing professional information. Print or save as PDF through browser print with controls hidden. Do not simulate official issuance.
+
+14. RELEASE ENGINEERING
+
+Make the repository build cleanly on a fresh GitHub Actions runner and publish the compiled Angular output. Preserve the existing workflow name and avoid creating competing Pages workflows.
+
+- Use Node 22 and the pinned Bun version in the workflow. Keep package.json and bun.lock in sync. Install using bun install --frozen-lockfile.
+- Run bun run lint, bun run test and bun run build:gh-pages. The test script must discover the existing TypeScript tests and fail on test errors. Preserve all existing tests and add focused regressions.
+- Build with base href /Corporate-eReturn/ and output to dist. Check dist/index.html contains the correct base and compiled JavaScript script tags. Check the referenced JavaScript, CSS, favicon and 404.html exist. Do not publish raw src or root index.html.
+- Keep fonts and icons available locally. Exclude historical reference files under public/assets/aistudio from the published build while retaining them in the repository. Avoid build-time requests to Google Fonts.
+- Use actions/configure-pages, actions/upload-pages-artifact and actions/deploy-pages in the supported Pages workflow. Upload dist and deploy only from main after checks pass. Use contents read for build and the required pages write and id-token write permissions for deployment. Preserve environment protections.
+- GitHub Pages Settings > Pages > Build and deployment > Source must be GitHub Actions. Branch publishing of the repository root produces a blank Angular page. If you cannot change this setting through an authorized connection, state the one manual step required and do not claim deployment succeeded.
+- Support direct links and refresh on /home, /businesses, /regular-return, /revised-return, /tax-record, /audited-accounts, /income-computation and the existing design-system route. The Pages 404 fallback must restore only known client routes and preserve query strings and fragments. Unknown assets must remain errors. Never redirect to an external URL.
+- Use a local favicon linked relative to the base path. Keep paths case-sensitive. Never commit node_modules, dist, .angular, secrets, .env files or generated local user data. Keep .env.example if applicable.
+- Record the deployed commit in release.json or equivalent build metadata. Never infer the deployed version solely from the branch name.
+
+Before a production change, preserve the current Git history outside GitHub, verify its checksum and test restoration when authorized tools allow it. Reuse a valid backup for the exact same baseline. Use an authorized branch and PR, inspect required checks, merge through the normal protected workflow and verify the final merged SHA. Do not bypass approvals. If you only have AI Studio code generation and no GitHub write access, return complete changed files or a usable patch and explain the exact remaining publish action. Do not pretend you pushed or deployed.
+
+15. ACCEPTANCE AND REGRESSION TESTS
+
+Run all existing tests plus new tests for changes. Test on a clean frozen install with Node 22. Confirm the build succeeds without network font retrieval. Verify the Pages artifact and routing fallback, including rejection of external redirects.
+
+Exercise the real UI at desktop, tablet and mobile sizes. Check keyboard focus, button names, safe areas, no page overflow, scrollable sheets and print output. Verify all sidebar and primary menu items, business switching, assessment year changes, return navigation and browser back/forward.
+
+- Open Income statement, return to Dashboard, then Continue. Income statement must reopen. Direct computation and certificate visits must preserve the last audited tab.
+- Change BRAC Bank current amount from 2,500,000 to 2,400,000. Cash at bank becomes 3,900,000, total assets 25,900,000 and the balance sheet discrepancy is 100,000. Cash flow mismatch appears. Comparative amounts remain unchanged. Restore and verify reconciliation.
+- Reject duplicate note 8 on the bank row. Reject a 111% PPE rate and accept 0% and 100%. Require Other details. Test negative child sums, read-only parents, add/remove/reorder, cancel and draft save.
+- Save, refresh and switch between two businesses and two assessment years. Confirm amounts, notes, report, computation, selected identity and last tab remain isolated. Simulate storage failure and confirm no false success message.
+- Edit income statement revenue and costs. Turnover and profit before tax update in computation and Appendix 10. Add 50,000 inadmissible expense and verify the 3,850,000 example result.
+- Test signer lookup success, failure and duplicate prevention. Preview saved report sections and schedules. Print with controls hidden.
+- Complete the assessment wizard, edit a review answer, test conditional fields and date validation, then reopen the draft. Test revised-return save and edit, and Tax Record links.
+- Check browser console and network for uncaught errors, missing scripts, broken links and 404 assets. Check direct route refresh and favicon loading at the actual published project URL.
+
+16. EXECUTION AND DELIVERY
+
+Work through the implementation, tests and release in order. Fix failures and rerun the affected checks. Preserve all solved features and current data contracts. Do not add unrelated product areas or remove functioning controls to make tests pass.
+
+After merging, wait for the Pages deployment, open the actual site, verify the compiled application renders, exercise navigation and direct route refresh, and compare the deployed release metadata with the merged SHA. If a workflow fails, inspect its logs and fix the cause. Report any genuine permission or service limitation precisely.
+
+Return a concise completion report with changed files, commands and actual test counts, PR and merged SHA, workflow URL, live URL, deployed SHA and browser checks performed. List anything unverified. Use LIVE only after the production page works and the deployed version is verified. The prototype remains local-data and illustrative even when hosted publicly.

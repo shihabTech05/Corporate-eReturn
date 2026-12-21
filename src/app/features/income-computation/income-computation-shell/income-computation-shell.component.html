@@ -75,7 +75,7 @@
 
   <div class="er-ic-body">
     <!-- White Rounded Pill Sub-Tab Strip -->
-    <nav class="d-flex justify-content-center mb-3 er-print-hide" aria-label="Income Computation sections">
+    <nav class="d-flex justify-content-center mb-3 er-print-hide er-ic-tabs-wrap" aria-label="Income Computation sections">
       <div class="er-ic-pill-strip" role="tablist" aria-label="Income Computation views">
         <button
           type="button"
@@ -100,17 +100,19 @@
       </div>
     </nav>
 
-    @if (activeSubTab() === 'computation') {
-      <er-income-computation-view
-        (manageBusinessRequested)="manageDrawerOpen.set(true)"
-        (openCertificateRequested)="activeSubTab.set('appendix-10')"
-      />
-    } @else {
-      <er-appendix-10-certificate
-        (manageBusinessRequested)="manageDrawerOpen.set(true)"
-        (backToComputationRequested)="activeSubTab.set('computation')"
-      />
-    }
+    <div class="er-ic-split-main">
+      @if (activeSubTab() === 'computation') {
+        <er-income-computation-view
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (openCertificateRequested)="activeSubTab.set('appendix-10')"
+        />
+      } @else {
+        <er-appendix-10-certificate
+          (manageBusinessRequested)="manageDrawerOpen.set(true)"
+          (backToComputationRequested)="activeSubTab.set('computation')"
+        />
+      }
+    </div>
   </div>
 
   <!-- Sticky Footer -->
