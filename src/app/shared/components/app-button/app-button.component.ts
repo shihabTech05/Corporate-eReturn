@@ -40,9 +40,11 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
       }
 
       .er-btn-icon-only {
-        padding: 0.375rem;
-        min-width: 2.25rem;
-        min-height: 2.25rem;
+        padding: 0;
+        width: var(--er-btn-secondary-h);
+        min-width: var(--er-btn-secondary-h);
+        height: var(--er-btn-secondary-h);
+        min-height: var(--er-btn-secondary-h);
       }
 
       @media (max-width: 991.98px) {
@@ -50,7 +52,9 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
           min-height: 44px;
         }
         .er-btn-icon-only {
+          width: 44px;
           min-width: 44px;
+          height: 44px;
           min-height: 44px;
         }
       }
@@ -80,8 +84,6 @@ export class AppButtonComponent {
       'btn-er-secondary': this.variant === 'secondary',
       'btn-er-quiet': this.variant === 'quiet',
       'btn-er-destructive': this.variant === 'destructive',
-      'btn-sm': this.size === 'sm',
-      'btn-lg': this.size === 'lg',
       'er-btn-icon-only': this.iconOnly,
       'w-100': this.fullWidth,
     };

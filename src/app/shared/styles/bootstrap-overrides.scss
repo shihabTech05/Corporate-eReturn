@@ -66,7 +66,7 @@ body {
   box-shadow: var(--er-focus-ring);
 }
 
-// Primary button refinements (#285DA8 / #1F4C8D)
+// Tier 1: Primary button (XL — 44px pill)
 .btn-primary {
   --bs-btn-bg: var(--er-primary);
   --bs-btn-border-color: var(--er-primary);
@@ -76,8 +76,15 @@ body {
   --bs-btn-active-border-color: var(--er-primary-active);
   --bs-btn-disabled-bg: var(--er-primary-disabled);
   --bs-btn-disabled-border-color: var(--er-primary-disabled);
+  min-height: var(--er-btn-primary-h);
+  padding: 0 var(--er-btn-primary-px);
+  font-size: var(--er-btn-primary-fs);
+  font-weight: 600;
+  border-radius: var(--er-radius-pill);
+  line-height: 1.2;
 }
 
+// Tier 2: Other action buttons (MD — 36px pill desktop, 44px mobile)
 .btn-outline-primary {
   --bs-btn-color: var(--er-primary);
   --bs-btn-border-color: var(--er-primary);
@@ -85,14 +92,24 @@ body {
   --bs-btn-hover-border-color: var(--er-primary);
   --bs-btn-active-bg: var(--er-primary-dark);
   --bs-btn-active-border-color: var(--er-primary-dark);
+  min-height: var(--er-btn-secondary-h);
+  padding: 0 var(--er-btn-secondary-px);
+  font-size: var(--er-btn-secondary-fs);
+  font-weight: 500;
+  border-radius: var(--er-radius-pill);
+  line-height: 1.2;
 }
 
 .btn-er-quiet {
   background-color: transparent;
   border: 1px solid transparent;
   color: var(--er-primary);
+  min-height: var(--er-btn-secondary-h);
+  padding: 0 var(--er-btn-secondary-px);
+  font-size: var(--er-btn-secondary-fs);
   font-weight: 500;
   border-radius: var(--er-radius-pill);
+  line-height: 1.2;
 
   &:hover:not(:disabled) {
     background-color: var(--er-primary-soft);
@@ -110,8 +127,12 @@ body {
   background-color: var(--er-bg-surface);
   border: 1px solid var(--er-border-strong);
   color: var(--er-ink);
+  min-height: var(--er-btn-secondary-h);
+  padding: 0 var(--er-btn-secondary-px);
+  font-size: var(--er-btn-secondary-fs);
   font-weight: 500;
   border-radius: var(--er-radius-pill);
+  line-height: 1.2;
 
   &:hover:not(:disabled) {
     background-color: var(--er-primary-soft);
@@ -131,8 +152,12 @@ body {
   background-color: var(--er-danger);
   border: 1px solid var(--er-danger);
   color: var(--er-ink-inverse);
+  min-height: var(--er-btn-secondary-h);
+  padding: 0 var(--er-btn-secondary-px);
+  font-size: var(--er-btn-secondary-fs);
   font-weight: 500;
   border-radius: var(--er-radius-pill);
+  line-height: 1.2;
 
   &:hover:not(:disabled) {
     background-color: var(--er-danger-dark);
@@ -144,6 +169,15 @@ body {
     background-color: var(--er-danger-disabled);
     border-color: var(--er-danger-disabled);
     color: var(--er-ink-inverse);
+  }
+}
+
+@media (max-width: 760px) {
+  .btn-outline-primary,
+  .btn-er-quiet,
+  .btn-er-secondary,
+  .btn-er-destructive {
+    min-height: 44px;
   }
 }
 

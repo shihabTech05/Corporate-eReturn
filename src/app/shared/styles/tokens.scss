@@ -162,6 +162,14 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
   --er-sidebar-width: 252px;
   --er-sidebar-collapsed-width: 72px;
 
+  // Strict two-tier button size system: primary (XL) vs all other action buttons (MD)
+  --er-btn-primary-h: 44px;
+  --er-btn-primary-px: 24px;
+  --er-btn-primary-fs: 0.9rem;
+  --er-btn-secondary-h: 36px;
+  --er-btn-secondary-px: 16px;
+  --er-btn-secondary-fs: 0.84rem;
+
   --er-z-header: 1020;
   --er-z-sidebar: 1025;
   --er-z-sticky-bar: 1030;

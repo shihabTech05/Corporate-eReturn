@@ -45,7 +45,11 @@
   background-color: var(--er-bg-surface);
   border: 1px solid var(--er-danger);
   color: var(--er-danger);
+  min-height: var(--er-btn-secondary-h);
+  padding: 0 var(--er-btn-secondary-px);
+  font-size: var(--er-btn-secondary-fs);
   font-weight: 500;
+  border-radius: var(--er-radius-pill);
   white-space: nowrap;
 
   &:hover {
