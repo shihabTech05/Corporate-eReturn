@@ -65,7 +65,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
         background-color: var(--er-bg-surface);
         color: var(--er-ink);
         border: 1px solid var(--er-border);
-        border-radius: 6px;
+        border-radius: var(--er-radius-xs);
         padding: 0.48rem 0.9rem;
         font-size: 0.84rem;
         font-weight: 500;
@@ -83,7 +83,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
         &.is-active {
           background-color: var(--er-primary);
           border-color: var(--er-primary);
-          color: #ffffff;
+          color: var(--er-ink-inverse);
           font-weight: 600;
         }
 
@@ -105,7 +105,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
 
       .er-tab-btn.is-active .er-tab-badge {
         background-color: rgba(255, 255, 255, 0.22);
-        color: #ffffff;
+        color: var(--er-ink-inverse);
       }
 
       .er-mobile-tab-select {

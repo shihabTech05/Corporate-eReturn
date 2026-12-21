@@ -86,7 +86,7 @@ import { BUSINESS_TYPE_CHOICES } from '../assessment-flow.rules';
         gap: 0.75rem;
         padding: 0.8rem 0.95rem;
         border: 1px solid var(--er-border-strong);
-        border-radius: 12px;
+        border-radius: var(--er-radius-sm);
         background-color: var(--er-bg-surface);
         cursor: pointer;
         min-height: 52px;

@@ -2,7 +2,7 @@
 
 // Bootstrap 5 theme variable overrides (V13 palette)
 $primary: $er-primary;
-$secondary: #606e80;
+$secondary: $er-ink-muted;
 $success: $er-success;
 $warning: $er-warning;
 $danger: $er-danger;
@@ -25,13 +25,13 @@ $input-border-color: $er-border-strong;
 $input-focus-border-color: $er-primary;
 $input-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.2);
 $input-color: $er-ink;
-$input-placeholder-color: #606e80;
+$input-placeholder-color: $er-ink-muted;
 
 $btn-font-weight: 500;
 $btn-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.22);
 
 $table-border-color: $er-border;
-$table-hover-bg: #f6f8fb;
+$table-hover-bg: $er-bg-hover;
 $table-cell-padding-y: 0.625rem;
 $table-cell-padding-x: 0.75rem;
 
@@ -72,10 +72,10 @@ body {
   --bs-btn-border-color: var(--er-primary);
   --bs-btn-hover-bg: var(--er-primary-dark);
   --bs-btn-hover-border-color: var(--er-primary-dark);
-  --bs-btn-active-bg: #183d73;
-  --bs-btn-active-border-color: #183d73;
-  --bs-btn-disabled-bg: #93b0d9;
-  --bs-btn-disabled-border-color: #93b0d9;
+  --bs-btn-active-bg: var(--er-primary-active);
+  --bs-btn-active-border-color: var(--er-primary-active);
+  --bs-btn-disabled-bg: var(--er-primary-disabled);
+  --bs-btn-disabled-border-color: var(--er-primary-disabled);
 }
 
 .btn-outline-primary {
@@ -101,7 +101,7 @@ body {
   }
 
   &:disabled {
-    color: #94a3b8;
+    color: var(--er-ink-disabled);
     cursor: not-allowed;
   }
 }
@@ -122,7 +122,7 @@ body {
   &:disabled {
     background-color: var(--er-bg-readonly);
     border-color: var(--er-border);
-    color: #94a3b8;
+    color: var(--er-ink-disabled);
     cursor: not-allowed;
   }
 }
@@ -130,20 +130,20 @@ body {
 .btn-er-destructive {
   background-color: var(--er-danger);
   border: 1px solid var(--er-danger);
-  color: #ffffff;
+  color: var(--er-ink-inverse);
   font-weight: 500;
   border-radius: var(--er-radius-pill);
 
   &:hover:not(:disabled) {
-    background-color: #911b13;
-    border-color: #911b13;
-    color: #ffffff;
+    background-color: var(--er-danger-dark);
+    border-color: var(--er-danger-dark);
+    color: var(--er-ink-inverse);
   }
 
   &:disabled {
-    background-color: #e5a19d;
-    border-color: #e5a19d;
-    color: #ffffff;
+    background-color: var(--er-danger-disabled);
+    border-color: var(--er-danger-disabled);
+    color: var(--er-ink-inverse);
   }
 }
 
@@ -162,12 +162,32 @@ body {
   padding-right: 0.75rem;
 }
 
-// Mobile 16px input font-size prevents iOS zoom on focus
+// Mobile 16px input font-size prevents iOS zoom and ensures >= 44px tap targets
 @media (max-width: 760px) {
-  input.form-control,
-  select.form-select,
-  textarea.form-control {
+  input.form-control:not([type='color']):not(.er-tb-select),
+  select.form-select:not(.er-tb-select):not(.er-mobile-ay-select),
+  textarea.form-control,
+  .form-control-sm:not([type='color']),
+  .form-select-sm:not(.er-tb-select):not(.er-mobile-ay-select),
+  .input-group-sm > .form-control,
+  .input-group-sm > .form-select {
     font-size: 1rem;
+    min-height: 44px;
+  }
+
+  .input-group-sm > .input-group-text,
+  .input-group-sm > .btn {
+    min-height: 44px;
+  }
+
+  .er-mobile-ay-select {
+    font-size: 1rem !important;
+    min-height: 40px;
+  }
+
+  select.er-tb-select {
+    font-size: 1rem;
+    min-height: 40px;
   }
 }
 

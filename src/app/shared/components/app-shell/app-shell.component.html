@@ -24,7 +24,7 @@
           (change)="onYearChange($event)"
         >
           @for (year of assessmentYears; track year) {
-            <option [value]="year">AY {{ year }}</option>
+            <option [value]="year">{{ year }}</option>
           }
         </select>
 
@@ -111,7 +111,7 @@
                   <i class="bi bi-journal-check" aria-hidden="true"></i>
                 </span>
                 <span class="text-start">
-                  <span class="d-block fw-semibold">Audited Account</span>
+                  <span class="d-block fw-semibold">Audited Accounts</span>
                   <span class="d-block er-return-menu-sub">Open audited statements workspace</span>
                 </span>
               </button>
@@ -217,7 +217,7 @@
               class="btn btn-primary rounded-pill d-flex align-items-center justify-content-between px-3 py-2"
               (click)="selectReturnChoice('audited-accounts', 'drawer')"
             >
-              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>Audited Account</span>
+              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>Audited Accounts</span>
               <i class="bi bi-chevron-right small" aria-hidden="true"></i>
             </button>
           </div>
@@ -332,7 +332,7 @@
                 <i class="bi bi-journal-check" aria-hidden="true"></i>
               </span>
               <span class="text-start">
-                <span class="d-block fw-semibold">Audited Account</span>
+                <span class="d-block fw-semibold">Audited Accounts</span>
                 <span class="d-block er-return-menu-sub">Audited workspace</span>
               </span>
             </button>

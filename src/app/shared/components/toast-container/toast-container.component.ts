@@ -88,7 +88,7 @@ import { ToastService } from '../../../core/state/toast.service';
       }
 
       .er-toast--warning {
-        border-left-color: #d97706;
+        border-left-color: var(--er-warning-accent);
         background-color: var(--er-warning-bg);
         color: var(--er-warning);
       }

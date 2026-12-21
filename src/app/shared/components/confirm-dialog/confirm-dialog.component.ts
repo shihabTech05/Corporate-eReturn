@@ -106,7 +106,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       .er-confirm-backdrop {
         position: fixed;
         inset: 0;
-        background-color: rgba(15, 23, 42, 0.36);
+        background-color: var(--er-backdrop);
         z-index: calc(var(--er-z-modal) - 1);
       }
 
@@ -116,8 +116,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         bottom: var(--er-panel-bottom, 18px);
         left: auto;
         width: var(--er-panel-width, clamp(440px, 39vw, 680px));
-        background-color: rgba(242, 244, 247, 0.58);
-        border-radius: 16px;
+        background-color: var(--er-backdrop-docked);
+        border-radius: var(--er-radius-panel);
       }
 
       .er-confirm-panel {
@@ -129,7 +129,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         width: var(--er-panel-width, clamp(440px, 39vw, 680px));
         background-color: var(--er-bg-surface);
         border: 1px solid var(--er-border-strong);
-        border-radius: 16px;
+        border-radius: var(--er-radius-panel);
         box-shadow: var(--er-shadow-md);
         z-index: var(--er-z-modal);
         outline: none;
@@ -145,7 +145,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         height: 100dvh;
         border: 0;
         border-left: 1px solid var(--er-border-strong);
-        border-radius: 16px 0 0 16px;
+        border-radius: var(--er-radius-panel) 0 0 var(--er-radius-panel);
       }
 
       .er-confirm-panel--mobile {

@@ -3,6 +3,8 @@
 
 $er-primary: #285da8;
 $er-primary-dark: #1f4c8d;
+$er-primary-active: #183d73;
+$er-primary-disabled: #93b0d9;
 $er-primary-soft: #eaf1fd;
 $er-primary-tint: #dce8fb;
 $er-sidebar-active: #eaf1fd;
@@ -10,6 +12,8 @@ $er-header-tint: #eef1f5;
 
 $er-brand-green: #227c3d;
 $er-brand-accent: #dc2626;
+$er-flag-green: #006a4e;
+$er-flag-red: #f42a41;
 
 $er-plum: #7c3b5e;
 $er-plum-soft: #f5ebf0;
@@ -17,35 +21,60 @@ $er-plum-soft: #f5ebf0;
 $er-ink: #1e293b;
 $er-ink-secondary: #475569;
 $er-ink-muted: #606e80;
+$er-ink-disabled: #94a3b8;
+$er-ink-inverse: #ffffff;
+$er-dark-chip-bg: #374151;
 
 $er-bg-page: #f2f4f7;
 $er-bg-surface: #ffffff;
 $er-bg-subtle: #f7f8fa;
+$er-bg-hover: #f6f8fb;
 $er-bg-readonly: #f1f3f6;
+$er-surface-group: #eef2f8;
+$er-surface-period: #f0f3f8;
+$er-surface-prior: #f6f7f9;
+$er-surface-total: #dce8fb;
 $er-border: #e2e6eb;
 $er-border-strong: #cdd4de;
+$er-border-print: #cbd5e1;
+
+$er-neutral-bg: #eef2f5;
+$er-neutral-ink: #374151;
+$er-neutral-border: #d1d9e0;
 
 $er-success: #166534;
+$er-success-text: #14532d;
 $er-success-bg: #ecfdf3;
 $er-success-border: #bbf7d0;
 
 $er-warning: #92400e;
+$er-warning-text: #78350f;
+$er-warning-accent: #d97706;
 $er-warning-bg: #fef7e6;
 $er-warning-border: #f5d89a;
 
 $er-danger: #b42318;
+$er-danger-dark: #911b13;
+$er-danger-text: #7a1811;
+$er-danger-disabled: #e5a19d;
 $er-danger-bg: #fef2f2;
+$er-danger-hover-bg: #fee2e2;
 $er-danger-border: #fecaca;
 
 $er-info: #285da8;
 $er-info-bg: #eaf1fd;
 $er-info-border: #c6daf7;
 
+$er-skeleton-a: #edf0f5;
+$er-skeleton-b: #e2e6eb;
+
 $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
 
 :root {
   --er-primary: #{$er-primary};
   --er-primary-dark: #{$er-primary-dark};
+  --er-primary-active: #{$er-primary-active};
+  --er-primary-disabled: #{$er-primary-disabled};
   --er-primary-soft: #{$er-primary-soft};
   --er-primary-tint: #{$er-primary-tint};
   --er-sidebar-active: #{$er-sidebar-active};
@@ -53,41 +82,72 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
 
   --er-brand-green: #{$er-brand-green};
   --er-brand-accent: #{$er-brand-accent};
+  --er-flag-green: #{$er-flag-green};
+  --er-flag-red: #{$er-flag-red};
   --er-plum: #{$er-plum};
   --er-plum-soft: #{$er-plum-soft};
 
   --er-ink: #{$er-ink};
   --er-ink-secondary: #{$er-ink-secondary};
   --er-ink-muted: #{$er-ink-muted};
+  --er-ink-disabled: #{$er-ink-disabled};
+  --er-ink-inverse: #{$er-ink-inverse};
+  --er-dark-chip-bg: #{$er-dark-chip-bg};
 
   --er-bg-page: #{$er-bg-page};
   --er-bg-surface: #{$er-bg-surface};
   --er-bg-subtle: #{$er-bg-subtle};
+  --er-bg-hover: #{$er-bg-hover};
   --er-bg-readonly: #{$er-bg-readonly};
+  --er-surface-group: #{$er-surface-group};
+  --er-surface-period: #{$er-surface-period};
+  --er-surface-prior: #{$er-surface-prior};
+  --er-surface-total: #{$er-surface-total};
+  --er-table-head-bg: #{$er-surface-group};
+  --er-table-head-text: #{$er-ink-secondary};
   --er-border: #{$er-border};
   --er-border-strong: #{$er-border-strong};
+  --er-border-print: #{$er-border-print};
+
+  --er-neutral-bg: #{$er-neutral-bg};
+  --er-neutral-ink: #{$er-neutral-ink};
+  --er-neutral-border: #{$er-neutral-border};
 
   --er-success: #{$er-success};
+  --er-success-text: #{$er-success-text};
   --er-success-bg: #{$er-success-bg};
   --er-success-border: #{$er-success-border};
 
   --er-warning: #{$er-warning};
+  --er-warning-text: #{$er-warning-text};
+  --er-warning-accent: #{$er-warning-accent};
   --er-warning-bg: #{$er-warning-bg};
   --er-warning-border: #{$er-warning-border};
 
   --er-danger: #{$er-danger};
+  --er-danger-dark: #{$er-danger-dark};
+  --er-danger-text: #{$er-danger-text};
+  --er-danger-disabled: #{$er-danger-disabled};
   --er-danger-bg: #{$er-danger-bg};
+  --er-danger-hover-bg: #{$er-danger-hover-bg};
   --er-danger-border: #{$er-danger-border};
 
   --er-info: #{$er-info};
   --er-info-bg: #{$er-info-bg};
   --er-info-border: #{$er-info-border};
 
+  --er-skeleton-a: #{$er-skeleton-a};
+  --er-skeleton-b: #{$er-skeleton-b};
+
+  --er-backdrop: rgba(15, 23, 42, 0.36);
+  --er-backdrop-docked: rgba(242, 244, 247, 0.58);
+
   --er-font-sans: #{$er-font-family};
 
   --er-radius-xs: 6px;
   --er-radius-sm: 10px;
   --er-radius-md: 14px;
+  --er-radius-panel: 16px;
   --er-radius-lg: 18px;
   --er-radius-pill: 999px;
 

@@ -91,7 +91,7 @@
 
 .er-ws-action-btn--save {
   background: var(--er-primary-soft);
-  border-color: #c6daf7;
+  border-color: var(--er-info-border);
   color: var(--er-primary-dark);
   font-weight: 600;
 
@@ -148,7 +148,7 @@
 .er-ws-pill-strip {
   background: var(--er-bg-surface);
   border: 1px solid var(--er-border);
-  border-radius: 16px;
+  border-radius: var(--er-radius-panel);
   padding: 6px;
   gap: 4px;
   overflow-x: auto;
@@ -243,7 +243,7 @@
 .er-ws-foot-btn--next {
   background: var(--er-primary);
   border: 1px solid var(--er-primary);
-  color: #ffffff;
+  color: var(--er-ink-inverse);
 
   &:hover {
     background: var(--er-primary-dark);
@@ -270,11 +270,18 @@
 
   .er-workspace-footer-inner {
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+  }
+
+  .er-workspace-footer-inner .d-flex {
+    width: 100%;
   }
 
   .er-ws-foot-btn {
+    flex: 1 1 0;
+    justify-content: center;
     min-height: 44px;
-    padding: 0 16px;
+    padding: 0 14px;
   }
 }
 
@@ -284,7 +291,7 @@
   }
 
   .er-workspace {
-    background: #ffffff;
+    background: var(--er-bg-surface);
   }
 
   .er-workspace-body {

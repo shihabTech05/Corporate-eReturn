@@ -63,7 +63,7 @@ import { ValidationMessageComponent } from '../validation-message/validation-mes
         color: var(--er-primary);
         background-color: var(--er-primary-soft);
         border: 1px solid var(--er-info-border);
-        border-radius: 4px;
+        border-radius: var(--er-radius-xs);
         padding: 0.1rem 0.45rem;
       }
     `,

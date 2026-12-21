@@ -85,21 +85,21 @@ import { StatusVariant } from '../../../core/models/ui.models';
         background-color: var(--er-danger-bg);
         border-color: var(--er-danger-border);
         border-left-color: var(--er-danger);
-        color: #7a1811;
+        color: var(--er-danger-text);
       }
 
       .er-callout--warning {
         background-color: var(--er-warning-bg);
         border-color: var(--er-warning-border);
-        border-left-color: #d97706;
-        color: #78350f;
+        border-left-color: var(--er-warning-accent);
+        color: var(--er-warning-text);
       }
 
       .er-callout--success {
         background-color: var(--er-success-bg);
         border-color: var(--er-success-border);
         border-left-color: var(--er-success);
-        color: #14532d;
+        color: var(--er-success-text);
       }
 
       .er-callout--info,

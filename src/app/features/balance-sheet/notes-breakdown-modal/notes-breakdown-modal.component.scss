@@ -63,7 +63,7 @@
 
   &:hover {
     background-color: var(--er-primary);
-    color: #ffffff;
+    color: var(--er-ink-inverse);
   }
 }
 
@@ -95,14 +95,14 @@
   min-height: 32px;
 
   &:hover {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: var(--er-danger-hover-bg);
+    color: var(--er-danger-dark);
   }
 }
 
 .er-general-total-row td,
 .er-ppe-total-row td {
-  background-color: #e9f4f6;
+  background-color: var(--er-primary-soft);
   border-top: 2px solid var(--er-border-strong);
 }
 
@@ -123,7 +123,7 @@
   }
 
   tfoot .er-sticky-col {
-    background-color: #e9f4f6;
+    background-color: var(--er-primary-soft);
   }
 }
 

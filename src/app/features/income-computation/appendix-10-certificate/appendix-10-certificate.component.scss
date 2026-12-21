@@ -8,7 +8,7 @@
 
     &.is-active {
       background-color: var(--er-primary);
-      color: #ffffff;
+      color: var(--er-ink-inverse);
       font-weight: 600;
     }
   }
@@ -33,24 +33,27 @@
 
 .er-cert-blank {
   display: inline-block;
-  min-width: 170px;
-  border-bottom: 1px solid #9aa7b2;
+  min-width: min(170px, 55vw);
+  max-width: 100%;
+  border-bottom: 1px solid var(--er-border-strong);
   padding: 0 0.35rem;
   font-weight: 600;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .er-cert-sig-line {
   display: block;
   max-width: 420px;
-  border-bottom: 1px solid #9aa7b2;
+  border-bottom: 1px solid var(--er-border-strong);
   padding-bottom: 0.15rem;
   min-height: 1.5rem;
 }
 
 .er-cert-sig-line--inline {
   display: inline-block;
-  min-width: 240px;
+  min-width: min(240px, 70vw);
+  max-width: 100%;
 }
 
 .er-cert-ics-banner {
@@ -61,13 +64,13 @@
 
 .er-cert-table {
   thead th {
-    background-color: #f8fafc;
+    background-color: var(--er-surface-group);
     font-weight: 700;
     color: var(--er-ink);
   }
 
   .er-cert-group-row td {
-    background-color: #f4f6f8;
+    background-color: var(--er-surface-prior);
   }
 
   .er-cert-grand-row td {

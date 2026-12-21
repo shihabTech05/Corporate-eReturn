@@ -45,12 +45,17 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
       >
         <div class="er-drawer-header d-flex align-items-start justify-content-between gap-3">
           <div class="min-w-0">
-            @if (subtitle || stepLabel) {
-              <div class="er-drawer-subtitle">
-                {{ stepLabel ? stepLabel : subtitle }}
+            @if (stepLabel) {
+              <div class="er-drawer-step-label">
+                {{ stepLabel }}
               </div>
             }
             <h2 [id]="titleId" class="er-drawer-title mb-0">{{ title }}</h2>
+            @if (subtitle && !stepLabel) {
+              <div class="er-drawer-subtitle">
+                {{ subtitle }}
+              </div>
+            }
           </div>
           <button
             type="button"
@@ -97,7 +102,7 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
       .er-drawer-backdrop {
         position: fixed;
         inset: 0;
-        background-color: rgba(15, 23, 42, 0.36);
+        background-color: var(--er-backdrop);
         z-index: var(--er-z-backdrop);
       }
 
@@ -109,7 +114,7 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         width: var(--er-panel-width, clamp(440px, 39vw, 680px));
         background-color: var(--er-bg-surface);
         border: 1px solid var(--er-border);
-        border-radius: 16px;
+        border-radius: var(--er-radius-panel);
         box-shadow: var(--er-shadow-sm);
         z-index: var(--er-z-drawer);
         outline: none;
@@ -133,7 +138,7 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         height: 100dvh;
         border: 0;
         border-left: 1px solid var(--er-border);
-        border-radius: 16px 0 0 16px;
+        border-radius: var(--er-radius-panel) 0 0 var(--er-radius-panel);
         box-shadow: var(--er-shadow-drawer);
       }
 
@@ -160,12 +165,20 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         flex-shrink: 0;
       }
 
-      .er-drawer-subtitle {
-        font-size: 0.76rem;
+      .er-drawer-step-label {
+        font-size: 0.74rem;
         font-weight: 600;
         color: var(--er-primary);
         margin-bottom: 0.15rem;
         letter-spacing: 0.01em;
+      }
+
+      .er-drawer-subtitle {
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: var(--er-ink-secondary);
+        margin-top: 0.2rem;
+        line-height: 1.35;
       }
 
       .er-drawer-title {
@@ -179,7 +192,7 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         min-width: 40px;
         min-height: 40px;
         color: var(--er-ink-secondary);
-        border-radius: 10px;
+        border-radius: var(--er-radius-sm);
       }
 
       .er-drawer-progress-track {

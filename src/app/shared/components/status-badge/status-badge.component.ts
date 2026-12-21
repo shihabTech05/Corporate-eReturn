@@ -21,15 +21,15 @@ import { StatusVariant } from '../../../core/models/ui.models';
         font-weight: 600;
         line-height: 1.25;
         padding: 0.25rem 0.6rem;
-        border-radius: 4px;
+        border-radius: var(--er-radius-xs);
         border: 1px solid transparent;
         white-space: nowrap;
       }
 
       .er-badge--neutral {
-        background-color: #eef2f5;
-        color: #374151;
-        border-color: #d1d9e0;
+        background-color: var(--er-neutral-bg);
+        color: var(--er-neutral-ink);
+        border-color: var(--er-neutral-border);
       }
 
       .er-badge--info {

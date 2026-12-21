@@ -36,85 +36,55 @@
     </div>
   </header>
 
-  <!-- Mobile / Small Tablet Illustrated Banner (<= 760px, soft blue) -->
+  <!-- Mobile / Small Tablet Compact Banner (<= 760px only) -->
   <section class="er-mobile-banner" aria-label="Manage your corporate return">
     <svg
-      class="er-banner-svg"
-      viewBox="0 0 430 285"
-      preserveAspectRatio="xMidYMax slice"
+      class="er-banner-accent"
+      viewBox="0 0 180 180"
+      fill="none"
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="erBannerSky" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#eaf1fd" />
-          <stop offset="52%" stop-color="#f1f6fc" />
-          <stop offset="100%" stop-color="#f6f9fd" />
-        </linearGradient>
-        <linearGradient id="erBannerGlow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85" />
-          <stop offset="100%" stop-color="#dbe8f8" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="430" height="285" fill="url(#erBannerSky)" />
-      <circle cx="348" cy="58" r="54" fill="url(#erBannerGlow)" />
-      <!-- Soft clouds -->
-      <ellipse cx="92" cy="46" rx="44" ry="12" fill="#ffffff" opacity="0.65" />
-      <ellipse cx="288" cy="38" rx="38" ry="10" fill="#ffffff" opacity="0.55" />
-      <!-- Pastel skyline -->
-      <rect x="20" y="138" width="28" height="90" rx="3" fill="#c8d8eb" opacity="0.65" />
-      <rect x="54" y="122" width="24" height="106" rx="3" fill="#d6e3f1" opacity="0.7" />
-      <rect x="336" y="126" width="32" height="102" rx="3" fill="#d6e3f1" opacity="0.7" />
-      <rect x="374" y="142" width="34" height="86" rx="3" fill="#c8d8eb" opacity="0.65" />
-      <!-- Jatiya Sangsad (Parliament) inspired pastel geometric silhouette -->
-      <g fill="#b6cce6" opacity="0.72">
-        <polygon points="108,225 130,136 168,128 190,225" />
-        <polygon points="240,225 262,128 300,136 322,225" />
-        <rect x="166" y="118" width="98" height="107" rx="3" />
-      </g>
-      <g fill="#eaf1fd" opacity="0.75">
-        <circle cx="215" cy="164" r="17" />
-        <polygon points="134,196 148,162 162,196" />
-        <polygon points="268,196 282,162 296,196" />
-      </g>
-      <!-- Bangladesh flag (left clear of heading) -->
-      <line x1="26" y1="104" x2="26" y2="196" stroke="#718ba9" stroke-width="2" opacity="0.7" />
-      <rect x="27" y="106" width="36" height="22" rx="2" fill="#006a4e" />
-      <circle cx="44" cy="117" r="6.2" fill="#f42a41" />
-      <!-- Floating financial document card (right side) -->
-      <g transform="translate(332, 24) rotate(6)">
-        <rect width="68" height="84" rx="10" fill="#ffffff" stroke="#c8d8eb" stroke-width="1.5" />
-        <rect x="11" y="15" width="30" height="5" rx="2.5" fill="#285da8" />
-        <rect x="11" y="28" width="44" height="4" rx="2" fill="#cbd5e1" />
-        <rect x="11" y="38" width="38" height="4" rx="2" fill="#cbd5e1" />
-        <rect x="11" y="48" width="42" height="4" rx="2" fill="#cbd5e1" />
-        <rect x="11" y="61" width="18" height="13" rx="3" fill="#eaf1fd" />
-        <path d="M14 68 l3.5 3.5 l7 -7" fill="none" stroke="#166534" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      </g>
-      <!-- Soft pastel greenery hills -->
-      <path d="M0 212 Q85 186 175 210 T360 200 T430 208 L430 285 L0 285 Z" fill="#c5dec9" opacity="0.72" />
-      <path d="M0 228 Q110 208 220 224 T430 216 L430 285 L0 285 Z" fill="#b2d2bc" opacity="0.82" />
+      <circle cx="152" cy="24" r="96" stroke="currentColor" stroke-width="1" opacity="0.14" />
+      <circle cx="152" cy="24" r="64" stroke="currentColor" stroke-width="1" opacity="0.12" />
+      <circle cx="152" cy="24" r="34" fill="currentColor" opacity="0.06" />
+      <path d="M98 0 V180 M130 0 V180 M162 0 V180 M0 52 H180 M0 84 H180" stroke="currentColor" stroke-width="0.75" opacity="0.06" />
     </svg>
 
     <div class="er-banner-content">
-      <div class="er-banner-heading-group">
-        <h1 class="er-banner-title mb-1">Manage your corporate return</h1>
-        <div class="er-banner-subtitle">Assessment year {{ shell.selectedAssessmentYear() }}</div>
+      <div class="er-banner-eyebrow">
+        <span class="er-banner-flag" aria-hidden="true">
+          <svg viewBox="0 0 18 12" width="18" height="12" fill="none">
+            <rect width="18" height="12" rx="2" fill="var(--er-flag-green)" />
+            <circle cx="8.2" cy="6" r="3.1" fill="var(--er-flag-red)" />
+          </svg>
+        </span>
+        <span>Corporate Tax</span>
+        <span aria-hidden="true">·</span>
+        <span class="er-tabular">AY {{ shell.selectedAssessmentYear() }}</span>
       </div>
 
-      <div class="er-banner-tray">
+      <div class="er-banner-heading-group">
+        <h1 class="er-banner-title mb-1">Manage your corporate return</h1>
+        <p class="er-banner-subtitle mb-0">
+          File a regular return or continue audited accounts.
+        </p>
+      </div>
+
+      <div class="er-banner-actions">
         <button
           type="button"
-          class="er-tray-btn er-tray-btn--plum"
+          class="er-tray-btn er-tray-btn--secondary"
           (click)="openRegularReturn()"
         >
           Regular eReturn
         </button>
         <button
           type="button"
-          class="er-tray-btn er-tray-btn--blue"
+          class="er-tray-btn er-tray-btn--primary"
           (click)="openAuditedAccounts()"
         >
-          Audited Account
+          <span>Audited Accounts</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </button>
       </div>
     </div>

@@ -18,8 +18,8 @@
   }
 
   &.is-selected {
-    background-color: #f1f8fc;
-    border-color: #7cc0e3;
+    background-color: var(--er-primary-soft);
+    border-color: var(--er-info-border);
   }
 }
 
@@ -36,22 +36,22 @@
   padding: 0.22rem 0.55rem;
   font-size: 0.76rem;
   font-weight: 500;
-  color: #374151;
-  background-color: #e6eaee;
-  border-radius: 4px;
+  color: var(--er-neutral-ink);
+  background-color: var(--er-neutral-bg);
+  border-radius: var(--er-radius-xs);
 }
 
 .er-btn-delete-outline {
   background-color: var(--er-bg-surface);
-  border: 1px solid #dc2626;
+  border: 1px solid var(--er-danger);
   color: var(--er-danger);
   font-weight: 500;
   white-space: nowrap;
 
   &:hover {
     background-color: var(--er-danger-bg);
-    border-color: var(--er-danger);
-    color: #911b13;
+    border-color: var(--er-danger-dark);
+    color: var(--er-danger-dark);
   }
 }
 
@@ -70,7 +70,7 @@
 
   .er-biz-actions ::ng-deep er-button,
   .er-biz-actions .er-btn-delete-outline {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-height: 44px;
   }
 

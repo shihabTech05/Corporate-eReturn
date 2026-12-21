@@ -468,8 +468,8 @@ import {
       </div>
 
       <ng-container drawer-footer>
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
-          <div>
+        <div class="d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 w-100">
+          <div class="d-flex align-items-center justify-content-between justify-content-sm-start gap-2">
             <er-button
               [label]="currentStep() === 1 || returnToReview ? 'Cancel' : 'Previous'"
               [icon]="currentStep() === 1 || returnToReview ? '' : 'bi-arrow-left'"
@@ -477,21 +477,33 @@ import {
               size="sm"
               (clicked)="onLeftAction()"
             />
+            <div class="d-sm-none">
+              <er-button
+                label="Save draft"
+                variant="secondary"
+                size="sm"
+                (clicked)="saveDraftOnly()"
+              />
+            </div>
           </div>
 
-          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button
-              label="Save draft"
-              variant="secondary"
-              size="sm"
-              (clicked)="saveDraftOnly()"
-            />
+          <div class="d-flex align-items-center justify-content-end gap-2">
+            <div class="d-none d-sm-block">
+              <er-button
+                label="Save draft"
+                variant="secondary"
+                size="sm"
+                (clicked)="saveDraftOnly()"
+              />
+            </div>
             <er-button
               [label]="primaryActionLabel()"
               icon="bi-arrow-right"
               iconPosition="end"
               variant="primary"
               size="sm"
+              [fullWidth]="false"
+              class="flex-grow-1 flex-sm-grow-0 er-assess-primary-cta"
               (clicked)="onPrimaryAction()"
             />
           </div>
@@ -515,6 +527,11 @@ import {
       .er-assess-step-pill {
         min-height: 36px;
         font-size: 0.78rem;
+        border-radius: var(--er-radius-xs);
+
+        &[aria-current='step'] {
+          box-shadow: var(--er-shadow-xs);
+        }
       }
 
       .er-radio-card {
@@ -523,7 +540,7 @@ import {
         gap: 0.65rem;
         padding: 0.7rem 0.9rem;
         border: 1px solid var(--er-border-strong);
-        border-radius: 10px;
+        border-radius: var(--er-radius-sm);
         background-color: var(--er-bg-surface);
         cursor: pointer;
         min-height: 44px;
@@ -544,7 +561,7 @@ import {
         align-items: center;
         gap: 0.6rem;
         padding: 0.45rem 0.65rem;
-        border-radius: 8px;
+        border-radius: var(--er-radius-xs);
         background-color: var(--er-bg-surface);
         border: 1px solid var(--er-border);
         cursor: pointer;
@@ -554,6 +571,11 @@ import {
       @media (max-width: 760px) {
         .er-check-row {
           min-height: 44px;
+        }
+
+        .er-assess-primary-cta ::ng-deep button {
+          width: 100%;
+          justify-content: center;
         }
       }
     `,

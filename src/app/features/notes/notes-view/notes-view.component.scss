@@ -37,7 +37,7 @@
   }
 
   &.is-active {
-    background-color: #dceef8;
+    background-color: var(--er-primary-tint);
     border-left: 3px solid var(--er-primary);
 
     .er-tree-select-btn {
@@ -93,13 +93,13 @@
 
 .er-note-summary-table {
   .er-note-table-head th {
-    background-color: #eef5f8;
+    background-color: var(--er-surface-group);
     font-weight: 600;
     color: var(--er-ink);
   }
 
   .er-current-col {
-    background-color: #edf7f0;
+    background-color: var(--er-success-bg);
   }
 }
 

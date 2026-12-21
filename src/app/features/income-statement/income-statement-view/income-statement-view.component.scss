@@ -24,7 +24,7 @@
 
   &:hover {
     border-color: var(--er-border-strong);
-    background-color: #fbfdfe;
+    background-color: var(--er-bg-hover);
   }
 }
 
@@ -107,7 +107,7 @@
 
 .er-computed-amount-btn {
   border: 1px solid var(--er-border-strong);
-  border-radius: 4px;
+  border-radius: var(--er-radius-xs);
   background-color: var(--er-bg-readonly);
   color: var(--er-ink);
   padding: 0.32rem 0.6rem;
@@ -123,7 +123,7 @@
 
 .er-computed-readonly-box {
   border: 1px solid var(--er-border-strong);
-  border-radius: 4px;
+  border-radius: var(--er-radius-xs);
   background-color: var(--er-bg-readonly);
   color: var(--er-ink);
   padding: 0.5rem 0.75rem;
@@ -170,7 +170,7 @@
 
 .er-is-final-total {
   background-color: var(--er-primary-soft);
-  border: 1px solid #c6daf7;
+  border: 1px solid var(--er-info-border);
   border-left: 4px solid var(--er-primary);
 }
 
@@ -197,6 +197,6 @@
   &.is-selected {
     background-color: var(--er-primary);
     border-color: var(--er-primary);
-    color: #ffffff;
+    color: var(--er-ink-inverse);
   }
 }

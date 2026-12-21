@@ -34,7 +34,7 @@
 
   &.is-checked {
     border-color: var(--er-primary);
-    background-color: #edf6fb;
+    background-color: var(--er-primary-soft);
     font-weight: 500;
   }
 }

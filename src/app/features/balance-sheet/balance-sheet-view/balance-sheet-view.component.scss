@@ -15,7 +15,7 @@
 
     &.is-active {
       background-color: var(--er-primary-soft);
-      border-color: #c6daf7;
+      border-color: var(--er-info-border);
       color: var(--er-primary);
       font-weight: 600;
     }
@@ -45,13 +45,13 @@
 }
 
 .er-bs-group-bar {
-  background-color: #f6f7f9;
+  background-color: var(--er-surface-prior);
   padding: 0.65rem 1rem;
   transition: background-color 0.12s ease;
 }
 
 .er-bs-group.is-expanded > .er-bs-group-bar {
-  background-color: #f0f3f8;
+  background-color: var(--er-surface-period);
   border-bottom: 1px solid var(--er-border);
 }
 
@@ -66,8 +66,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background-color: #374151;
-  color: #ffffff;
+  background-color: var(--er-dark-chip-bg);
+  color: var(--er-ink-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -85,7 +85,7 @@
 
   &:hover {
     border-color: var(--er-border-strong);
-    background-color: #fbfdfe;
+    background-color: var(--er-bg-hover);
   }
 }
 
@@ -231,7 +231,7 @@
 
 .er-bs-grand-total {
   background-color: var(--er-primary-soft);
-  border: 1px solid #c6daf7;
+  border: 1px solid var(--er-info-border);
   border-left: 4px solid var(--er-primary);
 }
 

@@ -494,7 +494,7 @@ export const INCOME_SOURCE_FLAGS: readonly string[] = [
         &.is-active {
           border-color: var(--er-primary);
           background: var(--er-primary);
-          color: #ffffff;
+          color: var(--er-ink-inverse);
         }
 
         &.is-done {

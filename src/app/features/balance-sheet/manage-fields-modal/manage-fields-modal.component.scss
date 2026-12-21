@@ -30,12 +30,12 @@
 
   &:hover:not(.is-locked) {
     border-color: var(--er-primary);
-    background-color: #f8fbfd;
+    background-color: var(--er-bg-hover);
   }
 
   &.is-checked {
     border-color: var(--er-primary);
-    background-color: #f2f8fb;
+    background-color: var(--er-primary-soft);
   }
 
   &.is-locked {

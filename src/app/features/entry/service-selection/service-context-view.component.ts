@@ -67,7 +67,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   {{ biz.name }} · AY {{ shell.selectedAssessmentYear() }} — verify all three steps before starting your tax assessment.
                 </p>
               </div>
-              <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-2 flex-grow-1 flex-sm-grow-0">
                 <er-button
                   label="Save draft"
                   icon="bi-bookmark-check"
@@ -77,8 +77,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 />
                 <button
                   type="button"
-                  class="btn btn-sm btn-er-quiet"
-                  style="min-width: 38px; min-height: 38px"
+                  class="btn btn-sm btn-er-secondary rounded-circle d-inline-flex align-items-center justify-content-center"
+                  style="width: 40px; height: 40px; padding: 0;"
                   aria-label="Close review and return to assessment entry"
                   (click)="closeReview()"
                 >

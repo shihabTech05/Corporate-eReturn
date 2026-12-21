@@ -1525,8 +1525,35 @@
 
   <!-- Footer Actions matching "4. Balance Sheet-Notes Modal.png" & PDF Page 3–4 -->
   <ng-container drawer-footer>
-    <div class="d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 w-100">
-      <div class="d-flex align-items-center justify-content-between justify-content-sm-start gap-2">
+    <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 w-100">
+      <!-- Mobile primary action row -->
+      <div class="d-flex d-sm-none align-items-center gap-2 w-100">
+        <er-button
+          label="Save Draft"
+          variant="secondary"
+          size="sm"
+          [fullWidth]="true"
+          class="flex-fill"
+          (clicked)="save(true)"
+        />
+        <er-button
+          label="Save & Close"
+          variant="primary"
+          size="sm"
+          [fullWidth]="true"
+          class="flex-fill"
+          (clicked)="save(false)"
+        />
+      </div>
+
+      <!-- Mobile secondary action row (Cancel + Unlink cleanly separated) -->
+      <div class="d-flex d-sm-none align-items-center justify-content-between gap-2 w-100 pt-2 border-top">
+        <er-button
+          label="Cancel"
+          variant="quiet"
+          size="sm"
+          (clicked)="requestClose()"
+        />
         @if (canUnlinkNote) {
           <er-button
             label="Unlink Note"
@@ -1536,25 +1563,28 @@
             (clicked)="unlinkDialogOpen.set(true)"
           />
         }
-        <div class="d-sm-none">
-          <er-button
-            label="Cancel"
-            variant="quiet"
-            size="sm"
-            (clicked)="requestClose()"
-          />
-        </div>
       </div>
 
-      <div class="d-flex align-items-center justify-content-end gap-2">
-        <div class="d-none d-sm-block">
+      <!-- Desktop / Tablet single-row footer -->
+      <div class="d-none d-sm-flex align-items-center gap-2">
+        @if (canUnlinkNote) {
           <er-button
-            label="Cancel"
-            variant="quiet"
+            label="Unlink Note"
+            icon="bi-x-circle"
+            variant="destructive"
             size="sm"
-            (clicked)="requestClose()"
+            (clicked)="unlinkDialogOpen.set(true)"
           />
-        </div>
+        }
+      </div>
+
+      <div class="d-none d-sm-flex align-items-center justify-content-end gap-2">
+        <er-button
+          label="Cancel"
+          variant="quiet"
+          size="sm"
+          (clicked)="requestClose()"
+        />
         <er-button
           label="Save Draft"
           variant="secondary"

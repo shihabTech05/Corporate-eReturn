@@ -31,8 +31,8 @@
   }
 
   &.is-checked {
-    border-color: #9dc5d8;
-    background-color: #f4f9fc;
+    border-color: var(--er-info-border);
+    background-color: var(--er-primary-soft);
   }
 
   &.is-locked {

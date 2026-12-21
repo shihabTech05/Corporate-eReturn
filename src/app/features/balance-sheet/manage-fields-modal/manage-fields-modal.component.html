@@ -43,14 +43,14 @@
 
     @if (createExpanded()) {
       <div class="pt-2">
-        <div class="d-flex flex-column flex-sm-row gap-2">
+        <div class="d-flex flex-row align-items-stretch gap-2">
           <label class="visually-hidden" for="er-mf-custom-name">New account head name</label>
           <input
             id="er-mf-custom-name"
             type="text"
-            class="form-control form-control-sm"
+            class="form-control flex-grow-1 min-w-0"
             [class.is-invalid]="!!customFieldError()"
-            placeholder="Enter custom account head name"
+            placeholder="Custom account head name"
             [ngModel]="customFieldName()"
             (ngModelChange)="customFieldName.set($event); customFieldError.set(null)"
             (keydown.enter)="$event.preventDefault(); createCustomField()"
@@ -60,6 +60,7 @@
             label="Create"
             variant="primary"
             size="sm"
+            class="flex-shrink-0"
             (clicked)="createCustomField()"
           />
         </div>

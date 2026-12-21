@@ -33,8 +33,8 @@
   }
 
   &.is-checked {
-    border-color: #9dc5d8;
-    background-color: #f4f9fc;
+    border-color: var(--er-info-border);
+    background-color: var(--er-primary-soft);
   }
 
   &.is-locked {
@@ -55,12 +55,12 @@
   &.is-active {
     background-color: var(--er-primary);
     border-color: var(--er-primary);
-    color: #ffffff;
+    color: var(--er-ink-inverse);
   }
 
   &.is-neg.is-active {
     background-color: var(--er-danger);
     border-color: var(--er-danger);
-    color: #ffffff;
+    color: var(--er-ink-inverse);
   }
 }
