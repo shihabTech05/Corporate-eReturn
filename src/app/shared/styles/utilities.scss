@@ -125,23 +125,14 @@
     max-width: none;
   }
 
-  html.er-has-right-panel .er-bs-period-cols,
-  html.er-has-right-panel .er-stmt-period-cols,
-  html.er-has-right-panel .er-cf-period-cols {
+  html.er-has-right-panel .er-stmt-period-cols {
     grid-template-columns: 168px 168px;
     gap: 0.5rem;
   }
 
-  html.er-has-right-panel .er-bs-row-desktop,
-  html.er-has-right-panel .er-stmt-row-desktop,
-  html.er-has-right-panel .er-cf-row-desktop {
+  html.er-has-right-panel .er-stmt-row-desktop {
     grid-template-columns: minmax(150px, 1fr) 76px 168px 168px;
     gap: 0.5rem;
-  }
-
-  html.er-has-right-panel .er-bs-group,
-  html.er-has-right-panel .er-cf-group {
-    overflow-x: auto;
   }
 }
 

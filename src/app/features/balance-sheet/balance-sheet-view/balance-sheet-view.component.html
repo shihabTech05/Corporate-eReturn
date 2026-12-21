@@ -2,55 +2,30 @@
   @if (bsState.activeData(); as data) {
     @if (bsState.totals(); as totals) {
       <div class="er-bs-workspace">
-        <!-- View Switcher & Quick Controls -->
-        <div class="er-bs-toolbar d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <div class="btn-group er-view-switcher" role="group" aria-label="Balance sheet view mode">
-              <button
-                type="button"
-                class="btn btn-sm er-view-tab"
-                [class.is-active]="viewMode() === 'summary'"
-                [attr.aria-pressed]="viewMode() === 'summary'"
-                (click)="setSummaryView()"
-              >
-                <i class="bi bi-list-ul me-1" aria-hidden="true"></i>
-                Summary View
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm er-view-tab"
-                [class.is-active]="viewMode() === 'extended'"
-                [attr.aria-pressed]="viewMode() === 'extended'"
-                (click)="setExtendedView()"
-              >
-                <i class="bi bi-layout-text-window-reverse me-1" aria-hidden="true"></i>
-                Extended View
-              </button>
-            </div>
-
-            <er-button
-              label="Expand All Groups"
-              icon="bi-arrows-expand"
-              variant="quiet"
-              size="sm"
-              (clicked)="expandAllGroups()"
-            />
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-status-badge
-              [label]="totals.currentReconciliation.isBalanced ? 'Balanced (' + data.currentPeriodLabel + ')' : 'Reconciliation Required'"
-              [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
-            />
-            <er-button
-              label="Reconciliation Details"
-              icon="bi-scale"
-              variant="secondary"
-              size="sm"
-              (clicked)="reconcileDrawerOpen.set(true)"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Toolbar -->
+        <er-statement-toolbar
+          ariaLabel="Balance sheet view mode"
+          [viewMode]="viewMode()"
+          [allExpanded]="allGroupsExpanded()"
+          (summarySelected)="setSummaryView()"
+          (extendedSelected)="setExtendedView()"
+          (expandAllClicked)="expandAllGroups()"
+          (collapseAllClicked)="setSummaryView()"
+        >
+          <er-status-badge
+            toolbar-status
+            [label]="totals.currentReconciliation.isBalanced ? 'Balanced (' + data.currentPeriodLabel + ')' : 'Reconciliation Required'"
+            [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
+          />
+          <er-button
+            toolbar-actions
+            label="Reconciliation Details"
+            icon="bi-scale"
+            variant="secondary"
+            size="sm"
+            (clicked)="reconcileDrawerOpen.set(true)"
+          />
+        </er-statement-toolbar>
 
         <!-- Live Balance Sheet Reconciliation Status Banner (Edge Case 3) -->
         <div class="mb-3">
@@ -83,9 +58,9 @@
 
         <!-- CARD 1: ASSETS (matching "4. Balance Sheet-Summary View.png" & "Extended View.png") -->
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-bs-assets-title">
-          <div class="er-bs-section-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-stmt-head-bar d-flex align-items-center justify-content-between gap-2">
             <h2 id="er-bs-assets-title" class="h6 fw-semibold mb-0 text-dark">Assets</h2>
-            <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small text-dark">
+            <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small text-dark">
               <span>{{ data.currentPeriodLabel }}</span>
               <span>{{ data.priorPeriodLabel }}</span>
             </div>
@@ -96,12 +71,12 @@
 
           <div class="p-3 d-flex flex-column gap-3">
             @for (group of assetsGroups(); track group.id) {
-              <div class="er-bs-group" [class.is-expanded]="isGroupExpanded(group.id)">
+              <div class="er-stmt-group" [class.is-expanded]="isGroupExpanded(group.id)">
                 <!-- Group Accordion Bar -->
-                <div class="er-bs-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="er-stmt-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
                   <button
                     type="button"
-                    class="er-bs-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    class="er-stmt-group-toggle d-inline-flex align-items-center gap-2 text-start"
                     [attr.aria-expanded]="isGroupExpanded(group.id)"
                     [attr.aria-controls]="'bs-panel-' + group.id"
                     (click)="toggleGroup(group.id)"
@@ -117,7 +92,7 @@
                   </button>
 
                   @if (!isGroupExpanded(group.id)) {
-                    <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small er-tabular">
+                    <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small er-tabular">
                       <span [class.text-danger]="getGroupTotal(group.id).current < 0">
                         {{ getGroupTotal(group.id).current | bdCurrency }}
                       </span>
@@ -152,7 +127,7 @@
                     @if (group.rows.length > 0) {
                       @for (row of group.rows; track row.id; let i = $index) {
                         <!-- Desktop Row matching "4. Balance Sheet-Extended View.png" -->
-                        <div class="d-none d-lg-grid er-bs-row-desktop align-items-center">
+                        <div class="d-none d-lg-grid er-stmt-row-desktop align-items-center">
                           <div class="d-flex align-items-center gap-2 min-w-0">
                             <div class="d-inline-flex flex-column er-reorder-mini">
                               <button
@@ -234,10 +209,10 @@
                                 {{ getRowAmounts(row).current | bdCurrency }}
                               </button>
                             } @else {
-                              <div class="input-group input-group-sm er-bs-amount-group">
+                              <div class="input-group er-amount-group">
                                 <button
                                   type="button"
-                                  class="btn er-bs-sign-btn"
+                                  class="btn er-amount-sign-btn"
                                   [class.is-neg]="row.currentAmount < 0"
                                   [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
                                   (click)="onToggleRowSign(group.id, row.id, 'current')"
@@ -274,10 +249,10 @@
                                 {{ getRowAmounts(row).prior | bdCurrency }}
                               </button>
                             } @else {
-                              <div class="input-group input-group-sm er-bs-amount-group">
+                              <div class="input-group er-amount-group">
                                 <button
                                   type="button"
-                                  class="btn er-bs-sign-btn"
+                                  class="btn er-amount-sign-btn"
                                   [class.is-neg]="row.priorAmount < 0"
                                   [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
                                   (click)="onToggleRowSign(group.id, row.id, 'prior')"
@@ -302,7 +277,7 @@
                         </div>
 
                         <!-- Tablet & Mobile Stacked Row Card (< 992px) -->
-                        <article class="d-lg-none er-bs-mobile-card p-3">
+                        <article class="d-lg-none er-stmt-mobile-card p-3">
                           <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                             <div class="min-w-0">
                               <div class="fw-semibold text-dark">{{ row.label }}</div>
@@ -343,10 +318,10 @@
                                   {{ getRowAmounts(row).current | bdCurrency }}
                                 </div>
                               } @else {
-                                <div class="input-group er-bs-amount-group">
+                                <div class="input-group er-amount-group">
                                   <button
                                     type="button"
-                                    class="btn er-bs-sign-btn er-touch-44"
+                                    class="btn er-amount-sign-btn er-touch-44"
                                     [class.is-neg]="row.currentAmount < 0"
                                     [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
                                     (click)="onToggleRowSign(group.id, row.id, 'current')"
@@ -374,10 +349,10 @@
                                   {{ getRowAmounts(row).prior | bdCurrency }}
                                 </div>
                               } @else {
-                                <div class="input-group er-bs-amount-group">
+                                <div class="input-group er-amount-group">
                                   <button
                                     type="button"
-                                    class="btn er-bs-sign-btn er-touch-44"
+                                    class="btn er-amount-sign-btn er-touch-44"
                                     [class.is-neg]="row.priorAmount < 0"
                                     [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
                                     (click)="onToggleRowSign(group.id, row.id, 'prior')"
@@ -400,7 +375,7 @@
                       }
                     } @else if (group.usesAggregateSummary) {
                       <!-- Transparent Section-Total Editor for collapsed screenshot groups -->
-                      <div class="er-aggregate-box p-3">
+                      <div class="er-aggregate-panel p-3">
                         <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
                           <div class="small text-secondary">
                             Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Balance Sheet screenshots. You can adjust the section totals directly below or use <strong>Manage Fields</strong> to itemize individual account heads.
@@ -422,7 +397,7 @@
                               [id]="'agg-cur-' + group.id"
                               type="text"
                               inputmode="numeric"
-                              class="form-control form-control-sm text-end er-tabular"
+                              class="form-control er-stmt-input text-end er-tabular"
                               [value]="group.aggregateCurrent | bdCurrency"
                               (change)="onAggregateAmountChange(group.id, 'current', $any($event.target))"
                             />
@@ -435,7 +410,7 @@
                               [id]="'agg-pri-' + group.id"
                               type="text"
                               inputmode="numeric"
-                              class="form-control form-control-sm text-end er-tabular"
+                              class="form-control er-stmt-input text-end er-tabular"
                               [value]="group.aggregatePrior | bdCurrency"
                               (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target))"
                             />
@@ -458,7 +433,7 @@
                     <!-- Group Subtotal Bar matching screenshot -->
                     <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
                       <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
-                      <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+                      <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                         <span>{{ getGroupTotal(group.id).current | bdCurrency }}</span>
                         <span>{{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                       </div>
@@ -473,9 +448,9 @@
             }
 
             <!-- Total Assets Grand Total Bar -->
-            <div class="er-total-bar er-bs-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+            <div class="er-total-bar er-stmt-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
               <span class="fw-bold text-primary">Total Assets</span>
-              <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                 <span>{{ totals.totalAssetsCurrent | bdCurrency }}</span>
                 <span>{{ totals.totalAssetsPrior | bdCurrency }}</span>
               </div>
@@ -489,9 +464,9 @@
 
         <!-- CARD 2: EQUITY AND LIABILITIES -->
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-bs-eqliab-title">
-          <div class="er-bs-section-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-stmt-head-bar d-flex align-items-center justify-content-between gap-2">
             <h2 id="er-bs-eqliab-title" class="h6 fw-semibold mb-0 text-dark">Equity and Liabilities</h2>
-            <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small text-dark">
+            <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small text-dark">
               <span>{{ data.currentPeriodLabel }}</span>
               <span>{{ data.priorPeriodLabel }}</span>
             </div>
@@ -502,11 +477,11 @@
 
           <div class="p-3 d-flex flex-column gap-3">
             @for (group of equityLiabilityGroups(); track group.id) {
-              <div class="er-bs-group" [class.is-expanded]="isGroupExpanded(group.id)">
-                <div class="er-bs-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="er-stmt-group" [class.is-expanded]="isGroupExpanded(group.id)">
+                <div class="er-stmt-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
                   <button
                     type="button"
-                    class="er-bs-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    class="er-stmt-group-toggle d-inline-flex align-items-center gap-2 text-start"
                     [attr.aria-expanded]="isGroupExpanded(group.id)"
                     [attr.aria-controls]="'bs-panel-' + group.id"
                     (click)="toggleGroup(group.id)"
@@ -522,7 +497,7 @@
                   </button>
 
                   @if (!isGroupExpanded(group.id)) {
-                    <div class="d-none d-lg-grid er-bs-period-cols text-end fw-semibold small er-tabular">
+                    <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small er-tabular">
                       <span [class.text-danger]="getGroupTotal(group.id).current < 0">
                         {{ getGroupTotal(group.id).current | bdCurrency }}
                       </span>
@@ -555,7 +530,7 @@
                   <div [id]="'bs-panel-' + group.id" class="p-2 p-md-3 d-flex flex-column gap-2">
                     @if (group.rows.length > 0) {
                       @for (row of group.rows; track row.id; let i = $index) {
-                        <div class="d-none d-lg-grid er-bs-row-desktop align-items-center">
+                        <div class="d-none d-lg-grid er-stmt-row-desktop align-items-center">
                           <div class="d-flex align-items-center gap-2 min-w-0">
                             <div class="d-inline-flex flex-column er-reorder-mini">
                               <button
@@ -630,10 +605,10 @@
                                 {{ getRowAmounts(row).current | bdCurrency }}
                               </button>
                             } @else {
-                              <div class="input-group input-group-sm er-bs-amount-group">
+                              <div class="input-group er-amount-group">
                                 <button
                                   type="button"
-                                  class="btn er-bs-sign-btn"
+                                  class="btn er-amount-sign-btn"
                                   [class.is-neg]="row.currentAmount < 0"
                                   [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
                                   (click)="onToggleRowSign(group.id, row.id, 'current')"
@@ -666,10 +641,10 @@
                                 {{ getRowAmounts(row).prior | bdCurrency }}
                               </button>
                             } @else {
-                              <div class="input-group input-group-sm er-bs-amount-group">
+                              <div class="input-group er-amount-group">
                                 <button
                                   type="button"
-                                  class="btn er-bs-sign-btn"
+                                  class="btn er-amount-sign-btn"
                                   [class.is-neg]="row.priorAmount < 0"
                                   [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
                                   (click)="onToggleRowSign(group.id, row.id, 'prior')"
@@ -693,7 +668,7 @@
                         </div>
 
                         <!-- Mobile Card (< 992px) -->
-                        <article class="d-lg-none er-bs-mobile-card p-3">
+                        <article class="d-lg-none er-stmt-mobile-card p-3">
                           <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                             <div class="min-w-0">
                               <div class="fw-semibold text-dark">{{ row.label }}</div>
@@ -733,10 +708,10 @@
                                   {{ getRowAmounts(row).current | bdCurrency }}
                                 </div>
                               } @else {
-                                <div class="input-group er-bs-amount-group">
+                                <div class="input-group er-amount-group">
                                   <button
                                     type="button"
-                                    class="btn er-bs-sign-btn er-touch-44"
+                                    class="btn er-amount-sign-btn er-touch-44"
                                     [class.is-neg]="row.currentAmount < 0"
                                     (click)="onToggleRowSign(group.id, row.id, 'current')"
                                   >
@@ -762,10 +737,10 @@
                                   {{ getRowAmounts(row).prior | bdCurrency }}
                                 </div>
                               } @else {
-                                <div class="input-group er-bs-amount-group">
+                                <div class="input-group er-amount-group">
                                   <button
                                     type="button"
-                                    class="btn er-bs-sign-btn er-touch-44"
+                                    class="btn er-amount-sign-btn er-touch-44"
                                     [class.is-neg]="row.priorAmount < 0"
                                     (click)="onToggleRowSign(group.id, row.id, 'prior')"
                                   >
@@ -786,7 +761,7 @@
                         </article>
                       }
                     } @else if (group.usesAggregateSummary) {
-                      <div class="er-aggregate-box p-3">
+                      <div class="er-aggregate-panel p-3">
                         <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
                           <div class="small text-secondary">
                             Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Balance Sheet screenshots. Adjust section totals below or use <strong>Manage Fields</strong> to itemize account heads.
@@ -808,7 +783,7 @@
                               [id]="'agg-cur-' + group.id"
                               type="text"
                               inputmode="numeric"
-                              class="form-control form-control-sm text-end er-tabular"
+                              class="form-control er-stmt-input text-end er-tabular"
                               [value]="group.aggregateCurrent | bdCurrency"
                               (change)="onAggregateAmountChange(group.id, 'current', $any($event.target))"
                             />
@@ -821,7 +796,7 @@
                               [id]="'agg-pri-' + group.id"
                               type="text"
                               inputmode="numeric"
-                              class="form-control form-control-sm text-end er-tabular"
+                              class="form-control er-stmt-input text-end er-tabular"
                               [value]="group.aggregatePrior | bdCurrency"
                               (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target))"
                             />
@@ -843,7 +818,7 @@
 
                     <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
                       <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
-                      <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+                      <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                         <span>{{ getGroupTotal(group.id).current | bdCurrency }}</span>
                         <span>{{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                       </div>
@@ -858,9 +833,9 @@
             }
 
             <!-- Total Equity and Liabilities Grand Total Bar -->
-            <div class="er-total-bar er-bs-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+            <div class="er-total-bar er-stmt-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
               <span class="fw-bold text-primary">Total Equity and Liabilities</span>
-              <div class="d-none d-lg-grid er-bs-period-cols text-end fw-bold er-tabular text-primary">
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                 <span>{{ totals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</span>
                 <span>{{ totals.totalEquityAndLiabilitiesPrior | bdCurrency }}</span>
               </div>
@@ -872,34 +847,12 @@
           </div>
         </section>
 
-        <!-- Bottom Action Bar matching "4. Balance Sheet-Summary View.png" & "Extended View.png" -->
-        <div class="er-bs-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-          <div class="small text-secondary d-flex align-items-center gap-2">
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            @if (data.lastSavedAt) {
-              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
-            } @else {
-              <span>{{ biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft' }}</span>
-            }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button
-              label="Save Draft"
-              variant="primary"
-              size="sm"
-              (clicked)="saveDraft()"
-            />
-            <er-button
-              label="Save & Continue"
-              icon="bi-arrow-right"
-              iconPosition="end"
-              variant="primary"
-              size="sm"
-              (clicked)="saveAndContinue()"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Metadata & Save Draft Bar -->
+        <er-statement-footer
+          [lastSavedAt]="data.lastSavedAt"
+          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
+          (saveClicked)="saveDraft()"
+        />
       </div>
 
       <!-- Manage Fields Modal ("4. Balance Sheet-Manage Field.png") -->

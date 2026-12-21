@@ -1,0 +1,378 @@
+// Corporate eReturn — Unified V13 Statement Primitives
+// Shared across Balance Sheet, Income Statement, Cash Flow, Changes in Equity,
+// Income Computation Sheet, and Notes so every table, group, input, and bar looks identical.
+
+.er-stmt-head-bar {
+  background-color: var(--er-header-tint);
+  padding: 0.72rem 1rem;
+  border-bottom: 1px solid var(--er-border-strong);
+}
+
+.er-stmt-period-cols {
+  grid-template-columns: 224px 224px;
+  gap: 0.75rem;
+}
+
+.er-stmt-group {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  background-color: var(--er-bg-surface);
+  overflow: hidden;
+}
+
+.er-stmt-group-bar {
+  background-color: var(--er-surface-prior);
+  padding: 0.65rem 1rem;
+  transition: background-color 0.12s ease;
+}
+
+.er-stmt-group.is-expanded > .er-stmt-group-bar {
+  background-color: var(--er-surface-period);
+  border-bottom: 1px solid var(--er-border);
+}
+
+.er-stmt-group-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0;
+  min-height: 36px;
+}
+
+.er-chevron-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--er-dark-chip-bg);
+  color: var(--er-ink-inverse);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  flex-shrink: 0;
+}
+
+.er-stmt-row-desktop {
+  grid-template-columns: minmax(220px, 1fr) 92px 224px 224px;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    border-color: var(--er-border-strong);
+    background-color: var(--er-bg-hover);
+  }
+}
+
+.er-stmt-mobile-card {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+}
+
+.er-reorder-mini {
+  line-height: 1;
+}
+
+.er-reorder-btn {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  color: var(--er-ink-muted);
+  font-size: 0.65rem;
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    color: var(--er-primary);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+  }
+}
+
+.er-row-label-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--er-ink);
+
+  &:hover {
+    color: var(--er-primary);
+    text-decoration: underline;
+  }
+}
+
+.er-note-ref-btn {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-xs);
+  background-color: var(--er-bg-surface);
+  color: var(--er-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  &:hover {
+    border-color: var(--er-primary);
+    color: var(--er-primary-dark);
+    background-color: var(--er-primary-soft);
+  }
+}
+
+.er-note-unlink-btn,
+.er-note-calc-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-xs);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink-secondary);
+
+  &:hover {
+    border-color: var(--er-primary);
+    color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+  }
+}
+
+.er-note-unlink-btn:hover {
+  border-color: var(--er-danger-border);
+  color: var(--er-danger);
+  background-color: var(--er-danger-bg);
+}
+
+// Unified amount input group (+ / - sign toggle + right-aligned tabular input)
+.er-amount-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 100%;
+
+  .er-amount-sign-btn {
+    min-width: 36px;
+    min-height: 38px;
+    padding: 0 0.45rem;
+    border: 1px solid var(--er-border-strong);
+    border-right: 0;
+    border-top-left-radius: var(--er-radius-xs);
+    border-bottom-left-radius: var(--er-radius-xs);
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    background-color: var(--er-bg-subtle);
+    color: var(--er-ink);
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    &:hover {
+      background-color: var(--er-primary-soft);
+      color: var(--er-primary);
+    }
+
+    &.is-neg {
+      color: var(--er-danger);
+      background-color: var(--er-danger-bg);
+      border-color: var(--er-danger-border);
+    }
+  }
+
+  > .form-control {
+    min-width: 0;
+    width: 0;
+    flex: 1 1 auto;
+    min-height: 38px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-color: var(--er-border-strong);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: var(--er-radius-xs);
+    border-bottom-right-radius: var(--er-radius-xs);
+    padding: 0.35rem 0.65rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    background-color: var(--er-bg-surface);
+    color: var(--er-ink);
+  }
+}
+
+.er-stmt-input.form-control,
+.er-stmt-input.form-select {
+  min-height: 38px;
+  font-size: 0.875rem;
+  border-color: var(--er-border-strong);
+  border-radius: var(--er-radius-xs);
+  padding: 0.35rem 0.7rem;
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+}
+
+.er-computed-amount-btn {
+  min-height: 38px;
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-xs);
+  background-color: var(--er-bg-readonly);
+  color: var(--er-ink);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--er-primary);
+    background-color: var(--er-primary-soft);
+    color: var(--er-primary-dark);
+  }
+}
+
+.er-computed-readonly-box {
+  min-height: 38px;
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-xs);
+  background-color: var(--er-bg-readonly);
+  color: var(--er-ink);
+  padding: 0.35rem 0.65rem;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.er-stmt-grand-total {
+  background-color: var(--er-primary-soft);
+  border: 1px solid var(--er-info-border);
+  border-left: 4px solid var(--er-primary);
+  border-radius: var(--er-radius-md);
+}
+
+.er-aggregate-panel {
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-subtle);
+}
+
+.er-stmt-meta-bar {
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+  padding: 0.7rem 1rem;
+}
+
+// Unified segmented view toggle (Summary View | Extended View)
+.er-view-segmented {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border-strong);
+  border-radius: var(--er-radius-pill);
+  padding: 3px;
+  gap: 2px;
+  box-shadow: var(--er-shadow-xs);
+}
+
+.er-view-segmented-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--er-ink-secondary);
+  border-radius: var(--er-radius-pill);
+  min-height: 32px;
+  padding: 0.25rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+
+  &:hover:not(.is-active) {
+    background-color: var(--er-bg-subtle);
+    color: var(--er-ink);
+  }
+
+  &.is-active {
+    background-color: var(--er-primary-soft);
+    border-color: var(--er-info-border);
+    color: var(--er-primary);
+    font-weight: 600;
+  }
+}
+
+.er-touch-44 {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 760px) {
+  .er-view-segmented {
+    display: flex;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .er-view-segmented-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  .er-amount-group {
+    .er-amount-sign-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    > .form-control {
+      min-height: 44px;
+      font-size: 1rem;
+    }
+  }
+
+  .er-stmt-input.form-control,
+  .er-stmt-input.form-select,
+  .er-computed-readonly-box,
+  .er-computed-amount-btn {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}
+
+// Desktop docked right-side split panel alignment
+@media (min-width: 1024px) {
+  html.er-has-right-panel .er-stmt-period-cols {
+    grid-template-columns: 168px 168px;
+    gap: 0.5rem;
+  }
+
+  html.er-has-right-panel .er-stmt-row-desktop {
+    grid-template-columns: minmax(150px, 1fr) 76px 168px 168px;
+    gap: 0.5rem;
+  }
+
+  html.er-has-right-panel .er-stmt-group {
+    overflow-x: auto;
+  }
+}

@@ -8,6 +8,11 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
+import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
+import {
+  StatementToolbarComponent,
+  StatementViewMode,
+} from '../../../shared/components/statement-toolbar/statement-toolbar.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
@@ -47,7 +52,9 @@ import {
     EmptyStateComponent,
     FormFieldComponent,
     StatementBreakdownModalComponent,
+    StatementFooterComponent,
     StatementManageFieldsModalComponent,
+    StatementToolbarComponent,
     StatusBadgeComponent,
     ValidationMessageComponent,
   ],
@@ -66,6 +73,25 @@ export class IncomeStatementViewComponent {
 
   protected readonly revenuePresets = REVENUE_TERMINOLOGY_PRESETS;
   protected readonly cogsPresets = COGS_TERMINOLOGY_PRESETS;
+
+  protected readonly expandedBlocks = signal<ReadonlySet<IncomeStatementBlockId>>(
+    new Set<IncomeStatementBlockId>([
+      'revenue-cogs',
+      'operating',
+      'financial',
+      'wppf',
+      'tax',
+    ]),
+  );
+
+  protected readonly viewMode = computed<StatementViewMode>(() =>
+    this.expandedBlocks().size === 0 ? 'summary' : 'extended',
+  );
+
+  protected readonly allBlocksExpanded = computed<boolean>(() => {
+    const data = this.isState.activeData();
+    return !!data && data.blocks.length > 0 && this.expandedBlocks().size >= data.blocks.length;
+  });
 
   protected readonly manageFieldsBlockId = signal<IncomeStatementBlockId | null>(null);
   protected readonly notesTarget = signal<{
@@ -111,6 +137,38 @@ export class IncomeStatementViewComponent {
     }
     return this.isState.getRowById(target.blockId, target.rowId)?.row ?? null;
   });
+
+  isBlockExpanded(blockId: IncomeStatementBlockId): boolean {
+    return this.expandedBlocks().has(blockId);
+  }
+
+  toggleBlock(blockId: IncomeStatementBlockId): void {
+    this.expandedBlocks.update((current) => {
+      const next = new Set(current);
+      if (next.has(blockId)) {
+        next.delete(blockId);
+      } else {
+        next.add(blockId);
+      }
+      return next;
+    });
+  }
+
+  setSummaryView(): void {
+    this.expandedBlocks.set(new Set<IncomeStatementBlockId>());
+  }
+
+  setExtendedView(): void {
+    const data = this.isState.activeData();
+    if (!data) {
+      return;
+    }
+    this.expandedBlocks.set(new Set<IncomeStatementBlockId>(data.blocks.map((b) => b.id)));
+  }
+
+  expandAllBlocks(): void {
+    this.setExtendedView();
+  }
 
   getRowLabel(row: StatementAccountRow): string {
     const terminology = this.isState.activeData()?.terminology;

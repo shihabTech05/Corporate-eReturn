@@ -7,6 +7,11 @@ import { formatBdCurrency, parseCurrencyInput } from '../../../core/utils/financ
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
+import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
+import {
+  StatementToolbarComponent,
+  StatementViewMode,
+} from '../../../shared/components/statement-toolbar/statement-toolbar.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { StatementManageFieldOption } from '../../audited-accounts/shared/statement-line.models';
@@ -36,7 +41,9 @@ import {
     BdCurrencyPipe,
     EmptyStateComponent,
     FormFieldComponent,
+    StatementFooterComponent,
     StatementManageFieldsModalComponent,
+    StatementToolbarComponent,
     StatusBadgeComponent,
   ],
   templateUrl: './income-computation-view.component.html',
@@ -61,6 +68,15 @@ export class IncomeComputationViewComponent {
       'admissible-expenses',
     ]),
   );
+
+  protected readonly viewMode = computed<StatementViewMode>(() =>
+    this.expandedGroups().size === 0 ? 'summary' : 'extended',
+  );
+
+  protected readonly allGroupsExpanded = computed<boolean>(() => {
+    const data = this.icState.activeData();
+    return !!data && data.groups.length > 0 && this.expandedGroups().size >= data.groups.length;
+  });
 
   protected readonly manageFieldsGroupId = signal<ComputationGroupId | null>(null);
   protected readonly validationSubmitted = signal<boolean>(false);
@@ -108,6 +124,26 @@ export class IncomeComputationViewComponent {
       }
       return next;
     });
+  }
+
+  setSummaryView(): void {
+    this.expandedGroups.set(new Set<ComputationGroupId>());
+  }
+
+  setExtendedView(): void {
+    const data = this.icState.activeData();
+    if (!data) {
+      return;
+    }
+    this.expandedGroups.set(new Set<ComputationGroupId>(data.groups.map((g) => g.id)));
+  }
+
+  expandAllGroups(): void {
+    this.setExtendedView();
+  }
+
+  collapseAllGroups(): void {
+    this.setSummaryView();
   }
 
   onProfessionalNameChange(value: string): void {

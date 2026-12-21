@@ -92,10 +92,13 @@
 }
 
 .er-note-summary-table {
+  border-color: var(--er-border);
+
   .er-note-table-head th {
-    background-color: var(--er-surface-group);
+    background-color: var(--er-table-head-bg);
     font-weight: 600;
     color: var(--er-ink);
+    border-bottom-color: var(--er-border-strong);
   }
 
   .er-current-col {

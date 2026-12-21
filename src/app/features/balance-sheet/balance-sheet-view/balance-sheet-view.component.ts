@@ -6,6 +6,8 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
+import { StatementToolbarComponent } from '../../../shared/components/statement-toolbar/statement-toolbar.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
@@ -38,6 +40,8 @@ import { NotesBreakdownModalComponent } from '../notes-breakdown-modal/notes-bre
     EmptyStateComponent,
     ManageFieldsModalComponent,
     NotesBreakdownModalComponent,
+    StatementFooterComponent,
+    StatementToolbarComponent,
     StatusBadgeComponent,
     ValidationMessageComponent,
   ],
@@ -65,6 +69,11 @@ export class BalanceSheetViewComponent {
   protected readonly viewMode = computed<BalanceSheetViewMode>(() =>
     this.expandedGroups().size === 0 ? 'summary' : 'extended',
   );
+
+  protected readonly allGroupsExpanded = computed<boolean>(() => {
+    const data = this.bsState.activeData();
+    return !!data && data.groups.length > 0 && this.expandedGroups().size >= data.groups.length;
+  });
 
   protected readonly manageFieldsGroupId = signal<BalanceSheetGroupId | null>(null);
   protected readonly notesTarget = signal<{

@@ -2,29 +2,30 @@
   @if (isState.activeData(); as data) {
     @if (isState.totals(); as totals) {
       <div class="er-is-workspace">
-        <!-- Toolbar: Terminology configuration (Edge Case 3) & quick summary -->
-        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-button
-              label="Configure Terminology"
-              icon="bi-sliders"
-              variant="secondary"
-              size="sm"
-              (clicked)="openTerminologyDrawer()"
-            />
-            <span class="small text-secondary">
-              Labels: <strong class="text-dark">{{ data.terminology.revenueLabel }}</strong> /
-              <strong class="text-dark">{{ data.terminology.costOfSalesLabel }}</strong>
-            </span>
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-status-badge
-              [label]="'Profit After Tax: ' + (totals.profitAfterTax.current | bdCurrency)"
-              [variant]="totals.profitAfterTax.current < 0 ? 'warning' : 'success'"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Toolbar -->
+        <er-statement-toolbar
+          ariaLabel="Income statement view mode"
+          [viewMode]="viewMode()"
+          [allExpanded]="allBlocksExpanded()"
+          (summarySelected)="setSummaryView()"
+          (extendedSelected)="setExtendedView()"
+          (expandAllClicked)="expandAllBlocks()"
+          (collapseAllClicked)="setSummaryView()"
+        >
+          <er-button
+            toolbar-left-extra
+            label="Configure Terminology"
+            icon="bi-sliders"
+            variant="secondary"
+            size="sm"
+            (clicked)="openTerminologyDrawer()"
+          />
+          <er-status-badge
+            toolbar-status
+            [label]="'Profit After Tax: ' + (totals.profitAfterTax.current | bdCurrency)"
+            [variant]="totals.profitAfterTax.current < 0 ? 'warning' : 'success'"
+          />
+        </er-statement-toolbar>
 
         @if (!biz.hasSuppliedFinancialDataset && !isState.hasAnyNonZeroValues()) {
           <div class="mb-3">
@@ -41,7 +42,7 @@
 
         <!-- Main Income Statement Card matching "5. Income Statement.png" -->
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-is-heading">
-          <div class="er-stmt-section-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-stmt-head-bar d-flex align-items-center justify-content-between gap-2">
             <h2 id="er-is-heading" class="h6 fw-semibold mb-0 text-dark">Particulars</h2>
             <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small text-dark">
               <span>{{ data.currentPeriodLabel }}</span>
@@ -54,21 +55,62 @@
 
           <div class="p-3 d-flex flex-column gap-3">
             @for (block of data.blocks; track block.id) {
-              <div class="er-is-block d-flex flex-column gap-2">
-                <!-- Block Top Action Row ("Manage Fields" right-aligned matching screenshot) -->
-                <div class="d-flex align-items-center justify-content-between gap-2">
-                  <span class="small fw-semibold text-secondary text-uppercase er-block-caption">
-                    {{ block.title }}
-                  </span>
-                  <er-button
-                    label="Manage Fields"
-                    icon="bi-pencil"
-                    variant="secondary"
-                    size="sm"
-                    (clicked)="openManageFields(block.id)"
-                  />
+              <div class="er-stmt-group" [class.is-expanded]="isBlockExpanded(block.id)">
+                <!-- Unified Group Accordion Bar -->
+                <div class="er-stmt-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <button
+                    type="button"
+                    class="er-stmt-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    [attr.aria-expanded]="isBlockExpanded(block.id)"
+                    [attr.aria-controls]="'is-panel-' + block.id"
+                    (click)="toggleBlock(block.id)"
+                  >
+                    <span class="er-chevron-badge" aria-hidden="true">
+                      <i
+                        class="bi"
+                        [class.bi-chevron-up]="isBlockExpanded(block.id)"
+                        [class.bi-chevron-down]="!isBlockExpanded(block.id)"
+                      ></i>
+                    </span>
+                    <span class="fw-semibold text-dark">{{ block.title }}</span>
+                  </button>
+
+                  @if (!isBlockExpanded(block.id)) {
+                    <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small er-tabular">
+                      <span [class.text-danger]="getCumulativeTotal(block.id).current < 0">
+                        {{ getCumulativeTotal(block.id).current | bdCurrency }}
+                      </span>
+                      <span [class.text-danger]="getCumulativeTotal(block.id).prior < 0">
+                        {{ getCumulativeTotal(block.id).prior | bdCurrency }}
+                      </span>
+                    </div>
+                    <div class="d-lg-none d-flex flex-wrap gap-3 small er-tabular w-100 ps-4">
+                      <span>
+                        <span class="text-secondary me-1">{{ data.currentPeriodLabel }}:</span>
+                        <strong [class.text-danger]="getCumulativeTotal(block.id).current < 0">
+                          {{ getCumulativeTotal(block.id).current | bdCurrency }}
+                        </strong>
+                      </span>
+                      <span>
+                        <span class="text-secondary me-1">{{ data.priorPeriodLabel }}:</span>
+                        <strong [class.text-danger]="getCumulativeTotal(block.id).prior < 0">
+                          {{ getCumulativeTotal(block.id).prior | bdCurrency }}
+                        </strong>
+                      </span>
+                    </div>
+                  } @else {
+                    <er-button
+                      label="Manage Fields"
+                      icon="bi-pencil"
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="openManageFields(block.id)"
+                    />
+                  }
                 </div>
 
+                @if (isBlockExpanded(block.id)) {
+                  <div [id]="'is-panel-' + block.id" class="p-2 p-md-3 d-flex flex-column gap-2">
                 @if (block.rows.length > 0) {
                   @for (row of block.rows; track row.id; let i = $index) {
                     <!-- Desktop Row -->
@@ -155,10 +197,10 @@
                             {{ getRowAmounts(row).current | bdCurrency }}
                           </button>
                         } @else {
-                          <div class="input-group input-group-sm er-stmt-amount-group">
+                          <div class="input-group er-amount-group">
                             <button
                               type="button"
-                              class="btn er-stmt-sign-btn"
+                              class="btn er-amount-sign-btn"
                               [class.is-neg]="getDisplaySign(row, 'current') === '-'"
                               [attr.aria-label]="'Toggle sign for ' + getRowLabel(row) + ' ' + data.currentPeriodLabel"
                               (click)="onToggleRowSign(block.id, row.id, 'current')"
@@ -194,10 +236,10 @@
                             {{ getRowAmounts(row).prior | bdCurrency }}
                           </button>
                         } @else {
-                          <div class="input-group input-group-sm er-stmt-amount-group">
+                          <div class="input-group er-amount-group">
                             <button
                               type="button"
-                              class="btn er-stmt-sign-btn"
+                              class="btn er-amount-sign-btn"
                               [class.is-neg]="getDisplaySign(row, 'prior') === '-'"
                               [attr.aria-label]="'Toggle sign for ' + getRowLabel(row) + ' ' + data.priorPeriodLabel"
                               (click)="onToggleRowSign(block.id, row.id, 'prior')"
@@ -263,10 +305,10 @@
                               {{ getRowAmounts(row).current | bdCurrency }}
                             </div>
                           } @else {
-                            <div class="input-group er-stmt-amount-group">
+                            <div class="input-group er-amount-group">
                               <button
                                 type="button"
-                                class="btn er-stmt-sign-btn er-touch-44"
+                                class="btn er-amount-sign-btn er-touch-44"
                                 [class.is-neg]="getDisplaySign(row, 'current') === '-'"
                                 (click)="onToggleRowSign(block.id, row.id, 'current')"
                               >
@@ -293,10 +335,10 @@
                               {{ getRowAmounts(row).prior | bdCurrency }}
                             </div>
                           } @else {
-                            <div class="input-group er-stmt-amount-group">
+                            <div class="input-group er-amount-group">
                               <button
                                 type="button"
-                                class="btn er-stmt-sign-btn er-touch-44"
+                                class="btn er-amount-sign-btn er-touch-44"
                                 [class.is-neg]="getDisplaySign(row, 'prior') === '-'"
                                 (click)="onToggleRowSign(block.id, row.id, 'prior')"
                               >
@@ -324,8 +366,8 @@
 
                 <!-- Cumulative Total Bar matching screenshot blue-accent bar -->
                 <div
-                  class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2"
-                  [class.er-is-final-total]="block.id === 'tax'"
+                  class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1"
+                  [class.er-stmt-grand-total]="block.id === 'tax'"
                 >
                   <span class="fw-bold text-primary">{{ block.subtotalLabel }}</span>
                   <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
@@ -351,34 +393,19 @@
                     </span>
                   </div>
                 </div>
+                  </div>
+                }
               </div>
             }
           </div>
         </section>
 
-        <!-- Bottom Action Bar -->
-        <div class="er-stmt-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-          <div class="small text-secondary d-flex align-items-center gap-2">
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            @if (data.lastSavedAt) {
-              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
-            } @else {
-              <span>{{ biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft' }}</span>
-            }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button label="Save Draft" variant="primary" size="sm" (clicked)="saveDraft()" />
-            <er-button
-              label="Save & Continue"
-              icon="bi-arrow-right"
-              iconPosition="end"
-              variant="primary"
-              size="sm"
-              (clicked)="saveAndContinue()"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Metadata & Save Draft Bar -->
+        <er-statement-footer
+          [lastSavedAt]="data.lastSavedAt"
+          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
+          (saveClicked)="saveDraft()"
+        />
       </div>
 
       <!-- Manage Fields Modal -->
@@ -431,7 +458,7 @@
             <input
               id="er-term-revenue"
               type="text"
-              class="form-control form-control-sm"
+              class="form-control"
               [class.is-invalid]="!!terminologyErrors().revenueError"
               [ngModel]="draftRevenueLabel()"
               (ngModelChange)="draftRevenueLabel.set($event)"
@@ -461,7 +488,7 @@
             <input
               id="er-term-cogs"
               type="text"
-              class="form-control form-control-sm"
+              class="form-control"
               [class.is-invalid]="!!terminologyErrors().costOfSalesError"
               [ngModel]="draftCogsLabel()"
               (ngModelChange)="draftCogsLabel.set($event)"

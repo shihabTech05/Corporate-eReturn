@@ -2,32 +2,22 @@
   @if (cfState.activeData(); as data) {
     @if (cfState.totals(); as totals) {
       <div class="er-cf-workspace">
-        <!-- Quick Controls -->
-        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-button
-              label="Expand All"
-              icon="bi-arrows-expand"
-              variant="quiet"
-              size="sm"
-              (clicked)="expandAllGroups()"
-            />
-            <er-button
-              label="Collapse All"
-              icon="bi-arrows-collapse"
-              variant="quiet"
-              size="sm"
-              (clicked)="collapseAllGroups()"
-            />
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-status-badge
-              [label]="'Closing Cash (G): ' + (totals.closingCashG.current | bdCurrency)"
-              [variant]="totals.closingCashG.current < 0 ? 'warning' : 'success'"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Toolbar -->
+        <er-statement-toolbar
+          ariaLabel="Cash flow view mode"
+          [viewMode]="viewMode()"
+          [allExpanded]="allGroupsExpanded()"
+          (summarySelected)="setSummaryView()"
+          (extendedSelected)="setExtendedView()"
+          (expandAllClicked)="expandAllGroups()"
+          (collapseAllClicked)="collapseAllGroups()"
+        >
+          <er-status-badge
+            toolbar-status
+            [label]="'Closing Cash (G): ' + (totals.closingCashG.current | bdCurrency)"
+            [variant]="totals.closingCashG.current < 0 ? 'warning' : 'success'"
+          />
+        </er-statement-toolbar>
 
         @if (bsCashReconciliation(); as cashRec) {
           @if (!cashRec.isCurrentMatched || !cashRec.isPriorMatched) {
@@ -80,9 +70,9 @@
 
         <!-- Main Statement of Cash Flows Card matching "6. Cash Flow Statement.png" -->
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-cf-title">
-          <div class="er-cf-section-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-stmt-head-bar d-flex align-items-center justify-content-between gap-2">
             <h2 id="er-cf-title" class="h6 fw-semibold mb-0 text-dark">Statement of Cash Flows</h2>
-            <div class="d-none d-lg-grid er-cf-period-cols text-end fw-semibold small text-dark">
+            <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small text-dark">
               <span>{{ data.currentPeriodLabel }}</span>
               <span>{{ data.priorPeriodLabel }}</span>
             </div>
@@ -100,7 +90,7 @@
             <!-- Computed Bar D: Net increase/(decrease) in cash (A+B+C) -->
             <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
               <span class="fw-bold text-primary">D. Net increase/(decrease) in cash (A+B+C)</span>
-              <div class="d-none d-lg-grid er-cf-period-cols text-end fw-bold er-tabular text-primary">
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                 <span [class.text-danger]="totals.netIncreaseD.current < 0">
                   {{ totals.netIncreaseD.current | bdCurrency }}
                 </span>
@@ -130,9 +120,9 @@
             }
 
             <!-- Computed Grand Total Bar G: Closing cash and cash equivalents (D+E+F) -->
-            <div class="er-total-bar er-cf-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
+            <div class="er-total-bar er-stmt-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
               <span class="fw-bold text-primary">G. Closing cash and cash equivalents (D+E+F)</span>
-              <div class="d-none d-lg-grid er-cf-period-cols text-end fw-bold er-tabular text-primary">
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                 <span [class.text-danger]="totals.closingCashG.current < 0">
                   {{ totals.closingCashG.current | bdCurrency }}
                 </span>
@@ -158,38 +148,21 @@
           </div>
         </section>
 
-        <!-- Bottom Action Bar -->
-        <div class="er-cf-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-          <div class="small text-secondary d-flex align-items-center gap-2">
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            @if (data.lastSavedAt) {
-              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
-            } @else {
-              <span>{{ biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft' }}</span>
-            }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button label="Save Draft" variant="primary" size="sm" (clicked)="saveDraft()" />
-            <er-button
-              label="Save & Continue"
-              icon="bi-arrow-right"
-              iconPosition="end"
-              variant="primary"
-              size="sm"
-              (clicked)="saveAndContinue()"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Metadata & Save Draft Bar -->
+        <er-statement-footer
+          [lastSavedAt]="data.lastSavedAt"
+          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
+          (saveClicked)="saveDraft()"
+        />
       </div>
 
       <!-- Reusable Group Accordion Template -->
       <ng-template #cashFlowGroupTpl let-group>
-        <div class="er-cf-group" [class.is-expanded]="isGroupExpanded(group.id)">
-          <div class="er-cf-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="er-stmt-group" [class.is-expanded]="isGroupExpanded(group.id)">
+          <div class="er-stmt-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
             <button
               type="button"
-              class="er-cf-group-toggle d-inline-flex align-items-center gap-2 text-start"
+              class="er-stmt-group-toggle d-inline-flex align-items-center gap-2 text-start"
               [attr.aria-expanded]="isGroupExpanded(group.id)"
               [attr.aria-controls]="'cf-panel-' + group.id"
               (click)="toggleGroup(group.id)"
@@ -205,7 +178,7 @@
             </button>
 
             @if (!isGroupExpanded(group.id)) {
-              <div class="d-none d-lg-grid er-cf-period-cols text-end fw-semibold small er-tabular">
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold small er-tabular">
                 <span [class.text-danger]="getGroupTotal(group.id).current < 0">
                   {{ getGroupTotal(group.id).current | bdCurrency }}
                 </span>
@@ -243,7 +216,7 @@
               @if (group.rows.length > 0) {
                 @for (row of group.rows; track row.id; let i = $index) {
                   <!-- Desktop Row -->
-                  <div class="d-none d-lg-grid er-cf-row-desktop align-items-center">
+                  <div class="d-none d-lg-grid er-stmt-row-desktop align-items-center">
                     <div class="d-flex align-items-center gap-2 min-w-0">
                       <div class="d-inline-flex flex-column er-reorder-mini">
                         <button
@@ -318,10 +291,10 @@
                           {{ getRowAmounts(row).current | bdCurrency }}
                         </button>
                       } @else {
-                        <div class="input-group input-group-sm er-cf-amount-group">
+                        <div class="input-group er-amount-group">
                           <button
                             type="button"
-                            class="btn er-cf-sign-btn"
+                            class="btn er-amount-sign-btn"
                             [class.is-neg]="getDisplaySign(row, 'current') === '-'"
                             [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.currentPeriodLabel"
                             (click)="onToggleRowSign(group.id, row.id, 'current')"
@@ -355,10 +328,10 @@
                           {{ getRowAmounts(row).prior | bdCurrency }}
                         </button>
                       } @else {
-                        <div class="input-group input-group-sm er-cf-amount-group">
+                        <div class="input-group er-amount-group">
                           <button
                             type="button"
-                            class="btn er-cf-sign-btn"
+                            class="btn er-amount-sign-btn"
                             [class.is-neg]="getDisplaySign(row, 'prior') === '-'"
                             [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + data.priorPeriodLabel"
                             (click)="onToggleRowSign(group.id, row.id, 'prior')"
@@ -383,7 +356,7 @@
                   </div>
 
                   <!-- Mobile Card (< 992px) -->
-                  <article class="d-lg-none er-cf-mobile-card p-3">
+                  <article class="d-lg-none er-stmt-mobile-card p-3">
                     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                       <div class="min-w-0">
                         <div class="fw-semibold text-dark">{{ row.label }}</div>
@@ -424,10 +397,10 @@
                             {{ getRowAmounts(row).current | bdCurrency }}
                           </div>
                         } @else {
-                          <div class="input-group er-cf-amount-group">
+                          <div class="input-group er-amount-group">
                             <button
                               type="button"
-                              class="btn er-cf-sign-btn er-touch-44"
+                              class="btn er-amount-sign-btn er-touch-44"
                               [class.is-neg]="getDisplaySign(row, 'current') === '-'"
                               (click)="onToggleRowSign(group.id, row.id, 'current')"
                             >
@@ -454,10 +427,10 @@
                             {{ getRowAmounts(row).prior | bdCurrency }}
                           </div>
                         } @else {
-                          <div class="input-group er-cf-amount-group">
+                          <div class="input-group er-amount-group">
                             <button
                               type="button"
-                              class="btn er-cf-sign-btn er-touch-44"
+                              class="btn er-amount-sign-btn er-touch-44"
                               [class.is-neg]="getDisplaySign(row, 'prior') === '-'"
                               (click)="onToggleRowSign(group.id, row.id, 'prior')"
                             >
@@ -478,7 +451,7 @@
                   </article>
                 }
               } @else if (group.usesAggregateSummary) {
-                <div class="er-aggregate-box p-3">
+                <div class="er-aggregate-panel p-3">
                   <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
                     <div class="small text-secondary">
                       Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Cash Flow screenshot. Adjust the totals below or use <strong>Manage Fields</strong> to add individual cash flow items.
@@ -500,7 +473,7 @@
                         [id]="'cf-agg-cur-' + group.id"
                         type="text"
                         inputmode="numeric"
-                        class="form-control form-control-sm text-end er-tabular"
+                        class="form-control er-stmt-input text-end er-tabular"
                         [value]="group.aggregateCurrent | bdCurrency"
                         (change)="onAggregateAmountChange(group.id, 'current', $any($event.target))"
                       />
@@ -513,7 +486,7 @@
                         [id]="'cf-agg-pri-' + group.id"
                         type="text"
                         inputmode="numeric"
-                        class="form-control form-control-sm text-end er-tabular"
+                        class="form-control er-stmt-input text-end er-tabular"
                         [value]="group.aggregatePrior | bdCurrency"
                         (change)="onAggregateAmountChange(group.id, 'prior', $any($event.target))"
                       />
@@ -536,7 +509,7 @@
               <!-- Group Subtotal Bar -->
               <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
                 <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
-                <div class="d-none d-lg-grid er-cf-period-cols text-end fw-bold er-tabular text-primary">
+                <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
                   <span [class.text-danger]="getGroupTotal(group.id).current < 0">
                     {{ getGroupTotal(group.id).current | bdCurrency }}
                   </span>

@@ -7,25 +7,34 @@
           Computation of Income From Business and Tax Liability
         </h1>
 
-        <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
-          <div class="small text-dark">
-            <span class="fw-semibold">Company Name:</span>
-            <span class="ms-1 text-uppercase fw-semibold">{{ data.taxpayerName }}</span>
-          </div>
+        <!-- Unified Statement Toolbar -->
+        <er-statement-toolbar
+          ariaLabel="Income computation view mode"
+          [viewMode]="viewMode()"
+          [allExpanded]="allGroupsExpanded()"
+          (summarySelected)="setSummaryView()"
+          (extendedSelected)="setExtendedView()"
+          (expandAllClicked)="expandAllGroups()"
+          (collapseAllClicked)="collapseAllGroups()"
+        >
+          <er-button
+            toolbar-left-extra
+            label="Edit Income Statement"
+            icon="bi-box-arrow-up-right"
+            variant="secondary"
+            size="sm"
+            (clicked)="openIncomeStatement()"
+          />
+          <er-status-badge
+            toolbar-status
+            [label]="'Income From Business: ' + (totals.incomeFromBusiness | bdCurrency)"
+            [variant]="totals.incomeFromBusiness < 0 ? 'warning' : 'success'"
+          />
+        </er-statement-toolbar>
 
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-button
-              label="Edit Income Statement"
-              icon="bi-box-arrow-up-right"
-              variant="quiet"
-              size="sm"
-              (clicked)="openIncomeStatement()"
-            />
-            <er-status-badge
-              [label]="'Income From Business: ' + (totals.incomeFromBusiness | bdCurrency)"
-              [variant]="totals.incomeFromBusiness < 0 ? 'warning' : 'info'"
-            />
-          </div>
+        <div class="small text-dark mb-3">
+          <span class="fw-semibold">Company Name:</span>
+          <span class="ms-1 text-uppercase fw-semibold">{{ data.taxpayerName }}</span>
         </div>
 
         <!-- Professional Information Form matching "11. Income Computation Sheet.png" -->
@@ -41,7 +50,7 @@
                 <input
                   id="er-ic-prof-name"
                   type="text"
-                  class="form-control form-control-sm"
+                  class="form-control er-stmt-input"
                   [class.is-invalid]="!!professionalValidation().nameError"
                   placeholder="Name"
                   [ngModel]="data.professional.name"
@@ -59,7 +68,7 @@
               >
                 <select
                   id="er-ic-prof-designation"
-                  class="form-select form-select-sm"
+                  class="form-select er-stmt-input"
                   [class.is-invalid]="!!professionalValidation().designationError"
                   [ngModel]="data.professional.designation"
                   (ngModelChange)="onDesignationChange($event)"
@@ -82,7 +91,7 @@
                 <input
                   id="er-ic-prof-member"
                   type="text"
-                  class="form-control form-control-sm"
+                  class="form-control er-stmt-input"
                   [class.is-invalid]="!!professionalValidation().memberNumberError"
                   placeholder="Member/Registration No."
                   [ngModel]="data.professional.memberNumber"
@@ -95,7 +104,7 @@
 
         <!-- Main Computation Sheet Card matching "11. Income Computation Sheet.png" -->
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-ic-table-heading">
-          <div class="er-ic-table-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-stmt-head-bar d-flex align-items-center justify-content-between gap-2">
             <h2 id="er-ic-table-heading" class="h6 fw-semibold mb-0 text-dark">Particulars</h2>
             <span class="small fw-semibold text-dark">Amount</span>
           </div>
@@ -140,16 +149,16 @@
 
             <!-- 4 Collapsible Adjustment Groups -->
             @for (group of data.groups; track group.id) {
-              <div class="er-ic-group mt-1">
-                <div class="er-ic-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="er-stmt-group mt-1" [class.is-expanded]="isGroupExpanded(group.id)">
+                <div class="er-stmt-group-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
                   <button
                     type="button"
-                    class="er-ic-group-toggle d-inline-flex align-items-center gap-2 text-start"
+                    class="er-stmt-group-toggle d-inline-flex align-items-center gap-2 text-start"
                     [attr.aria-expanded]="isGroupExpanded(group.id)"
                     [attr.aria-controls]="'ic-panel-' + group.id"
                     (click)="toggleGroup(group.id)"
                   >
-                    <span class="er-ic-chevron-badge" aria-hidden="true">
+                    <span class="er-chevron-badge" aria-hidden="true">
                       <i
                         class="bi"
                         [class.bi-chevron-up]="isGroupExpanded(group.id)"
@@ -177,10 +186,10 @@
                         </label>
                         <div class="er-ic-amount-col">
                           @if (row.hasSignToggle) {
-                            <div class="input-group input-group-sm er-ic-signed-group">
+                            <div class="input-group er-amount-group">
                               <button
                                 type="button"
-                                class="btn er-ic-sign-btn"
+                                class="btn er-amount-sign-btn"
                                 [class.is-neg]="getRowDisplaySign(row) === '-'"
                                 [attr.aria-label]="'Toggle sign for ' + row.label"
                                 (click)="icState.toggleLineSign(group.id, row.id)"
@@ -202,7 +211,7 @@
                               [id]="'ic-row-' + row.id"
                               type="text"
                               inputmode="numeric"
-                              class="form-control form-control-sm text-end er-tabular"
+                              class="form-control er-stmt-input text-end er-tabular"
                               [class.text-danger]="row.amount < 0"
                               [value]="row.amount | bdCurrency"
                               (change)="onLineAmountChange(group.id, row, $event)"
@@ -252,14 +261,14 @@
                   id="er-ic-entertainment"
                   type="text"
                   inputmode="numeric"
-                  class="form-control form-control-sm text-end er-tabular"
+                  class="form-control er-stmt-input text-end er-tabular"
                   [value]="data.allowableEntertainment | bdCurrency"
                   (change)="onEntertainmentChange($event)"
                 />
               </div>
             </div>
 
-            <div class="er-ic-total-bar er-ic-grand-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
+            <div class="er-total-bar er-stmt-grand-total d-flex align-items-center justify-content-between gap-2 px-3 py-2">
               <span class="fw-bold text-primary">Income From Business</span>
               <span
                 class="fw-bold er-tabular text-primary"
@@ -271,28 +280,12 @@
           </div>
         </section>
 
-        <!-- Bottom Action Bar -->
-        <div class="er-ic-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-          <div class="small text-secondary d-flex align-items-center gap-2">
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            @if (data.lastSavedAt) {
-              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
-            } @else {
-              <span>Local UI workspace state</span>
-            }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button label="Save Draft" variant="secondary" size="sm" (clicked)="saveDraft()" />
-            <er-button
-              label="Save & View Appendix 10"
-              icon="bi-file-earmark-check"
-              variant="primary"
-              size="sm"
-              (clicked)="saveAndViewCertificate()"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Metadata & Save Draft Bar -->
+        <er-statement-footer
+          [lastSavedAt]="data.lastSavedAt"
+          defaultLabel="Local UI workspace state"
+          (saveClicked)="saveDraft()"
+        />
       </div>
 
       <!-- Shared Manage Fields Modal -->

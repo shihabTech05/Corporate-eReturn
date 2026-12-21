@@ -2,6 +2,33 @@
   @if (eqState.activeData(); as data) {
     @if (eqState.totals(); as totals) {
       <div class="er-eq-workspace">
+        <!-- Unified Statement Toolbar -->
+        <er-statement-toolbar
+          ariaLabel="Changes in equity view mode"
+          [viewMode]="viewMode()"
+          [allExpanded]="allPeriodsExpanded()"
+          expandLabel="Expand All Periods"
+          collapseLabel="Collapse All Periods"
+          (summarySelected)="setSummaryView()"
+          (extendedSelected)="setExtendedView()"
+          (expandAllClicked)="expandAllPeriods()"
+          (collapseAllClicked)="collapseAllPeriods()"
+        >
+          <er-status-badge
+            toolbar-status
+            [label]="'Closing Equity: ' + (totals.currentGrandTotal | bdCurrency)"
+            [variant]="totals.currentGrandTotal < 0 ? 'warning' : 'success'"
+          />
+          <er-button
+            toolbar-actions
+            label="Manage Columns"
+            icon="bi-layout-three-columns"
+            variant="secondary"
+            size="sm"
+            (clicked)="manageColumnsOpen.set(true)"
+          />
+        </er-statement-toolbar>
+
         @if (!biz.hasSuppliedFinancialDataset && totals.currentGrandTotal === 0 && totals.priorGrandTotal === 0) {
           <div class="mb-3">
             <er-validation-message
@@ -15,10 +42,10 @@
           </div>
         }
 
-        <!-- Main Changes in Equity Card matching "7. Changes in Equity.png" -->
+        <!-- Main Changes in Equity Card matching unified V13 Statement Design -->
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-eq-heading">
-          <!-- Top Bar -->
-          <div class="er-eq-section-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <!-- Unified Section Header -->
+          <div class="er-stmt-head-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
               <h2 id="er-eq-heading" class="h6 fw-semibold mb-0 text-dark">Changes in Equity</h2>
               <er-status-badge
@@ -27,22 +54,13 @@
               />
             </div>
 
-            <div class="d-flex flex-wrap align-items-center gap-2">
-              <er-button
-                label="Manage Fields"
-                icon="bi-pencil"
-                variant="secondary"
-                size="sm"
-                (clicked)="manageFieldsOpen.set(true)"
-              />
-              <er-button
-                label="Manage Columns"
-                icon="bi-layout-three-columns"
-                variant="secondary"
-                size="sm"
-                (clicked)="manageColumnsOpen.set(true)"
-              />
-            </div>
+            <er-button
+              label="Manage Fields"
+              icon="bi-pencil"
+              variant="secondary"
+              size="sm"
+              (clicked)="manageFieldsOpen.set(true)"
+            />
           </div>
 
           <!-- DESKTOP MATRIX VIEW (>= 992px) with sticky Account Head & sticky Total Equity -->
@@ -157,10 +175,10 @@
 
                         @for (col of data.columns; track col.id) {
                           <td class="er-cell-td">
-                            <div class="input-group input-group-sm er-eq-cell-group">
+                            <div class="input-group er-amount-group">
                               <button
                                 type="button"
-                                class="btn er-eq-sign-btn"
+                                class="btn er-amount-sign-btn"
                                 [class.is-neg]="getCellValue(row, col.id) < 0"
                                 [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + col.label"
                                 (click)="onToggleCellSign(row.id, col.id)"
@@ -182,7 +200,7 @@
 
                         <td class="er-sticky-right er-row-total-cell">
                           <div
-                            class="er-readonly-total text-end er-tabular"
+                            class="er-computed-readonly-box er-tabular"
                             [class.text-danger]="getRowTotal(row.id) < 0"
                           >
                             {{ getRowTotal(row.id) | bdCurrency }}
@@ -256,7 +274,7 @@
                           <input
                             type="text"
                             inputmode="numeric"
-                            class="form-control form-control-sm text-end er-tabular"
+                            class="form-control er-stmt-input text-end er-tabular"
                             [attr.aria-label]="'Prior year ' + col.label"
                             [value]="getPriorYearColValue(col.id) | bdCurrency"
                             (change)="onPriorYearAmountChange(col.id, $any($event.target))"
@@ -264,7 +282,7 @@
                         </td>
                       }
                       <td class="er-sticky-right er-row-total-cell">
-                        <div class="er-readonly-total text-end er-tabular fw-semibold">
+                        <div class="er-computed-readonly-box er-tabular">
                           {{ totals.priorGrandTotal | bdCurrency }}
                         </div>
                       </td>
@@ -274,10 +292,10 @@
               </table>
             </div>
 
-            <div class="px-3 py-2 border-top bg-light small text-secondary d-flex align-items-center justify-content-between gap-2">
+            <div class="er-eq-table-hint px-3 py-2 border-top small text-secondary d-flex align-items-center justify-content-between gap-2">
               <span>
                 <i class="bi bi-arrows-expand-vertical me-1" aria-hidden="true"></i>
-                Scroll horizontally to inspect all {{ data.columns.length }} equity columns; <strong>Account Head</strong> and <strong>Total Equity</strong> remain pinned.
+                Scroll horizontally to view all {{ data.columns.length }} columns · <strong>Account Head</strong> and <strong>Total Equity</strong> remain pinned.
               </span>
               <span class="er-tabular fw-semibold text-primary">
                 Closing Equity ({{ data.currentPeriodLabel }}): {{ totals.currentGrandTotal | bdCurrency }}
@@ -313,7 +331,7 @@
 
             @if (currentYearExpanded()) {
               @for (row of data.rows; track row.id) {
-                <article class="er-eq-mobile-card p-3">
+                <article class="er-stmt-mobile-card p-3">
                   <div class="d-flex align-items-start justify-content-between gap-2 pb-2 mb-2 border-bottom">
                     <h3 class="h6 fs-6 fw-semibold text-dark mb-0">{{ row.label }}</h3>
                     <span
@@ -335,10 +353,10 @@
                         >
                           {{ col.label }}
                         </label>
-                        <div class="input-group er-eq-cell-group">
+                        <div class="input-group er-amount-group">
                           <button
                             type="button"
-                            class="btn er-eq-sign-btn er-touch-44"
+                            class="btn er-amount-sign-btn er-touch-44"
                             [class.is-neg]="getCellValue(row, col.id) < 0"
                             [attr.aria-label]="'Toggle sign for ' + row.label + ' ' + col.label"
                             (click)="onToggleCellSign(row.id, col.id)"
@@ -412,7 +430,7 @@
                       <input
                         type="text"
                         inputmode="numeric"
-                        class="form-control form-control-sm text-end er-tabular"
+                        class="form-control er-stmt-input text-end er-tabular"
                         [value]="getPriorYearColValue(col.id) | bdCurrency"
                         (change)="onPriorYearAmountChange(col.id, $any($event.target))"
                       />
@@ -424,29 +442,12 @@
           </div>
         </section>
 
-        <!-- Bottom Action Bar -->
-        <div class="er-eq-footer-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-          <div class="small text-secondary d-flex align-items-center gap-2">
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            @if (data.lastSavedAt) {
-              <span>Draft saved at {{ data.lastSavedAt }} (local UI state)</span>
-            } @else {
-              <span>{{ biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft' }}</span>
-            }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-            <er-button label="Save Draft" variant="primary" size="sm" (clicked)="saveDraft()" />
-            <er-button
-              label="Save & Continue"
-              icon="bi-arrow-right"
-              iconPosition="end"
-              variant="primary"
-              size="sm"
-              (clicked)="saveAndContinue()"
-            />
-          </div>
-        </div>
+        <!-- Unified Statement Metadata & Save Draft Bar -->
+        <er-statement-footer
+          [lastSavedAt]="data.lastSavedAt"
+          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
+          (saveClicked)="saveDraft()"
+        />
       </div>
 
       <!-- Manage Columns Modal ("7. Changes in Equity - Manage Column.png") -->

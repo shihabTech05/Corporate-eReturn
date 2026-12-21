@@ -1,13 +1,8 @@
+// Income Computation Sheet uses shared V13 statement primitives from _statement-primitives.scss.
 .er-ic-main-title {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--er-primary);
-}
-
-.er-ic-table-header {
-  background-color: var(--er-header-tint);
-  padding: 0.7rem 1rem;
-  border-bottom: 1px solid var(--er-border-strong);
 }
 
 .er-ic-row {
@@ -29,12 +24,16 @@
 }
 
 .er-ic-linked-value {
-  padding: 0.35rem 0.6rem;
+  min-height: 38px;
+  padding: 0.35rem 0.65rem;
   border-radius: var(--er-radius-xs);
   background-color: var(--er-bg-surface);
   border: 1px solid var(--er-border);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--er-ink);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .er-ic-amount-col {
@@ -46,54 +45,6 @@
   }
 }
 
-.er-ic-signed-group {
-  .er-ic-sign-btn {
-    min-width: 36px;
-    border: 1px solid var(--er-border-strong);
-    background-color: var(--er-bg-subtle);
-    color: var(--er-ink);
-    font-weight: 700;
-
-    &.is-neg {
-      color: var(--er-danger);
-      background-color: var(--er-danger-bg);
-      border-color: var(--er-danger-border);
-    }
-  }
-}
-
-.er-ic-group {
-  border: 1px solid var(--er-border-strong);
-  border-radius: var(--er-radius-sm);
-  background-color: var(--er-bg-surface);
-  overflow: hidden;
-}
-
-.er-ic-group-bar {
-  background-color: var(--er-header-tint);
-  padding: 0.6rem 0.85rem;
-  border-bottom: 1px solid var(--er-border-strong);
-}
-
-.er-ic-group-toggle {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  font-size: 0.9rem;
-}
-
-.er-ic-chevron-badge {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background-color: var(--er-primary);
-  color: var(--er-ink-inverse);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.72rem;
-}
-
 .er-ic-total-bar {
   background-color: var(--er-bg-hover);
   border-top: 1px solid var(--er-border);
@@ -102,21 +53,7 @@
 }
 
 .er-ic-cumulative-bar {
-  border-radius: var(--er-radius-sm);
-  border: 1px solid var(--er-info-border);
-  border-left: 4px solid var(--er-primary);
-}
-
-.er-ic-grand-bar {
-  border-radius: var(--er-radius-sm);
-  border: 1px solid var(--er-info-border);
-  border-left: 4px solid var(--er-primary);
   background-color: var(--er-primary-soft);
-}
-
-.er-ic-footer-bar {
-  background-color: var(--er-bg-surface);
-  border: 1px solid var(--er-border);
-  border-radius: var(--er-radius-md);
-  padding: 0.75rem 1rem;
+  border: 1px solid var(--er-info-border);
+  border-left: 4px solid var(--er-primary);
 }

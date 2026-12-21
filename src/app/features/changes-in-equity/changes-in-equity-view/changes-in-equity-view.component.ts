@@ -4,6 +4,11 @@ import { ToastService } from '../../../core/state/toast.service';
 import { formatBdCurrency, parseCurrencyInput } from '../../../core/utils/financial-rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
+import {
+  StatementToolbarComponent,
+  StatementViewMode,
+} from '../../../shared/components/statement-toolbar/statement-toolbar.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
@@ -25,7 +30,9 @@ import { ManageColumnsModalComponent } from '../manage-columns-modal/manage-colu
     BdCurrencyPipe,
     EmptyStateComponent,
     ManageColumnsModalComponent,
+    StatementFooterComponent,
     StatementManageFieldsModalComponent,
+    StatementToolbarComponent,
     StatusBadgeComponent,
     ValidationMessageComponent,
   ],
@@ -44,8 +51,36 @@ export class ChangesInEquityViewComponent {
   protected readonly currentYearExpanded = signal<boolean>(true);
   protected readonly priorYearExpanded = signal<boolean>(false);
 
+  protected readonly viewMode = computed<StatementViewMode>(() =>
+    !this.currentYearExpanded() && !this.priorYearExpanded() ? 'summary' : 'extended',
+  );
+
+  protected readonly allPeriodsExpanded = computed<boolean>(
+    () => this.currentYearExpanded() && this.priorYearExpanded(),
+  );
+
   protected readonly manageColumnsOpen = signal<boolean>(false);
   protected readonly manageFieldsOpen = signal<boolean>(false);
+
+  setSummaryView(): void {
+    this.currentYearExpanded.set(false);
+    this.priorYearExpanded.set(false);
+  }
+
+  setExtendedView(): void {
+    this.currentYearExpanded.set(true);
+    this.priorYearExpanded.set(false);
+  }
+
+  expandAllPeriods(): void {
+    this.currentYearExpanded.set(true);
+    this.priorYearExpanded.set(true);
+  }
+
+  collapseAllPeriods(): void {
+    this.currentYearExpanded.set(false);
+    this.priorYearExpanded.set(false);
+  }
 
   protected readonly manageRowOptions = computed<readonly StatementManageFieldOption[]>(() => {
     const data = this.eqState.activeData();
