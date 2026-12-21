@@ -1,42 +1,36 @@
-// Changes in Equity styled to match V13 unified statement primitives (_statement-primitives.scss).
+// Changes in Equity unified with V13 statement card surfaces (_statement-primitives.scss).
 .er-eq-matrix-scroll {
   overflow-x: auto;
   position: relative;
+  background-color: var(--er-bg-surface);
 }
 
-.er-eq-table {
-  border-collapse: separate;
-  border-spacing: 0;
+.er-eq-board {
+  min-width: calc(200px + (var(--er-eq-cols, 4) * 176px) + 148px);
   width: 100%;
-  margin-bottom: 0;
 }
 
-.er-eq-head-row th {
-  background-color: var(--er-table-head-bg);
-  border-bottom: 1px solid var(--er-border-strong);
-  font-size: 0.82rem;
+.er-eq-grid {
+  display: grid;
+  grid-template-columns: minmax(196px, 1.4fr) repeat(var(--er-eq-cols, 4), minmax(168px, 1fr)) 144px;
+  gap: 0.65rem;
+}
+
+.er-eq-col-labels {
+  padding: 0.15rem 1rem 0.35rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  color: var(--er-ink);
-  padding: 0.72rem 0.6rem;
+  color: var(--er-ink-secondary);
+}
+
+.er-eq-col-label-head,
+.er-eq-col-label-total {
   white-space: nowrap;
-}
-
-.er-col-head {
-  min-width: 196px;
-  max-width: 240px;
-}
-
-.er-col-data {
-  min-width: 176px;
-}
-
-.er-col-total {
-  min-width: 152px;
-  width: 156px;
+  background-color: var(--er-bg-surface);
 }
 
 .er-col-title {
-  max-width: 136px;
+  max-width: 140px;
   display: inline-block;
 }
 
@@ -45,9 +39,10 @@
   background: transparent;
   color: var(--er-ink-muted);
   padding: 0 3px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   line-height: 1;
   border-radius: 4px;
+  flex-shrink: 0;
 
   &:hover:not(:disabled) {
     color: var(--er-primary);
@@ -59,62 +54,81 @@
   }
 }
 
-.er-sticky-left {
+.er-eq-pin-left {
   position: sticky;
   left: 0;
   z-index: 2;
-  background-color: var(--er-bg-surface);
-  border-right: 1px solid var(--er-border);
 }
 
-.er-sticky-right {
+.er-eq-pin-right {
   position: sticky;
   right: 0;
   z-index: 2;
+}
+
+.er-eq-group {
+  // Keep rounded border and allow sticky children to track horizontally inside board
   background-color: var(--er-bg-surface);
-  border-left: 1px solid var(--er-border);
 }
 
-.er-eq-head-row .er-sticky-left,
-.er-eq-head-row .er-sticky-right {
-  background-color: var(--er-table-head-bg);
-  z-index: 3;
+.er-eq-group-bar {
+  padding: 0.65rem 1rem;
 }
 
-.er-eq-period-bar-row .er-period-cell {
-  background-color: var(--er-surface-period);
-  border-bottom: 1px solid var(--er-border);
-  padding: 0.65rem 0.85rem;
-}
-
-.er-eq-prior-bar-row .er-prior-cell {
+.er-eq-bar-pin {
   background-color: var(--er-surface-prior);
-  border-top: 1px solid var(--er-border);
-  border-bottom: 1px solid var(--er-border);
-  padding: 0.68rem 0.85rem;
 }
 
-.er-eq-total-row .er-total-cell {
-  background-color: var(--er-primary-soft);
-  border-top: 1px solid var(--er-info-border);
-  border-bottom: 1px solid var(--er-info-border);
-  padding: 0.72rem 0.85rem;
-  font-size: 0.88rem;
+.er-eq-group.is-expanded > .er-eq-group-bar .er-eq-bar-pin {
+  background-color: var(--er-surface-period);
 }
 
-.er-eq-total-row .er-sticky-left.er-total-cell {
-  border-left: 4px solid var(--er-primary);
+.er-eq-group-body {
+  background-color: var(--er-bg-surface);
 }
 
-.er-eq-data-row td,
-.er-eq-data-row th {
-  border-bottom: 1px solid var(--er-border);
-  padding: 0.58rem 0.6rem;
+.er-eq-row-card {
+  padding: 0.5rem;
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-sm);
+  background-color: var(--er-bg-surface);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    border-color: var(--er-border-strong);
+    background-color: var(--er-bg-hover);
+
+    .er-eq-row-pin {
+      background-color: var(--er-bg-hover);
+    }
+  }
+}
+
+.er-eq-row-pin {
   background-color: var(--er-bg-surface);
   transition: background-color 0.12s ease;
 }
 
-.er-eq-table .er-amount-group {
+.er-eq-subtotal-bar {
+  background-color: var(--er-primary-soft);
+  border: 1px solid var(--er-info-border);
+  border-radius: var(--er-radius-sm);
+  padding: 0.65rem 0.5rem;
+}
+
+.er-eq-subtotal-pin {
+  background-color: var(--er-primary-soft);
+}
+
+.er-eq-grand-bar {
+  padding: 0.72rem 1rem;
+}
+
+.er-eq-grand-pin {
+  background-color: var(--er-primary-soft);
+}
+
+.er-eq-board .er-amount-group {
   .er-amount-sign-btn {
     min-width: 32px;
     padding: 0 0.35rem;
@@ -125,31 +139,6 @@
   }
 }
 
-.er-eq-data-row:hover td,
-.er-eq-data-row:hover th {
-  background-color: var(--er-bg-hover);
-}
-
-.er-eq-period-toggle {
-  border: 0;
-  background: transparent;
-  padding: 0.1rem 0;
-  min-height: 32px;
-}
-
 .er-eq-table-hint {
-  background-color: var(--er-bg-subtle);
-}
-
-.er-eq-mobile-period-bar {
-  background-color: var(--er-surface-period);
-  border: 1px solid var(--er-border);
-  border-radius: var(--er-radius-md);
-  padding: 0.65rem 0.85rem;
-}
-
-.er-eq-mobile-prior-bar {
-  background-color: var(--er-surface-prior);
-  border: 1px solid var(--er-border);
-  border-radius: var(--er-radius-md);
+  background-color: var(--er-bg-surface);
 }
