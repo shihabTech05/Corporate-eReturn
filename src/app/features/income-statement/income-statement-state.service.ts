@@ -168,6 +168,39 @@ export class IncomeStatementStateService {
     );
   }
 
+  /**
+   * Applies business-type Revenue / Cost of Sales labels to the active AY draft
+   * while preserving stable row IDs, amounts, notes, and breakdowns.
+   */
+  applyBusinessTypeTerminology(terminology: IncomeStatementTerminology): StorageWriteResult {
+    const trimmedRev = terminology.revenueLabel.trim();
+    const trimmedCogs = terminology.costOfSalesLabel.trim();
+    return this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      terminology: {
+        revenueLabel: trimmedRev,
+        costOfSalesLabel: trimmedCogs,
+      },
+      blocks: data.blocks.map((block) =>
+        block.id !== 'revenue-cogs'
+          ? block
+          : {
+              ...block,
+              rows: block.rows.map((row) => {
+                if (row.id === 'is-revenue' || row.id.startsWith('is-rev-')) {
+                  return { ...row, label: trimmedRev };
+                }
+                if (row.id === 'is-cogs' || row.id.startsWith('is-cogs-')) {
+                  return { ...row, label: trimmedCogs };
+                }
+                return row;
+              }),
+            },
+      ),
+    }));
+  }
+
   updateRowAmount(
     blockId: IncomeStatementBlockId,
     rowId: string,

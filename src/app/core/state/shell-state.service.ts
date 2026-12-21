@@ -27,7 +27,11 @@ export interface AssessmentDraft {
   readonly incomeSourceFlags?: readonly string[];
   readonly incomeSources: string;
   readonly isFullyTaxExempt: 'yes' | 'no' | '';
+  readonly taxExemptDescription?: string;
   readonly hasCsrDonation: 'yes' | 'no' | '';
+  readonly csrDonationDescription?: string;
+  readonly lastCompletedStep?: 1 | 2 | 3;
+  readonly reviewReady?: boolean;
   readonly completed: boolean;
   readonly updatedAtLabel: string;
 }
@@ -63,7 +67,7 @@ export class ShellStateService {
   readonly activeBusinessId = signal<string>('biz-padma');
   readonly taxpayerDisplayName = signal<string>('NASIM RAHMAN');
   readonly activeSidebarId = signal<string>('home');
-  readonly activeTabId = signal<string>('balance-sheet');
+  readonly activeTabId = signal<string>('auditor-report');
   readonly lastAuditedTabByBusiness = signal<Readonly<Record<string, string>>>({});
   readonly lastDraftSavedAt = signal<string | null>(null);
   readonly revisionDrafts = signal<Readonly<Record<string, RevisionDraft>>>({});
@@ -155,7 +159,7 @@ export class ShellStateService {
   }
 
   getLastAuditedTabLabel(businessId?: string | null, assessmentYear?: string): string {
-    return AUDITED_TAB_LABELS[this.getLastAuditedTab(businessId, assessmentYear)] ?? 'Balance sheet';
+    return AUDITED_TAB_LABELS[this.getLastAuditedTab(businessId, assessmentYear)] ?? "Auditor's report";
   }
 
   markDraftSaved(): StorageWriteResult {

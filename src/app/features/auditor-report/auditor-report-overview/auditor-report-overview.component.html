@@ -2,7 +2,7 @@
   <div class="mb-3">
     <er-validation-message
       mode="banner"
-      variant="success"
+      [variant]="reportState.lastSavedNoticeVariant()"
       [message]="notice"
       actionLabel="Dismiss"
       (actionClicked)="reportState.clearSavedNotice()"
@@ -11,6 +11,9 @@
 }
 
 @if (businessState.selectedBusiness(); as biz) {
+  @let report = reportState.activeReport();
+  @let supplied = reportState.activeSuppliedReport();
+
   <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
     <div>
       <button
@@ -24,25 +27,28 @@
       <h1 class="h4 fw-bold mb-1 text-dark">Auditor's report</h1>
       <p class="small text-secondary mb-0">Review report content and auditor details</p>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2 pt-md-3">
-      <er-button
-        label="Attach report"
-        icon="bi-paperclip"
-        variant="secondary"
-        size="sm"
-        (clicked)="editRequested.emit()"
-      />
-      <er-button
-        label="Edit report"
-        icon="bi-pencil"
-        variant="primary"
-        size="sm"
-        (clicked)="editRequested.emit()"
-      />
-    </div>
+
+    @if (report?.hasReport) {
+      <div class="d-flex flex-wrap align-items-center gap-2 pt-md-3">
+        <er-button
+          label="Attach report"
+          icon="bi-paperclip"
+          variant="secondary"
+          size="sm"
+          (clicked)="editRequested.emit()"
+        />
+        <er-button
+          label="Edit report"
+          icon="bi-pencil"
+          variant="primary"
+          size="sm"
+          (clicked)="editRequested.emit()"
+        />
+      </div>
+    }
   </div>
 
-  @if (reportState.activeReport(); as report) {
+  @if (report) {
     @if (report.hasReport) {
       <section class="er-card er-report-overview-card overflow-hidden" aria-labelledby="er-ar-overview-title">
         <div
@@ -55,17 +61,6 @@
             @if (report.isDraft) {
               <er-status-badge label="Draft (Local)" variant="warning" />
             }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <er-button
-              label="Edit"
-              icon="bi-pencil"
-              variant="secondary"
-              size="sm"
-              ariaLabel="Edit Auditor's Report"
-              (clicked)="editRequested.emit()"
-            />
           </div>
         </div>
 
@@ -98,7 +93,7 @@
               </div>
             } @else {
               <p class="small text-secondary mb-0">
-                No signatories added yet. Select Edit to add signatory details.
+                No signatories added yet. Select Edit report to add signatory details.
               </p>
             }
           </div>
@@ -123,22 +118,108 @@
         </div>
       </section>
     } @else {
-      <section class="er-card p-3 p-md-4" aria-labelledby="er-ar-empty-title">
-        <h2 id="er-ar-empty-title" class="visually-hidden">Auditor's Report empty state</h2>
-        <er-empty-state
-          title="Create audit report to get started"
-          [description]="
-            'After creating the auditor\'s report for ' +
-            biz.name +
-            ', the report content and signatory details will appear here.'
-          "
-          icon="bi-file-earmark-plus"
-          actionLabel="Add Audit Report"
-          actionIcon="bi-plus-lg"
-          (actionClicked)="editRequested.emit()"
-        />
+      <section class="er-card er-ar-start-card text-center py-5 px-3 px-md-4" aria-labelledby="er-ar-empty-title">
+        <div class="er-ar-start-icon mx-auto mb-3 d-inline-flex align-items-center justify-content-center">
+          <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>
+        </div>
+        <h2 id="er-ar-empty-title" class="h5 fw-semibold text-dark mb-2">
+          Create audit report to get started
+        </h2>
+        <p class="small text-secondary mx-auto mb-4" style="max-width: 480px">
+          @if (supplied) {
+            Start a new independent auditor’s report for {{ biz.name }}, or preview the supplied illustrative report before deciding whether to adopt it.
+          } @else {
+            Start a new independent auditor’s report for {{ biz.name }}. Your narrative sections and signatory details will appear here after saving.
+          }
+        </p>
+
+        <div class="d-flex flex-column flex-sm-row flex-wrap align-items-stretch align-items-sm-center justify-content-center gap-2">
+          <er-button
+            label="Create new auditor’s report"
+            icon="bi-plus-lg"
+            variant="primary"
+            size="sm"
+            (clicked)="editRequested.emit()"
+          />
+          @if (supplied) {
+            <er-button
+              label="View supplied auditor’s report"
+              icon="bi-eye"
+              variant="quiet"
+              size="sm"
+              (clicked)="openSuppliedPreview()"
+            />
+          }
+        </div>
       </section>
     }
+  }
+
+  @if (supplied) {
+    <er-detail-drawer
+      [open]="suppliedPreviewOpen()"
+      title="Supplied auditor’s report"
+      [subtitle]="biz.name + ' · Illustrative source preview'"
+      size="lg"
+      presentation="panel"
+      closeAriaLabel="Close supplied auditor’s report preview"
+      (closed)="suppliedPreviewOpen.set(false)"
+    >
+      <div class="mb-3">
+        <er-validation-message
+          mode="banner"
+          variant="info"
+          message="This is a read-only preview of the supplied illustrative report. Your draft will not be changed unless you choose Use supplied report."
+        />
+      </div>
+
+      <article class="p-3 p-md-4 rounded-3 border bg-white">
+        <header class="text-center mb-4">
+          <h3 class="h6 fw-bold text-dark mb-1">Independent Auditor’s Report</h3>
+          <div class="small fw-semibold text-dark">{{ biz.name }}</div>
+          <div class="small text-secondary">For the period ended {{ formattedReportDate() }}</div>
+        </header>
+
+        <er-report-content-renderer
+          [sections]="supplied.sections"
+          [formatting]="supplied.formatting"
+          [showOpinionHeading]="true"
+        />
+
+        @if (supplied.signatories.length > 0) {
+          <div class="pt-3 mt-4 border-top">
+            <h4 class="small fw-semibold text-uppercase text-secondary mb-3">Signatories</h4>
+            <div class="row g-3">
+              @for (sig of supplied.signatories; track sig.id) {
+                <div class="col-12 col-sm-6">
+                  <div class="p-3 rounded-3 bg-light border h-100">
+                    <div class="fw-semibold text-dark small">{{ sig.name }}</div>
+                    <div class="small text-secondary">{{ sig.designation }}</div>
+                    <div class="small text-dark er-tabular">{{ sig.tin }}</div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </article>
+
+      <ng-container drawer-footer>
+        <er-button
+          label="Close"
+          variant="quiet"
+          size="sm"
+          (clicked)="suppliedPreviewOpen.set(false)"
+        />
+        <er-button
+          label="Use supplied report"
+          icon="bi-check2"
+          variant="primary"
+          size="sm"
+          (clicked)="useSuppliedReport()"
+        />
+      </ng-container>
+    </er-detail-drawer>
   }
 } @else {
   <er-empty-state

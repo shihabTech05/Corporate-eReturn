@@ -60,3 +60,18 @@
     width: 100%;
   }
 }
+
+.er-ar-start-card {
+  border: 1px dashed var(--er-border-strong);
+  background-color: var(--er-bg-surface);
+}
+
+.er-ar-start-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--er-primary-soft);
+  color: var(--er-primary);
+  font-size: 1.55rem;
+}
+

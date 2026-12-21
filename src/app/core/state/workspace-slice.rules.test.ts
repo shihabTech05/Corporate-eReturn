@@ -25,7 +25,7 @@ describe('workspace-slice.rules (year-scoped audited tab memory)', () => {
     assert.equal(getLastAuditedTabScoped(map, 'biz-padma', '2026-2027', VALID_TABS), 'income-statement');
     assert.equal(getLastAuditedTabScoped(map, 'biz-padma', '2025-2026', VALID_TABS), 'cashflow');
     assert.equal(getLastAuditedTabScoped(map, 'biz-shapla', '2026-2027', VALID_TABS), 'notes');
-    assert.equal(getLastAuditedTabScoped(map, 'biz-padma', '2024-2025', VALID_TABS), 'balance-sheet');
+    assert.equal(getLastAuditedTabScoped(map, 'biz-padma', '2024-2025', VALID_TABS), 'auditor-report');
   });
 
   it('falls back to legacy businessId-only key when no year-scoped entry exists', () => {

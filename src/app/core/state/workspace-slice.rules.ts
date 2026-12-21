@@ -88,7 +88,7 @@ export function getLastAuditedTabScoped(
   businessId: string | null | undefined,
   assessmentYear: string,
   validTabs: Readonly<Record<string, string>>,
-  fallbackTab = 'balance-sheet',
+  fallbackTab = 'auditor-report',
 ): string {
   if (!businessId) {
     return fallbackTab;

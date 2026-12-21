@@ -74,7 +74,7 @@ export class AuditedAccountsShellComponent {
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly reportEditorOpen = signal<boolean>(false);
-  protected readonly activeTabId = signal<string>('balance-sheet');
+  protected readonly activeTabId = signal<string>('auditor-report');
 
   protected readonly tabs: readonly WorkspaceTabItem[] = [
     {
@@ -129,7 +129,7 @@ export class AuditedAccountsShellComponent {
   );
 
   protected readonly activeTabLabel = computed(
-    () => this.tabs[this.activeTabIndex()]?.label ?? 'Balance sheet'
+    () => this.tabs[this.activeTabIndex()]?.label ?? "Auditor's report"
   );
 
   protected readonly nextStepLabel = computed(() => {
@@ -256,7 +256,7 @@ export class AuditedAccountsShellComponent {
     if (!active) {
       return;
     }
-    this.auditorReportState.saveReport(
+    const { writeResult } = this.auditorReportState.saveReport(
       active.id,
       payload.sections,
       payload.signatories,
@@ -264,7 +264,10 @@ export class AuditedAccountsShellComponent {
       payload.asDraft,
       payload.attachment,
     );
-    this.reportEditorOpen.set(false);
+    // Keep editor open with all entered values if browser storage write failed so user can retry.
+    if (writeResult.ok) {
+      this.reportEditorOpen.set(false);
+    }
   }
 
   onBusinessSelectedFromDrawer(): void {

@@ -4,6 +4,7 @@ import {
   ACI_SUPPLIED_AUDITOR_REPORT,
   DEFAULT_REPORT_FORMATTING,
   EMPTY_REPORT_SECTIONS,
+  INITIAL_AUDITOR_REPORTS,
   SIMULATED_SIGNATORY_DIRECTORY,
 } from './auditor-report.mock-data';
 import {
@@ -13,6 +14,7 @@ import {
   hasUnsavedReportChanges,
   parseFormattedBlocks,
   resolveSimulatedSignatory,
+  resolveSuppliedAuditorReport,
   validateReportDetails,
   validateSignatories,
 } from './auditor-report.rules';
@@ -159,3 +161,17 @@ test('resolveSimulatedSignatory resolves MD, Signing Director, provisional CA (D
   assert.equal(dup.found, false);
   assert.match(dup.message, /already added/i);
 });
+
+test('resolveSuppliedAuditorReport returns cloned source report only when available and null for blank businesses', () => {
+  const padma = resolveSuppliedAuditorReport('biz-padma', INITIAL_AUDITOR_REPORTS);
+  assert.ok(padma);
+  assert.equal(padma.hasReport, true);
+  assert.notEqual(padma, INITIAL_AUDITOR_REPORTS['biz-padma']);
+  assert.notEqual(padma.sections, INITIAL_AUDITOR_REPORTS['biz-padma'].sections);
+
+  assert.equal(resolveSuppliedAuditorReport('biz-shapla', INITIAL_AUDITOR_REPORTS), null);
+  assert.equal(resolveSuppliedAuditorReport('biz-meghna', INITIAL_AUDITOR_REPORTS), null);
+  assert.equal(resolveSuppliedAuditorReport('biz-custom-new', INITIAL_AUDITOR_REPORTS), null);
+  assert.equal(resolveSuppliedAuditorReport(null, INITIAL_AUDITOR_REPORTS), null);
+});
+

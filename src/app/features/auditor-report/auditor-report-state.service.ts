@@ -19,6 +19,7 @@ import {
   AuditorReportSections,
   AuditorSignatory,
 } from './auditor-report.models';
+import { resolveSuppliedAuditorReport } from './auditor-report.rules';
 
 @Injectable({ providedIn: 'root' })
 export class AuditorReportStateService {
@@ -30,6 +31,7 @@ export class AuditorReportStateService {
   private readonly reportsMapSignal = signal<Readonly<Record<string, AuditorReportRecord>>>({});
 
   readonly lastSavedNotice = signal<string | null>(null);
+  readonly lastSavedNoticeVariant = signal<'success' | 'warning' | 'info'>('success');
 
   private isValidReportShape(candidate: unknown): candidate is AuditorReportRecord {
     if (!candidate || typeof candidate !== 'object') {
@@ -54,6 +56,19 @@ export class AuditorReportStateService {
     return this.storage.makeKey('auditor_report', bizId, this.shell.selectedAssessmentYear());
   }
 
+  /**
+   * Returns the optional supplied illustrative report for a business (e.g. Padma Textiles Ltd.).
+   * Returns null for blank businesses that have no supplied source report.
+   */
+  getSuppliedReportForBusiness(businessId?: string | null): AuditorReportRecord | null {
+    return resolveSuppliedAuditorReport(businessId, INITIAL_AUDITOR_REPORTS);
+  }
+
+  /**
+   * Active report for the selected business and assessment year.
+   * Rev03: Every unsaved context starts in a genuine empty beginning state (hasReport: false)
+   * until the user creates a report or deliberately adopts the supplied report.
+   */
   readonly activeReport = computed<AuditorReportRecord | null>(() => {
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
@@ -69,28 +84,25 @@ export class AuditorReportStateService {
       memoryStore: this.reportsMapSignal(),
       readStorage: (k) => this.storage.read<AuditorReportRecord>(k),
       isValidShape: (c): c is AuditorReportRecord => this.isValidReportShape(c),
-      createDefault: () => {
-        const seeded = INITIAL_AUDITOR_REPORTS[biz.id];
-        if (seeded) {
-          return {
-            ...seeded,
-            sections: { ...seeded.sections },
-            formatting: { ...seeded.formatting },
-            signatories: seeded.signatories.map((s) => ({ ...s })),
-          };
-        }
-        return {
-          businessId: biz.id,
-          hasReport: false,
-          isDraft: true,
-          updatedAtLabel: 'Not yet created',
-          formatting: { ...DEFAULT_REPORT_FORMATTING },
-          sections: { ...EMPTY_REPORT_SECTIONS },
-          signatories: [],
-          attachment: null,
-        };
-      },
+      createDefault: () => ({
+        businessId: biz.id,
+        hasReport: false,
+        isDraft: true,
+        updatedAtLabel: 'Not yet created',
+        formatting: { ...DEFAULT_REPORT_FORMATTING },
+        sections: { ...EMPTY_REPORT_SECTIONS },
+        signatories: [],
+        attachment: null,
+      }),
     });
+  });
+
+  readonly activeSuppliedReport = computed<AuditorReportRecord | null>(() => {
+    const biz = this.businessState.selectedBusiness();
+    if (!biz) {
+      return null;
+    }
+    return this.getSuppliedReportForBusiness(biz.id);
   });
 
   persistCurrent(): StorageWriteResult {
@@ -100,6 +112,23 @@ export class AuditorReportStateService {
       return { ok: true };
     }
     return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
+
+  adoptSuppliedReport(
+    businessId: string,
+  ): { readonly record: AuditorReportRecord; readonly writeResult: StorageWriteResult } | null {
+    const supplied = this.getSuppliedReportForBusiness(businessId);
+    if (!supplied) {
+      return null;
+    }
+    return this.saveReport(
+      businessId,
+      supplied.sections,
+      supplied.signatories,
+      supplied.formatting,
+      true,
+      supplied.attachment ?? null,
+    );
   }
 
   saveReport(
@@ -150,6 +179,7 @@ export class AuditorReportStateService {
       const notice = asDraft
         ? 'Auditor’s report draft saved in local browser storage.'
         : 'Auditor’s report updated in local browser storage.';
+      this.lastSavedNoticeVariant.set('success');
       this.lastSavedNotice.set(notice);
       this.toast.show(
         asDraft ? 'Report draft saved' : 'Auditor’s report saved',
@@ -162,6 +192,7 @@ export class AuditorReportStateService {
       const warnMsg =
         writeResult.error ??
         'Auditor’s report updated in memory, but browser storage write failed.';
+      this.lastSavedNoticeVariant.set('warning');
       this.lastSavedNotice.set(warnMsg);
       this.toast.show('Storage warning', 'warning', warnMsg);
     }

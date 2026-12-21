@@ -43,13 +43,14 @@ import { ToastService } from '../../../core/state/toast.service';
     `
       .er-toast-stack {
         position: fixed;
-        top: 72px;
-        right: 1rem;
+        bottom: 5rem;
+        left: 50%;
+        transform: translateX(-50%);
         z-index: var(--er-z-toast);
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        width: min(360px, calc(100vw - 2rem));
+        width: min(380px, calc(100vw - 2rem));
         pointer-events: none;
       }
 

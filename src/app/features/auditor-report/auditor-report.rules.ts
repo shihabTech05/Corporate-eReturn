@@ -483,3 +483,34 @@ export function resolveSimulatedSignatory(
       : `Matched ${match.name} from simulated directory.`,
   };
 }
+
+/**
+ * Creates a deep clone of an AuditorReportRecord so edits never mutate static seed data.
+ */
+export function cloneAuditorReportRecord(
+  source: AuditorReportRecord,
+): AuditorReportRecord {
+  return {
+    ...source,
+    sections: { ...source.sections },
+    formatting: { ...source.formatting },
+    signatories: source.signatories.map((s) => ({ ...s })),
+    attachment: source.attachment ? { ...source.attachment } : null,
+  };
+}
+
+/**
+ * Resolves an optional supplied illustrative Auditor's Report for a given business ID.
+ * Returns null for blank businesses that have no supplied source report.
+ */
+export function resolveSuppliedAuditorReport(
+  businessId: string | null | undefined,
+  suppliedMap: Readonly<Record<string, AuditorReportRecord>>,
+): AuditorReportRecord | null {
+  if (!businessId) {
+    return null;
+  }
+  const match = suppliedMap[businessId];
+  return match ? cloneAuditorReportRecord(match) : null;
+}
+
