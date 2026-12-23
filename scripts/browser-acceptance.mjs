@@ -54,20 +54,20 @@ try {
   await page.getByRole('button', { name: 'Use supplied report' }).click();
   await page.getByRole('button', { name: /Next: Balance sheet/i }).click();
   await page.getByText('Step 3 of 10', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Return to Dashboard' }).click();
+  await page.getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByText('Step 3 of 10', { exact: true }).waitFor();
 
   await page.goto(base + 'income-computation?tab=appendix-10');
   await page.getByText('Step 10 of 10', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Return to Dashboard' }).click();
+  await page.getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByText('Step 3 of 10', { exact: true }).waitFor();
 
   await page.goto(base + 'audited-accounts?tab=auditor-report-view');
   await page.getByRole('button', { name: /Next: Income computation sheet/i }).click();
   await page.getByRole('button', { name: /Next: Appendix 10/i }).click();
-  await page.getByRole('button', { name: 'Return to Dashboard' }).click();
+  await page.getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByText('Step 10 of 10', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
