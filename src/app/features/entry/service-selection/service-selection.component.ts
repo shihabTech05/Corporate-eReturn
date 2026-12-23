@@ -2,12 +2,14 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ShellStateService } from '../../../core/state/shell-state.service';
+import { JOURNEY_LABELS } from '../../../core/state/journey-position.rules';
 import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { isAssessmentReady } from '../assessment-flow.rules';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
 
@@ -37,8 +39,14 @@ export class ServiceSelectionComponent {
 
   protected readonly lastTabLabel = computed(() => {
     const activeId = this.businessState.selectedBusiness()?.id ?? null;
-    return this.shell.getLastAuditedTabLabel(activeId);
+    return activeId && this.assessmentReady()
+      ? JOURNEY_LABELS[this.shell.getJourneyPosition(activeId)]
+      : 'Tax assessment';
   });
+
+  protected readonly assessmentReady = computed(() =>
+    isAssessmentReady(this.shell.getAssessmentDraft(this.businessState.selectedBusiness()?.id)),
+  );
 
   protected readonly primaryCategory = computed(() => {
     const cats = this.businessState.selectedBusiness()?.categories ?? [];
@@ -65,7 +73,7 @@ export class ServiceSelectionComponent {
   }
 
   openRegularReturn(): void {
-    void this.router.navigate(['/regular-return']);
+    void this.router.navigate(['/regular-return'], { queryParams: { start: 'assessment' } });
   }
 
   openAuditedAccounts(): void {
@@ -79,9 +87,17 @@ export class ServiceSelectionComponent {
       void this.router.navigate(['/businesses']);
       return;
     }
-    const lastTab = this.shell.getLastAuditedTab(active.id);
+    if (!this.assessmentReady()) {
+      this.openRegularReturn();
+      return;
+    }
+    const position = this.shell.getJourneyPosition(active.id);
+    if (position === 'computation' || position === 'appendix-10') {
+      void this.router.navigate(['/income-computation'], { queryParams: { tab: position, journey: '1' } });
+      return;
+    }
     void this.router.navigate(['/audited-accounts'], {
-      queryParams: { tab: lastTab },
+      queryParams: { tab: position === 'assessment' ? 'auditor-report' : position },
     });
   }
 
@@ -95,10 +111,6 @@ export class ServiceSelectionComponent {
 
   onBusinessOpenedFromDrawer(): void {
     this.manageDrawerOpen.set(false);
-    const active = this.businessState.selectedBusiness();
-    const lastTab = this.shell.getLastAuditedTab(active?.id ?? null);
-    void this.router.navigate(['/audited-accounts'], {
-      queryParams: { tab: lastTab },
-    });
+    this.openAuditedAccounts();
   }
 }

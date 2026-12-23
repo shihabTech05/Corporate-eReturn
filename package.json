@@ -10,7 +10,8 @@
     "preview": "ng serve --port 3000 --host 0.0.0.0 --configuration production --live-reload=false",
     "clean": "rm -rf dist .angular",
     "lint": "tsc -p tsconfig.app.json --noEmit",
-    "test": "node scripts/run-tests.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "test:browser": "node scripts/browser-acceptance.mjs"
   },
   "dependencies": {
     "@angular/animations": "^19.2.0",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
+    "playwright-core": "1.66.1",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2"
   }

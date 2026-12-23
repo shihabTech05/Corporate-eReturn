@@ -1,5 +1,6 @@
 import { isValidIsoDate } from '../../core/state/workspace-slice.rules';
-import { BusinessCategory } from '../business/business.models';
+import type { AssessmentDraft } from '../../core/state/shell-state.service';
+import { BUSINESS_CATEGORIES, BusinessCategory } from '../business/business.models';
 import { IncomeStatementTerminology } from '../income-statement/income-statement.models';
 
 export const ASSESSEE_STATUS_OPTIONS: readonly string[] = [
@@ -77,6 +78,7 @@ export interface AssessmentFormSnapshot {
   readonly assesseeStatus: string;
   readonly isPublicCompany: boolean;
   readonly businessLocation: 'City Corporation' | 'EPZ' | 'Others' | '';
+  readonly businessType: BusinessCategory | '';
   readonly hasTaxableIncome: 'yes' | 'no' | '';
   readonly incomeHeads: readonly string[];
   readonly incomeSourceFlags: readonly string[];
@@ -143,6 +145,9 @@ export function validateAssessmentStep(
     if (!values.businessLocation) {
       errors['businessLocation'] = 'Select a location.';
     }
+    if (!BUSINESS_CATEGORIES.includes(values.businessType as BusinessCategory)) {
+      errors['businessType'] = 'Select a business type.';
+    }
   } else {
     if (!values.hasTaxableIncome) {
       errors['hasTaxableIncome'] = 'Select Yes or No.';
@@ -178,6 +183,31 @@ export function validateAllAssessmentSteps(values: AssessmentFormSnapshot): {
   return { valid: true, firstInvalidStep: null, errors: {} };
 }
 
+export function assessmentSnapshotFromDraft(draft: AssessmentDraft): AssessmentFormSnapshot {
+  return {
+    periodPreset: draft.periodPreset,
+    incomeFromDate: draft.incomeFromDate,
+    incomeToDate: draft.incomeToDate,
+    assesseeStatus: draft.assesseeStatus,
+    isPublicCompany: draft.isPublicCompany,
+    businessLocation: draft.businessLocation,
+    businessType: draft.businessType ?? '',
+    hasTaxableIncome: draft.hasTaxableIncome,
+    incomeHeads: draft.incomeHeads ?? [],
+    incomeSourceFlags: draft.incomeSourceFlags ?? [],
+    incomeSources: draft.incomeSources ?? '',
+    isFullyTaxExempt: draft.isFullyTaxExempt,
+    taxExemptDescription: draft.taxExemptDescription ?? '',
+    hasCsrDonation: draft.hasCsrDonation,
+    csrDonationDescription: draft.csrDonationDescription ?? '',
+  };
+}
+
+export function isAssessmentReady(draft: AssessmentDraft | null): boolean {
+  return !!draft?.completed && !!draft.businessType && draft.appliedBusinessType === draft.businessType
+    && validateAllAssessmentSteps(assessmentSnapshotFromDraft(draft)).valid;
+}
+
 function sameStringList(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) {
     return false;
@@ -198,6 +228,7 @@ export function isAssessmentDraftDirty(
     baseline.assesseeStatus !== current.assesseeStatus ||
     baseline.isPublicCompany !== current.isPublicCompany ||
     baseline.businessLocation !== current.businessLocation ||
+    baseline.businessType !== current.businessType ||
     baseline.hasTaxableIncome !== current.hasTaxableIncome ||
     !sameStringList(baseline.incomeHeads, current.incomeHeads) ||
     !sameStringList(baseline.incomeSourceFlags, current.incomeSourceFlags) ||

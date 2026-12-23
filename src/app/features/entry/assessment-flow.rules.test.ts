@@ -6,9 +6,11 @@ import {
   getAssessmentStepMeta,
   getTerminologyForBusinessType,
   isAssessmentDraftDirty,
+  isAssessmentReady,
   validateAllAssessmentSteps,
   validateAssessmentStep,
 } from './assessment-flow.rules';
+import type { AssessmentDraft } from '../../core/state/shell-state.service';
 
 const VALID_BASE: AssessmentFormSnapshot = {
   periodPreset: 'july-june',
@@ -17,6 +19,7 @@ const VALID_BASE: AssessmentFormSnapshot = {
   assesseeStatus: 'Company',
   isPublicCompany: true,
   businessLocation: 'City Corporation',
+  businessType: 'Manufacturing And Trading',
   hasTaxableIncome: 'yes',
   incomeHeads: ['Income from Business'],
   incomeSourceFlags: [],
@@ -28,6 +31,18 @@ const VALID_BASE: AssessmentFormSnapshot = {
 };
 
 describe('assessment-flow.rules', () => {
+  it('requires a confirmed, valid assessment and preserves legacy drafts for review', () => {
+    const draft: AssessmentDraft = {
+      ...VALID_BASE, businessId: 'padma', assessmentYear: '2026-2027',
+      completed: true, appliedBusinessType: 'Manufacturing And Trading', updatedAtLabel: 'Saved',
+    };
+    assert.equal(isAssessmentReady(draft), true);
+    assert.equal(isAssessmentReady({ ...draft, completed: false }), false);
+    assert.equal(isAssessmentReady({ ...draft, businessType: undefined }), false);
+    assert.equal(isAssessmentReady({ ...draft, businessType: 'Service' }), false);
+    assert.equal(isAssessmentReady({ ...draft, incomeToDate: '2024-01-01' }), false);
+    assert.equal(isAssessmentReady(null), false);
+  });
   it('validates dates and From <= To on Step 1', () => {
     assert.deepEqual(validateAssessmentStep(1, VALID_BASE), {});
 
@@ -57,6 +72,7 @@ describe('assessment-flow.rules', () => {
     });
     assert.ok(missing['assesseeStatus']);
     assert.ok(missing['businessLocation']);
+    assert.ok(validateAssessmentStep(2, { ...VALID_BASE, businessType: '' })['businessType']);
   });
 
   it('requires at least one head or source flag when taxable income is Yes', () => {
@@ -113,6 +129,7 @@ describe('assessment-flow.rules', () => {
       isAssessmentDraftDirty(VALID_BASE, { ...VALID_BASE, isPublicCompany: false }),
       true,
     );
+    assert.equal(isAssessmentDraftDirty(VALID_BASE, { ...VALID_BASE, businessType: 'Service' }), true);
   });
 
   it('returns expected step labels, titles, progress percentages, and readable dates', () => {

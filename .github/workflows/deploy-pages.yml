@@ -41,6 +41,8 @@ jobs:
         run: |
           test "${PAGES_BASE_PATH%/}/" = "/Corporate-eReturn/"
           bun run build:gh-pages
+      - name: Run browser acceptance
+        run: bun run test:browser
       - name: Verify built entry and record release
         run: |
           test -s dist/index.html

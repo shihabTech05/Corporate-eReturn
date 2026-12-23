@@ -18,9 +18,11 @@ import { deriveAssessmentYearPresets } from '../../../core/state/workspace-slice
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
+import type { BusinessCategory } from '../../business/business.models';
 import {
   ASSESSEE_STATUS_OPTIONS,
   AssessmentFormSnapshot,
+  BUSINESS_TYPE_CHOICES,
   INCOME_SOURCE_FLAGS,
   LOCATION_OPTIONS,
   TAXABLE_INCOME_HEADS,
@@ -266,6 +268,33 @@ import {
                 }
               </div>
               @if (errorMap()['businessLocation']; as err) {
+                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
+              }
+            </fieldset>
+
+            <fieldset class="border-0 p-0 m-0" id="er-ap-business-type">
+              <legend class="form-label small fw-semibold text-dark mb-2">
+                Business type <span class="text-danger">*</span>
+              </legend>
+              <div class="d-flex flex-column gap-2">
+                @for (choice of businessTypeChoices; track choice.value) {
+                  <label class="er-radio-card" [class.is-selected]="businessType() === choice.value">
+                    <input
+                      type="radio"
+                      name="er-assessment-business-type"
+                      class="form-check-input mt-0"
+                      [value]="choice.value"
+                      [checked]="businessType() === choice.value"
+                      (change)="businessType.set(choice.value); clearError('businessType')"
+                    />
+                    <span class="min-w-0">
+                      <span class="d-block fw-semibold small text-dark">{{ choice.label }}</span>
+                      <span class="d-block small text-secondary">{{ choice.description }}</span>
+                    </span>
+                  </label>
+                }
+              </div>
+              @if (errorMap()['businessType']; as err) {
                 <div class="invalid-feedback d-block mt-1">{{ err }}</div>
               }
             </fieldset>
@@ -598,6 +627,7 @@ export class AssessmentPanelComponent implements OnChanges {
   protected readonly stepNums: readonly (1 | 2 | 3)[] = [1, 2, 3];
   protected readonly statusOptions = ASSESSEE_STATUS_OPTIONS;
   protected readonly locationOptions = LOCATION_OPTIONS;
+  protected readonly businessTypeChoices = BUSINESS_TYPE_CHOICES;
   protected readonly incomeHeadOptions = TAXABLE_INCOME_HEADS;
   protected readonly incomeSourceFlagOptions = INCOME_SOURCE_FLAGS;
 
@@ -607,6 +637,7 @@ export class AssessmentPanelComponent implements OnChanges {
   protected readonly incomeToDate = signal<string>('');
   protected readonly assesseeStatus = signal<string>('Company');
   protected readonly isPublicCompany = signal<boolean>(false);
+  protected readonly businessType = signal<BusinessCategory | ''>('');
   protected readonly businessLocation = signal<'City Corporation' | 'EPZ' | 'Others' | ''>(
     'City Corporation',
   );
@@ -652,6 +683,7 @@ export class AssessmentPanelComponent implements OnChanges {
       this.assesseeStatus.set(saved.assesseeStatus);
       this.isPublicCompany.set(saved.assesseeStatus === 'Company' ? saved.isPublicCompany : false);
       this.businessLocation.set(saved.businessLocation);
+      this.businessType.set(saved.businessType ?? '');
       this.hasTaxableIncome.set(saved.hasTaxableIncome);
       this.incomeHeads.set([...saved.incomeHeads]);
       this.incomeSourceFlags.set([...(saved.incomeSourceFlags ?? [])]);
@@ -667,6 +699,7 @@ export class AssessmentPanelComponent implements OnChanges {
       this.assesseeStatus.set('Company');
       this.isPublicCompany.set(false);
       this.businessLocation.set('City Corporation');
+      this.businessType.set('');
       this.hasTaxableIncome.set('yes');
       this.incomeHeads.set(['Income from Business']);
       this.incomeSourceFlags.set([]);
@@ -689,6 +722,7 @@ export class AssessmentPanelComponent implements OnChanges {
       assesseeStatus: this.assesseeStatus(),
       isPublicCompany: this.isPublicCompany(),
       businessLocation: this.businessLocation(),
+      businessType: this.businessType(),
       hasTaxableIncome: this.hasTaxableIncome(),
       incomeHeads: [...this.incomeHeads()],
       incomeSourceFlags: [...this.incomeSourceFlags()],
@@ -717,6 +751,8 @@ export class AssessmentPanelComponent implements OnChanges {
       assesseeStatus: this.assesseeStatus(),
       isPublicCompany: this.assesseeStatus() === 'Company' ? this.isPublicCompany() : false,
       businessLocation: this.businessLocation(),
+      businessType: this.businessType(),
+      appliedBusinessType: existing?.appliedBusinessType,
       hasTaxableIncome: this.hasTaxableIncome(),
       incomeHeads: [...this.incomeHeads()],
       incomeSourceFlags: [...this.incomeSourceFlags()],
@@ -727,7 +763,8 @@ export class AssessmentPanelComponent implements OnChanges {
       csrDonationDescription: this.csrDonationDescription().trim(),
       lastCompletedStep: options.lastCompletedStep,
       reviewReady: options.reviewReady,
-      completed: options.completed && !!existing?.completed,
+      completed: options.completed && !!existing?.completed
+        && !isAssessmentDraftDirty(this.baselineSnapshot, this.buildSnapshot()),
       updatedAtLabel: `Saved at ${formatted}`,
     };
   }
@@ -925,6 +962,7 @@ export class AssessmentPanelComponent implements OnChanges {
         incomeToDate: '#er-ap-to',
         assesseeStatus: '#er-ap-status',
         businessLocation: '#er-ap-location input[type="radio"]',
+        businessType: '#er-ap-business-type input[type="radio"]',
         hasTaxableIncome: '#er-ap-taxable-radios input[type="radio"]',
         incomeHeads: '#er-ap-heads-group input[type="checkbox"]',
         isFullyTaxExempt: '#er-ap-exempt-radios input[type="radio"]',

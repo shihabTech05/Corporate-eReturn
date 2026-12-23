@@ -13,6 +13,8 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
+import { isAssessmentReady } from '../../entry/assessment-flow.rules';
+import { JourneyGuideComponent } from '../../../shared/components/journey-guide/journey-guide.component';
 import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
 import { Appendix10CertificateComponent } from '../appendix-10-certificate/appendix-10-certificate.component';
 import { IncomeComputationStateService } from '../income-computation-state.service';
@@ -30,6 +32,7 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
     BusinessListComponent,
     DetailDrawerComponent,
     IncomeComputationViewComponent,
+    JourneyGuideComponent,
   ],
   templateUrl: './income-computation-shell.component.html',
   styleUrl: './income-computation-shell.component.scss',
@@ -46,6 +49,7 @@ export class IncomeComputationShellComponent {
   protected readonly activeSubTab = signal<IncomeComputationSubTab>('computation');
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
+  private readonly journeyMode = signal<boolean>(false);
 
   protected readonly activeBusiness = computed(() => this.businessState.selectedBusiness());
   protected readonly effectivePeriod = computed(() => {
@@ -58,15 +62,29 @@ export class IncomeComputationShellComponent {
     );
   });
   protected readonly progressPercent = computed(() =>
-    this.activeSubTab() === 'computation' ? 89 : 100
+    this.activeSubTab() === 'computation' ? 90 : 100
   );
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.journeyMode.set(params.get('journey') === '1');
       const requestedTab = params.get('tab');
       if (requestedTab === 'appendix-10' || requestedTab === 'computation') {
         this.activeSubTab.set(requestedTab);
       }
+    });
+  }
+
+  selectSubTab(tab: IncomeComputationSubTab): void {
+    this.activeSubTab.set(tab);
+    const activeId = this.activeBusiness()?.id;
+    if (this.journeyMode() && activeId) {
+      this.shell.setJourneyPosition(activeId, tab);
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab },
+      queryParamsHandling: 'merge',
     });
   }
 
@@ -107,7 +125,7 @@ export class IncomeComputationShellComponent {
 
   goPrevious(): void {
     if (this.activeSubTab() === 'appendix-10') {
-      this.activeSubTab.set('computation');
+      this.selectSubTab('computation');
     } else {
       this.openAuditedAccounts('auditor-report-view');
     }
@@ -115,7 +133,7 @@ export class IncomeComputationShellComponent {
 
   goNext(): void {
     if (this.activeSubTab() === 'computation') {
-      this.activeSubTab.set('appendix-10');
+      this.selectSubTab('appendix-10');
     } else {
       this.returnToDashboard();
     }
@@ -123,5 +141,9 @@ export class IncomeComputationShellComponent {
 
   onBusinessSelectedFromDrawer(): void {
     this.manageDrawerOpen.set(false);
+    const activeId = this.activeBusiness()?.id;
+    if (activeId && !isAssessmentReady(this.shell.getAssessmentDraft(activeId))) {
+      void this.router.navigate(['/regular-return'], { queryParams: { start: 'assessment' } });
+    }
   }
 }

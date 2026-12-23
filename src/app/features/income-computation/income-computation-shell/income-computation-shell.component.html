@@ -74,6 +74,7 @@
   </header>
 
   <div class="er-ic-body">
+    <er-journey-guide [step]="activeSubTab() === 'computation' ? 9 : 10" />
     <!-- White Rounded Pill Sub-Tab Strip -->
     <nav class="d-flex justify-content-center mb-3 er-print-hide er-ic-tabs-wrap" aria-label="Income Computation sections">
       <div class="er-ic-pill-strip" role="tablist" aria-label="Income Computation views">
@@ -83,7 +84,7 @@
           class="er-ic-pill-tab"
           [class.is-active]="activeSubTab() === 'computation'"
           [attr.aria-selected]="activeSubTab() === 'computation'"
-          (click)="activeSubTab.set('computation')"
+          (click)="selectSubTab('computation')"
         >
           Income computation sheet
         </button>
@@ -93,7 +94,7 @@
           class="er-ic-pill-tab"
           [class.is-active]="activeSubTab() === 'appendix-10'"
           [attr.aria-selected]="activeSubTab() === 'appendix-10'"
-          (click)="activeSubTab.set('appendix-10')"
+          (click)="selectSubTab('appendix-10')"
         >
           Appendix 10 certificate
         </button>
@@ -104,12 +105,12 @@
       @if (activeSubTab() === 'computation') {
         <er-income-computation-view
           (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (openCertificateRequested)="activeSubTab.set('appendix-10')"
+          (openCertificateRequested)="selectSubTab('appendix-10')"
         />
       } @else {
         <er-appendix-10-certificate
           (manageBusinessRequested)="manageDrawerOpen.set(true)"
-          (backToComputationRequested)="activeSubTab.set('computation')"
+          (backToComputationRequested)="selectSubTab('computation')"
         />
       }
     </div>
@@ -120,7 +121,7 @@
     <div class="er-ic-footer-inner">
       <div class="er-ws-step-context d-none d-sm-flex align-items-center gap-2">
         <span class="fw-semibold text-dark">
-          Step {{ activeSubTab() === 'computation' ? '8' : '9' }} of 9
+          Step {{ activeSubTab() === 'computation' ? '9' : '10' }} of 10
         </span>
         <span aria-hidden="true">·</span>
         <span>{{ activeSubTab() === 'computation' ? 'Income computation sheet' : 'Appendix 10 certificate' }}</span>
