@@ -65,12 +65,14 @@
             label="Parent Note (Optional)"
             controlId="er-ne-parent"
             hint="Group this note as a sub-note under an existing disclosure note."
+            [error]="parentError()"
           >
             <select
               id="er-ne-parent"
               class="form-select form-select-sm"
+              [class.is-invalid]="!!parentError()"
               formControlName="parentId"
-              (change)="isDirty.set(true)"
+              (change)="onParentChange()"
             >
               <option value="">None (Top-level note)</option>
               @for (parent of availableParents; track parent.id) {

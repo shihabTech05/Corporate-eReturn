@@ -22,7 +22,7 @@ import {
   StandaloneNoteItem,
   UnifiedNoteNode,
 } from '../notes.models';
-import { validateNoteDraft } from '../notes.rules';
+import { validateNoteDraft, wouldCreateNoteCycle } from '../notes.rules';
 
 @Component({
   selector: 'er-note-editor-modal',
@@ -69,6 +69,7 @@ export class NoteEditorModalComponent implements OnChanges {
   protected readonly submitAttempted = signal<boolean>(false);
   protected readonly noteNumberError = signal<string | null>(null);
   protected readonly titleError = signal<string | null>(null);
+  protected readonly parentError = signal<string | null>(null);
   protected readonly discardDialogOpen = signal<boolean>(false);
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -96,6 +97,7 @@ export class NoteEditorModalComponent implements OnChanges {
       this.submitAttempted.set(false);
       this.noteNumberError.set(null);
       this.titleError.set(null);
+      this.parentError.set(null);
       this.discardDialogOpen.set(false);
     }
   }
@@ -116,13 +118,41 @@ export class NoteEditorModalComponent implements OnChanges {
   }
 
   get availableParents(): readonly StandaloneNoteItem[] {
-    const excludeId = this.mode === 'edit' ? this.editingNode?.id : null;
-    return this.standaloneParentCandidates.filter((p) => p.id !== excludeId);
+    const currentId = this.mode === 'edit' ? (this.editingNode?.id ?? null) : null;
+    return this.standaloneParentCandidates.filter(
+      (parent) =>
+        parent.id !== currentId &&
+        !wouldCreateNoteCycle(currentId, parent.id, this.standaloneParentCandidates),
+    );
   }
 
   onInput(): void {
     this.isDirty.set(true);
     this.validateFields(false);
+  }
+
+  onParentChange(): void {
+    this.isDirty.set(true);
+    this.validateParent();
+  }
+
+  private validateParent(): boolean {
+    if (this.isLinkedStatementNote) {
+      this.parentError.set(null);
+      return true;
+    }
+
+    const currentId = this.mode === 'edit' ? (this.editingNode?.id ?? null) : null;
+    const parentId = this.form.controls.parentId.value.trim() || null;
+    const hasCycle = wouldCreateNoteCycle(
+      currentId,
+      parentId,
+      this.standaloneParentCandidates,
+    );
+    this.parentError.set(
+      hasCycle ? 'A note cannot be nested under one of its own sub-notes.' : null,
+    );
+    return !hasCycle;
   }
 
   private validateFields(enforceRequired: boolean): boolean {
@@ -146,7 +176,9 @@ export class NoteEditorModalComponent implements OnChanges {
 
   save(): void {
     this.submitAttempted.set(true);
-    if (!this.validateFields(true)) {
+    const fieldsValid = this.validateFields(true);
+    const parentValid = this.validateParent();
+    if (!fieldsValid || !parentValid) {
       return;
     }
 

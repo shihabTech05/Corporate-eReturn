@@ -77,6 +77,34 @@ export function buildNoteHierarchy(
 }
 
 /**
+ * Returns true when assigning proposedParentId would create a cycle for currentId.
+ * Existing cycles in the parent chain are treated as invalid as well.
+ */
+export function wouldCreateNoteCycle(
+  currentId: string | null,
+  proposedParentId: string | null,
+  notes: readonly StandaloneNoteItem[],
+): boolean {
+  if (!proposedParentId) {
+    return false;
+  }
+
+  const notesById = new Map(notes.map((note) => [note.id, note]));
+  const visited = new Set<string>();
+  let cursor: string | null = proposedParentId;
+
+  while (cursor) {
+    if ((currentId && cursor === currentId) || visited.has(cursor)) {
+      return true;
+    }
+    visited.add(cursor);
+    cursor = notesById.get(cursor)?.parentId ?? null;
+  }
+
+  return false;
+}
+
+/**
  * Filters a note tree by note number or title while preserving parent chains of matching descendants.
  */
 export function filterNoteTree(
