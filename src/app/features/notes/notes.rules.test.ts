@@ -7,6 +7,7 @@ import {
   compareNoteNumbers,
   filterNoteTree,
   validateNoteDraft,
+  wouldCreateNoteCycle,
 } from './notes.rules';
 
 describe('notes.rules', () => {
@@ -39,6 +40,19 @@ describe('notes.rules', () => {
     assert.equal(filtered[0].children.length, 1);
     assert.equal(filtered[0].children[0].noteNumber, '1.3');
     assert.equal(filtered[0].children[0].children[0].title, 'ACI Salt Limited');
+  });
+
+  it('blocks parent cycles while allowing valid third-level nesting', () => {
+    const notes = [
+      { id: 'root', noteNumber: '1', title: 'Root', parentId: null, description: '', currentAmount: 0, priorAmount: 0, generalRows: [] },
+      { id: 'second', noteNumber: '1.1', title: 'Second level', parentId: 'root', description: '', currentAmount: 0, priorAmount: 0, generalRows: [] },
+      { id: 'third', noteNumber: '1.1.1', title: 'Third level', parentId: 'second', description: '', currentAmount: 0, priorAmount: 0, generalRows: [] },
+    ];
+
+    assert.equal(wouldCreateNoteCycle('root', 'third', notes), true);
+    assert.equal(wouldCreateNoteCycle('second', 'third', notes), true);
+    assert.equal(wouldCreateNoteCycle(null, 'second', notes), false);
+    assert.equal(wouldCreateNoteCycle('third', 'root', notes), false);
   });
 
   it('blocks duplicate note numbers across standalone Notes and linked statements', () => {
