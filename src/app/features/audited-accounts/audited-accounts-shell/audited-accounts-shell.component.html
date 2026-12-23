@@ -67,6 +67,7 @@
   </header>
 
   <div class="er-workspace-body">
+    <er-journey-guide [step]="journeyStep()" />
     <!-- White Rounded Pill Tab Strip -->
     <div class="er-workspace-tabs er-shell-print-hide">
       <div class="er-ws-pill-strip d-none d-md-flex" role="tablist" aria-label="Audited accounts sections">
@@ -190,7 +191,7 @@
   <footer class="er-workspace-footer er-shell-print-hide">
     <div class="er-workspace-footer-inner">
       <div class="er-ws-step-context d-none d-sm-flex align-items-center gap-2">
-        <span class="fw-semibold text-dark">Step {{ activeTabIndex() + 1 }} of {{ tabs.length + 2 }}</span>
+        <span class="fw-semibold text-dark">Step {{ journeyStep() }} of 10</span>
         <span aria-hidden="true">·</span>
         <span>{{ activeTabLabel() }}</span>
         @if (shell.lastDraftSavedAt(); as savedAt) {

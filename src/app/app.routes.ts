@@ -5,6 +5,7 @@ import { DesignSystemShowcaseComponent } from './features/design-system/design-s
 import { ServiceContextViewComponent } from './features/entry/service-selection/service-context-view.component';
 import { ServiceSelectionComponent } from './features/entry/service-selection/service-selection.component';
 import { IncomeComputationShellComponent } from './features/income-computation/income-computation-shell/income-computation-shell.component';
+import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
 
 export const APP_ROUTES: Routes = [
   {
@@ -25,11 +26,13 @@ export const APP_ROUTES: Routes = [
   {
     path: 'audited-accounts',
     component: AuditedAccountsShellComponent,
+    canActivate: [assessmentRequiredGuard],
     title: 'Audited Accounts — Corporate eReturn',
   },
   {
     path: 'income-computation',
     component: IncomeComputationShellComponent,
+    canActivate: [assessmentRequiredGuard],
     title: 'Income Computation Sheet — Corporate eReturn',
   },
   {

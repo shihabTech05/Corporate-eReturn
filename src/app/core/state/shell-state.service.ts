@@ -1,7 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { StorageService, StorageWriteResult } from './storage.service';
+import type { BusinessCategory } from '../../features/business/business.models';
+import { getJourneyPosition, isJourneyPosition, JourneyPosition } from './journey-position.rules';
 import {
   getLastAuditedTabScoped,
+  makeWorkspaceSliceKey,
   setLastAuditedTabScoped,
 } from './workspace-slice.rules';
 
@@ -22,6 +25,8 @@ export interface AssessmentDraft {
   readonly assesseeStatus: string;
   readonly isPublicCompany: boolean;
   readonly businessLocation: 'City Corporation' | 'EPZ' | 'Others' | '';
+  readonly businessType?: BusinessCategory | '';
+  readonly appliedBusinessType?: BusinessCategory;
   readonly hasTaxableIncome: 'yes' | 'no' | '';
   readonly incomeHeads: readonly string[];
   readonly incomeSourceFlags?: readonly string[];
@@ -39,6 +44,7 @@ export interface AssessmentDraft {
 interface PersistedShellSnapshot {
   readonly selectedAssessmentYear: string;
   readonly lastAuditedTabByBusiness: Record<string, string>;
+  readonly journeyPositionByWorkspace?: Record<string, string>;
   readonly revisionDrafts: Record<string, RevisionDraft>;
   readonly assessmentDrafts: Record<string, AssessmentDraft>;
   readonly lastDraftSavedAt: string | null;
@@ -69,6 +75,7 @@ export class ShellStateService {
   readonly activeSidebarId = signal<string>('home');
   readonly activeTabId = signal<string>('auditor-report');
   readonly lastAuditedTabByBusiness = signal<Readonly<Record<string, string>>>({});
+  readonly journeyPositionByWorkspace = signal<Readonly<Record<string, string>>>({});
   readonly lastDraftSavedAt = signal<string | null>(null);
   readonly revisionDrafts = signal<Readonly<Record<string, RevisionDraft>>>({});
   readonly assessmentDrafts = signal<Readonly<Record<string, AssessmentDraft>>>({});
@@ -88,6 +95,9 @@ export class ShellStateService {
     if (saved.lastAuditedTabByBusiness && typeof saved.lastAuditedTabByBusiness === 'object') {
       this.lastAuditedTabByBusiness.set(saved.lastAuditedTabByBusiness);
     }
+    if (saved.journeyPositionByWorkspace && typeof saved.journeyPositionByWorkspace === 'object') {
+      this.journeyPositionByWorkspace.set(saved.journeyPositionByWorkspace);
+    }
     if (saved.revisionDrafts && typeof saved.revisionDrafts === 'object') {
       this.revisionDrafts.set(saved.revisionDrafts);
     }
@@ -103,6 +113,7 @@ export class ShellStateService {
     const snapshot: PersistedShellSnapshot = {
       selectedAssessmentYear: this.selectedAssessmentYear(),
       lastAuditedTabByBusiness: { ...this.lastAuditedTabByBusiness() },
+      journeyPositionByWorkspace: { ...this.journeyPositionByWorkspace() },
       revisionDrafts: { ...this.revisionDrafts() },
       assessmentDrafts: { ...this.assessmentDrafts() },
       lastDraftSavedAt: this.lastDraftSavedAt(),
@@ -145,7 +156,28 @@ export class ShellStateService {
     this.lastAuditedTabByBusiness.update((map) =>
       setLastAuditedTabScoped(map, businessId, ay, tabId, AUDITED_TAB_LABELS),
     );
+    this.journeyPositionByWorkspace.update((map) => ({
+      ...map,
+      [makeWorkspaceSliceKey(businessId, ay)]: tabId,
+    }));
     this.persist();
+  }
+
+  getJourneyPosition(businessId: string, assessmentYear = this.selectedAssessmentYear()): JourneyPosition {
+    return getJourneyPosition(
+      this.journeyPositionByWorkspace(),
+      makeWorkspaceSliceKey(businessId, assessmentYear),
+      this.getLastAuditedTab(businessId, assessmentYear),
+    );
+  }
+
+  setJourneyPosition(businessId: string, position: JourneyPosition): StorageWriteResult {
+    if (!businessId || !isJourneyPosition(position)) {
+      return { ok: false, error: 'Invalid journey position.' };
+    }
+    const key = makeWorkspaceSliceKey(businessId, this.selectedAssessmentYear());
+    this.journeyPositionByWorkspace.update((map) => ({ ...map, [key]: position }));
+    return this.persist();
   }
 
   getLastAuditedTab(businessId?: string | null, assessmentYear?: string): string {

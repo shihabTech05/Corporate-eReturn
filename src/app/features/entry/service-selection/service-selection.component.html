@@ -30,7 +30,7 @@
         (change)="onYearChange($event)"
       >
         @for (year of assessmentYears; track year) {
-          <option [value]="year">{{ year }}</option>
+        <option [value]="year" [selected]="year === shell.selectedAssessmentYear()">{{ year }}</option>
         }
       </select>
     </div>
@@ -95,7 +95,7 @@
     <section class="er-hero-card" aria-label="Active audited accounts draft">
       <div class="er-hero-left">
         <div class="er-hero-status er-hero-desktop-only">
-          <span class="er-status-amber">In progress</span>
+          <span class="er-status-amber">{{ assessmentReady() ? 'In progress' : 'Setup' }}</span>
         </div>
 
         <!-- Mobile-only draft card header leading with business name + Draft badge -->
@@ -111,7 +111,7 @@
 
         <h2 class="er-hero-title er-hero-desktop-only">Audited Accounts</h2>
         <p class="er-hero-subtitle er-hero-desktop-only">
-          Continue from <strong>{{ lastTabLabel() }}</strong>
+          {{ assessmentReady() ? 'Continue from' : 'Start with' }} <strong>{{ lastTabLabel() }}</strong>
           <span class="er-hero-company-inline"> · {{ active.name }}</span>
         </p>
 
@@ -121,7 +121,7 @@
             class="er-hero-continue-btn"
             (click)="openAuditedAccounts()"
           >
-            <span>Continue</span>
+            <span>{{ assessmentReady() ? 'Continue' : 'Start assessment' }}</span>
             <i class="bi bi-arrow-right" aria-hidden="true"></i>
           </button>
           <button

@@ -11,17 +11,17 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { BusinessCategory } from '../../business/business.models';
 import { BusinessStateService } from '../../business/business-state.service';
 import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
 import {
   formatReadableDate,
   getPeriodPresetLabel,
   getTerminologyForBusinessType,
+  assessmentSnapshotFromDraft,
+  isAssessmentReady,
   validateAllAssessmentSteps,
 } from '../assessment-flow.rules';
 import { AssessmentPanelComponent } from '../assessment-panel/assessment-panel.component';
-import { BusinessTypePanelComponent } from '../business-type-panel/business-type-panel.component';
 
 type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
 type RegularPageView = 'start' | 'review' | 'summary';
@@ -34,7 +34,6 @@ type RegularPageView = 'start' | 'review' | 'summary';
     ReactiveFormsModule,
     AppButtonComponent,
     AssessmentPanelComponent,
-    BusinessTypePanelComponent,
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
@@ -149,6 +148,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
 
                     <dt class="col-5 text-secondary fw-normal">Location</dt>
                     <dd class="col-7 text-dark fw-medium mb-0">{{ draft.businessLocation || 'Not set' }}</dd>
+                    <dt class="col-5 text-secondary fw-normal">Business type</dt>
+                    <dd class="col-7 text-dark fw-medium mb-0">{{ draft.businessType || 'Not set' }}</dd>
                   </dl>
                 </article>
               </div>
@@ -238,7 +239,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 (clicked)="openAssessmentStep(3, false)"
               />
               <er-button
-                label="Save & start tax assessment"
+                label="Save & continue to auditor’s report"
                 icon="bi-check2-circle"
                 variant="primary"
                 size="sm"
@@ -587,6 +588,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                           }
                         </div>
                         <div class="small text-secondary mt-1">{{ draft.businessLocation }}</div>
+                          <div class="small text-secondary mt-1">{{ draft.businessType || 'Business type not set' }}</div>
                       </div>
                     </div>
 
@@ -616,12 +618,12 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       (clicked)="enterReviewView()"
                     />
                     <er-button
-                      label="Next"
+                      label="Continue to auditor’s report"
                       icon="bi-arrow-right"
                       iconPosition="end"
                       variant="primary"
                       size="sm"
-                      (clicked)="businessTypePanelOpen.set(true)"
+                      (clicked)="continueToAuditorReport()"
                     />
                   </div>
                 </div>
@@ -784,14 +786,6 @@ type RegularPageView = 'start' | 'review' | 'summary';
           (reviewRequested)="onReviewRequested($event)"
         />
 
-        <!-- Choose Your Business Type Right-Side Panel -->
-        <er-business-type-panel
-          [open]="businessTypePanelOpen()"
-          [businessName]="biz.name"
-          [defaultType]="biz.categories.length ? biz.categories[0] : null"
-          (cancelled)="businessTypePanelOpen.set(false)"
-          (confirmed)="onBusinessTypeConfirmed($event)"
-        />
       }
     </div>
   `,
@@ -812,7 +806,6 @@ export class ServiceContextViewComponent {
   protected readonly assessmentPanelOpen = signal<boolean>(false);
   protected readonly assessmentInitialStep = signal<1 | 2 | 3>(1);
   protected readonly editingFromReview = signal<boolean>(false);
-  protected readonly businessTypePanelOpen = signal<boolean>(false);
   private readonly viewModeOverride = signal<RegularPageView | null>(null);
 
   protected readonly revisionForm = this.fb.nonNullable.group({
@@ -837,7 +830,7 @@ export class ServiceContextViewComponent {
       return override;
     }
     const draft = this.activeAssessmentDraft();
-    if (draft?.completed) {
+    if (isAssessmentReady(draft)) {
       return 'summary';
     }
     return 'start';
@@ -854,7 +847,13 @@ export class ServiceContextViewComponent {
         this.lastCtxKey = ctxKey;
         this.viewModeOverride.set(null);
         this.assessmentPanelOpen.set(false);
-        this.businessTypePanelOpen.set(false);
+        if (this.mode === 'regular-return' && this.route.snapshot.queryParamMap.get('start') === 'assessment') {
+          const draft = this.shell.getAssessmentDraft(bizId, ay);
+          const invalid = draft ? validateAllAssessmentSteps(assessmentSnapshotFromDraft(draft)).firstInvalidStep : null;
+          if (!isAssessmentReady(draft)) {
+            this.openAssessmentStep(invalid ?? draft?.lastCompletedStep ?? 1, false);
+          }
+        }
       }
 
       const existing = this.shell.getRevisionDraft(bizId || null);
@@ -907,7 +906,8 @@ export class ServiceContextViewComponent {
   }
 
   protected resumeAssessmentDraft(draft: AssessmentDraft): void {
-    const step = draft.lastCompletedStep ?? 1;
+    const step = validateAllAssessmentSteps(assessmentSnapshotFromDraft(draft)).firstInvalidStep
+      ?? draft.lastCompletedStep ?? 1;
     this.openAssessmentStep(step, false);
   }
 
@@ -947,86 +947,54 @@ export class ServiceContextViewComponent {
     }
   }
 
+  protected continueToAuditorReport(): void {
+    this.confirmAndStartAssessment();
+  }
+
   protected confirmAndStartAssessment(): void {
     const draft = this.activeAssessmentDraft();
     if (!draft) {
       this.openAssessmentStep(1, false);
       return;
     }
-    const check = validateAllAssessmentSteps({
-      periodPreset: draft.periodPreset,
-      incomeFromDate: draft.incomeFromDate,
-      incomeToDate: draft.incomeToDate,
-      assesseeStatus: draft.assesseeStatus,
-      isPublicCompany: draft.isPublicCompany,
-      businessLocation: draft.businessLocation,
-      hasTaxableIncome: draft.hasTaxableIncome,
-      incomeHeads: draft.incomeHeads,
-      incomeSourceFlags: draft.incomeSourceFlags ?? [],
-      incomeSources: draft.incomeSources ?? '',
-      isFullyTaxExempt: draft.isFullyTaxExempt,
-      taxExemptDescription: draft.taxExemptDescription ?? '',
-      hasCsrDonation: draft.hasCsrDonation,
-      csrDonationDescription: draft.csrDonationDescription ?? '',
-    });
 
+    const check = validateAllAssessmentSteps(assessmentSnapshotFromDraft(draft));
     if (!check.valid && check.firstInvalidStep) {
-      this.toast.show(
-        'Complete required details',
-        'warning',
-        'Please resolve the missing or invalid assessment details before saving.',
-      );
-      this.openAssessmentStep(check.firstInvalidStep, true);
+      this.toast.show('Complete required details', 'warning', 'Resolve the missing or invalid assessment details before continuing.');
+      this.openAssessmentStep(check.firstInvalidStep, false);
       return;
+    }
+    if (!draft.businessType) {
+      this.openAssessmentStep(2, false);
+      return;
+    }
+
+    if (draft.appliedBusinessType !== draft.businessType) {
+      const terminology = getTerminologyForBusinessType(draft.businessType);
+      const applied = this.incomeStatementState.applyBusinessTypeTerminology(terminology);
+      if (!applied.ok) {
+        this.toast.show('Storage warning', 'warning', applied.error ?? 'Could not apply business type terminology. Please retry.');
+        return;
+      }
     }
 
     const now = new Date();
     const confirmedDraft: AssessmentDraft = {
       ...draft,
+      appliedBusinessType: draft.businessType,
       completed: true,
       reviewReady: true,
       lastCompletedStep: 3,
       updatedAtLabel: `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     };
-
     const res = this.shell.saveAssessmentDraft(confirmedDraft);
     if (!res.ok) {
-      this.toast.show(
-        'Storage warning',
-        'warning',
-        res.error ?? 'Could not persist assessment summary. Please retry.',
-      );
+      this.toast.show('Storage warning', 'warning', res.error ?? 'Could not persist the assessment. Please retry.');
       return;
     }
 
-    this.toast.show(
-      'Tax assessment saved',
-      'success',
-      `Confirmed period ${formatReadableDate(confirmedDraft.incomeFromDate)} – ${formatReadableDate(confirmedDraft.incomeToDate)} for AY ${confirmedDraft.assessmentYear}.`,
-    );
-    this.viewModeOverride.set('summary');
-  }
-
-  protected onBusinessTypeConfirmed(businessType: BusinessCategory): void {
-    const biz = this.businessState.selectedBusiness();
-    if (!biz) {
-      return;
-    }
-    const terminology = getTerminologyForBusinessType(businessType);
-    const writeRes = this.incomeStatementState.applyBusinessTypeTerminology(terminology);
-    if (!writeRes.ok) {
-      this.toast.show(
-        'Storage warning',
-        'warning',
-        writeRes.error ?? 'Could not apply business type terminology to browser storage. Please retry.',
-      );
-      return;
-    }
-    this.businessTypePanelOpen.set(false);
-    const targetTab = this.shell.getLastAuditedTab(biz.id, this.shell.selectedAssessmentYear());
-    void this.router.navigate(['/audited-accounts'], {
-      queryParams: { tab: targetTab },
-    });
+    this.toast.show('Tax assessment saved', 'success', 'The confirmed assessment is saved for this business and year.');
+    void this.router.navigate(['/audited-accounts'], { queryParams: { tab: 'auditor-report' } });
   }
 
   origRefError(): string | null {

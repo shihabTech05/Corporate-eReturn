@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../../core/models/ui.models';
@@ -14,6 +14,8 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
+import { JourneyGuideComponent } from '../../../shared/components/journey-guide/journey-guide.component';
+import { isAssessmentReady } from '../../entry/assessment-flow.rules';
 import { AuditorReportStateService } from '../../auditor-report/auditor-report-state.service';
 import {
   AuditorReportEditorModalComponent,
@@ -53,6 +55,7 @@ import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-reg
     IncomeStatementViewComponent,
     NotesViewComponent,
     ValidationMessageComponent,
+    JourneyGuideComponent,
   ],
   templateUrl: './audited-accounts-shell.component.html',
   styleUrl: './audited-accounts-shell.component.scss',
@@ -70,6 +73,7 @@ export class AuditedAccountsShellComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly element = inject(ElementRef<HTMLElement>);
 
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
@@ -125,8 +129,10 @@ export class AuditedAccountsShellComponent {
   });
 
   protected readonly progressPercent = computed(() =>
-    Math.round(((this.activeTabIndex() + 1) / (this.tabs.length + 2)) * 100)
+    (this.activeTabIndex() + 2) * 10
   );
+
+  protected readonly journeyStep = computed(() => this.activeTabIndex() + 2);
 
   protected readonly activeTabLabel = computed(
     () => this.tabs[this.activeTabIndex()]?.label ?? "Auditor's report"
@@ -134,6 +140,9 @@ export class AuditedAccountsShellComponent {
 
   protected readonly nextStepLabel = computed(() => {
     const idx = this.activeTabIndex();
+    if (idx === 0 && !this.auditorReportState.activeReport()?.hasReport) {
+      return 'Create new auditor’s report';
+    }
     if (idx < this.tabs.length - 1) {
       return `Next: ${this.tabs[idx + 1].label}`;
     }
@@ -152,20 +161,27 @@ export class AuditedAccountsShellComponent {
       }
       const normalized = requestedTab === 'cash-flow' ? 'cashflow' : requestedTab;
       if (this.tabs.some((t) => t.id === normalized)) {
-        this.selectTab(normalized);
+        this.selectTab(normalized, false, false);
       }
     });
   }
 
-  selectTab(tabId: string): void {
+  selectTab(tabId: string, updateUrl = true, recordPosition = true): void {
     const normalized = tabId === 'cash-flow' ? 'cashflow' : tabId;
     if (!this.tabs.some((t) => t.id === normalized)) {
       return;
     }
     this.activeTabId.set(normalized);
     const activeId = this.activeBusiness()?.id;
-    if (activeId) {
+    if (activeId && recordPosition) {
       this.shell.setLastAuditedTab(activeId, normalized);
+    }
+    if (updateUrl) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { tab: normalized },
+        queryParamsHandling: 'merge',
+      });
     }
   }
 
@@ -182,12 +198,16 @@ export class AuditedAccountsShellComponent {
       this.selectTab(this.tabs[idx - 1].id);
       this.scrollWorkspaceTop();
     } else {
-      this.returnToDashboard();
+      void this.router.navigate(['/regular-return']);
     }
   }
 
   goNextStep(): void {
     const idx = this.activeTabIndex();
+    if (idx === 0 && !this.auditorReportState.activeReport()?.hasReport) {
+      this.openReportEditor();
+      return;
+    }
     if (idx < this.tabs.length - 1) {
       this.selectTab(this.tabs[idx + 1].id);
       this.scrollWorkspaceTop();
@@ -228,19 +248,15 @@ export class AuditedAccountsShellComponent {
   }
 
   returnToDashboard(): void {
-    const activeId = this.activeBusiness()?.id;
-    if (activeId) {
-      this.shell.setLastAuditedTab(activeId, this.activeTabId());
-    }
     void this.router.navigate(['/home']);
   }
 
   openIncomeComputation(): void {
     const activeId = this.activeBusiness()?.id;
     if (activeId) {
-      this.shell.setLastAuditedTab(activeId, this.activeTabId());
+      this.shell.setJourneyPosition(activeId, 'computation');
     }
-    void this.router.navigate(['/income-computation']);
+    void this.router.navigate(['/income-computation'], { queryParams: { journey: '1' } });
   }
 
   openReportEditor(): void {
@@ -274,12 +290,14 @@ export class AuditedAccountsShellComponent {
     this.manageDrawerOpen.set(false);
     this.auditorReportState.clearSavedNotice();
     const activeId = this.businessState.selectedBusiness()?.id ?? null;
+    if (activeId && !isAssessmentReady(this.shell.getAssessmentDraft(activeId))) {
+      void this.router.navigate(['/regular-return'], { queryParams: { start: 'assessment' } });
+      return;
+    }
     this.activeTabId.set(this.shell.getLastAuditedTab(activeId));
   }
 
   private scrollWorkspaceTop(): void {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    this.element.nativeElement.querySelector('.er-workspace-content')?.scrollTo({ top: 0 });
   }
 }
