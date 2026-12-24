@@ -108,6 +108,7 @@ try {
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
   await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   await handoffPage.getByRole('button', { name: 'Add first declaration', exact: true }).click();
   await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
   await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
@@ -142,6 +143,7 @@ try {
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
   await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
   await handoff.close();
 
