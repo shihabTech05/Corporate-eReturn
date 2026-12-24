@@ -79,6 +79,72 @@ try {
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   await mobilePage.getByRole('button', { name: 'Cancel', exact: true }).click();
   await mobile.close();
+
+  const handoff = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await handoff.addInitScript(() => {
+    if (localStorage.getItem('er_v13_businesses')) return;
+    const now = new Date().toISOString();
+    localStorage.setItem('er_v13_businesses', JSON.stringify({
+      version: 1,
+      savedAt: now,
+      data: {
+        businesses: [
+          { id: 'biz-padma', name: 'Padma Textiles Ltd.', categories: ['Manufacturing And Trading'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: true, updatedAtLabel: 'Acceptance fixture' },
+          { id: 'biz-shapla', name: 'Shapla Consulting Ltd.', categories: ['Service'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: false, updatedAtLabel: 'Acceptance fixture' },
+          { id: 'biz-meghna', name: 'Meghna Imports Ltd.', categories: ['Trading'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: false, updatedAtLabel: 'Acceptance fixture' },
+        ],
+        selectedBusinessId: 'biz-shapla',
+      },
+    }));
+    localStorage.setItem('er_v13_shell', JSON.stringify({
+      version: 1,
+      savedAt: now,
+      data: { selectedAssessmentYear: '2025-2026' },
+    }));
+  });
+  const handoffPage = await handoff.newPage();
+  await handoffPage.goto(base);
+  await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
+  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
+  await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
+  await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await handoffPage.getByRole('button', { name: 'Add first declaration', exact: true }).click();
+  await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+
+  await handoffPage.goto(base);
+  await handoffPage.evaluate(() => {
+    const business = JSON.parse(localStorage.getItem('er_v13_businesses'));
+    business.data.selectedBusinessId = 'biz-meghna';
+    localStorage.setItem('er_v13_businesses', JSON.stringify(business));
+    const shell = JSON.parse(localStorage.getItem('er_v13_shell'));
+    shell.data.selectedAssessmentYear = '2024-2025';
+    localStorage.setItem('er_v13_shell', JSON.stringify(shell));
+  });
+  await handoffPage.reload();
+  await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
+  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
+  await handoffPage.getByText('Meghna Imports Ltd. · AY 2024-2025', { exact: true }).waitFor();
+  await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await handoffPage.getByText('No Income from Financial Assets declarations yet', { exact: true }).waitFor();
+
+  await handoffPage.goto(base);
+  await handoffPage.evaluate(() => {
+    const business = JSON.parse(localStorage.getItem('er_v13_businesses'));
+    business.data.selectedBusinessId = 'biz-shapla';
+    localStorage.setItem('er_v13_businesses', JSON.stringify(business));
+    const shell = JSON.parse(localStorage.getItem('er_v13_shell'));
+    shell.data.selectedAssessmentYear = '2025-2026';
+    localStorage.setItem('er_v13_shell', JSON.stringify(shell));
+  });
+  await handoffPage.reload();
+  await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
+  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
+  await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
+  await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
+  await handoff.close();
+
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {
   await browser?.close();
