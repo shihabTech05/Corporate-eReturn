@@ -13,6 +13,7 @@ import { isAssessmentReady } from '../assessment-flow.rules';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
 import { buildRegularReturnPrototypeUrl } from './regular-return-prototype-url.rules';
+import { writeRegularReturnPrototypeContextHandoff } from './regular-return-prototype-context.rules';
 
 @Component({
   selector: 'er-service-selection',
@@ -74,6 +75,40 @@ export class ServiceSelectionComponent {
   }
 
   openRegularReturn(): void {
+    const active = this.businessState.selectedBusiness();
+    if (!active) {
+      this.toast.show(
+        'Select a business first',
+        'warning',
+        'Add or select a business in Manage Business before opening Regular eReturn.'
+      );
+      void this.router.navigate(['/businesses']);
+      return;
+    }
+    let handoffSaved = false;
+    try {
+      handoffSaved = writeRegularReturnPrototypeContextHandoff(
+        window.localStorage,
+        {
+          id: active.id,
+          name: active.name,
+          categories: active.categories,
+          financialYearEnd: active.financialYearEnd,
+          statementBasis: active.statementBasis,
+        },
+        this.shell.selectedAssessmentYear(),
+      );
+    } catch {
+      handoffSaved = false;
+    }
+    if (!handoffSaved) {
+      this.toast.show(
+        'Could not open Regular eReturn',
+        'danger',
+        'The selected business and assessment year could not be transferred. Check browser storage and try again.'
+      );
+      return;
+    }
     window.location.assign(buildRegularReturnPrototypeUrl(document.baseURI));
   }
 
