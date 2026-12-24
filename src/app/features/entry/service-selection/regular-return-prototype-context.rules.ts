@@ -22,7 +22,7 @@ export function buildRegularReturnPrototypeContextHandoff(
 ): RegularReturnPrototypeContextHandoff | null {
   const validYear = /^\d{4}-\d{4}$/.test(assessmentYear) &&
     Number(assessmentYear.slice(5)) === Number(assessmentYear.slice(0, 4)) + 1;
-  const parsedDate = new Date(`${business.financialYearEnd}T00:00:00`);
+  const parsedDate = new Date(`${business.financialYearEnd}T00:00:00Z`);
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(business.financialYearEnd) &&
     !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === business.financialYearEnd;
   if (
