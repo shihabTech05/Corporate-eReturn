@@ -12,6 +12,7 @@ import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady } from '../assessment-flow.rules';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
+import { buildRegularReturnPrototypeUrl } from './regular-return-prototype-url.rules';
 
 @Component({
   selector: 'er-service-selection',
@@ -73,7 +74,7 @@ export class ServiceSelectionComponent {
   }
 
   openRegularReturn(): void {
-    void this.router.navigate(['/regular-return'], { queryParams: { start: 'assessment' } });
+    window.location.assign(buildRegularReturnPrototypeUrl(document.baseURI));
   }
 
   openAuditedAccounts(): void {
@@ -106,6 +107,10 @@ export class ServiceSelectionComponent {
   }
 
   onServiceClick(service: EntryServiceCard): void {
+    if (service.id === 'regular-return') {
+      this.openRegularReturn();
+      return;
+    }
     void this.router.navigate([service.route]);
   }
 
