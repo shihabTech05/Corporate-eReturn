@@ -26,6 +26,7 @@ test('creates a normalized handoff for a valid selected business and year', () =
 test('rejects incomplete business or invalid assessment year context', () => {
   assert.equal(buildRegularReturnPrototypeContextHandoff({ ...business, name: ' ' }, '2025-2026'), null);
   assert.equal(buildRegularReturnPrototypeContextHandoff(business, '2025-2027'), null);
+  assert.equal(buildRegularReturnPrototypeContextHandoff({ ...business, financialYearEnd: '2026-02-31' }, '2025-2026'), null);
 });
 
 test('writes the handoff under a same-origin local storage key', () => {
