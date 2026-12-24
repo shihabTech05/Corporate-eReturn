@@ -107,7 +107,7 @@ try {
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
-  await handoffPage.getByRole('heading', { name: 'Income', exact: true }).waitFor();
+  await handoffPage.getByRole('button', { name: 'Income', exact: true }).click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   await handoffPage.getByRole('button', { name: 'Add first declaration', exact: true }).click();
   await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
@@ -126,7 +126,7 @@ try {
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Meghna Imports Ltd. · AY 2024-2025', { exact: true }).waitFor();
-  await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await handoffPage.getByRole('button', { name: 'Income', exact: true }).click();
   const isolatedEntries = await handoffPage.evaluate(() => {
     const registry = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') ?? '{}');
     return registry.contexts?.['meghna|2024-2025']?.entries?.financialAssets ?? null;
@@ -146,7 +146,7 @@ try {
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
-  await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await handoffPage.getByRole('button', { name: 'Income', exact: true }).click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
   await handoff.close();
