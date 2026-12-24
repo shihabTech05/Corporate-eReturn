@@ -127,7 +127,11 @@ try {
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Meghna Imports Ltd. · AY 2024-2025', { exact: true }).waitFor();
   await handoffPage.getByRole('button', { name: 'Continue', exact: true }).click();
-  await handoffPage.getByText('No Income from Financial Assets declarations yet', { exact: true }).waitFor();
+  const isolatedEntries = await handoffPage.evaluate(() => {
+    const registry = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') ?? '{}');
+    return registry.contexts?.['meghna|2024-2025']?.entries?.financialAssets ?? null;
+  });
+  assert.deepEqual(isolatedEntries, []);
 
   await handoffPage.goto(base);
   await handoffPage.evaluate(() => {
