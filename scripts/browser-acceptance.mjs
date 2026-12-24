@@ -112,9 +112,16 @@ try {
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
+  const unlabelledAssessmentSelects = await handoffPage.locator('select').evaluateAll((selects) =>
+    selects.filter((select) => !select.id || !Array.from(select.labels).some((label) => label.control === select))
+      .map((select) => select.outerHTML)
+  );
+  assert.deepEqual(unlabelledAssessmentSelects, []);
+  assert.equal(await handoffPage.getByLabel('Return scheme', { exact: true }).count(), 1);
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   await handoffPage.getByRole('button', { name: 'Add first declaration', exact: true }).click();
+  await handoffPage.getByLabel('Financial asset type', { exact: true }).waitFor();
   await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
   await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
 
