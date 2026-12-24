@@ -154,6 +154,54 @@ try {
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
+
+  await handoffPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.locator('[data-rbool="foreign"]').check();
+  await handoffPage.locator('[data-rbool="voluntary"]').check();
+  await handoffPage.getByRole('group', { name: 'Any taxable income in the income year?' })
+    .getByRole('radio', { name: 'No', exact: true }).check();
+  const clearedControls = await handoffPage.locator('[data-rhead]').evaluateAll((inputs) =>
+    inputs.map((input) => ({ checked: input.checked, disabled: input.disabled }))
+  );
+  assert.equal(clearedControls.length, 6);
+  assert.equal(clearedControls.every((input) => !input.checked && input.disabled), true);
+  assert.equal(await handoffPage.locator('[data-rbool="foreign"]').isChecked(), false);
+  assert.equal(await handoffPage.locator('[data-rbool="voluntary"]').isChecked(), false);
+
+  const retainedDraft = await handoffPage.evaluate(() => {
+    const registry = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') ?? '{}');
+    const context = Object.values(registry.contexts ?? {}).find((entry) =>
+      entry?.assessment?.year === '2025-2026' && entry?.entries?.financialAssets?.length
+    );
+    return context ? {
+      heads: context.assessment.heads,
+      foreign: context.assessment.foreign,
+      voluntary: context.assessment.voluntary,
+      financialAssets: context.entries.financialAssets,
+    } : null;
+  });
+  assert.deepEqual(retainedDraft?.heads, []);
+  assert.equal(retainedDraft?.foreign, false);
+  assert.equal(retainedDraft?.voluntary, false);
+  assert.equal(retainedDraft?.financialAssets?.[0]?.tds, 321);
+
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.getByText('No income heads selected', { exact: true }).waitFor();
+  const excludedTds = handoffPage.locator('.r-totals > div')
+    .filter({ hasText: 'Source tax / TDS entered with sources' });
+  assert.equal(await excludedTds.locator('strong').innerText(), '0');
+  await handoffPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await handoffPage.getByText(/Source TDS 0/).waitFor();
+
+  await handoffPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.getByRole('group', { name: 'Any taxable income in the income year?' })
+    .getByRole('radio', { name: 'Yes', exact: true }).check();
+  await handoffPage.locator('[data-rhead="financialAssets"]').check();
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
+  const restoredTds = handoffPage.locator('.r-totals > div')
+    .filter({ hasText: 'Source tax / TDS entered with sources' });
+  assert.equal(await restoredTds.locator('strong').innerText(), '321');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
