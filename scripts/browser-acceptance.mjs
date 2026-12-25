@@ -83,6 +83,10 @@ try {
   await mobilePage.goto(base + 'audited-accounts?tab=notes');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   await mobilePage.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await mobilePage.goto(base + 'corporate-full-flow-prototype-rev09.html#/regular');
+  await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
+  assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
   await mobile.close();
 
   const handoff = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -209,6 +213,26 @@ try {
   const restoredTds = handoffPage.locator('.r-totals > div')
     .filter({ hasText: 'Source tax / TDS entered with sources' });
   assert.equal(await restoredTds.locator('strong').innerText(), '321');
+  const rev09Response = await handoffPage.goto(base + 'corporate-full-flow-prototype-rev09.html#/regular');
+  assert.equal(rev09Response?.status(), 200, 'Rev09 prototype must be served from the Pages build');
+  await handoffPage.locator('.r-workspace .r-steps').waitFor();
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  await handoffPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  assert.equal(await handoffPage.locator('.r-workspace .main-pane > .page-heading h1').innerText(), 'Assessment');
+  assert.equal(await handoffPage.getByText('Step 1 of 7', { exact: true }).count(), 1);
+  const rev09Journey = [
+    ['income', 'Income declarations'],
+    ['rebate', 'Tax rebate and investment'],
+    ['expenditure', 'Annual expenditure'],
+    ['assets', 'Assets, liabilities and sources of fund'],
+    ['payment', 'Tax and payment'],
+    ['return', 'Regular eReturn · Return View'],
+  ];
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  for (const [step, heading] of rev09Journey) {
+    await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
+    await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
+  }
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
