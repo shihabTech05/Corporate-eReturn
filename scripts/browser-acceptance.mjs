@@ -213,8 +213,10 @@ try {
   const restoredTds = handoffPage.locator('.r-totals > div')
     .filter({ hasText: 'Source tax / TDS entered with sources' });
   assert.equal(await restoredTds.locator('strong').innerText(), '321');
-  await handoffPage.goto(base + 'corporate-full-flow-prototype-rev09.html#/regular');
-  await handoffPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  const rev09Response = await handoffPage.goto(base + 'corporate-full-flow-prototype-rev09.html#/regular');
+  assert.equal(rev09Response?.status(), 200, 'Rev09 prototype must be served from the Pages build');
+  await handoffPage.locator('.r-workspace .r-steps').waitFor();
+  assert.equal(await handoffPage.locator('.r-workspace .main-pane > .page-heading h1').innerText(), 'Assessment');
   assert.equal(await handoffPage.getByText('Step 1 of 7', { exact: true }).count(), 1);
   const rev09Journey = [
     ['income', 'Income declarations'],
