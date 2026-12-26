@@ -267,6 +267,36 @@ try {
   await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
   assert.equal(await handoffPage.locator('#r-entries-otherSources-1-netIncome').inputValue(), '800');
   assert.equal(await handoffPage.locator('[data-rbind="entries.otherSources.1.tds"]').inputValue(), '75');
+  // Land-transfer inputs and excess value drive the same-page gain and bank fields.
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.locator('[data-rhead="capitalGain"]').check();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="capitalGain"]').first().click();
+  assert.equal(await handoffPage.getByLabel('Capital gain type', { exact: true }).inputValue(), 'Transfer of property (Land Only)');
+  assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
+  await handoffPage.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
+  assert.equal(await handoffPage.getByLabel('Capital Gain (Based On Sale Deed)', { exact: true }).inputValue(), '-200');
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  await handoffPage.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('250');
+  assert.equal(await handoffPage.getByLabel('Capital Gain (Excess Amount Received)', { exact: true }).inputValue(), '250');
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  await handoffPage.getByLabel('Bank Name', { exact: true }).selectOption({ label: 'AB Bank PLC' });
+  await handoffPage.getByLabel('Bank Branch', { exact: true }).fill('Test branch');
+  await handoffPage.getByLabel('Bank A/C Number', { exact: true }).fill('123');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('60');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  assert.equal(await handoffPage.getByLabel('Bank Name', { exact: true }).inputValue(), 'AB Bank PLC');
+  assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).inputValue(), 'Test branch');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '60');
+  await handoffPage.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('0');
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
