@@ -325,6 +325,26 @@ try {
   assert.equal(await restoredHouse.getByLabel('Bank Branch', { exact: true }).inputValue(), 'House test branch');
   assert.equal(await restoredHouse.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
   assert.equal(await handoffPage.locator('.r-entry').first().getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  // Compensation uses the observed signed net calculation and retains its draft.
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="capitalGain"]').first().click();
+  await handoffPage.locator('[data-rbind="entries.capitalGain.2.type"]').selectOption({ label: 'Compensation against property acquisition' });
+  const compensation = handoffPage.locator('.r-entry').nth(2);
+  assert.equal(await compensation.getByLabel('Area unit', { exact: true }).inputValue(), 'Decimal');
+  await compensation.getByLabel('Purchase Cost', { exact: true }).fill('400');
+  await compensation.getByLabel('Compensation Amount', { exact: true }).fill('1000');
+  assert.equal(await compensation.getByLabel('Net Amount', { exact: true }).inputValue(), '600');
+  await compensation.getByLabel('Purchase Cost', { exact: true }).fill('1200');
+  assert.equal(await compensation.getByLabel('Net Amount', { exact: true }).inputValue(), '-200');
+  await compensation.getByLabel('Acquisition Authority', { exact: true }).fill('Test authority');
+  await compensation.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('50');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  const restoredCompensation = handoffPage.locator('.r-entry').nth(2);
+  assert.equal(await restoredCompensation.getByLabel('Net Amount', { exact: true }).inputValue(), '-200');
+  assert.equal(await restoredCompensation.getByLabel('Acquisition Authority', { exact: true }).inputValue(), 'Test authority');
+  assert.equal(await restoredCompensation.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '50');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
