@@ -297,6 +297,34 @@ try {
   await handoffPage.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('0');
   assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
   assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
+  // House/apartment transfer shares the gain logic and has a separate building area.
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="capitalGain"]').first().click();
+  await handoffPage.locator('[data-rbind="entries.capitalGain.1.type"]').selectOption({ label: 'Transfer of property (House/Apartment)' });
+  const house = handoffPage.locator('.r-entry').nth(1);
+  assert.equal(await house.getByLabel('Area unit', { exact: true }).inputValue(), 'Decimal');
+  assert.equal(await house.getByLabel('Flat/Building area unit', { exact: true }).inputValue(), 'Square Feet');
+  await house.getByLabel('Land Area', { exact: true }).fill('2');
+  await house.getByLabel('Flat/Building Area', { exact: true }).fill('1000');
+  await house.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
+  await house.getByLabel('Cost of Acquisition', { exact: true }).fill('400');
+  await house.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('250');
+  assert.equal(await house.getByLabel('Capital Gain (Based On Sale Deed)', { exact: true }).inputValue(), '600');
+  assert.equal(await house.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '850');
+  await house.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
+  assert.equal(await house.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  await house.getByLabel('Bank Name', { exact: true }).selectOption({ label: 'AB Bank PLC' });
+  await house.getByLabel('Bank Branch', { exact: true }).fill('House test branch');
+  await house.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  const restoredHouse = handoffPage.locator('.r-entry').nth(1);
+  assert.equal(await restoredHouse.getByLabel('Flat/Building Area', { exact: true }).inputValue(), '1000');
+  assert.equal(await restoredHouse.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  assert.equal(await restoredHouse.getByLabel('Bank Branch', { exact: true }).inputValue(), 'House test branch');
+  assert.equal(await restoredHouse.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  assert.equal(await handoffPage.locator('.r-entry').first().getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
