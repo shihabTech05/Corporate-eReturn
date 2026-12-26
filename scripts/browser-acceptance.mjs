@@ -233,6 +233,24 @@ try {
     await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
     await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
   }
+  // A recorded net income must not have its expenses deducted a second time.
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.locator('[data-rhead="otherSources"]').check();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.grossAmountReceived"]').fill('1000');
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.relatedExpenses"]').fill('200');
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.netIncome"]').fill('800');
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  let otherEntry = handoffPage.locator('.r-entry').first();
+  assert.equal(await otherEntry.locator('.r-inline-total strong').first().innerText(), '800');
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.netIncome"]').fill('0');
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  otherEntry = handoffPage.locator('.r-entry').first();
+  assert.equal(await otherEntry.locator('.r-inline-total strong').first().innerText(), '0');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
