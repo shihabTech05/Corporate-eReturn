@@ -390,6 +390,26 @@ try {
   assert.equal(await handoffPage.getByLabel('BO ID No.', { exact: true }).inputValue(), 'AUDIT-SHARE-ONLY');
   await handoffPage.getByText('Previously entered details', { exact: true }).click();
   assert.equal(await handoffPage.getByLabel('Tax deducted at source (TDS)', { exact: true }).inputValue(), '67');
+  for (const type of ['Transfer of share of listed Company (Director/Sponsor/Placement Shareholder)', 'Transfer of share of not-listed Company/Private Limited Company']) {
+    await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill(type);
+    await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+    await handoffPage.getByLabel('Name of the Company', { exact: true }).fill('AUDIT SHARE COMPANY');
+    await handoffPage.getByLabel('Sale Value of Share', { exact: true }).fill('1000');
+    await handoffPage.getByLabel('Cost Value of Share', { exact: true }).fill('400');
+    await handoffPage.getByLabel('Related Expenses', { exact: true }).fill('100');
+    assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '500');
+    assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).getAttribute('readonly'), '');
+    await handoffPage.getByLabel('Cost Value of Share', { exact: true }).fill('1200');
+    assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '-300');
+    await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  }
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="7"]').click();
+  assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '-300');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
