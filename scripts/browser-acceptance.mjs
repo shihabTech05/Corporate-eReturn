@@ -114,7 +114,7 @@ try {
   const handoffPage = await handoff.newPage();
   await handoffPage.goto(base);
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
-  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
+  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev09\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
   const unlabelledAssessmentSelects = await handoffPage.locator('select').evaluateAll((selects) =>
     selects.filter((select) => !select.id || !Array.from(select.labels).some((label) => label.control === select))
@@ -140,7 +140,7 @@ try {
   });
   await handoffPage.reload();
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
-  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
+  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev09\.html#\/regular/);
   await handoffPage.getByText('Meghna Imports Ltd. · AY 2024-2025', { exact: true }).waitFor();
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   const isolatedEntries = await handoffPage.evaluate(() => {
@@ -160,7 +160,7 @@ try {
   });
   await handoffPage.reload();
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
-  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev08\.html#\/regular/);
+  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev09\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
@@ -213,7 +213,7 @@ try {
   const restoredTds = handoffPage.locator('.r-totals > div')
     .filter({ hasText: 'Source tax / TDS entered with sources' });
   assert.equal(await restoredTds.locator('strong').innerText(), '321');
-  const rev09Response = await handoffPage.goto(base + 'corporate-full-flow-prototype-rev09.html#/regular');
+  const rev09Response = await handoffPage.goto(base + 'corporate-full-flow-prototype-rev09.html?acceptance=direct#/regular');
   assert.equal(rev09Response?.status(), 200, 'Rev09 prototype must be served from the Pages build');
   await handoffPage.locator('.r-workspace .r-steps').waitFor();
   assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
