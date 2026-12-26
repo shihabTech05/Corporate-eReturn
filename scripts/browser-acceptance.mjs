@@ -272,8 +272,9 @@ try {
   await handoffPage.locator('[data-rhead="capitalGain"]').check();
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
-  await handoffPage.locator('[data-act="r-add-entry"][data-id="capitalGain"]').first().click();
-  assert.equal(await handoffPage.getByLabel('Capital gain type', { exact: true }).inputValue(), 'Transfer of property (Land Only)');
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Transfer of property (Land Only)');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  assert.equal(await handoffPage.locator('[data-rbind="entries.capitalGain.0.type"]').inputValue(), 'Transfer of property (Land Only)');
   assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
   await handoffPage.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
   await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
@@ -298,9 +299,9 @@ try {
   assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
   assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
   // House/apartment transfer shares the gain logic and has a separate building area.
-  await handoffPage.locator('[data-act="r-add-entry"][data-id="capitalGain"]').first().click();
-  await handoffPage.locator('[data-rbind="entries.capitalGain.1.type"]').selectOption({ label: 'Transfer of property (House/Apartment)' });
-  const house = handoffPage.locator('.r-entry').nth(1);
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Transfer of property (House/Apartment)');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  const house = handoffPage.locator('.r-entry').first();
   assert.equal(await house.getByLabel('Area unit', { exact: true }).inputValue(), 'Decimal');
   assert.equal(await house.getByLabel('Flat/Building area unit', { exact: true }).inputValue(), 'Square Feet');
   await house.getByLabel('Land Area', { exact: true }).fill('2');
@@ -319,16 +320,18 @@ try {
   await handoffPage.reload();
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
-  const restoredHouse = handoffPage.locator('.r-entry').nth(1);
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="1"]').click();
+  const restoredHouse = handoffPage.locator('.r-entry').first();
   assert.equal(await restoredHouse.getByLabel('Flat/Building Area', { exact: true }).inputValue(), '1000');
   assert.equal(await restoredHouse.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
   assert.equal(await restoredHouse.getByLabel('Bank Branch', { exact: true }).inputValue(), 'House test branch');
   assert.equal(await restoredHouse.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="0"]').click();
   assert.equal(await handoffPage.locator('.r-entry').first().getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
   // Compensation uses the observed signed net calculation and retains its draft.
-  await handoffPage.locator('[data-act="r-add-entry"][data-id="capitalGain"]').first().click();
-  await handoffPage.locator('[data-rbind="entries.capitalGain.2.type"]').selectOption({ label: 'Compensation against property acquisition' });
-  const compensation = handoffPage.locator('.r-entry').nth(2);
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Compensation against property acquisition');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  const compensation = handoffPage.locator('.r-entry').first();
   assert.equal(await compensation.getByLabel('Area unit', { exact: true }).inputValue(), 'Decimal');
   await compensation.getByLabel('Purchase Cost', { exact: true }).fill('400');
   await compensation.getByLabel('Compensation Amount', { exact: true }).fill('1000');
@@ -341,10 +344,25 @@ try {
   await handoffPage.reload();
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
-  const restoredCompensation = handoffPage.locator('.r-entry').nth(2);
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="4"]').click();
+  const restoredCompensation = handoffPage.locator('.r-entry').first();
   assert.equal(await restoredCompensation.getByLabel('Net Amount', { exact: true }).inputValue(), '-200');
   assert.equal(await restoredCompensation.getByLabel('Acquisition Authority', { exact: true }).inputValue(), 'Test authority');
   assert.equal(await restoredCompensation.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '50');
+  // Entries of the same gain type are independently selectable and persist.
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="0"]').click();
+  await handoffPage.getByRole('button', { name: 'Add entry', exact: true }).click();
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('Second land entry');
+  await handoffPage.locator('[data-act="r-gain-entry"][data-id="0"]').click();
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  await handoffPage.locator('[data-act="r-gain-entry"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Description of the Property', { exact: true }).inputValue(), 'Second land entry');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-entry"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Description of the Property', { exact: true }).inputValue(), 'Second land entry');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
