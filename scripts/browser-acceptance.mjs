@@ -251,6 +251,22 @@ try {
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   otherEntry = handoffPage.locator('.r-entry').first();
   assert.equal(await otherEntry.locator('.r-inline-total strong').first().innerText(), '0');
+  // Meeting fee net income follows the entered gross and related expense.
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.type"]').selectOption({ label: 'Meeting Fee/Honorarium etc. (with TDS)' });
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.grossAmountReceived"]').fill('1000');
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.relatedExpenses"]').fill('200');
+  const meetingNet = handoffPage.locator('#r-entries-otherSources-1-netIncome');
+  assert.equal(await meetingNet.inputValue(), '800');
+  assert.equal(await meetingNet.getAttribute('readonly'), '');
+  assert.equal(await handoffPage.locator('[data-r-declared-total]').innerText(), '800');
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.tds"]').fill('75');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  assert.equal(await handoffPage.locator('#r-entries-otherSources-1-netIncome').inputValue(), '800');
+  assert.equal(await handoffPage.locator('[data-rbind="entries.otherSources.1.tds"]').inputValue(), '75');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
