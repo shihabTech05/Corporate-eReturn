@@ -363,6 +363,23 @@ try {
   await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
   await handoffPage.locator('[data-act="r-gain-entry"][data-id="3"]').click();
   assert.equal(await handoffPage.getByLabel('Description of the Property', { exact: true }).inputValue(), 'Second land entry');
+  // Listed-company individual share gains retain the observed signed calculation.
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Transfer of share of listed Company (Individual)');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  await handoffPage.getByLabel('BO ID No.', { exact: true }).fill('AUDIT-SHARE-ONLY');
+  await handoffPage.getByLabel('Gross Realized Gain/Loss', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Related Expenses', { exact: true }).fill('100');
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).inputValue(), '900');
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).getAttribute('readonly'), '');
+  await handoffPage.getByLabel('Related Expenses', { exact: true }).fill('1200');
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).inputValue(), '-200');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="5"]').click();
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).inputValue(), '-200');
+  assert.equal(await handoffPage.getByLabel('BO ID No.', { exact: true }).inputValue(), 'AUDIT-SHARE-ONLY');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
