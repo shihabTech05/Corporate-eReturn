@@ -500,6 +500,21 @@ try {
   assert.equal(await handoffPage.getByLabel('Gross Amount', { exact: true }).inputValue(), '1000');
   assert.equal(await handoffPage.getByLabel('Agreement No', { exact: true }).inputValue(), 'AUDIT-AGREEMENT');
   assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  await handoffPage.getByLabel('Payment Document Type', { exact: true }).selectOption('Certificate');
+  await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).fill('AUDIT-SIGNING-CERT');
+  await handoffPage.getByLabel('Challan/ Certificate Date', { exact: true }).fill('2025-12-01');
+  await handoffPage.getByLabel('Challan/ Certificate Amount', { exact: true }).fill('75');
+  await handoffPage.getByLabel('Claimed Amount', { exact: true }).fill('75');
+  await handoffPage.getByRole('button', { name: 'Save source tax claim', exact: true }).click();
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('30');
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '30');
+  assert.match(await handoffPage.locator('.r-entry').innerText(), /Saved claim:.*75/);
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  assert.equal(await handoffPage.getByLabel('Saved dividend and signing-money claims', { exact: true }).inputValue(), '75');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
