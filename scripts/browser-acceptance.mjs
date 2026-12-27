@@ -110,7 +110,11 @@ try {
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
-  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
+  const currentAssetGroup = auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first();
+  const ensureCurrentAssetGroupOpen = async () => {
+    if (await currentAssetGroup.getAttribute('aria-expanded') !== 'true') await currentAssetGroup.click();
+  };
+  await ensureCurrentAssetGroupOpen();
   await auditPage.getByRole('button', { name: 'Add note and breakdown for Cash in hand', exact: true }).click();
   await auditPage.getByLabel('Note Number').fill('90');
   await auditPage.getByLabel('Note Name').fill('Audit cash reconciliation');
@@ -122,6 +126,7 @@ try {
   await auditPage.getByLabel('Row 1 30 JUN 2026 amount', { exact: true }).fill('100');
   await auditPage.getByLabel('Row 1 01 JUL 2025 amount', { exact: true }).fill('80');
   await auditPage.getByRole('button', { name: 'Save & Close', exact: true }).click();
+  await ensureCurrentAssetGroupOpen();
   assert.match(await auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ }).innerText(), /100/);
   assert.match(await auditPage.getByRole('button', { name: /Cash in hand 01 JUL 2025 computed amount/ }).innerText(), /80/);
 
@@ -161,7 +166,7 @@ try {
   assert.match(persistedTotals, /40/);
   assert.match(persistedTotals, /5/);
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
-  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
+  await ensureCurrentAssetGroupOpen();
   assert.match(await auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ }).innerText(), /100/);
   await auditPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
   await auditPage.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
