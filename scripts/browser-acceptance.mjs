@@ -431,6 +431,7 @@ try {
   await handoffPage.reload();
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
+  await handoffPage.locator('.r-form-group-button').filter({ hasText: 'Dividend (Any kind)' }).click();
   assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).last().inputValue(), '30');
   assert.equal(await handoffPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '396');
   assert.match(await handoffPage.locator('.r-entry').last().innerText(), /Saved claim:.*75/);
