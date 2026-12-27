@@ -196,6 +196,10 @@ export class NotesViewComponent {
     }
   }
 
+  getNoteAmount(node: UnifiedNoteNode, period: 'current' | 'prior'): number {
+    return getEffectiveNoteAmounts(node)[period];
+  }
+
   getPpeClosingWdv(rowIndex: number): number {
     const note = this.selectedNote();
     if (!note || !note.ppeRows[rowIndex]) {
