@@ -371,7 +371,10 @@ try {
     .filter({ hasText: 'Source-tax credit included' });
   assert.equal(await excludedTds.locator('strong').innerText(), '0');
   await handoffPage.locator('[data-act="r-step"][data-id="payment"]').click();
-  await handoffPage.getByText(/Source tax credit 0/).waitFor();
+  assert.equal(
+    await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue(),
+    '0',
+  );
 
   await handoffPage.locator('[data-act="r-step"][data-id="assessment"]').click();
   await handoffPage.getByRole('group', { name: 'Any taxable income in the income year?' })
