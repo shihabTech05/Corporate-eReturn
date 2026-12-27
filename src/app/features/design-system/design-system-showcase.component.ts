@@ -22,10 +22,13 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { DetailDrawerComponent } from '../../shared/components/detail-drawer/detail-drawer.component';
 import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
+import { HelpTipComponent } from '../../shared/components/help-tip/help-tip.component';
 import { MobileActionBarComponent } from '../../shared/components/mobile-action-bar/mobile-action-bar.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ProgressModalComponent } from '../../shared/components/progress-modal/progress-modal.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
+import { TaxAssessmentComponent } from '../../shared/components/tax-assessment/tax-assessment.component';
 import { ValidationMessageComponent } from '../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
 import {
@@ -46,10 +49,13 @@ import {
     DataTableComponent,
     DetailDrawerComponent,
     FormFieldComponent,
+    HelpTipComponent,
     MobileActionBarComponent,
     PageHeaderComponent,
+    ProgressModalComponent,
     StatusBadgeComponent,
     TabNavComponent,
+    TaxAssessmentComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './design-system-showcase.component.html',
@@ -102,13 +108,19 @@ export class DesignSystemShowcaseComponent {
     };
   });
 
-  // Drawer & Confirm Dialog states
+  // Drawer, Progress Modal, Tax Assessment & Confirm Dialog states
   protected readonly drawerOpen = signal<boolean>(false);
   protected readonly drawerTitle = signal<string>('Account Head Inspector');
   protected readonly drawerSubtitle = signal<string>('Shared Detail Drawer');
   protected readonly inspectedRow = signal<FinancialTableRow | null>(null);
   protected readonly drawerNoteDraft = signal<string>('');
   protected readonly confirmOpen = signal<boolean>(false);
+
+  protected readonly progressModalOpen = signal<boolean>(false);
+  protected readonly progressModalStep = signal<1 | 2 | 3>(1);
+  protected readonly progressModalDirty = signal<boolean>(true);
+  protected readonly progressModalStatus = signal<string>('Unsaved changes');
+  protected readonly taxAssessmentDemoOpen = signal<boolean>(false);
 
   // Reactive Form demonstrating all field types + audited-accounts edge-case validators
   protected readonly validationForm = this.fb.nonNullable.group({
@@ -373,5 +385,40 @@ export class DesignSystemShowcaseComponent {
         'Prototype draft timestamp updated for this session.'
       );
     }, 450);
+  }
+
+  openProgressModalDemo(step: 1 | 2 | 3 = 1): void {
+    this.progressModalStep.set(step);
+    this.progressModalDirty.set(true);
+    this.progressModalStatus.set('Unsaved changes');
+    this.progressModalOpen.set(true);
+  }
+
+  onProgressModalBack(): void {
+    const step = this.progressModalStep();
+    if (step === 1) {
+      this.progressModalOpen.set(false);
+      return;
+    }
+    this.progressModalStep.set((step - 1) as 1 | 2 | 3);
+  }
+
+  onProgressModalSaveDraft(): void {
+    this.progressModalDirty.set(false);
+    const now = new Date();
+    this.progressModalStatus.set(
+      `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+    );
+    this.toast.show('Modal draft saved', 'success', 'Progress modal demo draft saved.');
+  }
+
+  onProgressModalNext(): void {
+    const step = this.progressModalStep();
+    if (step < 3) {
+      this.progressModalStep.set((step + 1) as 1 | 2 | 3);
+      return;
+    }
+    this.progressModalOpen.set(false);
+    this.toast.show('Progress modal completed', 'success', 'All 3 steps verified.');
   }
 }

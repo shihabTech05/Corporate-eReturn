@@ -1,0 +1,220 @@
+<section class="er-review-page" aria-labelledby="er-review-page-title">
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <h1 id="er-review-page-title" class="h4 fw-bold text-dark mb-1">
+        Review tax assessment
+      </h1>
+      <p class="small text-secondary mb-0">
+        @if (businessName) {
+          {{ businessName }} · AY {{ draft.assessmentYear }} —
+        }
+        Review your information before starting the assessment.
+      </p>
+    </div>
+
+    @if (showTopControls) {
+      <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-2 flex-grow-1 flex-sm-grow-0">
+        <er-button
+          label="Save draft"
+          icon="bi-bookmark-check"
+          variant="secondary"
+          size="sm"
+          (clicked)="saveDraftClicked.emit()"
+        />
+        <button
+          type="button"
+          class="btn btn-sm btn-er-secondary rounded-circle d-inline-flex align-items-center justify-content-center er-review-close-btn"
+          aria-label="Close review and return to assessment entry"
+          (click)="closed.emit()"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="row g-3 mb-4">
+    <!-- Left column: Assessment information + Status of assessee -->
+    <div class="col-12 col-lg-6 d-flex flex-column gap-3">
+      <article class="er-card p-3 p-md-4" aria-labelledby="er-rev-card-1">
+        <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+          <h2 id="er-rev-card-1" class="h6 fw-semibold mb-0 text-dark">
+            Assessment information
+          </h2>
+          <er-button
+            label="Edit"
+            icon="bi-pencil"
+            variant="quiet"
+            size="sm"
+            ariaLabel="Edit assessment information"
+            (clicked)="editStepRequested.emit(1)"
+          />
+        </div>
+
+        <dl class="er-rev-dl mb-0">
+          <div class="er-rev-row">
+            <dt>Return scheme</dt>
+            <dd>Corporate Tax</dd>
+          </div>
+          <div class="er-rev-row">
+            <dt>Assessment year</dt>
+            <dd>{{ draft.assessmentYear }}</dd>
+          </div>
+          <div class="er-rev-row">
+            <dt>Financial year</dt>
+            <dd>{{ presetLabel(draft.periodPreset) }}</dd>
+          </div>
+          <div class="er-rev-row">
+            <dt>From</dt>
+            <dd>{{ formatDate(draft.incomeFromDate) }}</dd>
+          </div>
+          <div class="er-rev-row">
+            <dt>To</dt>
+            <dd>{{ formatDate(draft.incomeToDate) }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="er-card p-3 p-md-4" aria-labelledby="er-rev-card-2">
+        <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+          <h2 id="er-rev-card-2" class="h6 fw-semibold mb-0 text-dark">
+            Status of assessee
+          </h2>
+          <er-button
+            label="Edit"
+            icon="bi-pencil"
+            variant="quiet"
+            size="sm"
+            ariaLabel="Edit status of assessee"
+            (clicked)="editStepRequested.emit(2)"
+          />
+        </div>
+
+        <dl class="er-rev-dl mb-0">
+          <div class="er-rev-row">
+            <dt>Status of assessee</dt>
+            <dd>{{ draft.assesseeStatus || 'Not set' }}</dd>
+          </div>
+          @if (draft.assesseeStatus === 'Company') {
+            <div class="er-rev-row">
+              <dt>Company type</dt>
+              <dd>{{ draft.isPublicCompany ? 'Public Company' : 'Private Company' }}</dd>
+            </div>
+          }
+          <div class="er-rev-row">
+            <dt>Location</dt>
+            <dd>{{ draft.businessLocation || 'Not set' }}</dd>
+          </div>
+          <div class="er-rev-row">
+            <dt>Business type</dt>
+            <dd>{{ draft.businessType || 'Not set' }}</dd>
+          </div>
+        </dl>
+      </article>
+    </div>
+
+    <!-- Right column: Heads of income -->
+    <div class="col-12 col-lg-6">
+      <article class="er-card p-3 p-md-4 h-100" aria-labelledby="er-rev-card-3">
+        <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+          <h2 id="er-rev-card-3" class="h6 fw-semibold mb-0 text-dark">
+            Heads of income
+          </h2>
+          <er-button
+            label="Edit"
+            icon="bi-pencil"
+            variant="quiet"
+            size="sm"
+            ariaLabel="Edit heads of income"
+            (clicked)="editStepRequested.emit(3)"
+          />
+        </div>
+
+        <dl class="er-rev-dl mb-0">
+          <div class="er-rev-row">
+            <dt>Any taxable income in the income year?</dt>
+            <dd class="text-capitalize">{{ draft.hasTaxableIncome || 'Not set' }}</dd>
+          </div>
+
+          @if (draft.hasTaxableIncome === 'yes') {
+            <div class="er-rev-row er-rev-row--stacked">
+              <dt>Taxable incomes</dt>
+              <dd class="w-100 text-start">
+                @if (draft.incomeHeads.length > 0) {
+                  <ul class="mb-0 ps-3 er-rev-bullets">
+                    @for (head of draft.incomeHeads; track head) {
+                      <li>{{ head }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <span class="text-secondary fw-normal">None selected</span>
+                }
+              </dd>
+            </div>
+
+            @if (draft.incomeSourceFlags?.length) {
+              <div class="er-rev-row er-rev-row--stacked">
+                <dt>Additional income sources</dt>
+                <dd class="w-100 text-start">
+                  <ul class="mb-0 ps-3 er-rev-bullets">
+                    @for (flag of draft.incomeSourceFlags; track flag) {
+                      <li>{{ flag }}</li>
+                    }
+                  </ul>
+                </dd>
+              </div>
+            }
+
+            @if (draft.incomeSources) {
+              <div class="er-rev-row er-rev-row--stacked">
+                <dt>Source description</dt>
+                <dd class="w-100 text-start fw-normal">{{ draft.incomeSources }}</dd>
+              </div>
+            }
+          }
+
+          <div class="er-rev-row">
+            <dt>Any income which is fully exempted from tax?</dt>
+            <dd class="text-capitalize">{{ draft.isFullyTaxExempt || 'Not set' }}</dd>
+          </div>
+          @if (draft.isFullyTaxExempt === 'yes' && draft.taxExemptDescription) {
+            <div class="er-rev-row er-rev-row--stacked">
+              <dt>Exempt income details</dt>
+              <dd class="w-100 text-start fw-normal">{{ draft.taxExemptDescription }}</dd>
+            </div>
+          }
+
+          <div class="er-rev-row">
+            <dt>CSR donation</dt>
+            <dd class="text-capitalize">{{ draft.hasCsrDonation || 'Not set' }}</dd>
+          </div>
+          @if (draft.hasCsrDonation === 'yes' && draft.csrDonationDescription) {
+            <div class="er-rev-row er-rev-row--stacked">
+              <dt>CSR donation details</dt>
+              <dd class="w-100 text-start fw-normal">{{ draft.csrDonationDescription }}</dd>
+            </div>
+          }
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  @if (showFooterActions) {
+    <div class="er-card p-3 d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+      <er-button
+        label="Previous"
+        icon="bi-arrow-left"
+        variant="secondary"
+        size="sm"
+        (clicked)="previousClicked.emit()"
+      />
+      <er-button
+        [label]="continueLabel"
+        icon="bi-check2-circle"
+        variant="primary"
+        size="sm"
+        (clicked)="continueClicked.emit()"
+      />
+    </div>
+  }
+</section>

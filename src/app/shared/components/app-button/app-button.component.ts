@@ -49,13 +49,13 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
 
       @media (max-width: 991.98px) {
         .er-btn {
-          min-height: 44px;
+          min-height: 45px;
         }
         .er-btn-icon-only {
-          width: 44px;
-          min-width: 44px;
-          height: 44px;
-          min-height: 44px;
+          width: 45px;
+          min-width: 45px;
+          height: 45px;
+          min-height: 45px;
         }
       }
     `,

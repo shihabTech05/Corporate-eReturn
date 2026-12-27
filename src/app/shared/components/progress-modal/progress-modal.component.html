@@ -1,0 +1,131 @@
+@if (open) {
+  <div
+    class="er-pm-backdrop"
+    (click)="onBackdropClick()"
+    aria-hidden="true"
+  ></div>
+
+  <div class="er-pm-viewport" (click)="onViewportClick($event)">
+    <section
+      #dialogSurface
+      class="er-pm-dialog d-flex flex-column"
+      [ngClass]="sizeClass()"
+      [class.er-pm-dialog--mobile]="isMobile()"
+      [class.er-pm-dialog--covered]="coveredByConfirm()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="titleId"
+      [attr.aria-describedby]="instruction ? instructionId : null"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Top Header with square-rounded Back & Close action tiles -->
+      <header class="er-pm-header d-flex align-items-center justify-content-between">
+        <div class="er-pm-header-left d-flex align-items-center min-w-0">
+          @if (showBack) {
+            <button
+              type="button"
+              class="er-pm-icon-btn"
+              [disabled]="backDisabled"
+              [attr.aria-label]="backAriaLabel"
+              (click)="onBackClick()"
+            >
+              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            </button>
+          }
+
+          <div class="er-pm-title-wrap min-w-0">
+            <h2 [id]="titleId" class="er-pm-title mb-0">{{ title }}</h2>
+            @if (subtitle) {
+              <div class="er-pm-subtitle">{{ subtitle }}</div>
+            }
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <ng-content select="[modal-header-extra]"></ng-content>
+          <button
+            type="button"
+            class="er-pm-icon-btn"
+            [attr.aria-label]="closeAriaLabel"
+            (click)="requestClose()"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Edge-to-Edge Linear Progress Bar -->
+      <div
+        class="er-pm-progress-track"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="resolvedProgress()"
+        [attr.aria-label]="progressAriaLabel || title + ' progress'"
+      >
+        <div
+          class="er-pm-progress-fill"
+          [style.width.%]="resolvedProgress()"
+        ></div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="er-pm-body flex-grow-1 overflow-auto">
+        @if (instruction) {
+          <p [id]="instructionId" class="er-pm-instruction mb-3">{{ instruction }}</p>
+        }
+        <ng-content></ng-content>
+      </div>
+
+      <!-- Unified Dual-Zone Footer -->
+      <footer class="er-pm-footer">
+        @if (useCustomFooter) {
+          <ng-content select="[modal-footer]"></ng-content>
+        } @else {
+          <div class="er-pm-footer-inner">
+            <div class="er-pm-footer-left">
+              @if (statusText) {
+                <span class="er-pm-status-text" [class.is-dirty]="statusDirty">
+                  {{ statusText }}
+                </span>
+              }
+              @if (showSaveDraft) {
+                <er-button
+                  [label]="saveDraftLabel"
+                  variant="secondary"
+                  size="sm"
+                  [disabled]="disableSaveDraft"
+                  (clicked)="saveDraftClicked.emit()"
+                />
+              }
+            </div>
+
+            <div class="er-pm-footer-right">
+              @if (showCancel) {
+                <er-button
+                  [label]="cancelLabel"
+                  variant="secondary"
+                  size="sm"
+                  (clicked)="cancelClicked.emit()"
+                />
+              }
+              @if (showPrimary) {
+                <er-button
+                  [label]="primaryLabel"
+                  [icon]="primaryIcon"
+                  [iconPosition]="primaryIconPosition"
+                  variant="primary"
+                  size="sm"
+                  [disabled]="disablePrimary"
+                  class="er-pm-primary-cta"
+                  (clicked)="primaryClicked.emit()"
+                />
+              }
+            </div>
+          </div>
+        }
+      </footer>
+    </section>
+  </div>
+}

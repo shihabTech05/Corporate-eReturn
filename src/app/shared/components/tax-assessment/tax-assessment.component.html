@@ -1,0 +1,622 @@
+<ng-template #assessmentStepsBody>
+  <div class="d-flex flex-column gap-3">
+    @if (showStepNav) {
+      <er-assessment-step-nav
+        [items]="stepItems"
+        [activeStep]="currentStep()"
+        ariaLabel="Tax assessment steps"
+        variant="pills"
+        (stepSelected)="jumpToStep($event)"
+      />
+    }
+
+    <!-- STEP 1: Assessment information -->
+    @if (currentStep() === 1) {
+      <section class="d-flex flex-column gap-3" aria-label="Step 1 — Assessment information">
+        <!-- Card 1: Assessment scheme & year -->
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-3">Assessment information</div>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6">
+              <div class="d-flex align-items-center gap-1 mb-1">
+                <label for="er-ap-scheme" class="form-label small fw-medium text-secondary mb-0">
+                  Return scheme
+                </label>
+                <er-help-tip
+                  ariaLabel="About return scheme"
+                  text="Return scheme configured for registered corporate entities."
+                />
+              </div>
+              <input
+                id="er-ap-scheme"
+                type="text"
+                class="form-control er-ap-readonly-field"
+                value="Corporate Tax"
+                readonly
+              />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="d-flex align-items-center gap-1 mb-1">
+                <label for="er-ap-ay" class="form-label small fw-medium text-secondary mb-0">
+                  Assessment year
+                </label>
+                <er-help-tip
+                  ariaLabel="About assessment year"
+                  text="Assessment year matching your selected workspace period."
+                />
+              </div>
+              <input
+                id="er-ap-ay"
+                type="text"
+                class="form-control er-ap-readonly-field"
+                [value]="assessmentYear"
+                readonly
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Financial year -->
+        <div class="er-modal-section-card">
+          <er-assessment-fieldset
+            id="er-ap-fy"
+            label="Financial year"
+            [required]="true"
+            legendClass="er-modal-section-title mb-2"
+          >
+            <div class="row g-2" id="er-ap-fy-radios">
+              <div class="col-12 col-md-4">
+                <div class="er-option-card" [class.is-selected]="periodPreset() === 'july-june'">
+                  <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                    <input
+                      type="radio"
+                      name="er-fy-preset"
+                      class="form-check-input mt-0"
+                      value="july-june"
+                      [checked]="periodPreset() === 'july-june'"
+                      (change)="selectPreset('july-june')"
+                    />
+                    <span class="small fw-medium text-dark">July- June</span>
+                  </label>
+                  <er-help-tip
+                    ariaLabel="About July-June financial year"
+                    [text]="'Standard Bangladesh fiscal period (' + presets().julyJune.label + ').'"
+                  />
+                </div>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <div class="er-option-card" [class.is-selected]="periodPreset() === 'jan-dec'">
+                  <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                    <input
+                      type="radio"
+                      name="er-fy-preset"
+                      class="form-check-input mt-0"
+                      value="jan-dec"
+                      [checked]="periodPreset() === 'jan-dec'"
+                      (change)="selectPreset('jan-dec')"
+                    />
+                    <span class="small fw-medium text-dark">January- December</span>
+                  </label>
+                  <er-help-tip
+                    ariaLabel="About January-December financial year"
+                    [text]="'Calendar income year (' + presets().janDec.label + ') commonly used by banks and multinationals.'"
+                  />
+                </div>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <div class="er-option-card" [class.is-selected]="periodPreset() === 'custom'">
+                  <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                    <input
+                      type="radio"
+                      name="er-fy-preset"
+                      class="form-check-input mt-0"
+                      value="custom"
+                      [checked]="periodPreset() === 'custom'"
+                      (change)="selectPreset('custom')"
+                    />
+                    <span class="small fw-medium text-dark">Custom</span>
+                  </label>
+                  <er-help-tip
+                    ariaLabel="About custom financial year"
+                    text="Enter custom start and end dates for a short or transitional accounting period."
+                  />
+                </div>
+              </div>
+            </div>
+          </er-assessment-fieldset>
+
+          @if (periodPreset()) {
+            <div class="er-modal-subcard mt-3">
+              <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                  <label for="er-ap-from" class="form-label small fw-medium text-dark">
+                    From <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="er-ap-from"
+                    type="date"
+                    class="form-control"
+                    [class.er-ap-readonly-field]="periodPreset() !== 'custom'"
+                    [class.is-invalid]="!!errorMap()['incomeFromDate']"
+                    [readonly]="periodPreset() !== 'custom'"
+                    [ngModel]="incomeFromDate()"
+                    (ngModelChange)="incomeFromDate.set($event); clearError('incomeFromDate')"
+                  />
+                  @if (periodPreset() !== 'custom' && incomeFromDate()) {
+                    <div class="form-text">{{ formatDate(incomeFromDate()) }}</div>
+                  }
+                  @if (errorMap()['incomeFromDate']; as err) {
+                    <div class="invalid-feedback d-block">{{ err }}</div>
+                  }
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <label for="er-ap-to" class="form-label small fw-medium text-dark">
+                    To <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="er-ap-to"
+                    type="date"
+                    class="form-control"
+                    [class.er-ap-readonly-field]="periodPreset() !== 'custom'"
+                    [class.is-invalid]="!!errorMap()['incomeToDate']"
+                    [readonly]="periodPreset() !== 'custom'"
+                    [ngModel]="incomeToDate()"
+                    (ngModelChange)="incomeToDate.set($event); clearError('incomeToDate')"
+                  />
+                  @if (periodPreset() !== 'custom' && incomeToDate()) {
+                    <div class="form-text">{{ formatDate(incomeToDate()) }}</div>
+                  }
+                  @if (errorMap()['incomeToDate']; as err) {
+                    <div class="invalid-feedback d-block">{{ err }}</div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- STEP 2: Status of assessee -->
+    @if (currentStep() === 2) {
+      <section class="d-flex flex-column gap-3" aria-label="Step 2 — Status of assessee">
+        <!-- Card 1: Status & Company Type -->
+        <div class="er-modal-section-card d-flex flex-column gap-3">
+          <div class="er-modal-section-title">Status of assessee</div>
+
+          <div>
+            <label for="er-ap-status" class="form-label small fw-medium text-dark">
+              Select Status of Assessee <span class="text-danger">*</span>
+            </label>
+            <select
+              id="er-ap-status"
+              class="form-select"
+              [class.is-invalid]="!!errorMap()['assesseeStatus']"
+              [ngModel]="assesseeStatus()"
+              (ngModelChange)="onStatusChange($event)"
+            >
+              <option value="">Select</option>
+              @for (opt of statusOptions; track opt) {
+                <option [value]="opt">{{ opt }}</option>
+              }
+            </select>
+            @if (errorMap()['assesseeStatus']; as err) {
+              <div class="invalid-feedback d-block">{{ err }}</div>
+            }
+          </div>
+
+          @if (assesseeStatus() === 'Company') {
+            <div>
+              <label for="er-ap-company-type" class="form-label small fw-medium text-dark">
+                Select Company Type
+              </label>
+              <select
+                id="er-ap-company-type"
+                class="form-select"
+                [ngModel]="isPublicCompany() ? 'public' : 'private'"
+                (ngModelChange)="isPublicCompany.set($event === 'public')"
+              >
+                <option value="public">Public Company</option>
+                <option value="private">Private Company</option>
+              </select>
+            </div>
+          }
+        </div>
+
+        <!-- Card 2: Location -->
+        <div class="er-modal-section-card">
+          <er-assessment-fieldset
+            id="er-ap-location"
+            label="Location"
+            [required]="true"
+            legendClass="er-modal-section-title mb-2"
+            [error]="errorMap()['businessLocation'] ?? null"
+            errorClass="invalid-feedback d-block mt-2"
+          >
+            <div class="row g-2">
+              @for (loc of locationOptions; track loc) {
+                <div class="col-12 col-sm-4">
+                  <div class="er-option-card" [class.is-selected]="businessLocation() === loc">
+                    <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                      <input
+                        type="radio"
+                        name="er-biz-location"
+                        class="form-check-input mt-0"
+                        [value]="loc"
+                        [checked]="businessLocation() === loc"
+                        (change)="businessLocation.set(loc); clearError('businessLocation')"
+                      />
+                      <span class="small fw-medium text-dark">{{ loc }}</span>
+                    </label>
+                    <er-help-tip
+                      [ariaLabel]="'About ' + loc + ' location'"
+                      [text]="locationHelpText(loc)"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          </er-assessment-fieldset>
+        </div>
+
+        <!-- Card 3: Business type (drives Income Statement label terminology) -->
+        <div class="er-modal-section-card">
+          <er-assessment-fieldset
+            id="er-ap-business-type"
+            label="Business type"
+            [required]="true"
+            legendClass="er-modal-section-title"
+            helpText="Sets revenue and cost-of-sales terminology across the Audited Accounts workspace."
+            helpAriaLabel="About business type"
+            [error]="errorMap()['businessType'] ?? null"
+            errorClass="invalid-feedback d-block mt-2"
+          >
+            <div class="row g-2">
+              @for (choice of businessTypeChoices; track choice.value) {
+                <div class="col-12 col-sm-6">
+                  <div class="er-option-card er-option-card--tall" [class.is-selected]="businessType() === choice.value">
+                    <label class="er-option-card-main align-items-start flex-grow-1 mb-0" style="cursor: pointer">
+                      <input
+                        type="radio"
+                        name="er-assessment-business-type"
+                        class="form-check-input mt-1 flex-shrink-0"
+                        [value]="choice.value"
+                        [checked]="businessType() === choice.value"
+                        (change)="businessType.set(choice.value); clearError('businessType')"
+                      />
+                      <span class="min-w-0">
+                        <span class="d-block fw-semibold small text-dark">{{ choice.label }}</span>
+                        <span class="d-block er-option-desc text-secondary">{{ choice.description }}</span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+          </er-assessment-fieldset>
+        </div>
+      </section>
+    }
+
+    <!-- STEP 3: Heads of income -->
+    @if (currentStep() === 3) {
+      <section class="d-flex flex-column gap-3" aria-label="Step 3 — Heads of income">
+        <!-- Card 1: Heads of income -->
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-2">Heads of income</div>
+          <er-assessment-fieldset
+            id="er-ap-taxable"
+            label="Any taxable income in the income year?"
+            [required]="true"
+            legendClass="form-label small fw-medium text-dark"
+            helpText="Select Yes if the corporate assessee had taxable income under one or more statutory heads."
+            helpAriaLabel="About taxable income"
+            [error]="errorMap()['hasTaxableIncome'] ?? null"
+            errorClass="invalid-feedback d-block mt-1"
+          >
+            <div class="d-flex flex-wrap align-items-center gap-4 py-1" id="er-ap-taxable-radios">
+              <div class="form-check er-inline-radio">
+                <input
+                  id="er-ap-taxable-yes"
+                  type="radio"
+                  name="er-has-taxable"
+                  class="form-check-input"
+                  value="yes"
+                  [checked]="hasTaxableIncome() === 'yes'"
+                  (change)="setHasTaxableIncome('yes')"
+                />
+                <label class="form-check-label small text-dark" for="er-ap-taxable-yes">Yes</label>
+              </div>
+              <div class="form-check er-inline-radio">
+                <input
+                  id="er-ap-taxable-no"
+                  type="radio"
+                  name="er-has-taxable"
+                  class="form-check-input"
+                  value="no"
+                  [checked]="hasTaxableIncome() === 'no'"
+                  (change)="setHasTaxableIncome('no')"
+                />
+                <label class="form-check-label small text-dark" for="er-ap-taxable-no">No</label>
+              </div>
+            </div>
+
+            @if (hasTaxableIncome() === 'yes') {
+              <div class="mt-3 pt-2 d-flex flex-column gap-3" id="er-ap-heads-group">
+                <div class="row g-2">
+                  @for (head of incomeHeadOptions; track head) {
+                    <div class="col-12 col-sm-6">
+                      <div class="er-check-item">
+                        <label class="er-check-item-label mb-0">
+                          <input
+                            type="checkbox"
+                            class="form-check-input mt-0 flex-shrink-0"
+                            [checked]="incomeHeads().includes(head)"
+                            (change)="toggleIncomeHead(head)"
+                          />
+                          <span class="small text-dark">{{ head }}</span>
+                        </label>
+                        <er-help-tip
+                          [ariaLabel]="'About ' + head"
+                          [text]="incomeHeadHelpText(head)"
+                        />
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <div>
+                  <div class="small fw-medium text-dark mb-2">
+                    Any income from the following sources?
+                  </div>
+                  <div class="row g-2">
+                    @for (flag of incomeSourceFlagOptions; track flag) {
+                      <div class="col-12 col-sm-6">
+                        <div class="er-check-item">
+                          <label class="er-check-item-label mb-0">
+                            <input
+                              type="checkbox"
+                              class="form-check-input mt-0 flex-shrink-0"
+                              [checked]="incomeSourceFlags().includes(flag)"
+                              (change)="toggleIncomeSourceFlag(flag)"
+                            />
+                            <span class="small text-dark">{{ flag }}</span>
+                          </label>
+                          <er-help-tip
+                            [ariaLabel]="'About ' + flag"
+                            [text]="sourceFlagHelpText(flag)"
+                          />
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                @if (errorMap()['incomeHeads']; as err) {
+                  <div class="invalid-feedback d-block">{{ err }}</div>
+                }
+
+                <div>
+                  <label for="er-ap-sources" class="form-label small fw-medium text-dark">
+                    Source description <span class="text-secondary fw-normal">(optional)</span>
+                  </label>
+                  <input
+                    id="er-ap-sources"
+                    type="text"
+                    class="form-control"
+                    placeholder="e.g. Export garments, local wholesale, advisory fees"
+                    [ngModel]="incomeSources()"
+                    (ngModelChange)="incomeSources.set($event)"
+                  />
+                </div>
+              </div>
+            }
+          </er-assessment-fieldset>
+        </div>
+
+        <!-- Card 2: Tax exempted income -->
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-2">Tax exempted income</div>
+          <er-assessment-fieldset
+            id="er-ap-exempt"
+            label="Any income which is fully exempted from tax?"
+            [required]="true"
+            legendClass="form-label small fw-medium text-dark"
+            helpText="Select Yes if any income stream qualifies for full statutory or SRO exemption."
+            helpAriaLabel="About tax exempted income"
+            [error]="errorMap()['isFullyTaxExempt'] ?? null"
+            errorClass="invalid-feedback d-block mt-1"
+          >
+            <div class="d-flex flex-wrap align-items-center gap-4 py-1" id="er-ap-exempt-radios">
+              <div class="form-check er-inline-radio">
+                <input
+                  id="er-ap-exempt-yes"
+                  type="radio"
+                  name="er-tax-exempt"
+                  class="form-check-input"
+                  value="yes"
+                  [checked]="isFullyTaxExempt() === 'yes'"
+                  (change)="isFullyTaxExempt.set('yes'); clearError('isFullyTaxExempt')"
+                />
+                <label class="form-check-label small text-dark" for="er-ap-exempt-yes">Yes</label>
+              </div>
+              <div class="form-check er-inline-radio">
+                <input
+                  id="er-ap-exempt-no"
+                  type="radio"
+                  name="er-tax-exempt"
+                  class="form-check-input"
+                  value="no"
+                  [checked]="isFullyTaxExempt() === 'no'"
+                  (change)="isFullyTaxExempt.set('no'); taxExemptDescription.set(''); clearError('isFullyTaxExempt')"
+                />
+                <label class="form-check-label small text-dark" for="er-ap-exempt-no">No</label>
+              </div>
+            </div>
+
+            @if (isFullyTaxExempt() === 'yes') {
+              <div class="mt-2">
+                <label for="er-ap-exempt-desc" class="form-label small fw-medium text-dark">
+                  Exempt income details <span class="text-secondary fw-normal">(optional)</span>
+                </label>
+                <input
+                  id="er-ap-exempt-desc"
+                  type="text"
+                  class="form-control"
+                  placeholder="Reference provision or exemption description"
+                  [ngModel]="taxExemptDescription()"
+                  (ngModelChange)="taxExemptDescription.set($event)"
+                />
+              </div>
+            }
+          </er-assessment-fieldset>
+        </div>
+
+        <!-- Card 3: CSR donation -->
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-2">CSR donation</div>
+          <er-assessment-fieldset
+            id="er-ap-csr"
+            label="Do you have any CSR donation under 6th schedule part 2?"
+            [required]="true"
+            legendClass="form-label small fw-medium text-dark"
+            helpText="Select Yes if CSR contributions were made under the Sixth Schedule Part 2."
+            helpAriaLabel="About CSR donation"
+            [error]="errorMap()['hasCsrDonation'] ?? null"
+            errorClass="invalid-feedback d-block mt-1"
+          >
+            <div class="d-flex flex-wrap align-items-center gap-4 py-1" id="er-ap-csr-radios">
+              <div class="form-check er-inline-radio">
+                <input
+                  id="er-ap-csr-yes"
+                  type="radio"
+                  name="er-csr-donation"
+                  class="form-check-input"
+                  value="yes"
+                  [checked]="hasCsrDonation() === 'yes'"
+                  (change)="hasCsrDonation.set('yes'); clearError('hasCsrDonation')"
+                />
+                <label class="form-check-label small text-dark" for="er-ap-csr-yes">Yes</label>
+              </div>
+              <div class="form-check er-inline-radio">
+                <input
+                  id="er-ap-csr-no"
+                  type="radio"
+                  name="er-csr-donation"
+                  class="form-check-input"
+                  value="no"
+                  [checked]="hasCsrDonation() === 'no'"
+                  (change)="hasCsrDonation.set('no'); csrDonationDescription.set(''); clearError('hasCsrDonation')"
+                />
+                <label class="form-check-label small text-dark" for="er-ap-csr-no">No</label>
+              </div>
+            </div>
+
+            @if (hasCsrDonation() === 'yes') {
+              <div class="mt-2">
+                <label for="er-ap-csr-desc" class="form-label small fw-medium text-dark">
+                  CSR donation details <span class="text-secondary fw-normal">(optional)</span>
+                </label>
+                <input
+                  id="er-ap-csr-desc"
+                  type="text"
+                  class="form-control"
+                  placeholder="Approved institution or donation description"
+                  [ngModel]="csrDonationDescription()"
+                  (ngModelChange)="csrDonationDescription.set($event)"
+                />
+              </div>
+            }
+          </er-assessment-fieldset>
+        </div>
+      </section>
+    }
+  </div>
+</ng-template>
+
+@if (presentation === 'modal') {
+  <er-progress-modal
+    [open]="open"
+    [title]="stepMeta().title"
+    [subtitle]="'Corporate tax assessment · Step ' + currentStep() + ' of 3'"
+    instruction="Complete the information below to continue."
+    [progressPercent]="stepMeta().progressPercent"
+    size="lg"
+    [showBack]="true"
+    [backAriaLabel]="currentStep() === 1 || returnToReview ? 'Close tax assessment' : 'Previous step'"
+    closeAriaLabel="Close tax assessment dialog"
+    [closeOnEscape]="!discardConfirmOpen()"
+    [statusText]="footerStatusText()"
+    [statusDirty]="isDirty()"
+    [primaryLabel]="primaryActionLabel()"
+    primaryIcon="bi-arrow-right"
+    primaryIconPosition="end"
+    (backClicked)="onBackAction()"
+    (closed)="requestClose()"
+    (saveDraftClicked)="saveDraftOnly()"
+    (cancelClicked)="requestClose()"
+    (primaryClicked)="onPrimaryAction()"
+  >
+    <ng-container *ngTemplateOutlet="assessmentStepsBody"></ng-container>
+  </er-progress-modal>
+} @else {
+  <div class="er-card overflow-hidden">
+    <div class="er-pm-header d-flex align-items-center justify-content-between gap-3 border-bottom">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        @if (currentStep() > 1 && !returnToReview) {
+          <button
+            type="button"
+            class="er-pm-icon-btn"
+            aria-label="Previous step"
+            (click)="onBackAction()"
+          >
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          </button>
+        }
+        <div class="min-w-0">
+          <h2 class="h6 fw-bold mb-0 text-dark">{{ stepMeta().title }}</h2>
+          <div class="small text-secondary">Corporate tax assessment · Step {{ currentStep() }} of 3</div>
+        </div>
+      </div>
+      <span class="small fw-medium text-secondary">{{ stepMeta().progressPercent }}%</span>
+    </div>
+    <div class="er-inline-progress-track" aria-hidden="true">
+      <div class="er-inline-progress-fill" [style.width.%]="stepMeta().progressPercent"></div>
+    </div>
+    <div class="p-3 p-md-4">
+      <p class="small text-dark mb-3">Complete the information below to continue.</p>
+      <ng-container *ngTemplateOutlet="assessmentStepsBody"></ng-container>
+    </div>
+    <div class="p-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white">
+      <div class="d-flex align-items-center gap-2">
+        <span class="small text-secondary">{{ footerStatusText() }}</span>
+        <er-button label="Save draft" variant="secondary" size="sm" (clicked)="saveDraftOnly()" />
+      </div>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <er-button
+          [label]="primaryActionLabel()"
+          icon="bi-arrow-right"
+          iconPosition="end"
+          variant="primary"
+          size="sm"
+          (clicked)="onPrimaryAction()"
+        />
+      </div>
+    </div>
+  </div>
+}
+
+<er-confirm-dialog
+  [open]="discardConfirmOpen()"
+  title="Discard unsaved changes?"
+  message="You have unsaved changes in this tax assessment step. Closing now will discard them."
+  confirmLabel="Discard changes"
+  cancelLabel="Keep editing"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardConfirmOpen.set(false)"
+/>

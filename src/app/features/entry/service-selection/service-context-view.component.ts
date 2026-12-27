@@ -21,7 +21,8 @@ import {
   isAssessmentReady,
   validateAllAssessmentSteps,
 } from '../assessment-flow.rules';
-import { AssessmentPanelComponent } from '../assessment-panel/assessment-panel.component';
+import { TaxAssessmentReviewComponent } from '../../../shared/components/tax-assessment/tax-assessment-review.component';
+import { TaxAssessmentComponent } from '../../../shared/components/tax-assessment/tax-assessment.component';
 
 type ContextMode = 'regular-return' | 'tax-record' | 'revised-return';
 type RegularPageView = 'start' | 'review' | 'summary';
@@ -33,13 +34,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
     CommonModule,
     ReactiveFormsModule,
     AppButtonComponent,
-    AssessmentPanelComponent,
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
     FormFieldComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
+    TaxAssessmentComponent,
+    TaxAssessmentReviewComponent,
   ],
   template: `
     <div class="er-service-context">
@@ -54,198 +56,17 @@ type RegularPageView = 'start' | 'review' | 'summary';
       </div>
 
       @if (mode === 'regular-return' && regularView() === 'review' && businessState.selectedBusiness(); as biz) {
-        <!-- Full-Page Review Tax Assessment -->
+        <!-- Reusable Full-Page Review Tax Assessment -->
         @if (activeAssessmentDraft(); as draft) {
-          <section class="er-review-page" aria-labelledby="er-review-page-title">
-            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-              <div>
-                <h1 id="er-review-page-title" class="h4 fw-bold text-dark mb-1">
-                  Review tax assessment
-                </h1>
-                <p class="small text-secondary mb-0">
-                  {{ biz.name }} · AY {{ shell.selectedAssessmentYear() }} — verify all three steps before starting your tax assessment.
-                </p>
-              </div>
-              <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-2 flex-grow-1 flex-sm-grow-0">
-                <er-button
-                  label="Save draft"
-                  icon="bi-bookmark-check"
-                  variant="secondary"
-                  size="sm"
-                  (clicked)="saveReviewDraft()"
-                />
-                <button
-                  type="button"
-                  class="btn btn-sm btn-er-secondary rounded-circle d-inline-flex align-items-center justify-content-center er-review-close-btn"
-                  aria-label="Close review and return to assessment entry"
-                  (click)="closeReview()"
-                >
-                  <i class="bi bi-x-lg" aria-hidden="true"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="row g-3 mb-4">
-              <!-- Left column: Assessment information + Status of assessee -->
-              <div class="col-12 col-lg-6 d-flex flex-column gap-3">
-                <article class="er-card p-3 p-md-4" aria-labelledby="er-rev-card-1">
-                  <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
-                    <h2 id="er-rev-card-1" class="h6 fw-semibold mb-0 text-dark">
-                      Assessment information
-                    </h2>
-                    <er-button
-                      label="Edit"
-                      icon="bi-pencil"
-                      variant="quiet"
-                      size="sm"
-                      ariaLabel="Edit assessment information"
-                      (clicked)="openAssessmentStep(1, true)"
-                    />
-                  </div>
-                  <dl class="row g-2 small mb-0">
-                    <dt class="col-5 text-secondary fw-normal">Return scheme</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">Corporate Tax</dd>
-
-                    <dt class="col-5 text-secondary fw-normal">Assessment year</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ draft.assessmentYear }}</dd>
-
-                    <dt class="col-5 text-secondary fw-normal">Financial year</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ presetLabel(draft.periodPreset) }}</dd>
-
-                    <dt class="col-5 text-secondary fw-normal">From</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ formatDate(draft.incomeFromDate) }}</dd>
-
-                    <dt class="col-5 text-secondary fw-normal">To</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ formatDate(draft.incomeToDate) }}</dd>
-                  </dl>
-                </article>
-
-                <article class="er-card p-3 p-md-4" aria-labelledby="er-rev-card-2">
-                  <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
-                    <h2 id="er-rev-card-2" class="h6 fw-semibold mb-0 text-dark">
-                      Status of assessee
-                    </h2>
-                    <er-button
-                      label="Edit"
-                      icon="bi-pencil"
-                      variant="quiet"
-                      size="sm"
-                      ariaLabel="Edit status of assessee"
-                      (clicked)="openAssessmentStep(2, true)"
-                    />
-                  </div>
-                  <dl class="row g-2 small mb-0">
-                    <dt class="col-5 text-secondary fw-normal">Status</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ draft.assesseeStatus || 'Not set' }}</dd>
-
-                    @if (draft.assesseeStatus === 'Company') {
-                      <dt class="col-5 text-secondary fw-normal">Company type</dt>
-                      <dd class="col-7 text-dark fw-medium mb-0">
-                        {{ draft.isPublicCompany ? 'Public Company' : 'Private Company' }}
-                      </dd>
-                    }
-
-                    <dt class="col-5 text-secondary fw-normal">Location</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ draft.businessLocation || 'Not set' }}</dd>
-                    <dt class="col-5 text-secondary fw-normal">Business type</dt>
-                    <dd class="col-7 text-dark fw-medium mb-0">{{ draft.businessType || 'Not set' }}</dd>
-                  </dl>
-                </article>
-              </div>
-
-              <!-- Right column: Heads of income -->
-              <div class="col-12 col-lg-6">
-                <article class="er-card p-3 p-md-4 h-100" aria-labelledby="er-rev-card-3">
-                  <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
-                    <h2 id="er-rev-card-3" class="h6 fw-semibold mb-0 text-dark">
-                      Heads of income
-                    </h2>
-                    <er-button
-                      label="Edit"
-                      icon="bi-pencil"
-                      variant="quiet"
-                      size="sm"
-                      ariaLabel="Edit heads of income"
-                      (clicked)="openAssessmentStep(3, true)"
-                    />
-                  </div>
-
-                  <dl class="row g-2 small mb-0">
-                    <dt class="col-6 text-secondary fw-normal">Any taxable income?</dt>
-                    <dd class="col-6 text-dark fw-medium text-capitalize mb-0">
-                      {{ draft.hasTaxableIncome || 'Not set' }}
-                    </dd>
-
-                    @if (draft.hasTaxableIncome === 'yes') {
-                      <dt class="col-12 text-secondary fw-normal pt-2">Selected heads of income</dt>
-                      <dd class="col-12 text-dark mb-0">
-                        @if (draft.incomeHeads.length > 0) {
-                          <ul class="mb-0 ps-3">
-                            @for (head of draft.incomeHeads; track head) {
-                              <li>{{ head }}</li>
-                            }
-                          </ul>
-                        } @else {
-                          <span class="text-secondary">None selected</span>
-                        }
-                      </dd>
-
-                      <dt class="col-12 text-secondary fw-normal pt-2">Additional source flags</dt>
-                      <dd class="col-12 text-dark mb-0">
-                        @if (draft.incomeSourceFlags?.length) {
-                          <ul class="mb-0 ps-3">
-                            @for (flag of draft.incomeSourceFlags; track flag) {
-                              <li>{{ flag }}</li>
-                            }
-                          </ul>
-                        } @else {
-                          <span class="text-secondary">None selected</span>
-                        }
-                      </dd>
-
-                      @if (draft.incomeSources) {
-                        <dt class="col-12 text-secondary fw-normal pt-2">Source description</dt>
-                        <dd class="col-12 text-dark mb-0">{{ draft.incomeSources }}</dd>
-                      }
-                    }
-
-                    <dt class="col-6 text-secondary fw-normal pt-2">Fully tax-exempt income?</dt>
-                    <dd class="col-6 text-dark fw-medium text-capitalize pt-2 mb-0">
-                      {{ draft.isFullyTaxExempt || 'Not set' }}
-                    </dd>
-                    @if (draft.isFullyTaxExempt === 'yes' && draft.taxExemptDescription) {
-                      <dd class="col-12 text-secondary mb-0">{{ draft.taxExemptDescription }}</dd>
-                    }
-
-                    <dt class="col-6 text-secondary fw-normal pt-2">CSR donation (6th Sch. Part 2)?</dt>
-                    <dd class="col-6 text-dark fw-medium text-capitalize pt-2 mb-0">
-                      {{ draft.hasCsrDonation || 'Not set' }}
-                    </dd>
-                    @if (draft.hasCsrDonation === 'yes' && draft.csrDonationDescription) {
-                      <dd class="col-12 text-secondary mb-0">{{ draft.csrDonationDescription }}</dd>
-                    }
-                  </dl>
-                </article>
-              </div>
-            </div>
-
-            <div class="er-card p-3 d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
-              <er-button
-                label="Previous"
-                icon="bi-arrow-left"
-                variant="secondary"
-                size="sm"
-                (clicked)="openAssessmentStep(3, false)"
-              />
-              <er-button
-                label="Save & continue to auditor’s report"
-                icon="bi-check2-circle"
-                variant="primary"
-                size="sm"
-                (clicked)="confirmAndStartAssessment()"
-              />
-            </div>
-          </section>
+          <er-tax-assessment-review
+            [draft]="draft"
+            [businessName]="biz.name"
+            (editStepRequested)="openAssessmentStep($event, true)"
+            (saveDraftClicked)="saveReviewDraft()"
+            (closed)="closeReview()"
+            (previousClicked)="openAssessmentStep(3, false)"
+            (continueClicked)="confirmAndStartAssessment()"
+          />
         }
       } @else {
         <er-page-header [title]="pageTitle" [subtitle]="pageSubtitle">
@@ -774,8 +595,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
       }
 
       @if (mode === 'regular-return' && businessState.selectedBusiness(); as biz) {
-        <!-- 3-Step Right-Side Assessment Input Panel -->
-        <er-assessment-panel
+        <!-- Reusable 3-Step Centered Tax Assessment Modal with Progress Bar -->
+        <er-tax-assessment
           [open]="assessmentPanelOpen()"
           [businessId]="biz.id"
           [assessmentYear]="shell.selectedAssessmentYear()"
@@ -784,27 +605,9 @@ type RegularPageView = 'start' | 'review' | 'summary';
           (closed)="assessmentPanelOpen.set(false)"
           (reviewRequested)="onReviewRequested($event)"
         />
-
       }
     </div>
   `,
-  styles: [
-    `
-      .er-review-close-btn {
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        flex: 0 0 auto;
-      }
-
-      @media (max-width: 760px) {
-        .er-review-close-btn {
-          width: 44px;
-          height: 44px;
-        }
-      }
-    `,
-  ],
 })
 export class ServiceContextViewComponent {
   private readonly route = inject(ActivatedRoute);

@@ -225,6 +225,71 @@ body {
   }
 }
 
+// Unified centered-modal section cards & selectable option tiles (matching screenshot system)
+.er-modal-section-card {
+  background-color: var(--er-bg-subtle);
+  border: 1px solid rgba(226, 230, 235, 0.85);
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+}
+
+.er-modal-subcard {
+  background-color: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: 12px;
+  padding: 0.95rem 1.05rem;
+}
+
+.er-modal-section-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--er-ink);
+  line-height: 1.35;
+}
+
+.er-option-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.68rem 0.9rem;
+  min-height: 44px;
+  border: 1px solid var(--er-border-strong);
+  border-radius: 10px;
+  background-color: var(--er-bg-surface);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+
+  &:hover {
+    background-color: var(--er-bg-hover);
+    border-color: #b7c3d4;
+  }
+
+  &.is-selected {
+    background-color: var(--er-primary-soft);
+    border-color: var(--er-primary);
+    box-shadow: inset 0 0 0 1px rgba(40, 93, 168, 0.14);
+  }
+}
+
+.er-option-card-main {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .er-modal-section-card {
+    padding: 1rem;
+    border-radius: 12px;
+  }
+
+  .er-modal-subcard {
+    padding: 0.85rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

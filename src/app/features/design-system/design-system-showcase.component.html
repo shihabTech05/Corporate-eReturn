@@ -115,7 +115,7 @@
               />
             </div>
 
-            <h3 class="er-subsection-title">Toast Notifications (aria-live)</h3>
+            <h3 class="er-subsection-title">Toast Notifications &amp; Global Progress Modals</h3>
             <div class="d-flex flex-wrap align-items-center gap-2">
               <er-button
                 label="Show Success Toast"
@@ -134,6 +134,20 @@
                 variant="secondary"
                 size="sm"
                 (clicked)="triggerToast('danger')"
+              />
+              <er-button
+                label="Modal with Progress Bar"
+                icon="bi-window-stack"
+                variant="secondary"
+                size="sm"
+                (clicked)="openProgressModalDemo(1)"
+              />
+              <er-button
+                label="Tax Assessment Modal"
+                icon="bi-sliders"
+                variant="primary"
+                size="sm"
+                (clicked)="taxAssessmentDemoOpen.set(true)"
               />
             </div>
           </div>
@@ -587,4 +601,43 @@
   variant="destructive"
   (confirmed)="confirmResetDemo()"
   (cancelled)="confirmOpen.set(false)"
+/>
+
+<!-- Global Modal with Progress Bar Demo -->
+<er-progress-modal
+  [open]="progressModalOpen()"
+  [title]="progressModalStep() === 1 ? 'Step 1 — Context details' : progressModalStep() === 2 ? 'Step 2 — Configuration' : 'Step 3 — Confirm setup'"
+  [subtitle]="'Global Progress Modal · Step ' + progressModalStep() + ' of 3'"
+  instruction="Complete the information below to continue."
+  [currentStep]="progressModalStep()"
+  [totalSteps]="3"
+  [statusText]="progressModalStatus()"
+  [statusDirty]="progressModalDirty()"
+  [primaryLabel]="progressModalStep() === 3 ? 'Complete' : 'Next'"
+  (backClicked)="onProgressModalBack()"
+  (closed)="progressModalOpen.set(false)"
+  (saveDraftClicked)="onProgressModalSaveDraft()"
+  (cancelClicked)="progressModalOpen.set(false)"
+  (primaryClicked)="onProgressModalNext()"
+>
+  <div class="d-flex flex-column gap-3">
+    <div class="er-modal-section-card">
+      <div class="d-flex align-items-center gap-1 mb-2">
+        <span class="er-modal-section-title">Standard section card (step {{ progressModalStep() }})</span>
+        <er-help-tip text="Shared modal section container with unified surface token and accessible help popover." />
+      </div>
+      <div class="er-modal-subcard small text-secondary">
+        Demonstrates the global centered modal with square-rounded Back and Close actions, edge-to-edge linear progress bar, soft section cards, and dual-zone footer.
+      </div>
+    </div>
+  </div>
+</er-progress-modal>
+
+<!-- Reusable Tax Assessment Component Demo -->
+<er-tax-assessment
+  [open]="taxAssessmentDemoOpen()"
+  businessId="biz-padma"
+  [assessmentYear]="shell.selectedAssessmentYear()"
+  (closed)="taxAssessmentDemoOpen.set(false)"
+  (reviewRequested)="taxAssessmentDemoOpen.set(false)"
 />

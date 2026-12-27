@@ -32,7 +32,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         #dialogSurface
         class="er-confirm-panel d-flex flex-column"
         [class.er-confirm-panel--docked]="!isBlocking()"
-        [class.er-confirm-panel--tablet]="isTablet()"
+        [class.er-confirm-panel--centered]="isCenteredModal()"
+        [class.er-confirm-panel--tablet]="isTablet() && !isCenteredModal()"
         [class.er-confirm-panel--mobile]="isMobile()"
         role="alertdialog"
         [attr.aria-modal]="isBlocking() ? 'true' : null"
@@ -94,11 +95,22 @@ import { AppButtonComponent } from '../app-button/app-button.component';
     `
       @keyframes er-confirm-slide-in {
         from {
-          transform: translateX(16px);
-          opacity: 0;
+          transform: translateX(12px);
+          opacity: 1;
         }
         to {
           transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      @keyframes er-confirm-center-in {
+        from {
+          transform: translate(-50%, -50%) scale(0.985);
+          opacity: 1;
+        }
+        to {
+          transform: translate(-50%, -50%) scale(1);
           opacity: 1;
         }
       }
@@ -137,6 +149,19 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         animation: er-confirm-slide-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
+      .er-confirm-panel--centered {
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        width: min(460px, calc(100vw - 32px));
+        max-height: calc(100dvh - 40px);
+        border-radius: var(--er-radius-lg);
+        box-shadow: var(--er-shadow-md);
+        animation: er-confirm-center-in 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
       .er-confirm-panel--tablet {
         top: 0;
         right: 0;
@@ -153,10 +178,11 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         right: 0;
         bottom: 0;
         left: 0;
-        width: 100vw;
+        width: 100%;
         height: 100dvh;
         border: 0;
         border-radius: 0;
+        animation: none;
       }
 
       .er-confirm-header {
@@ -239,8 +265,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         }
 
         .er-confirm-close {
-          min-width: 44px;
-          min-height: 44px;
+          min-width: 45px;
+          min-height: 45px;
         }
       }
 
@@ -275,7 +301,12 @@ export class ConfirmDialogComponent implements OnChanges, OnDestroy {
 
   protected readonly isMobile = computed(() => this.panelState.mode() === 'mobile');
   protected readonly isTablet = computed(() => this.panelState.mode() === 'tablet');
-  protected readonly isBlocking = computed(() => this.panelState.mode() !== 'docked');
+  protected readonly isCenteredModal = computed(
+    () => !this.isMobile() && this.panelState.hasModalOverlay(),
+  );
+  protected readonly isBlocking = computed(
+    () => this.panelState.mode() !== 'docked' || this.panelState.hasModalOverlay(),
+  );
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open']) {

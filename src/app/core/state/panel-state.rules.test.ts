@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import {
   hasBlockingOverlay,
+  hasDockedEditorOverlay,
+  hasModalOverlay,
   isTopOverlay,
   PanelOverlayEntry,
   pushOverlay,
@@ -36,12 +38,21 @@ describe('panel-state.rules: right-side panel mode and stack', () => {
     assert.equal(isTopOverlay(stack, 'confirm-1'), false);
   });
 
-  it('marks desktop docked panels non-blocking and narrow panels blocking', () => {
-    const stack: readonly PanelOverlayEntry[] = [{ id: 'editor-1', kind: 'editor' }];
-    assert.equal(hasBlockingOverlay(stack, 'docked'), false);
-    assert.equal(hasBlockingOverlay(stack, 'tablet'), true);
-    assert.equal(hasBlockingOverlay(stack, 'mobile'), true);
+  it('marks desktop docked panels non-blocking, centered modals always blocking, and narrow panels blocking', () => {
+    const editorStack: readonly PanelOverlayEntry[] = [{ id: 'editor-1', kind: 'editor' }];
+    assert.equal(hasBlockingOverlay(editorStack, 'docked'), false);
+    assert.equal(hasDockedEditorOverlay(editorStack, 'docked'), true);
+    assert.equal(hasBlockingOverlay(editorStack, 'tablet'), true);
+    assert.equal(hasBlockingOverlay(editorStack, 'mobile'), true);
     assert.equal(hasBlockingOverlay([], 'mobile'), false);
+
+    const modalStack: readonly PanelOverlayEntry[] = [
+      { id: 'modal-1', kind: 'modal' },
+      { id: 'confirm-1', kind: 'confirm' },
+    ];
+    assert.equal(hasModalOverlay(modalStack), true);
+    assert.equal(hasBlockingOverlay(modalStack, 'docked'), true);
+    assert.equal(hasDockedEditorOverlay(modalStack, 'docked'), false);
   });
 
   it('clamps docked desktop panel width to roughly 35-40% (max 680px)', () => {

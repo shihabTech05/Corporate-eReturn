@@ -1,0 +1,85 @@
+.er-ap-readonly-field {
+  background-color: var(--er-bg-readonly);
+  border-color: var(--er-border);
+  color: var(--er-ink);
+}
+
+.er-option-card--tall {
+  align-items: flex-start;
+  height: 100%;
+}
+
+.er-option-desc {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  margin-top: 0.1rem;
+}
+
+.er-inline-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0;
+  min-height: 36px;
+
+  .form-check-input,
+  .form-check-label {
+    cursor: pointer;
+  }
+}
+
+.er-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.35rem 0.25rem;
+  min-height: 36px;
+}
+
+.er-check-item-label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.er-inline-progress-track {
+  height: 4px;
+  width: 100%;
+  background-color: var(--er-border);
+}
+
+.er-inline-progress-fill {
+  height: 100%;
+  background-color: var(--er-primary);
+  transition: width 0.24s ease;
+}
+
+.er-pm-icon-btn {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--er-border);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .er-inline-radio {
+    min-height: 44px;
+  }
+
+  .er-check-item {
+    min-height: 44px;
+    padding: 0.4rem 0.25rem;
+  }
+}

@@ -3,6 +3,8 @@ import {
   PanelOverlayEntry,
   RightPanelMode,
   hasBlockingOverlay,
+  hasDockedEditorOverlay,
+  hasModalOverlay,
   isTopOverlay,
   pushOverlay,
   removeOverlay,
@@ -23,8 +25,9 @@ export class PanelStateService {
   readonly viewportWidth = this.viewportWidthSignal.asReadonly();
   readonly mode = computed<RightPanelMode>(() => resolvePanelMode(this.viewportWidthSignal()));
   readonly hasAnyPanel = computed<boolean>(() => this.stackSignal().length > 0);
-  readonly hasDockedPanel = computed<boolean>(
-    () => this.hasAnyPanel() && this.mode() === 'docked',
+  readonly hasModalOverlay = computed<boolean>(() => hasModalOverlay(this.stackSignal()));
+  readonly hasDockedPanel = computed<boolean>(() =>
+    hasDockedEditorOverlay(this.stackSignal(), this.mode()),
   );
   readonly hasBlockingPanel = computed<boolean>(() =>
     hasBlockingOverlay(this.stackSignal(), this.mode()),
@@ -61,7 +64,7 @@ export class PanelStateService {
     });
   }
 
-  register(id: string, kind: 'editor' | 'confirm'): void {
+  register(id: string, kind: 'editor' | 'modal' | 'confirm'): void {
     this.stackSignal.update((current) => pushOverlay(current, { id, kind }));
     this.scheduleMeasure();
   }
