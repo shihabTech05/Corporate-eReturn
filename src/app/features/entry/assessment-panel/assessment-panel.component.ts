@@ -300,10 +300,14 @@ import {
           <section class="d-flex flex-column gap-4" aria-labelledby="er-ap-s3-label">
             <h3 id="er-ap-s3-label" class="visually-hidden">Step 3 — Heads of income</h3>
 
-            <fieldset class="border-0 p-0 m-0">
-              <legend class="form-label small fw-semibold text-dark mb-2">
-                Any taxable income in the income year? <span class="text-danger">*</span>
-              </legend>
+            <er-assessment-fieldset
+              id="er-ap-taxable"
+              label="Any taxable income in the income year?"
+              [required]="true"
+              legendClass="form-label small fw-semibold text-dark mb-2"
+              [error]="errorMap()['hasTaxableIncome'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex gap-2" id="er-ap-taxable-radios">
                 <label class="er-radio-card flex-fill" [class.is-selected]="hasTaxableIncome() === 'yes'">
                   <input
@@ -328,10 +332,6 @@ import {
                   <span class="fw-medium small text-dark">No</span>
                 </label>
               </div>
-              @if (errorMap()['hasTaxableIncome']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-
               @if (hasTaxableIncome() === 'yes') {
                 <div class="mt-3 p-3 rounded-3 bg-light border d-flex flex-column gap-3" id="er-ap-heads-group">
                   <div>
@@ -389,12 +389,16 @@ import {
                   </div>
                 </div>
               }
-            </fieldset>
+            </er-assessment-fieldset>
 
-            <fieldset class="border-0 p-0 m-0">
-              <legend class="form-label small fw-semibold text-dark mb-2">
-                Any fully tax-exempt income? <span class="text-danger">*</span>
-              </legend>
+            <er-assessment-fieldset
+              id="er-ap-exempt"
+              label="Any fully tax-exempt income?"
+              [required]="true"
+              legendClass="form-label small fw-semibold text-dark mb-2"
+              [error]="errorMap()['isFullyTaxExempt'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex gap-2" id="er-ap-exempt-radios">
                 <label class="er-radio-card flex-fill" [class.is-selected]="isFullyTaxExempt() === 'yes'">
                   <input
@@ -434,15 +438,16 @@ import {
                   />
                 </div>
               }
-              @if (errorMap()['isFullyTaxExempt']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-            </fieldset>
+            </er-assessment-fieldset>
 
-            <fieldset class="border-0 p-0 m-0">
-              <legend class="form-label small fw-semibold text-dark mb-2">
-                Any CSR donation under 6th schedule part 2? <span class="text-danger">*</span>
-              </legend>
+            <er-assessment-fieldset
+              id="er-ap-csr"
+              label="Any CSR donation under 6th schedule part 2?"
+              [required]="true"
+              legendClass="form-label small fw-semibold text-dark mb-2"
+              [error]="errorMap()['hasCsrDonation'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex gap-2" id="er-ap-csr-radios">
                 <label class="er-radio-card flex-fill" [class.is-selected]="hasCsrDonation() === 'yes'">
                   <input
@@ -482,10 +487,7 @@ import {
                   />
                 </div>
               }
-              @if (errorMap()['hasCsrDonation']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-            </fieldset>
+            </er-assessment-fieldset>
           </section>
         }
       </div>
