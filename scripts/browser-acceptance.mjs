@@ -121,7 +121,6 @@ try {
   await auditPage.getByRole('button', { name: /Note Description/ }).click();
   await auditPage.getByLabel('Note Description').fill('Synthetic acceptance hierarchy');
   await auditPage.getByRole('switch', { name: 'Want to add Calculation?' }).check();
-  await auditPage.getByRole('button', { name: 'Add breakdown row', exact: true }).click();
   await auditPage.getByLabel('Row 1 Particulars', { exact: true }).fill('Cash reconciliation item');
   await auditPage.getByLabel('Row 1 30 JUN 2026 amount', { exact: true }).fill('100');
   await auditPage.getByLabel('Row 1 01 JUL 2025 amount', { exact: true }).fill('80');
