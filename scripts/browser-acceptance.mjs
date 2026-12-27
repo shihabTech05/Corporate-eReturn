@@ -127,8 +127,19 @@ try {
   await auditPage.getByLabel('Row 1 01 JUL 2025 amount', { exact: true }).fill('80');
   await auditPage.getByRole('button', { name: 'Save & Close', exact: true }).click();
   await ensureCurrentAssetGroupOpen();
-  assert.match(await auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ }).innerText(), /100/);
-  assert.match(await auditPage.getByRole('button', { name: /Cash in hand 01 JUL 2025 computed amount/ }).innerText(), /80/);
+  const currentCash = auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ });
+  const priorCash = auditPage.getByRole('button', { name: /Cash in hand 01 JUL 2025 computed amount/ });
+  if (await currentCash.count() !== 1 || await priorCash.count() !== 1) {
+    const debug = await auditPage.evaluate(() => ({
+      cashButtons: Array.from(document.querySelectorAll('button')).filter((button) => /cash in hand/i.test(button.getAttribute('aria-label') ?? '')).map((button) => ({ label: button.getAttribute('aria-label'), text: button.innerText, visible: !!button.getClientRects().length })),
+      groups: Array.from(document.querySelectorAll('.er-stmt-group-toggle')).map((button) => ({ label: button.innerText, expanded: button.getAttribute('aria-expanded') })),
+      body: document.body.innerText.slice(-5000),
+      storageKeys: Object.keys(localStorage),
+    }));
+    throw new Error('Cash computed controls missing after Save & Close: ' + JSON.stringify(debug));
+  }
+  assert.match(await currentCash.innerText(), /100/);
+  assert.match(await priorCash.innerText(), /80/);
 
   await auditPage.getByRole('tab', { name: 'Notes', exact: true }).click();
   const addAuditNote = async (noteNumber, title, parentLabel, current, prior) => {
