@@ -180,7 +180,24 @@ try {
   await auditPage.reload();
   await auditPage.getByRole('tab', { name: 'Notes', exact: true }).click();
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
-  await auditPage.getByRole('button', { name: 'Toggle sub-notes for 90.1 Audit level two', exact: true }).click();
+  const persistedFixtureNotes = await auditPage.evaluate(() => {
+    const raw = localStorage.getItem('er_v13_notes::biz-padma::2025-2026');
+    const notes = raw ? (JSON.parse(raw).data?.notes ?? []) : [];
+    return notes.filter((note) => /^90(?:\\.|$)/.test(note.noteNumber))
+      .map((note) => ({ id: note.id, noteNumber: note.noteNumber, parentId: note.parentId }))
+      .sort((a, b) => a.noteNumber.localeCompare(b.noteNumber));
+  });
+  assert.deepEqual(
+    persistedFixtureNotes.map((note) => note.noteNumber),
+    ['90', '90.1', '90.1.1', '90.1.2'],
+  );
+  const persistedByNumber = Object.fromEntries(persistedFixtureNotes.map((note) => [note.noteNumber, note]));
+  assert.equal(persistedByNumber['90.1'].parentId, persistedByNumber['90'].id);
+  assert.equal(persistedByNumber['90.1.1'].parentId, persistedByNumber['90.1'].id);
+  assert.equal(persistedByNumber['90.1.2'].parentId, persistedByNumber['90.1'].id);
+  const levelTwoToggle = auditPage.getByRole('button', { name: 'Toggle sub-notes for 90.1 Audit level two', exact: true });
+  if (await levelTwoToggle.getAttribute('aria-expanded') !== 'true') await levelTwoToggle.click();
+  assert.equal(await levelTwoToggle.getAttribute('aria-expanded'), 'true');
   const persistedTotals = await auditPage.locator('.er-note-summary-table:visible tfoot').innerText();
   assert.match(persistedTotals, /40/);
   assert.match(persistedTotals, /5/);
