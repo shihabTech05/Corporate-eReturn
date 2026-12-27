@@ -109,6 +109,7 @@ try {
   auditPage.on('pageerror', (error) => auditErrors.push(error.message));
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
   await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
   await auditPage.getByRole('button', { name: 'Add note and breakdown for Cash in hand', exact: true }).click();
   await auditPage.getByLabel('Note Number', { exact: true }).fill('90');
