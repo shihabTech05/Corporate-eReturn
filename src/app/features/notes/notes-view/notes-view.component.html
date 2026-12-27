@@ -154,10 +154,10 @@
                           </td>
                           <td class="text-center fw-semibold text-primary">{{ child.noteNumber }}</td>
                           <td class="text-end er-tabular er-current-col">
-                            {{ child.currentAmount | bdCurrency }}
+                            {{ getNoteAmount(child, 'current') | bdCurrency }}
                           </td>
                           <td class="text-end er-tabular">
-                            {{ child.priorAmount | bdCurrency }}
+                            {{ getNoteAmount(child, 'prior') | bdCurrency }}
                           </td>
                         </tr>
                       }
