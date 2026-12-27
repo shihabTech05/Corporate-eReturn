@@ -1426,7 +1426,7 @@ function rIncomeWorkspace(cat,entries){
   if(group&&selected<0){selected=group.indices[0];if(cat==="capitalGain")ui.rGainSelected=selected;else ui.rEntrySelection[cat]=selected}
   const active=selected>=0?entries[selected]:null;
   const groupAction=cat==="capitalGain"?"r-gain-group":"r-workspace-group";
-  const groupList=groups.length?groups.map((g,gi)=>'<button type="button" class="r-form-group-button '+(g===group?"active":"")+'" data-act="'+groupAction+'" data-id="'+gi+'" aria-pressed="'+(g===group?'true':'false')+'"><span>'+esc(g.type)+'</span><span class="r-form-count">'+g.indices.length+'</span></button>').join(""):'<p class="r-form-group-empty">No groups yet</p>';
+  const groupList=groups.length?groups.map((g,gi)=>'<button type="button" class="r-form-group-button '+(g===group?"active":"")+'" data-act="'+groupAction+'" data-id="'+(cat==="capitalGain"?g.order:gi)+'" aria-pressed="'+(g===group?'true':'false')+'"><span>'+esc(g.type)+'</span><span class="r-form-count">'+g.indices.length+'</span></button>').join(""):'<p class="r-form-group-empty">No groups yet</p>';
   const selectedType=group?group.type:(cat==="capitalGain"?"Capital Gain":regularIncomeNames[cat]||"Income declarations");
   const addAction=cat==="capitalGain"?"r-gain-add-group":"r-add-entry";
   const addId=cat==="capitalGain"?String(group?groups.indexOf(group):0):cat;
@@ -1499,7 +1499,7 @@ if(act==='r-gain-focus'){let [index,key]=id.split('|'),input=document.getElement
 if(act==='r-gain-entry'){ui.rGainSelected=Number(id);render(false,true);return true}
 if(act==='r-workspace-entry'){let [cat,index]=id.split('|');ui.rEntrySelection=ui.rEntrySelection||{};ui.rEntrySelection[cat]=Number(index);render(false,true);return true}
 if(act==='r-workspace-group'){let groups=rWorkspaceGroups(ui.regIncome,regularState.entries[ui.regIncome]||[]),group=groups[Number(id)];if(group){ui.rEntrySelection=ui.rEntrySelection||{};ui.rEntrySelection[ui.regIncome]=group.indices[0];render(false,true)}return true}
-if(act==='r-gain-group'){let groups=rWorkspaceGroups('capitalGain',regularState.entries.capitalGain||[]),group=groups[Number(id)];if(group){ui.rGainSelected=group.indices[0];render(false,true)}return true}
+if(act==='r-gain-group'){let groups=rWorkspaceGroups('capitalGain',regularState.entries.capitalGain||[]),group=groups.find(g=>g.order===Number(id));if(group){ui.rGainSelected=group.indices[0];render(false,true)}return true}
 if(act==='r-gain-add'){ui.rGainDraft='';ui.rGainModal=true;render(false,true);document.getElementById('r-gain-modal-type')?.focus();return true}
 if(act==='r-gain-close'){ui.rGainModal=false;ui.rGainDraft='';render(false,true);return true}
 if(act==='r-gain-confirm'){let type=String(ui.rGainDraft||'').trim();if(!regularTypeOptions.capitalGain.includes(type)){toast('Choose a capital gain type from the list.');return true}rCreateGainEntry(type);return true}
