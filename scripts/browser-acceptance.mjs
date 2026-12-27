@@ -160,6 +160,7 @@ try {
   await addAuditNote('90.1', 'Audit level two', '90 Audit cash reconciliation', 0, 0);
   await addAuditNote('90.1.1', 'Audit level three A', '90.1 Audit level two', 17, -9);
   await addAuditNote('90.1.2', 'Audit level three B', '90.1 Audit level two', 23, 14);
+  await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit level two' }).click();
   const childTotals = await auditPage.locator('.er-note-summary-table tfoot').innerText();
   assert.match(childTotals, /40/);
@@ -172,6 +173,7 @@ try {
 
   await auditPage.reload();
   await auditPage.getByRole('tab', { name: 'Notes', exact: true }).click();
+  await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit level two' }).click();
   const persistedTotals = await auditPage.locator('.er-note-summary-table tfoot').innerText();
   assert.match(persistedTotals, /40/);
