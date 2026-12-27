@@ -153,8 +153,16 @@ try {
     if (parentLabel) {
       await auditPage.getByLabel('Parent Note (Optional)').selectOption({ label: parentLabel });
     }
-    if (current !== null) await auditPage.getByLabel('30 JUN 2026 (BDT)', { exact: true }).fill(String(current));
-    if (prior !== null) await auditPage.getByLabel('01 JUL 2025 (BDT)', { exact: true }).fill(String(prior));
+    if (current !== null) {
+      const currentAmount = auditPage.getByLabel('30 JUN 2026 (BDT)', { exact: true });
+      await currentAmount.fill(String(current));
+      assert.equal(await currentAmount.inputValue(), String(current));
+    }
+    if (prior !== null) {
+      const priorAmount = auditPage.getByLabel('01 JUL 2025 (BDT)', { exact: true });
+      await priorAmount.fill(String(prior));
+      assert.equal(await priorAmount.inputValue(), String(prior));
+    }
     await auditPage.getByRole('button', { name: 'Save Note', exact: true }).click();
   };
   await addAuditNote('90.1', 'Audit level two', '90 Audit cash reconciliation', 0, 0);
@@ -163,8 +171,14 @@ try {
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit level two' }).click();
   const childTotals = await auditPage.locator('.er-note-summary-table tfoot').innerText();
-  assert.match(childTotals, /40/);
-  assert.match(childTotals, /5/);
+  if (!/40/.test(childTotals) || !/5/.test(childTotals)) {
+    const debug = await auditPage.evaluate(() => ({
+      noteStorage: Object.fromEntries(Object.entries(localStorage).filter(([key]) => /note/i.test(key))),
+      summaryRows: Array.from(document.querySelectorAll('.er-note-summary-table tbody tr')).map((row) => row.innerText),
+      noteTitle: document.querySelector('.er-notes-detail-card h3')?.innerText ?? '',
+    }));
+    throw new Error('Nested note summary mismatch: ' + childTotals + ' ' + JSON.stringify(debug));
+  }
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
   const nestedDisclosure = await auditPage.locator('.er-notes-detail-card').innerText();
   assert.match(nestedDisclosure, /Audit level two/);
