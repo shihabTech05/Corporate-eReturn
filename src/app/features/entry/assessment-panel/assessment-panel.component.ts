@@ -12,6 +12,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AssessmentStepNavComponent } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
+import type { AssessmentStepNavItem } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { deriveAssessmentYearPresets } from '../../../core/state/workspace-slice.rules';
@@ -38,6 +40,7 @@ import {
   imports: [
     CommonModule,
     FormsModule,
+    AssessmentStepNavComponent,
     AppButtonComponent,
     ConfirmDialogComponent,
     DetailDrawerComponent,
@@ -55,25 +58,13 @@ import {
       (closed)="requestClose()"
     >
       <div class="d-flex flex-column gap-3">
-        <!-- Compact step pills -->
-        <nav aria-label="Tax assessment steps">
-          <div class="d-flex align-items-center gap-1 p-1 rounded-3 bg-light border">
-            @for (s of stepNums; track s) {
-              <button
-                type="button"
-                class="btn btn-sm flex-fill border-0 fw-medium er-assess-step-pill"
-                [class.bg-white]="currentStep() === s"
-                [class.text-primary]="currentStep() === s"
-                [class.shadow-xs]="currentStep() === s"
-                [class.text-secondary]="currentStep() !== s"
-                [attr.aria-current]="currentStep() === s ? 'step' : null"
-                (click)="jumpToStep(s)"
-              >
-                {{ s }}. {{ s === 1 ? 'Assessment' : s === 2 ? 'Status' : 'Income' }}
-              </button>
-            }
-          </div>
-        </nav>
+        <er-assessment-step-nav
+          [items]="stepItems"
+          [activeStep]="currentStep()"
+          ariaLabel="Tax assessment steps"
+          variant="pills"
+          (stepSelected)="jumpToStep($event)"
+        />
 
         <!-- STEP 1: Assessment information -->
         @if (currentStep() === 1) {
@@ -553,15 +544,7 @@ import {
   `,
   styles: [
     `
-      .er-assess-step-pill {
-        min-height: 36px;
-        font-size: 0.78rem;
-        border-radius: var(--er-radius-xs);
-
-        &[aria-current='step'] {
-          box-shadow: var(--er-shadow-xs);
-        }
-      }
+      
 
       .er-radio-card {
         display: flex;
@@ -624,7 +607,11 @@ export class AssessmentPanelComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
   @Output() reviewRequested = new EventEmitter<AssessmentDraft>();
 
-  protected readonly stepNums: readonly (1 | 2 | 3)[] = [1, 2, 3];
+  protected readonly stepItems: readonly AssessmentStepNavItem[] = [
+    { step: 1, label: 'Assessment' },
+    { step: 2, label: 'Status' },
+    { step: 3, label: 'Income' },
+  ];
   protected readonly statusOptions = ASSESSEE_STATUS_OPTIONS;
   protected readonly locationOptions = LOCATION_OPTIONS;
   protected readonly businessTypeChoices = BUSINESS_TYPE_CHOICES;
