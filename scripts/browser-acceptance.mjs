@@ -87,7 +87,22 @@ try {
         { id: 'biz-padma', name: 'Padma Textiles Ltd.', categories: ['Manufacturing And Trading'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: true, updatedAtLabel: 'Acceptance fixture' },
       ], selectedBusinessId: 'biz-padma' },
     }));
-    localStorage.setItem('er_v13_shell', JSON.stringify({ version: 1, savedAt: now, data: { selectedAssessmentYear: '2025-2026' } }));
+    localStorage.setItem('er_v13_shell', JSON.stringify({
+      version: 1, savedAt: now,
+      data: {
+        selectedAssessmentYear: '2025-2026',
+        assessmentDrafts: {
+          'biz-padma::2025-2026': {
+            businessId: 'biz-padma', assessmentYear: '2025-2026', periodPreset: 'july-june',
+            incomeFromDate: '2025-07-01', incomeToDate: '2026-06-30', assesseeStatus: 'Company',
+            isPublicCompany: false, businessLocation: 'City Corporation',
+            businessType: 'Manufacturing And Trading', appliedBusinessType: 'Manufacturing And Trading',
+            hasTaxableIncome: 'yes', incomeHeads: ['Income from Business'], incomeSourceFlags: [], incomeSources: '',
+            isFullyTaxExempt: 'no', hasCsrDonation: 'no', completed: true, updatedAtLabel: 'Acceptance fixture',
+          },
+        },
+      },
+    }));
   });
   const auditPage = await auditContext.newPage();
   const auditErrors = [];
