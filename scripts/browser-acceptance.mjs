@@ -112,9 +112,9 @@ try {
   await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
   await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
   await auditPage.getByRole('button', { name: 'Add note and breakdown for Cash in hand', exact: true }).click();
-  await auditPage.getByLabel('Note Number', { exact: true }).fill('90');
-  await auditPage.getByLabel('Note Name', { exact: true }).fill('Audit cash reconciliation');
-  await auditPage.getByLabel('Note Description', { exact: true }).fill('Synthetic acceptance hierarchy');
+  await auditPage.getByLabel('Note Number').fill('90');
+  await auditPage.getByLabel('Note Name').fill('Audit cash reconciliation');
+  await auditPage.getByLabel('Note Description').fill('Synthetic acceptance hierarchy');
   await auditPage.getByRole('switch', { name: 'Want to add Calculation?' }).check();
   await auditPage.getByRole('button', { name: 'Add breakdown row', exact: true }).click();
   await auditPage.getByLabel('Row 1 Particulars', { exact: true }).fill('Cash reconciliation item');
@@ -131,10 +131,10 @@ try {
     await auditPage.getByLabel('Custom Note Title', { exact: true }).fill(title);
     await auditPage.getByRole('button', { name: 'Use Title', exact: true }).click();
     await auditPage.getByRole('button', { name: 'Proceed to Add Note', exact: true }).click();
-    await auditPage.getByLabel('Note Number', { exact: true }).fill(noteNumber);
-    await auditPage.getByLabel('Note Title', { exact: true }).fill(title);
+    await auditPage.getByLabel('Note Number').fill(noteNumber);
+    await auditPage.getByLabel('Note Title').fill(title);
     if (parentLabel) {
-      await auditPage.getByLabel('Parent Note (Optional)', { exact: true }).selectOption({ label: parentLabel });
+      await auditPage.getByLabel('Parent Note (Optional)').selectOption({ label: parentLabel });
     }
     if (current !== null) await auditPage.getByLabel('30 JUN 2026 (BDT)', { exact: true }).fill(String(current));
     if (prior !== null) await auditPage.getByLabel('01 JUL 2025 (BDT)', { exact: true }).fill(String(prior));
