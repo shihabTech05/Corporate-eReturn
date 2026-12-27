@@ -500,6 +500,7 @@ try {
   assert.equal(await handoffPage.getByLabel('Gross Amount', { exact: true }).inputValue(), '1000');
   assert.equal(await handoffPage.getByLabel('Agreement No', { exact: true }).inputValue(), 'AUDIT-AGREEMENT');
   assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  await handoffPage.getByLabel('Depositing Authority / Person / Company', { exact: true }).fill('AUDIT DEVELOPER');
   await handoffPage.getByLabel('Payment Document Type', { exact: true }).selectOption('Certificate');
   await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).fill('AUDIT-SIGNING-CERT');
   await handoffPage.getByLabel('Challan/ Certificate Date', { exact: true }).fill('2025-12-01');
