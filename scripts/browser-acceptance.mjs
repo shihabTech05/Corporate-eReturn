@@ -417,6 +417,7 @@ try {
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
   assert.equal(await handoffPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '321');
+  await handoffPage.locator('.r-form-group-button').filter({ hasText: 'Dividend (Any kind)' }).click();
   await handoffPage.getByLabel('Depositing Authority / Person / Company', { exact: true }).fill('AUDIT DIVIDEND COMPANY');
   await handoffPage.getByLabel('Payment Document Type', { exact: true }).selectOption('Certificate');
   await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).fill('AUDIT-DIVIDEND-INLINE');
