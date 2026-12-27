@@ -763,6 +763,10 @@ try {
   await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
   assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
   assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('Yes', { exact: true }).isChecked(), true);
+  const sourceCreditBeforeSigningClaim = await sourceCredit();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
   // Signing money: staging-observed fields and gross-income propagation.
   await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Signing Money/Other benefits from the Developer');
   await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
@@ -799,7 +803,11 @@ try {
   assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '30');
   assert.match(await handoffPage.locator('.r-entry').innerText(), /Saved claim:.*75/);
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  assert.equal(await handoffPage.getByLabel('Saved dividend and signing-money claims', { exact: true }).inputValue(), '75');
+  assert.equal(
+    Number(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue()),
+    sourceCreditBeforeSigningClaim + 75,
+    'the saved signing-money claim increases the existing source-tax credit total',
+  );
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
