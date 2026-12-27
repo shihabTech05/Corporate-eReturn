@@ -83,7 +83,7 @@ export function buildNoteHierarchy(
 export function wouldCreateNoteCycle(
   currentId: string | null,
   proposedParentId: string | null,
-  notes: readonly StandaloneNoteItem[],
+  notes: readonly { readonly id: string; readonly parentId: string | null }[],
 ): boolean {
   if (!proposedParentId) {
     return false;

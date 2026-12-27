@@ -506,7 +506,7 @@
     [mode]="editorMode()"
     [initialTitle]="editorInitialTitle()"
     [editingNode]="editorMode() === 'edit' ? selectedNote() : null"
-    [standaloneParentCandidates]="notesState.activeData()?.notes ?? []"
+    [parentCandidates]="noteRegistry.unifiedFlatNotes()"
     [allNoteAssignments]="noteRegistry.allNoteAssignments()"
     [currentPeriodLabel]="currentPeriodLabel"
     [priorPeriodLabel]="priorPeriodLabel"
