@@ -212,6 +212,10 @@ try {
   assert.equal(persistedByNumber['90.1.2'].parentId, persistedByNumber['90.1'].id);
   const levelTwoToggle = auditPage.getByRole('button', { name: 'Toggle sub-notes for 90.1 Audit level two', exact: true });
   if (await levelTwoToggle.getAttribute('aria-expanded') !== 'true') await levelTwoToggle.click();
+  await auditPage.waitForFunction(() => {
+    const toggle = document.querySelector('button[aria-label="Toggle sub-notes for 90.1 Audit level two"]');
+    return toggle?.getAttribute('aria-expanded') === 'true';
+  });
   assert.equal(await levelTwoToggle.getAttribute('aria-expanded'), 'true');
   const persistedTotals = await auditPage.locator('.er-note-summary-table:visible tfoot').innerText();
   assert.match(persistedTotals, /40/);
