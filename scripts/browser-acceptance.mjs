@@ -386,8 +386,8 @@ try {
   await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
   // Values from the previous generic form remain accessible when switching types.
   await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Signing Money/Other benefits from the Developer' });
-  await handoffPage.getByLabel('Asset / property description', { exact: true }).fill('Previously entered detail');
-  await handoffPage.getByLabel('Tax deducted at source (TDS)', { exact: true }).fill('67');
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('Previously entered detail');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('67');
   await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Transfer of share of listed Company (Individual)' });
   await handoffPage.getByText('Previously entered details', { exact: true }).click();
   assert.equal(await handoffPage.getByLabel('Asset / property description', { exact: true }).inputValue(), 'Previously entered detail');
