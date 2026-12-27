@@ -70,13 +70,8 @@ try {
   await page.getByText('Padma Textiles Ltd.', { exact: true }).first().waitFor();
   await page.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
   await page.getByRole('button', { name: 'Print', exact: true }).waitFor();
-  await page.getByRole('button', { name: /Next: Income computation sheet/i }).click();
-  await page.getByRole('button', { name: /Next: Appendix 10/i }).click();
-  await page.locator('header').getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByText('Step 10 of 10', { exact: true }).waitFor();
   // Corporate account calculation → three-level notes → statement → report view.
-  await page.goto(base + 'audited-accounts?tab=balance-sheet');
+  await page.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await page.getByRole('button', { name: /Current assets/ }).click();
   await page.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
   await page.getByLabel('Note number', { exact: true }).fill('90');
@@ -118,6 +113,11 @@ try {
   await page.goto(base + 'audited-accounts?tab=auditor-report-view');
   await page.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
   await page.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
+  await page.getByRole('button', { name: /Next: Income computation sheet/i }).click();
+  await page.getByRole('button', { name: /Next: Appendix 10/i }).click();
+  await page.locator('header').getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByText('Step 10 of 10', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 
