@@ -114,6 +114,7 @@ try {
   await auditPage.getByRole('button', { name: 'Add note and breakdown for Cash in hand', exact: true }).click();
   await auditPage.getByLabel('Note Number').fill('90');
   await auditPage.getByLabel('Note Name').fill('Audit cash reconciliation');
+  await auditPage.getByRole('button', { name: /Note Description/ }).click();
   await auditPage.getByLabel('Note Description').fill('Synthetic acceptance hierarchy');
   await auditPage.getByRole('switch', { name: 'Want to add Calculation?' }).check();
   await auditPage.getByRole('button', { name: 'Add breakdown row', exact: true }).click();
