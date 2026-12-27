@@ -112,14 +112,12 @@ try {
   await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
   const currentAssetGroup = auditPage.locator('.er-stmt-group-toggle').filter({ hasText: /^Current Asset$/ }).first();
   const ensureCurrentAssetGroupOpen = async () => {
-    if (await currentAssetGroup.getAttribute('aria-expanded') !== 'true') {
-      await currentAssetGroup.click();
-      await auditPage.waitForFunction(() => {
-        const group = Array.from(document.querySelectorAll('.er-stmt-group-toggle'))
-          .find((button) => button.textContent?.trim() === 'Current Asset');
-        return group?.getAttribute('aria-expanded') === 'true';
-      });
-    }
+    await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
+    await auditPage.waitForFunction(() => {
+      const group = Array.from(document.querySelectorAll('.er-stmt-group-toggle'))
+        .find((button) => button.textContent?.trim() === 'Current Asset');
+      return group?.getAttribute('aria-expanded') === 'true';
+    });
   };
   await ensureCurrentAssetGroupOpen();
   await auditPage.getByRole('button', { name: 'Add note and breakdown for Cash in hand', exact: true }).click();
