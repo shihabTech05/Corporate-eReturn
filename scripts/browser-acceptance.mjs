@@ -427,6 +427,27 @@ try {
   await handoffPage.locator('[data-act="r-gain-group"][data-id="11"]').click();
   assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
   assert.equal(await handoffPage.getByLabel('Description of the Asset', { exact: true }).inputValue(), 'AUDIT ASSET');
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Gain subject to reduced tax rate');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  await handoffPage.getByLabel('Sales Value/Fair Market Value', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('400');
+  await handoffPage.getByLabel('Transfer Related Expenses', { exact: true }).fill('100');
+  assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
+  await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).fill('100');
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '400');
+  await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).fill('500');
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '0');
+  await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).fill('600');
+  assert.equal(await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).inputValue(), '0');
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '500');
+  await handoffPage.getByLabel('Applicable Tax as per SRO', { exact: true }).fill('25');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="12"]').click();
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '500');
+  assert.equal(await handoffPage.getByLabel('Applicable Tax as per SRO', { exact: true }).inputValue(), '25');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
