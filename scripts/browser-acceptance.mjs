@@ -133,6 +133,7 @@ try {
     const debug = await auditPage.evaluate(() => ({
       cashButtons: Array.from(document.querySelectorAll('button')).filter((button) => /cash in hand/i.test(button.getAttribute('aria-label') ?? '')).map((button) => ({ label: button.getAttribute('aria-label'), text: button.innerText, visible: !!button.getClientRects().length })),
       groups: Array.from(document.querySelectorAll('.er-stmt-group-toggle')).map((button) => ({ label: button.innerText, expanded: button.getAttribute('aria-expanded') })),
+      inputs: Array.from(document.querySelectorAll('input,textarea,select')).filter((input) => input.getClientRects().length).map((input) => ({ label: input.labels?.[0]?.innerText ?? '', value: input.value, checked: input.checked })),
       body: document.body.innerText.slice(-5000),
       storageKeys: Object.keys(localStorage),
     }));
