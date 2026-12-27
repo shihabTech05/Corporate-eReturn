@@ -161,7 +161,8 @@ try {
   await addAuditNote('90.1.1', 'Audit level three A', '90.1 Audit level two', 17, -9);
   await addAuditNote('90.1.2', 'Audit level three B', '90.1 Audit level two', 23, 14);
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
-  await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit level two' }).click();
+  await auditPage.locator('.er-note-summary-table .er-child-link').filter({ hasText: 'Audit level two' }).click();
+  await auditPage.getByRole('heading', { name: /Audit level two/, exact: false }).waitFor();
   const childTotals = await auditPage.locator('.er-note-summary-table tfoot').innerText();
   if (!/40/.test(childTotals) || !/5/.test(childTotals)) {
     const debug = await auditPage.evaluate(() => ({
@@ -180,7 +181,8 @@ try {
   await auditPage.reload();
   await auditPage.getByRole('tab', { name: 'Notes', exact: true }).click();
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
-  await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit level two' }).click();
+  await auditPage.locator('.er-note-summary-table .er-child-link').filter({ hasText: 'Audit level two' }).click();
+  await auditPage.getByRole('heading', { name: /Audit level two/, exact: false }).waitFor();
   const persistedTotals = await auditPage.locator('.er-note-summary-table tfoot').innerText();
   assert.match(persistedTotals, /40/);
   assert.match(persistedTotals, /5/);
