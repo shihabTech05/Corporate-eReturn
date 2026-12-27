@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AssessmentFieldsetComponent } from '../../../shared/components/assessment-fieldset/assessment-fieldset.component';
 import { AssessmentStepNavComponent } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
 import type { AssessmentStepNavItem } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
@@ -41,6 +42,7 @@ import {
     CommonModule,
     FormsModule,
     AssessmentStepNavComponent,
+    AssessmentFieldsetComponent,
     AppButtonComponent,
     ConfirmDialogComponent,
     DetailDrawerComponent,
@@ -239,11 +241,15 @@ import {
               </div>
             }
 
-            <fieldset class="border-0 p-0 m-0">
-              <legend class="form-label small fw-semibold text-dark mb-2">
-                Location <span class="text-danger">*</span>
-              </legend>
-              <div class="d-flex flex-column gap-2" id="er-ap-location">
+            <er-assessment-fieldset
+              id="er-ap-location"
+              label="Location"
+              [required]="true"
+              legendClass="form-label small fw-semibold text-dark mb-2"
+              [error]="errorMap()['businessLocation'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
+              <div class="d-flex flex-column gap-2">
                 @for (loc of locationOptions; track loc) {
                   <label class="er-radio-card" [class.is-selected]="businessLocation() === loc">
                     <input
@@ -258,10 +264,7 @@ import {
                   </label>
                 }
               </div>
-              @if (errorMap()['businessLocation']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-            </fieldset>
+            </er-assessment-fieldset>
 
             <fieldset class="border-0 p-0 m-0" id="er-ap-business-type">
               <legend class="form-label small fw-semibold text-dark mb-2">

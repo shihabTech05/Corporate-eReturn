@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AssessmentFieldsetComponent } from '../../../shared/components/assessment-fieldset/assessment-fieldset.component';
 import { AssessmentStepNavComponent } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
 import type { AssessmentStepNavItem } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
@@ -39,7 +40,7 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
 @Component({
   selector: 'er-assessment-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule, AssessmentStepNavComponent],
+  imports: [CommonModule, FormsModule, AssessmentStepNavComponent, AssessmentFieldsetComponent],
   template: `
     <div [class.er-card]="!embeddedInPanel" [class.p-3]="!embeddedInPanel" [class.p-md-4]="!embeddedInPanel">
       <!-- Wizard Progress Header -->
@@ -179,22 +180,27 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
             }
 
             <div class="col-12">
-              <div class="form-label fw-medium small mb-2">Principal business location <span class="text-danger">*</span></div>
-              <div class="d-flex flex-wrap gap-2" id="wiz-location">
-                @for (loc of locationOptions; track loc) {
-                  <button
-                    type="button"
-                    class="er-wiz-choice"
-                    [class.is-selected]="businessLocation() === loc"
-                    (click)="businessLocation.set(loc); clearError('businessLocation')"
-                  >
-                    {{ loc }}
-                  </button>
-                }
-              </div>
-              @if (errorMap()['businessLocation']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
+              <er-assessment-fieldset
+                id="wiz-location"
+                label="Principal business location"
+                [required]="true"
+                legendClass="form-label fw-medium small mb-2"
+                [error]="errorMap()['businessLocation'] ?? null"
+                errorClass="invalid-feedback d-block mt-1"
+              >
+                <div class="d-flex flex-wrap gap-2">
+                  @for (loc of locationOptions; track loc) {
+                    <button
+                      type="button"
+                      class="er-wiz-choice"
+                      [class.is-selected]="businessLocation() === loc"
+                      (click)="businessLocation.set(loc); clearError('businessLocation')"
+                    >
+                      {{ loc }}
+                    </button>
+                  }
+                </div>
+              </er-assessment-fieldset>
             </div>
           </div>
         </section>
