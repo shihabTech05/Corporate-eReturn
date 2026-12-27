@@ -24,6 +24,7 @@ import {
   calculateChildSummaryTotals,
   filterNoteTree,
   findNoteInTree,
+  getEffectiveNoteAmounts,
 } from '../notes.rules';
 
 @Component({
