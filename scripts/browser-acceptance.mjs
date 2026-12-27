@@ -368,8 +368,8 @@ try {
   await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
   // Values from the previous generic form remain accessible when switching types.
   await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Signing Money/Other benefits from the Developer' });
-  await handoffPage.getByLabel('Asset / property description', { exact: true }).fill('Previously entered detail');
-  await handoffPage.getByLabel('Tax deducted at source (TDS)', { exact: true }).fill('67');
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('Previously entered detail');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('67');
   await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Transfer of share of listed Company (Individual)' });
   await handoffPage.getByText('Previously entered details', { exact: true }).click();
   assert.equal(await handoffPage.getByLabel('Asset / property description', { exact: true }).inputValue(), 'Previously entered detail');
@@ -448,6 +448,30 @@ try {
   await handoffPage.locator('[data-act="r-gain-group"][data-id="12"]').click();
   assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '500');
   assert.equal(await handoffPage.getByLabel('Applicable Tax as per SRO', { exact: true }).inputValue(), '25');
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  await handoffPage.getByLabel('Value of flat/building/floor space received from developer', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Cost of acquisition of the property handed over to developer', { exact: true }).fill('400');
+  assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
+  await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('Yes', { exact: true }).check();
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
+  assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
+  assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('Yes', { exact: true }).isChecked(), true);
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Signing Money/Other benefits from the Developer');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  await handoffPage.getByLabel('Gross Amount', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Gross Amount', { exact: true }).inputValue(), '1000');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
