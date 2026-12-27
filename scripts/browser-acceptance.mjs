@@ -163,10 +163,11 @@ try {
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
   await auditPage.locator('.er-note-summary-table .er-child-link').filter({ hasText: 'Audit level two' }).click();
   await auditPage.getByRole('heading', { name: /Audit level two/, exact: false }).waitFor();
-  const childTotals = await auditPage.locator('.er-note-summary-table tfoot').innerText();
+  const childTotals = await auditPage.locator('.er-note-summary-table:visible tfoot').innerText();
   if (!/40/.test(childTotals) || !/5/.test(childTotals)) {
     const debug = await auditPage.evaluate(() => ({
       noteStorage: Object.fromEntries(Object.entries(localStorage).filter(([key]) => /note/i.test(key))),
+      summaries: Array.from(document.querySelectorAll('.er-notes-detail-card')).map((card) => ({ visible: !!card.getClientRects().length, title: card.querySelector('h3')?.innerText ?? '', table: card.querySelector('.er-note-summary-table')?.innerText ?? '' })),
       summaryRows: Array.from(document.querySelectorAll('.er-note-summary-table tbody tr')).map((row) => row.innerText),
       noteTitle: document.querySelector('.er-notes-detail-card h3')?.innerText ?? '',
     }));
