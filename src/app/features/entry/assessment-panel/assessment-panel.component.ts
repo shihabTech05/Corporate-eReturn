@@ -815,7 +815,10 @@ export class AssessmentPanelComponent implements OnChanges {
     this.errorMap.set(next);
   }
 
-  protected jumpToStep(target: 1 | 2 | 3): void {
+  protected jumpToStep(target: number): void {
+    if (target !== 1 && target !== 2 && target !== 3) {
+      return;
+    }
     if (target === this.currentStep()) {
       return;
     }
