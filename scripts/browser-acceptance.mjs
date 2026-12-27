@@ -380,6 +380,7 @@ try {
   await handoffPage.getByRole('group', { name: 'Any taxable income in the income year?' })
     .getByRole('radio', { name: 'Yes', exact: true }).check();
   await handoffPage.locator('[data-rhead="financialAssets"]').check();
+  await handoffPage.locator('[data-rhead="otherSources"]').check();
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
   const restoredTds = handoffPage.locator('.r-totals > div')
