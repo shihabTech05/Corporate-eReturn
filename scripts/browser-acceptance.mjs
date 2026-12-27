@@ -465,7 +465,7 @@ try {
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
   await handoffPage.locator('.r-entry').last().getByRole('button', { name: 'Remove declaration', exact: true }).click();
-  await enterInlineClaim('financialAssets', 'Interest/Profit (Bank/FI)', 'AUDIT-BANK-INLINE', 60);
+  await enterInlineClaim('financialAssets', 'Interest/Profit (Bank/FI)', 'AUDIT-BANK-INLINE', 60, true);
   assert.equal(await sourceCredit(), 456);
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.locator('[data-act="r-income"][data-id="financialAssets"]').click();
