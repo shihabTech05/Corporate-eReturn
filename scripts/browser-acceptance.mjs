@@ -313,7 +313,7 @@ try {
   assert.equal(await handoffPage.getByLabel('Return scheme', { exact: true }).count(), 1);
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
-  await handoffPage.getByRole('button', { name: 'Add first declaration', exact: true }).click();
+  await handoffPage.locator('.r-form-empty').getByRole('button', { name: 'Add declaration', exact: true }).click();
   await handoffPage.getByLabel('Financial asset type', { exact: true }).waitFor();
   await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
   await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
@@ -440,7 +440,8 @@ try {
   const enterInlineClaim = async (category, type, reference, amount, duplicate = false) => {
     await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
     await handoffPage.locator(`[data-act="r-income"][data-id="${category}"]`).click();
-    await handoffPage.getByRole('button', { name: duplicate ? 'Add declaration' : 'Add first declaration', exact: true }).click();
+    if (duplicate) await handoffPage.locator('.r-income-card-actions').getByRole('button', { name: 'Add declaration', exact: true }).click();
+    else await handoffPage.locator('.r-form-empty').getByRole('button', { name: 'Add declaration', exact: true }).click();
     const typeLabel = category === 'financialAssets' ? 'Financial asset type' : 'Other source type';
     await handoffPage.getByLabel(typeLabel, { exact: true }).last().selectOption({ label: type });
     await handoffPage.getByLabel('TDS', { exact: true }).last().fill(String(amount));
