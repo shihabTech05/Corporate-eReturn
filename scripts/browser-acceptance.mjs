@@ -531,6 +531,8 @@ try {
   const meetingCreditBefore = Number(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue());
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  const declaredIncomeBeforeMeetingFee = Number(await handoffPage.locator('[data-r-declared-total]').innerText());
+  assert.equal(declaredIncomeBeforeMeetingFee, 500, 'the existing dividend remains in the declared-income aggregate');
   await handoffPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
   await handoffPage.locator('[data-rbind="entries.otherSources.1.type"]').selectOption({ label: 'Meeting Fee/Honorarium etc. (with TDS)' });
   await handoffPage.locator('[data-rbind="entries.otherSources.1.grossAmountReceived"]').fill('1000');
@@ -538,7 +540,11 @@ try {
   const meetingNet = handoffPage.locator('#r-entries-otherSources-1-netIncome');
   assert.equal(await meetingNet.inputValue(), '800');
   assert.equal(await meetingNet.getAttribute('readonly'), '');
-  assert.equal(await handoffPage.locator('[data-r-declared-total]').innerText(), '800');
+  assert.equal(
+    Number(await handoffPage.locator('[data-r-declared-total]').innerText()),
+    declaredIncomeBeforeMeetingFee + 800,
+    'the meeting-fee net adds 800 without removing prior declared income',
+  );
   await handoffPage.locator('[data-rbind="entries.otherSources.1.tds"]').fill('75');
   await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
   await handoffPage.reload();
