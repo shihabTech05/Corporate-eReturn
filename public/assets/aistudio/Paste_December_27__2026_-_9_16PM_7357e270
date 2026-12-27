@@ -1,0 +1,157 @@
+# CORPORATE eRETURN — GEMINI AI STUDIO MASTER EXECUTION PROMPT
+
+## Mission
+Continue the existing Corporate eReturn interactive prototype in the `shihabTech05/Corporate-eReturn` repository. First establish complete, evidence-backed understanding of the accessible project and reference content, then implement the requested unified, reusable UI system and complete the specified journeys. This is an implementation task, not an audit-only handoff. Do not stop after an inventory, report, or plan when the source is available and the work can proceed.
+
+The target is 100% content and behavior coverage of the **verified, in-scope source material**. Never claim 100% when any source is inaccessible, a requirement is unmapped, behavior is only guessed, or acceptance evidence is missing. Use `PASS`, `FAIL`, and `UNVERIFIED` with direct evidence. Do not invent tax rules, values, fields, results, or proof.
+
+Treat this as one continuous assignment: do not split it into batches or stop for another prompt after the audit. Report milestones while continuing all actionable work.
+
+## Authoritative starting point — refresh before editing
+
+Repository: `https://github.com/shihabTech05/Corporate-eReturn`
+
+The latest repository checkpoint observed for this audit was Main SHA `202dc7cad08bb4d932c16c24da373b6f3a35b45a` (`refactor(entry): refactor business type fieldset and close button`), parent `5bab06e6d48f4d9040c349efc30783fbb5807672`. No open PRs were observed. GitHub Pages workflow run `52122332000` (run 165) for the Main push completed successfully. The public release marker was not independently read in this audit, so current production SHA parity is `UNVERIFIED` until you fetch `release.json` from the live site and compare it with Main.
+
+Recorded live routes to re-check:
+- Dashboard: `https://shihabtech05.github.io/Corporate-eReturn/`
+- Rev10 interactive prototype: `https://shihabtech05.github.io/Corporate-eReturn/corporate-ereturn-interactive-prototype-rev10.html#/assessment`
+
+Refresh current Main, open PRs, exact-head checks, latest Pages deployment and served release marker before relying on this checkpoint. Do not overwrite newer work. The user’s current uploaded project is `corporate-ereturn (5).zip`; inspect it fully and reconcile it with refreshed Main. The attachment is not a byte-for-byte repository snapshot: its `bun.lock` is 0 bytes, while the observed Main lockfile is 102,534 bytes. Several sampled source files match Main, but that does not make the entire ZIP current. Do not replace the repository with this ZIP or use its empty lockfile for a frozen install. Restore the lockfile from the current authoritative branch or regenerate it from the package manifest, then prove the resulting dependency graph with CI.
+
+The inspected manifest has Angular core packages at `^22.3.4`, Angular CLI/build at `^22.3.2`, TypeScript `~6.0.3`, and Bootstrap `^5.3.9`. Official Angular release documentation reports Angular 22 as active and documents v22.3 as the current 2026 minor; official Bootstrap documentation reports v5.3.9 as the latest v5 patch while v6 is alpha. Do not use Bootstrap 6 alpha in this production prototype. At execution time verify the latest stable compatible patch from the official sources (`https://angular.dev/reference/releases`, `https://getbootstrap.com/docs/versions/`); align the Angular toolchain only as needed, regenerate the Bun lockfile, and run the complete applicable CI. Do not upgrade for appearance alone.
+
+## Findings from the uploaded project audit — verify and resolve in implementation
+
+The following are concrete starting findings from the static audit of `corporate-ereturn (5).zip`; refresh them against current Main and runtime behavior rather than treating this list as completed fixes:
+
+1. **Dependency reproducibility blocker — empty `bun.lock`.** The ZIP’s lockfile is 0 bytes, yet `.github/workflows/deploy-pages.yml` uses `bun install --frozen-lockfile`. Do not run release/CI from this attachment as if it were complete. Restore the lockfile from current Main if that version remains compatible, otherwise generate a valid lock from the checked manifest. Commit the lockfile with its matching manifest and prove frozen install, lint, tests, build and browser acceptance.
+2. **Regular-return route drift.** `src/app/features/entry/service-selection/regular-return-prototype-url.rules.ts` and its tests point the dashboard CTA at `corporate-full-flow-prototype-rev09.html#/regular`; `service-selection.component.ts` saves business/year context to localStorage and then navigates to that URL. Rev10 is a separate, newer prototype asset with the full-width shared gutter and assessment layout work. Decide the one canonical regular-return runtime after comparing content and context handoff. If switching to Rev10, update the URL builder, asset, tests and browser acceptance together and prove all seven stages, restoration and handoff. Do not leave two silently divergent supported journeys or simply change the URL without verifying behavior.
+3. **Capital Gain developer allocation wiring.** Reconcile the “allocate tax in 3 years?” field, its seeded default and downstream effect as described in the Capital Gains section below.
+4. **Stale project instructions.** The ZIP README still describes an AI Studio app, `npm install` and `GEMINI_API_KEY`; the repository is an Angular/Bun UI prototype and the inspected source does not contain a Gemini SDK/API integration. Replace misleading run/setup instructions with the actual Bun/Angular workflow after checking the current branch. Do not add an API or secret handling to satisfy stale boilerplate. Inspect `metadata.json`’s AI capability string, but do not treat metadata alone as a feature requirement or remove it without understanding its purpose.
+5. **Prior parity audit items.** Re-test the earlier V13 parity findings against this exact code: draft restoration and assessment-year isolation; truthful save feedback when storage fails; correct date derivation; accessible mobile Save Draft label; and visual parity against the approved screens. Static code contains corresponding draft scoping/save aggregation/date logic and the audited-account save button has an accessible label, but this audit did not run the relevant browser journeys. These are `UNVERIFIED` until runtime acceptance proves them.
+
+The inspected ZIP contains 429 archive entries, 349 non-directory files, 169 `src/app` files and 36 `public/assets/aistudio` items (26 PNG, 6 TXT, one PDF, one extensionless asset and two byte-identical V13 HTML exports). The V13 references are not the Angular runtime; confirm `angular.json` exclusions before packaging/deploying. Three public prototype assets exist (Rev08, Rev09 and Rev10); avoid accidental stale-route drift.
+
+This audit did not run local tests, a browser session, staging, or the live release-marker check. A successful Main workflow is evidence about its exact Main SHA only, not the uploaded ZIP or any unsampled requirement. Preserve these exact statuses as `UNVERIFIED` until new evidence exists.
+
+## Source access and completeness gate
+
+Before implementation, make a source manifest of every relevant input you can actually access. For each item record: exact name/path/URL, type, accessible status, whether opened and reviewed, what it is authoritative for, and any unreadable or missing part. Inspect every item in each supplied reference set; do not sample only a few screenshots.
+
+Required inputs to locate and inspect where available:
+
+1. The complete current repository at refreshed authoritative Main: application routes, components, shared UI, styles/tokens, assets, package files, scripts, tests and build/deployment workflow.
+2. The current user-uploaded `corporate-ereturn (5).zip` included in `source_material/`, plus `Corporate_eReturn_V9 (1) (2).html`, every supplied screenshot, `code(1).zip`, and `interface.pdf`. The earlier context pack records 12 dated screenshots; the older field audit records 11. Reconcile the count against actual files, list exact filenames and review every relevant screen rather than sampling. Review the full HTML and all pages/screens. Record any unavailable attachment explicitly. Treat the new ZIP as the requested audit snapshot, but reconcile it against Main before editing.
+3. Every item under `public/assets/aistudio/`, including screenshots, prompt/audit text, PDF, extensionless export and both V13 HTML exports. The recorded Main contained 36 items: 26 PNGs, 6 TXT files, one PDF, one extensionless export and two byte-identical V13 HTML exports. Refresh that inventory and inspect all distinct content. V13 is reference/audit material; `angular.json` excludes this folder from production. It is not the Angular application runtime and must not be copied into production as a replacement app.
+4. The provided Capital Gain Figma reference and current staging/live pages, if access is available. Record exact URL/page and observed states. Figma and screenshots are visual/interaction references; they do not override verified tax rules or current source contracts.
+5. The canonical eReturn field audit/execution notes if supplied or accessible in the working context. Use its latest entry as current and treat earlier entries as history.
+
+Do not imply this prompt grants access to attachments, Figma, staging, GitHub, or the canonical audit. If an item is not accessible, name the exact item and the specific content you could not inspect. Continue all independent work that is safe, but label any affected requirements `UNVERIFIED`; never fill gaps with assumptions. Do not call the source gate complete while required source content remains unavailable.
+
+## Source precedence and preservation
+
+Resolve conflicts in this order:
+1. Latest verified repository Main and existing application contracts.
+2. Applicable official/legal tax source material already provided or explicitly linked in the project.
+3. Supplied HTML, every relevant screenshot, Figma and observed live/staging behavior for the intended UI and interaction.
+4. Approved project decisions and the latest canonical audit entry.
+5. Older exports and notes as historical evidence only.
+
+Use references to recover intended UI, content and behavior; do not treat an older HTML export, Gemini-generated code, screenshot, or Figma mock as authority to silently change tax/business rules. Preserve existing field names, copy, options, ordering, defaults, read-only/disabled status, calculations, conditional behavior and downstream destinations unless a newer authoritative source proves a correction. Keep English and Bengali content and expansion behavior wherever present. Do not apply another product’s design tokens or terminology to eReturn.
+
+No new backend, API, database, authentication, security, payment, infrastructure, tax rules or unrelated feature. This is an interactive UI prototype with existing in-browser state/simulation. Keep it that way. Do not imply a simulated save/submission is a real filing or persisted server transaction.
+
+## Full journeys to implement and verify
+
+Deliver both end-to-end journeys, preserving their distinct structure and content:
+
+### A. Regular income tax return and assessment
+
+From the regular return entry, complete the assessment and return journey through its final review/return view. Preserve the existing seven top-level stages where the source confirms them: Assessment, Income, Rebate, Expenditure, Asset & liabilities, Tax & payment, and Return view. Cover the exact assessment form and all later in-scope screens, including next/back, edit/review, validations, conditional sections, calculations already implemented, save/resume behavior, and recovery states.
+
+Assessment information includes the exact source-defined return scheme, assessment year, income-year scheme and dates, resident status, location, business type/nature, company/status conditions and other assessment fields shown by the references. The supplied regular-return screenshot visibly includes minimum 10% share through IPO, compliance with transaction through bank transfer, nature of business and DVC number; map their exact labels, choices, conditions and order against all sources. Match the correct form for the individual/regular journey. Do not insert corporate-only fields into it.
+
+For heads of income, map every source-defined field and option, including the seven core heads (employment, rent, agriculture, business/profession, capital gains, financial assets, other sources) and applicable supplementary income-source questions (partner firm, member of an AoP, foreign income, spouse/minor income, and any other source in the current authoritative material). Preserve the yes/no gate, checkbox dependencies, exempt income, voluntary disclosure, CSR donation, investment rebate and all source-specific deductions in their proper locations. Deductions remain inline on the declaration page where their source is selected. Do not introduce a separate ledger module.
+
+### B. Corporate audited account through final auditor’s report
+
+From the audited-account entry, complete assessment setup through the final auditor’s report view, including the statement and computation stages shown in source material. Preserve the correct corporate assessment flow and its three screenshot-aligned assessment steps where the latest source confirms them. Include the start/empty state and full journey after starting. Do not replace this journey with the individual regular-return flow or merge different assessment UIs into one generic form.
+
+Map and preserve the exact company/business status and assessment-period inputs; consolidated/separate basis; current and comparative financial statement values; asset, equity and liability classifications; bank details; accounting-note and calculation behavior; audit opinions; professional/signatory information; report upload/adoption and final report presentation; computation adjustments; Appendix 10; and revised-return reference/reason when present in the authoritative content. Maintain calculation → note → second-level note → third-level note relationships. Preserve signed breakdowns, custom fields, search/Manage Fields, row/column actions, and add/edit/remove controls only where shown in the source. Preserve each existing formula and link statement values to totals, computation, note rollups and final auditor report. Do not claim a calculation is certified solely because a prototype displays a value.
+
+### Capital Gains and reusable income UI
+
+Apply the Capital Gain UI/UX direction as the reusable interaction pattern for similar income and declaration sections: consistent fieldsets, question/answer controls, help text, conditional groups, spacing, validation, review summary and navigation. Reuse shared components and tokens; keep category-specific labels, fields, choices, dependencies and rules distinct. Audit all Capital Gain categories and every source-defined field. The Rev10 code in the current uploaded snapshot contains these 13 categories; reconcile each exact label against current Main, the full field audit, screenshots and Figma: (1) Transfer of property (Land Only); (2) Transfer of property (House/Apartment); (3) Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.; (4) Signing Money/Other benefits from the Developer; (5) Compensation against property acquisition; (6) Transfer of share of listed Company (Individual); (7) Transfer of share of listed Company (Director/Sponsor/Placement Shareholder); (8) Transfer of share of not-listed Company/Private Limited Company; (9) Transfer of business or undertaking; (10) Transfer of personal effects (Gold, Silver, Gems, Diamond, Coin, Metal, Ornament); (11) Transfer of valuable assets (Painting, Antiques, Club Membership); (12) Other capital gain; and (13) Gain subject to reduced tax rate. Do not take Figma’s category list as tax authority.
+
+A static-code discrepancy needs a focused source check: in Rev10, the “Allocate tax in 3 years?” field appears in developer-related conditional field paths, while `rCreateGainEntry` seeds `allocateThreeYears: "No"` for the non-cash developer benefit category. Determine from the authoritative screenshot/HTML/tax source which category owns the question, whether it should appear in one or both developer paths, and how the answer changes the review/computation. Fix the control, default, state, validation and downstream behavior together only after confirming the source. Until then mark the rule `UNVERIFIED`; do not invent tax allocation math.
+
+## Required 100% content and behavior map
+
+Build a traceable matrix before and during implementation with one row for every distinct screen, field, label, option, action, validation, conditional branch, calculation, state, navigation edge and downstream review/report destination. Include at least:
+
+- Journey, route/screen and step.
+- Exact field/control name and visible English/Bengali label.
+- Type, order, group, required/optional status, default and read-only/disabled status.
+- Complete option list and selected-value behavior.
+- Visibility/enabling dependencies and what happens for each branch.
+- Validation, error copy, recovery, and keyboard/screen-reader labeling.
+- Calculation or business-rule source, if applicable; never infer it.
+- State storage and refresh/draft/resume behavior in the current prototype.
+- Where the value appears next: review, calculation, statement, note, report, or final view.
+- Source evidence (file and page/section/screenshot or code path) and acceptance evidence.
+- `PASS`, `FAIL`, or `UNVERIFIED` status with a concrete reason.
+
+Known coverage areas include assessment years/periods, scheme, residency and locations; business/assesse status and conditions; all income heads and supplemental sources; exemptions, rebates, donations and inline deductions; capital gain category paths; financial statements, comparative periods, notes and nested breakdowns; audit/report details; review and final views; validation and persistence. Reconcile these against every source. The matrix denominator must be explicit, based on distinct mapped requirements, and deduplicated transparently. A route existing, a static screenshot, or a checkbox being clickable is not proof that the full row passes.
+
+## Component architecture and current completed work
+
+Use and extend the production Angular application under `src/`, with the existing component patterns and Bootstrap implementation. Do not implement V13 as a parallel runtime. Inspect current Main before editing and build an actual dependency map: routes → screens → shared components → state/services → review/report outputs.
+
+The latest recorded work already added/reused:
+- `AssessmentFieldsetComponent`, used for location groups and, in the latest fix, taxable-income, exemption and CSR groups in both forms.
+- `AssessmentStepNavComponent` and shared matching option lists in `assessment-flow.rules.ts`.
+- `AssessmentPanelComponent`, currently imported by `service-context-view.component.ts` as the active assessment implementation.
+- `AssessmentWizardComponent`, a distinct legacy component not found in the previously audited route/component references. Verify current usage before changing it; do not delete or silently redirect it.
+- `ShellStateService` draft scope keyed by `businessId::assessmentYear`.
+
+PRs #41, #42 and #43 and their accepted Main deployments are completed baseline work. Preserve the exact option lists/order, separate taxable-income ordering, wrappers, copy, behavior, conditions and state. Do not redo these changes unless current evidence shows a regression. Reconcile new component work with the latest Main and active PRs.
+
+Extract a shared component only when the source shows the same interaction and behavior. Share structure and tokens while allowing explicit variants/configuration for truly different forms. Avoid a lowest-common-denominator component that erases real differences. Use semantic Angular components, typed inputs/outputs, accessible native controls or equivalent behavior, and the established project conventions. Keep business logic out of presentation-only wrappers when the existing application has a clear rules/state layer.
+
+## Visual, responsive and accessibility requirements
+
+Match the supplied approved screens and current eReturn design system. Use a fluid full-screen system with one consistent page gutter/margin. Do not constrain the complete application to a fixed-width centered page container. Keep content readable through responsive grids and section-level widths. Preserve the actual distinctions between the full regular-return workspace, assessment forms, corporate wizard/panel and report view; screenshots must not be blended into an invented layout.
+
+At desktop, tablet and mobile widths verify that the same content and actions remain available, with responsive reflow rather than lost fields. Check Bengali text growth, labels, help affordances, touch targets, focus, keyboard navigation, contrast, error association and modal/drawer focus/escape/scroll behavior wherever those controls exist. Preserve current approved fonts, colors, spacing and copy from the eReturn source. Do not invent a new visual brand. Use Bootstrap utilities/components where they match the existing design system; avoid layered CSS patches that mask a component/layout root cause.
+
+## Interaction and state acceptance
+
+For every applicable screen, verify the complete cycle: entry → action → visible response → next step → completion → recovery. Include initial/empty, loading where present, success, validation/error, retry, back, cancel/close, draft/save, refresh/resume, edit and confirmation paths that are supported by source. Confirm that switching a parent choice resets or retains dependent values exactly as the current rules specify. Confirm state in the review/report matches entered values and is not stale. Do not add persistence or security infrastructure; test only the existing UI prototype state contract.
+
+## Execution discipline
+
+1. Refresh latest Main, PRs, workflows and deployed SHA; inspect repository instructions and scripts. Confirm the current exact `bun.lock` is non-empty and consistent before any frozen install.
+2. Complete the source manifest and traceability map; identify exact conflicts and gaps, including ZIP/Main differences and the Rev09/Rev10 launch path.
+3. Reproduce each relevant baseline journey and record failures before editing.
+4. Implement the smallest coherent component-based fix that covers the mapped requirements and preserves current behavior.
+5. Run the repository’s applicable build, tests, lint/accessibility checks and interaction/regression acceptance. Do not weaken or delete tests to obtain a pass. Add focused tests only where needed to prove changed behavior.
+6. Recheck both journeys, all touched conditional branches, responsive layouts and affected existing features.
+7. Commit on a working branch and open/reconcile a PR against current Main. Preserve required branch protections, approvals and CI. Never force-push over others’ work or bypass a failed/required gate.
+8. After approval and successful required checks, merge through the authorized workflow, deploy the production Pages site, verify the served release marker equals the merged Main SHA, open the live route, and exercise the changed journey. A PR, build, preview or local simulation alone is not “live.”
+9. If some requirements cannot be completed because a source or access path is genuinely unavailable, finish and release any independent safe slice that passes all gates; report exact blocked rows and evidence without claiming full completion. Do not stop at an audit when resolvable implementation work remains.
+
+## Final handoff — required, evidence-based
+
+Return one concise but complete execution report containing:
+
+- Source manifest: every reviewed input and every inaccessible/missing item.
+- Current repository baseline, branch/PR, changed files and component map.
+- The requirement matrix and denominator, with counts of `PASS`, `FAIL`, `UNVERIFIED`; provide evidence for each nontrivial claim and link to the matrix artifact.
+- What was implemented and which existing behavior was preserved.
+- Applicable test/build/accessibility/interaction results, including failures and their resolution or exact status.
+- Production URL, merged Main SHA, deployed release marker SHA, and live journey evidence if actually released.
+- Exact remaining gaps, their source/evidence, and the next concrete action.
+- A full ready-to-save canonical execution-ledger update with date, source SHA, PR, tests, deployment evidence and `RESUME FROM HERE`. Do not claim you updated ChatGPT Library unless you had and used that capability.
+
+A “100%” claim is allowed only if the complete accessible scope is enumerated, the denominator is known, every required row is `PASS`, both complete journeys and regressions pass, and production verification is successful when release is in scope. Missing, unreadable, contradictory or untested content stays `UNVERIFIED` and blocks a full-coverage claim. Never round, estimate, or relabel it as complete.

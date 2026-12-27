@@ -250,7 +250,7 @@ try {
   await mobilePage.goto(base + 'audited-accounts?tab=notes');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   await mobilePage.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await mobilePage.goto(base + 'corporate-full-flow-prototype-rev09.html#/regular');
+  await mobilePage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
   assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
@@ -303,7 +303,7 @@ try {
   const handoffPage = await handoff.newPage();
   await handoffPage.goto(base);
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
-  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev09\.html#\/regular/);
+  await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
   const unlabelledAssessmentSelects = await handoffPage.locator('select').evaluateAll((selects) =>
     selects.filter((select) => !select.id || !Array.from(select.labels).some((label) => label.control === select))
@@ -329,7 +329,7 @@ try {
   });
   await handoffPage.reload();
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
-  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev09\.html#\/regular/);
+  await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
   await handoffPage.getByText('Meghna Imports Ltd. · AY 2024-2025', { exact: true }).waitFor();
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   const isolatedEntries = await handoffPage.evaluate(() => {
@@ -349,7 +349,7 @@ try {
   });
   await handoffPage.reload();
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
-  await handoffPage.waitForURL(/corporate-full-flow-prototype-rev09\.html#\/regular/);
+  await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
   await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
   await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
@@ -511,14 +511,14 @@ try {
   assert.match(await handoffPage.locator('#r-payment-net').innerText(), /454/);
   await handoffPage.locator('[data-act="r-step"][data-id="return"]').click();
   assert.match(await handoffPage.locator('.r-return-grid').innerText(), /454/);
-  const rev09Response = await handoffPage.goto(base + 'corporate-full-flow-prototype-rev09.html?acceptance=direct#/regular');
-  assert.equal(rev09Response?.status(), 200, 'Rev09 prototype must be served from the Pages build');
+  const rev10Response = await handoffPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?acceptance=direct#/regular');
+  assert.equal(rev10Response?.status(), 200, 'Rev10 prototype must be served from the Pages build');
   await handoffPage.locator('.r-workspace .r-steps').waitFor();
   assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
   assert.equal(await handoffPage.locator('.r-workspace .main-pane > .page-heading h1').innerText(), 'Assessment');
   assert.equal(await handoffPage.getByText('Step 1 of 7', { exact: true }).count(), 1);
-  const rev09Journey = [
+  const rev10Journey = [
     ['income', 'Income declarations'],
     ['rebate', 'Tax rebate and investment'],
     ['expenditure', 'Annual expenditure'],
@@ -527,7 +527,7 @@ try {
     ['return', 'Regular eReturn · Return View'],
   ];
   assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
-  for (const [step, heading] of rev09Journey) {
+  for (const [step, heading] of rev10Journey) {
     await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
     await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
   }
@@ -768,6 +768,7 @@ try {
   assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '500');
   assert.equal(await handoffPage.getByLabel('Applicable Tax as per SRO', { exact: true }).inputValue(), '25');
   await addCapitalGainEntry(handoffPage, 'Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.');
+  assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('No', { exact: true }).isChecked(), true);
   await handoffPage.getByLabel('Value of flat/building/floor space received from developer', { exact: true }).fill('1000');
   await handoffPage.getByLabel('Cost of acquisition of the property handed over to developer', { exact: true }).fill('400');
   assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
@@ -785,6 +786,7 @@ try {
   await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
   // Signing money: staging-observed fields and gross-income propagation.
   await addCapitalGainEntry(handoffPage, 'Signing Money/Other benefits from the Developer');
+  assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).count(), 0);
   await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('AUDIT SIGNING TEST');
   await handoffPage.getByLabel('Date of Acquisition / Purchase', { exact: true }).fill('2025-06-15');
   await handoffPage.getByLabel('Total Area', { exact: true }).fill('1');
