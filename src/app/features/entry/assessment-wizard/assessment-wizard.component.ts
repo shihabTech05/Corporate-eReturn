@@ -21,25 +21,11 @@ import {
   isValidIsoDate,
 } from '../../../core/state/workspace-slice.rules';
 import { BusinessStateService } from '../../business/business-state.service';
-
-export const ASSESSEE_STATUS_OPTIONS: readonly string[] = [
-  'Company',
-  'Firm',
-  'AOP',
-  'Trust',
-  'Co-Operative',
-  'Other Artificial Juridical Person',
-  'Local Authority',
-  'NGO',
-  'Corporation',
-  'Fund',
-];
-
-export const LOCATION_OPTIONS: readonly ('City Corporation' | 'EPZ' | 'Others')[] = [
-  'City Corporation',
-  'EPZ',
-  'Others',
-];
+import {
+  ASSESSEE_STATUS_OPTIONS,
+  INCOME_SOURCE_FLAGS,
+  LOCATION_OPTIONS,
+} from '../assessment-flow.rules';
 
 export const TAXABLE_INCOME_HEADS: readonly string[] = [
   'Income from Business',
@@ -48,12 +34,6 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
   'Capital Gains',
   'Income from Financial Assets',
   'Income from Other Sources',
-];
-
-export const INCOME_SOURCE_FLAGS: readonly string[] = [
-  'Income Earned outside Bangladesh',
-  'Any income from JV',
-  'Any income from subsidiary or associated income',
 ];
 
 @Component({
