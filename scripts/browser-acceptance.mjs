@@ -109,7 +109,13 @@ try {
   auditPage.on('pageerror', (error) => auditErrors.push(error.message));
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
-  await auditPage.getByRole('button', { name: /Current assets/ }).click();
+  const currentAssetsButton = auditPage.getByRole('button', { name: /Current assets/ });
+  try {
+    await currentAssetsButton.click({ timeout: 5000 });
+  } catch (error) {
+    const rendered = (await auditPage.locator('body').innerText()).slice(0, 2400);
+    throw new Error(`Current assets group was not available at ${auditPage.url()}: ${rendered}`, { cause: error });
+  }
   await auditPage.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
   await auditPage.getByLabel('Note number', { exact: true }).fill('90');
   await auditPage.getByLabel('Note name', { exact: true }).fill('Audit cash reconciliation');
