@@ -266,10 +266,14 @@ import {
               </div>
             </er-assessment-fieldset>
 
-            <fieldset class="border-0 p-0 m-0" id="er-ap-business-type">
-              <legend class="form-label small fw-semibold text-dark mb-2">
-                Business type <span class="text-danger">*</span>
-              </legend>
+            <er-assessment-fieldset
+              id="er-ap-business-type"
+              label="Business type"
+              [required]="true"
+              legendClass="form-label small fw-semibold text-dark mb-2"
+              [error]="errorMap()['businessType'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex flex-column gap-2">
                 @for (choice of businessTypeChoices; track choice.value) {
                   <label class="er-radio-card" [class.is-selected]="businessType() === choice.value">
@@ -288,10 +292,7 @@ import {
                   </label>
                 }
               </div>
-              @if (errorMap()['businessType']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-            </fieldset>
+            </er-assessment-fieldset>
           </section>
         }
 

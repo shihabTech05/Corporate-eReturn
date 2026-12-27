@@ -76,8 +76,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 />
                 <button
                   type="button"
-                  class="btn btn-sm btn-er-secondary rounded-circle d-inline-flex align-items-center justify-content-center"
-                  style="width: 40px; height: 40px; padding: 0;"
+                  class="btn btn-sm btn-er-secondary rounded-circle d-inline-flex align-items-center justify-content-center er-review-close-btn"
                   aria-label="Close review and return to assessment entry"
                   (click)="closeReview()"
                 >
@@ -789,6 +788,23 @@ type RegularPageView = 'start' | 'review' | 'summary';
       }
     </div>
   `,
+  styles: [
+    `
+      .er-review-close-btn {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        flex: 0 0 auto;
+      }
+
+      @media (max-width: 760px) {
+        .er-review-close-btn {
+          width: 44px;
+          height: 44px;
+        }
+      }
+    `,
+  ],
 })
 export class ServiceContextViewComponent {
   private readonly route = inject(ActivatedRoute);
