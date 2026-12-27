@@ -310,7 +310,13 @@ let timer;
 function toast(t){let el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3000)}
 function changeStore(fn){let next=clone(store);fn(next);if(!persist(next)){toast('Could not save changes. Check browser storage and try again.');return false}store=next;return true}
 function getRow(section,id,d=data()){return d?.[section]?.flatMap(g=>g.rows).find(r=>r.id===id)}
-function effective(r,k){return r.calc&&r.children.length?sum(r.children,k):r[k]}
+// A calculation row may explicitly link to a descendant note. Existing unlinked rows keep their entered amounts.
+function noteRollup(id,k,d=data(),seen=new Set()){
+if(!d||seen.has(id))return 0;let note=(d.notes||[]).find(n=>n.id===id);if(!note)return 0;
+let next=new Set(seen);next.add(id);let children=(d.notes||[]).filter(n=>n.parentId===id);
+return children.length?children.reduce((total,n)=>total+noteRollup(n.id,k,d,next),0):(Number(note[k==='cur'?'currentAmount':'priorAmount'])||0);
+}
+function effective(r,k){return r.calc&&r.children.length?r.children.reduce((total,c)=>total+(c.noteId?noteRollup(c.noteId,k):(Number(c[k])||0)),0):r[k]}
 function groupSum(g,k){return g.rows.filter(r=>r.visible!==false).reduce((a,r)=>a+(Number(effective(r,k))||0),0)}
 function total(section,ids,k,d=data()){if(!d)return 0;return d[section].filter(g=>ids.includes(g.id)).reduce((a,g)=>a+groupSum(g,k),0)}
 function sums(k,d=data()){return {assets:total('balance',['noncurrent','current'],k,d),equity:total('balance',['eq'],k,d),liab:total('balance',['long','short'],k,d)}}
@@ -438,11 +444,13 @@ reportPaper()+(view?'<section class="card record-card" style="margin-top:16px"><
 function allNotes(){
 let d=data();if(!d)return [];
 let linked=[];['balance','income','cash'].forEach(s=>d[s].forEach(g=>g.rows.filter(r=>r.visible!==false&&r.note).forEach(r=>linked.push({id:s+'|'+r.id,number:r.note,name:r.noteName||r.label,text:r.noteText||'',source:s,linked:true,currentAmount:effective(r,'cur'),priorAmount:effective(r,'prev')}))));
-return linked.concat((d.notes||[]).map(n=>({...n,source:'notes',linked:false,parentId:n.parentId||''}))).sort((a,b)=>String(a.number).localeCompare(String(b.number),undefined,{numeric:true}));
+return linked.concat((d.notes||[]).map(n=>({...n,source:'notes',linked:false,parentId:n.parentId||'',...(noteInLinkedBranch(n.id,d)&&(d.notes||[]).some(c=>c.parentId===n.id)?{currentAmount:noteRollup(n.id,'cur',d),priorAmount:noteRollup(n.id,'prev',d)}:{})}))).sort((a,b)=>String(a.number).localeCompare(String(b.number),undefined,{numeric:true}));
 }
 function noteChildren(id,notes=allNotes()){return notes.filter(n=>n.parentId===id).sort((a,b)=>String(a.number).localeCompare(String(b.number),undefined,{numeric:true}))}
 function noteDepth(id,notes=allNotes()){let depth=1,seen=new Set(),n=notes.find(x=>x.id===id);while(n?.parentId){if(seen.has(n.id))return 99;seen.add(n.id);n=notes.find(x=>x.id===n.parentId);if(!n)break;depth++}return depth}
 function noteDescendantIds(id,notes=allNotes()){let found=new Set(),walk=parent=>noteChildren(parent,notes).forEach(n=>{if(!found.has(n.id)){found.add(n.id);walk(n.id)}});walk(id);return found}
+function noteInLinkedBranch(id,d=data()){let linked=new Set(linkedCalculationNotes(d)),seen=new Set(),current=id;while(current&&!seen.has(current)){if(linked.has(current))return true;seen.add(current);current=(d?.notes||[]).find(n=>n.id===current)?.parentId||''}return false}
+function linkedCalculationNotes(d=data()){return ['balance','income','cash'].flatMap(s=>(d?.[s]||[]).flatMap(g=>g.rows.flatMap(r=>(r.children||[]).map(c=>c.noteId).filter(Boolean))))}
 function noteRoots(notes){let ids=new Set(notes.map(n=>n.id));return notes.filter(n=>!n.parentId||!ids.has(n.parentId)).sort((a,b)=>String(a.number).localeCompare(String(b.number),undefined,{numeric:true}))}
 function noteTreeItem(n,notes,selected){
 let children=noteChildren(n.id,notes),depth=noteDepth(n.id,notes),collapsed=ui.collapsedNotes.has(n.id);
@@ -559,7 +567,9 @@ return [body,(p.step?btn('Previous','panelPrev') : cancel())+btn('Save draft','s
 }
 if(p.kind==='account'){
 let c=effective(d,'cur'),v=effective(d,'prev');
-let calc=d.calc?'<h3>Calculation breakdown</h3>'+d.children.map((r,i)=>'<div class="card" style="padding:12px;margin-bottom:10px">'+f('Description','children.'+i+'.label')+grid(f('Current','children.'+i+'.cur','number'),f('Comparative','children.'+i+'.prev','number'))+
+let rootId=p.section+'|'+p.rid, notes=allNotes(), allowed=noteDescendantIds(rootId,notes);
+let choices=[{value:'',label:'Enter amounts manually'},...notes.filter(n=>allowed.has(n.id)&&!n.linked).map(n=>({value:n.id,label:'Note '+n.number+' · '+n.name}))];
+let calc=d.calc?'<h3>Calculation breakdown</h3>'+d.children.map((r,i)=>'<div class="card" style="padding:12px;margin-bottom:10px">'+f('Description','children.'+i+'.label')+f('Amount source','children.'+i+'.noteId','select','Link a child note or enter amounts manually.',choices)+(r.noteId?'<p class="meta">Linked note: current '+money(noteRollup(r.noteId,'cur'))+' · comparative '+money(noteRollup(r.noteId,'prev'))+'</p>':grid(f('Current','children.'+i+'.cur','number'),f('Comparative','children.'+i+'.prev','number')))+
 btn('Remove row','removeChild','ghost',String(i),'trash')+'</div>').join('')+btn('Add calculation row','addChild','secondary','','plus'):
 grid(f('Current amount','cur','number','Use a negative amount for a deduction.'),f('Comparative amount','prev','number'));
 return ['<div class="summary-grid"><div class="summary-tile"><span class="meta">'+dateText(endDate())+'</span><strong id="curSummary">'+money(c)+'</strong></div><div class="summary-tile"><span class="meta">'+dateText(previousDate())+'</span><strong id="prevSummary">'+money(v)+'</strong></div></div>'+
@@ -583,8 +593,8 @@ if(p.kind==='note'){
 let notes=allNotes(),excluded=p.existing?noteDescendantIds(d.originalId,notes):new Set();if(p.existing)excluded.add(d.originalId);
 let parents=[{value:'',label:'Top-level note'}].concat(notes.filter(n=>!excluded.has(n.id)&&noteDepth(n.id,notes)<3).map(n=>({value:n.id,label:'Level '+noteDepth(n.id,notes)+' · '+n.number+' · '+n.name})));
 return [f('Note template','template','select','', ['Custom note',...templates])+grid(f('Note number','number'),f('Note title','name'))+f('Parent note','parentId','select','Choose a parent to create a second- or third-level note.',parents)+
-'<div class="separator"></div><h3>Amounts disclosed in this note</h3>'+grid(f('Current year amount','currentAmount','number','This disclosure does not change the linked account or tax computation.'),f('Prior year amount','priorAmount','number'))+f('Description','text','textarea')+(p.existing?btn('Delete note and its subnotes','deleteNote','ghost','','trash'):'')+
-'<p class="muted small">A note can be placed at level 1, 2 or 3. Account calculations remain the source of linked statement totals.</p>',
+'<div class="separator"></div><h3>Amounts disclosed in this note</h3>'+grid(f('Current year amount','currentAmount','number','Used in a linked calculation when this is a leaf note.'),f('Prior year amount','priorAmount','number'))+f('Description','text','textarea')+(p.existing?btn('Delete note and its subnotes','deleteNote','ghost','','trash'):'')+
+'<p class="muted small">A note can be placed at level 1, 2 or 3. Link a child note from a calculation row to include its amounts in the statement.</p>',
 cancel()+save('Save note')];
 }
 if(p.kind==='manageNotes')return [
@@ -806,7 +816,7 @@ function openNote(id){
 let n=allNotes().find(x=>x.id===id);
 if(!n)return;
 if(n.linked){openAccount(id);return}
-openPanel('note',{...n,currentAmount:n.currentAmount??'',priorAmount:n.priorAmount??'',parentId:n.parentId||'',template:'Custom note',originalId:id},{existing:true});
+let raw=(data().notes||[]).find(x=>x.id===id)||n;openPanel('note',{...n,currentAmount:raw.currentAmount??'',priorAmount:raw.priorAmount??'',parentId:n.parentId||'',template:'Custom note',originalId:id},{existing:true});
 }
 function newNote(parentId=''){let notes=allNotes();openPanel('note',{id:'',number:nextNoteNumber(parentId,notes),name:'',text:'',parentId:parentId||'',currentAmount:'',priorAmount:'',template:'Custom note',originalId:''},{existing:false})}
 function beginAssessment(replace=false){
@@ -841,11 +851,13 @@ if(!d.categories.length||!d.end||isNaN(Date.parse(d.end)))return err('Select a c
 if(p.kind==='account'){
 if(!d.label.trim())return err('Enter an account head.');
 if(d.calc&&(!d.children.length||d.children.some(c=>!c.label.trim())))return err('Add at least one named calculation row.');
+if(d.calc){let linked=d.children.filter(c=>c.noteId).map(c=>c.noteId),allowed=noteDescendantIds(p.section+'|'+p.rid,allNotes());if(new Set(linked).size!==linked.length)return err('Use each linked note only once.');if(linked.some(id=>!allowed.has(id)))return err('Choose a child note of this account.');if(linked.some(id=>linked.some(other=>other!==id&&noteDescendantIds(id,allNotes()).has(other))))return err('Do not link both a note and its descendant.');}
 if(d.calc&&!d.note.trim())return err('Enter a note number for the calculation.');
 if(d.note&&!validNote(d.note,p.section+'|'+p.rid))return false;
 }
 if(p.kind==='note'){
 if(!d.name.trim()||!d.number.trim())return err('Enter a note number and title.');
+if(p.existing){let old=(data().notes||[]).find(n=>n.id===d.originalId);if(old&&(old.parentId||'')!==(d.parentId||'')){let affected=new Set([d.originalId,...noteDescendantIds(d.originalId)]);if(linkedCalculationNotes().some(id=>affected.has(id)))return err('Unlink the calculation row before moving this note or its descendants.')}}
 if(!validNote(d.number,p.existing?d.originalId:''))return false;
 if(d.parentId){let notes=allNotes(),parent=notes.find(n=>n.id===d.parentId);if(!parent)return err('Choose a valid parent note.');let descendants=p.existing?noteDescendantIds(d.originalId,notes):new Set();if(d.parentId===d.originalId||descendants.has(d.parentId))return err('A note cannot be its own ancestor.');let parentDepth=noteDepth(parent.id,notes),currentDepth=p.existing?noteDepth(d.originalId,notes):1,subtreeHeight=p.existing?Math.max(0,...[...descendants].map(child=>noteDepth(child,notes)-currentDepth)):0;if(parentDepth+1+subtreeHeight>3)return err('Notes can be nested up to level 3.')}
 }
@@ -877,6 +889,7 @@ if(removed.length){confirmInPanel('Remove populated fields?',removed.map(r=>r.la
 }
 if(p.kind==='account'&&!p.unlinkApproved){
 let original=getRow(p.section,p.rid);
+if(original?.note&&!p.data.note.trim()&&linkedCalculationNotes().some(id=>noteDescendantIds(p.section+'|'+p.rid).has(id)))return err('Unlink calculation rows before removing the account note.');
 if(original?.note&&!p.data.note.trim()){confirmInPanel('Unlink note?','The note will be unlinked. The account amounts will be kept.','Unlink note',()=>{p.unlinkApproved=true;savePanel(partial)});return}
 }
 if(!validatePanel(p,partial))return;
@@ -1013,7 +1026,7 @@ case 'newNote':if(ui.panel)switchPanel('note',{id:'',number:nextNoteNumber(''),n
 case 'newChildNote':{let n=allNotes().find(x=>x.id===ui.selectedNote);if(n&&noteDepth(n.id)<3){if(ui.panel)switchPanel('note',{id:'',number:nextNoteNumber(n.id),name:'',text:'',parentId:n.id,currentAmount:'',priorAmount:'',template:'Custom note',originalId:''},{existing:false});else newNote(n.id)}else toast('Notes can be nested up to level 3');break}
 case 'openNote':{
 let n=allNotes().find(x=>x.id===id);
-if(n){if(n.linked)openAccount(id);else if(ui.panel)switchPanel('note',{...n,currentAmount:n.currentAmount??'',priorAmount:n.priorAmount??'',parentId:n.parentId||'',template:'Custom note',originalId:id},{existing:true});else openNote(id)}
+if(n){if(n.linked)openAccount(id);else if(ui.panel){let raw=(data().notes||[]).find(x=>x.id===id)||n;switchPanel('note',{...n,currentAmount:raw.currentAmount??'',priorAmount:raw.priorAmount??'',parentId:n.parentId||'',template:'Custom note',originalId:id},{existing:true})}else openNote(id)}
 else openAccount(id);break}
 case 'selectNote':ui.selectedNote=id;render();break;
 case 'toggleNoteNode':if(ui.collapsedNotes.has(id))ui.collapsedNotes.delete(id);else ui.collapsedNotes.add(id);render();break;
@@ -1022,6 +1035,7 @@ case 'collapseNotes':{let notes=allNotes();ui.collapsedNotes=new Set(notes.filte
 case 'manageNotes':openPanel('manageNotes',{});break
 case 'deleteNote':{
 let p=ui.panel,owner=p.data.originalId,notes=allNotes(),cascade=noteDescendantIds(owner,notes),count=cascade.size;
+if(linkedCalculationNotes().some(id=>id===owner||cascade.has(id))){err('Unlink the calculation row before deleting this note or its descendants.');break}
 confirmInPanel(p.data.source==='notes'?'Delete note and subnotes?':'Unlink account note?',p.data.source==='notes'?'This removes the selected note and '+count+' descendant '+(count===1?'note':'notes')+'. Account statement amounts stay unchanged.':'The note link will be removed. '+count+' child '+(count===1?'note':'notes')+' will also be removed. Account amounts stay unchanged.',p.data.source==='notes'?'Delete notes':'Unlink note',()=>{
 let ok=changeStore(s=>{let d=s.slices[key()];let [sec,rid]=owner.split('|'),remove=new Set([owner,...cascade]);
 if(rid&&d[sec]){let r=d[sec].flatMap(g=>g.rows).find(x=>x.id===rid);if(r){r.note='';r.noteText='';r.noteName=r.label}}
@@ -1079,7 +1093,7 @@ if(p.kind==='account'&&path==='calc'&&value&&!p.data.children.length)p.data.chil
 if(p.kind==='note'&&path==='template'&&value!=='Custom note'&&!p.data.name)p.data.name=value;
 if(p.kind==='setup'&&path==='businessId'&&value!=='padma')p.data.example=false;
 if(p.kind==='setup'&&path==='year'&&value!==years[0])p.data.example=false;
-if(rerender&&((p.kind==='assessment'&&['status','company'].includes(path))||(p.kind==='account'&&path==='calc')||(p.kind==='note'&&path==='template')||p.kind==='setup'))render();
+if(rerender&&((p.kind==='assessment'&&['status','company'].includes(path))||(p.kind==='account'&&(path==='calc'||/^children\.\d+\.noteId$/.test(path)))||(p.kind==='note'&&path==='template')||p.kind==='setup'))render();
 }
 document.addEventListener('click',e=>{
 let el=e.target.closest('[data-act]');if(!el)return;
