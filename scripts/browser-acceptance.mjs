@@ -540,8 +540,11 @@ try {
   const meetingNet = handoffPage.locator('#r-entries-otherSources-1-netIncome');
   assert.equal(await meetingNet.inputValue(), '800');
   assert.equal(await meetingNet.getAttribute('readonly'), '');
+  const declaredIncomeAfterMeetingFee = (
+    await handoffPage.locator('[data-r-declared-total]').innerText()
+  ).replaceAll(',', '');
   assert.equal(
-    Number(await handoffPage.locator('[data-r-declared-total]').innerText()),
+    Number(declaredIncomeAfterMeetingFee),
     declaredIncomeBeforeMeetingFee + 800,
     'the meeting-fee net adds 800 without removing prior declared income',
   );
