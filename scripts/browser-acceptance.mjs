@@ -70,49 +70,6 @@ try {
   await page.getByText('Padma Textiles Ltd.', { exact: true }).first().waitFor();
   await page.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
   await page.getByRole('button', { name: 'Print', exact: true }).waitFor();
-  // Corporate account calculation → three-level notes → statement → report view.
-  await page.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
-  await page.getByRole('button', { name: /Current assets/ }).click();
-  await page.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
-  await page.getByLabel('Note number', { exact: true }).fill('90');
-  await page.getByLabel('Note name', { exact: true }).fill('Audit cash reconciliation');
-  await page.getByLabel('Note description', { exact: true }).fill('Synthetic acceptance hierarchy');
-  await page.getByLabel('Include calculation', { exact: true }).check();
-  await page.getByRole('button', { name: 'Save details', exact: true }).click();
-
-  const addAuditNote = async (parentId, title, current, prior) => {
-    await page.goto(base + 'audited-accounts?tab=notes');
-    await page.locator(`[data-act="selectNote"][data-id="${parentId}"]`).click();
-    await page.getByRole('button', { name: 'Add subnote', exact: true }).first().click();
-    await page.getByLabel('Note title', { exact: true }).fill(title);
-    await page.getByLabel('Current year amount', { exact: true }).fill(String(current));
-    await page.getByLabel('Prior year amount', { exact: true }).fill(String(prior));
-    await page.getByRole('button', { name: 'Save note', exact: true }).click();
-  };
-  await addAuditNote('balance|cashHand', 'Audit level two', '', '');
-  await page.goto(base + 'audited-accounts?tab=notes');
-  await page.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).click();
-  const levelTwoId = await page.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).getAttribute('data-id');
-  await addAuditNote(levelTwoId, 'Audit level three A', 17, -9);
-  await addAuditNote(levelTwoId, 'Audit level three B', 23, 14);
-  await page.goto(base + 'audited-accounts?tab=notes');
-  await page.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).click();
-  assert.match(await page.locator('.note-values').innerText(), /40/);
-  assert.match(await page.locator('.note-values').innerText(), /5/);
-  await page.goto(base + 'audited-accounts?tab=balance-sheet');
-  await page.getByRole('button', { name: /Current assets/ }).click();
-  await page.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
-  const amountSource = page.getByLabel('Amount source', { exact: true });
-  await amountSource.selectOption({ label: 'Level 2 · 90.1 · Audit level two' });
-  await page.getByRole('button', { name: 'Save details', exact: true }).click();
-  assert.match(await page.getByRole('button', { name: 'Edit Cash in hand current amount', exact: true }).innerText(), /40/);
-  assert.match(await page.getByRole('button', { name: 'Edit Cash in hand comparative amount', exact: true }).innerText(), /5/);
-  await page.reload();
-  await page.getByRole('button', { name: /Current assets/ }).click();
-  assert.match(await page.getByRole('button', { name: 'Edit Cash in hand current amount', exact: true }).innerText(), /40/);
-  await page.goto(base + 'audited-accounts?tab=auditor-report-view');
-  await page.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
-  await page.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
   await page.getByRole('button', { name: /Next: Income computation sheet/i }).click();
   await page.getByRole('button', { name: /Next: Appendix 10/i }).click();
   await page.locator('header').getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
@@ -120,6 +77,65 @@ try {
   await page.getByText('Step 10 of 10', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
+
+  const auditContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await auditContext.addInitScript(() => {
+    const now = new Date().toISOString();
+    localStorage.setItem('er_v13_businesses', JSON.stringify({
+      version: 1, savedAt: now,
+      data: { businesses: [
+        { id: 'biz-padma', name: 'Padma Textiles Ltd.', categories: ['Manufacturing And Trading'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: true, updatedAtLabel: 'Acceptance fixture' },
+      ], selectedBusinessId: 'biz-padma' },
+    }));
+    localStorage.setItem('er_v13_shell', JSON.stringify({ version: 1, savedAt: now, data: { selectedAssessmentYear: '2025-2026' } }));
+  });
+  const auditPage = await auditContext.newPage();
+  const auditErrors = [];
+  auditPage.on('pageerror', (error) => auditErrors.push(error.message));
+  await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
+  await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await auditPage.getByRole('button', { name: /Current assets/ }).click();
+  await auditPage.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
+  await auditPage.getByLabel('Note number', { exact: true }).fill('90');
+  await auditPage.getByLabel('Note name', { exact: true }).fill('Audit cash reconciliation');
+  await auditPage.getByLabel('Note description', { exact: true }).fill('Synthetic acceptance hierarchy');
+  await auditPage.getByLabel('Include calculation', { exact: true }).check();
+  await auditPage.getByRole('button', { name: 'Save details', exact: true }).click();
+
+  const addAuditNote = async (parentId, title, current, prior) => {
+    await auditPage.goto(base + 'audited-accounts?tab=notes');
+    await auditPage.locator(`[data-act="selectNote"][data-id="${parentId}"]`).click();
+    await auditPage.getByRole('button', { name: 'Add subnote', exact: true }).first().click();
+    await auditPage.getByLabel('Note title', { exact: true }).fill(title);
+    await auditPage.getByLabel('Current year amount', { exact: true }).fill(String(current));
+    await auditPage.getByLabel('Prior year amount', { exact: true }).fill(String(prior));
+    await auditPage.getByRole('button', { name: 'Save note', exact: true }).click();
+  };
+  await addAuditNote('balance|cashHand', 'Audit level two', '', '');
+  await auditPage.goto(base + 'audited-accounts?tab=notes');
+  await auditPage.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).click();
+  const levelTwoId = await auditPage.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).getAttribute('data-id');
+  await addAuditNote(levelTwoId, 'Audit level three A', 17, -9);
+  await addAuditNote(levelTwoId, 'Audit level three B', 23, 14);
+  await auditPage.goto(base + 'audited-accounts?tab=notes');
+  await auditPage.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).click();
+  assert.match(await auditPage.locator('.note-values').innerText(), /40/);
+  assert.match(await auditPage.locator('.note-values').innerText(), /5/);
+  await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
+  await auditPage.getByRole('button', { name: /Current assets/ }).click();
+  await auditPage.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
+  const amountSource = auditPage.getByLabel('Amount source', { exact: true });
+  await amountSource.selectOption({ label: 'Level 2 · 90.1 · Audit level two' });
+  await auditPage.getByRole('button', { name: 'Save details', exact: true }).click();
+  assert.match(await auditPage.getByRole('button', { name: 'Edit Cash in hand current amount', exact: true }).innerText(), /40/);
+  assert.match(await auditPage.getByRole('button', { name: 'Edit Cash in hand comparative amount', exact: true }).innerText(), /5/);
+  await auditPage.reload();
+  await auditPage.getByRole('button', { name: /Current assets/ }).click();
+  assert.match(await auditPage.getByRole('button', { name: 'Edit Cash in hand current amount', exact: true }).innerText(), /40/);
+  await auditPage.goto(base + 'audited-accounts?tab=auditor-report-view');
+  await auditPage.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
+  await auditPage.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
+  await auditContext.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const mobilePage = await mobile.newPage();
