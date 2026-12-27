@@ -109,7 +109,7 @@ try {
   auditPage.on('pageerror', (error) => auditErrors.push(error.message));
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
-  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).click();
+  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
   await auditPage.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
   await auditPage.getByLabel('Note number', { exact: true }).fill('90');
   await auditPage.getByLabel('Note name', { exact: true }).fill('Audit cash reconciliation');
@@ -137,7 +137,7 @@ try {
   assert.match(await auditPage.locator('.note-values').innerText(), /40/);
   assert.match(await auditPage.locator('.note-values').innerText(), /5/);
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
-  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).click();
+  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
   await auditPage.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
   const amountSource = auditPage.getByLabel('Amount source', { exact: true });
   await amountSource.selectOption({ label: 'Level 2 · 90.1 · Audit level two' });
@@ -145,7 +145,7 @@ try {
   assert.match(await auditPage.getByRole('button', { name: 'Edit Cash in hand current amount', exact: true }).innerText(), /40/);
   assert.match(await auditPage.getByRole('button', { name: 'Edit Cash in hand comparative amount', exact: true }).innerText(), /5/);
   await auditPage.reload();
-  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).click();
+  await auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first().click();
   assert.match(await auditPage.getByRole('button', { name: 'Edit Cash in hand current amount', exact: true }).innerText(), /40/);
   await auditPage.goto(base + 'audited-accounts?tab=auditor-report-view');
   await auditPage.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
