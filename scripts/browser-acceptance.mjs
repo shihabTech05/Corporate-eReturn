@@ -110,9 +110,16 @@ try {
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
-  const currentAssetGroup = auditPage.locator('.er-stmt-group-toggle').filter({ hasText: 'Current Asset' }).first();
+  const currentAssetGroup = auditPage.locator('.er-stmt-group-toggle').filter({ hasText: /^Current Asset$/ }).first();
   const ensureCurrentAssetGroupOpen = async () => {
-    if (await currentAssetGroup.getAttribute('aria-expanded') !== 'true') await currentAssetGroup.click();
+    if (await currentAssetGroup.getAttribute('aria-expanded') !== 'true') {
+      await currentAssetGroup.click();
+      await auditPage.waitForFunction(() => {
+        const group = Array.from(document.querySelectorAll('.er-stmt-group-toggle'))
+          .find((button) => button.textContent?.trim() === 'Current Asset');
+        return group?.getAttribute('aria-expanded') === 'true';
+      });
+    }
   };
   await ensureCurrentAssetGroupOpen();
   await auditPage.getByRole('button', { name: 'Add note and breakdown for Cash in hand', exact: true }).click();
@@ -225,19 +232,8 @@ try {
   assert.match(persistedTree, /Audit level three B/);
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await ensureCurrentAssetGroupOpen();
-  const cashAfterReload = auditPage.getByRole('button', { name: /Cash in hand .* computed amount/ });
-  const cashAfterReloadCount = await cashAfterReload.count();
-  const balanceSheetDebug = await auditPage.locator('main').evaluate((main) => ({
-    groups: Array.from(main.querySelectorAll('.er-stmt-group-toggle')).map((button) => ({
-      text: button.innerText,
-      expanded: button.getAttribute('aria-expanded'),
-    })),
-    cashControls: Array.from(main.querySelectorAll('button, input')).map((control) => ({
-      label: control.getAttribute('aria-label') ?? control.getAttribute('placeholder') ?? '',
-      text: control.innerText ?? '',
-    })).filter((control) => /cash in hand/i.test(control.label + ' ' + control.text)),
-  }));
-  assert.equal(cashAfterReloadCount, 1, JSON.stringify(balanceSheetDebug));
+  const cashAfterReload = auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ });
+  await cashAfterReload.waitFor({ state: 'visible' });
   assert.match(await cashAfterReload.innerText(), /100/);
   await auditPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
   await auditPage.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
