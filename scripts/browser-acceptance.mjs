@@ -275,6 +275,13 @@ try {
   await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Transfer of property (Land Only)');
   await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
   assert.equal(await handoffPage.locator('[data-rbind="entries.capitalGain.0.type"]').inputValue(), 'Transfer of property (Land Only)');
+  for (const name of ['Property Information', 'Acquisition & Cost', 'Sale Details', 'Tax & Bank Information']) {
+    assert.equal(await handoffPage.locator('.r-gain-section').getByText(name, { exact: true }).count(), 1);
+  }
+  await handoffPage.locator('.r-gain-section').getByText('Sale Details', { exact: true }).click();
+  assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), false);
+  await handoffPage.locator('.r-gain-section').getByText('Sale Details', { exact: true }).click();
+  assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), true);
   assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
   await handoffPage.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
   await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
