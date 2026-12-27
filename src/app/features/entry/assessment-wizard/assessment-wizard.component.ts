@@ -11,6 +11,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AssessmentStepNavComponent } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
+import type { AssessmentStepNavItem } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import {
@@ -57,7 +59,7 @@ export const INCOME_SOURCE_FLAGS: readonly string[] = [
 @Component({
   selector: 'er-assessment-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AssessmentStepNavComponent],
   template: `
     <div [class.er-card]="!embeddedInPanel" [class.p-3]="!embeddedInPanel" [class.p-md-4]="!embeddedInPanel">
       <!-- Wizard Progress Header -->
@@ -69,20 +71,13 @@ export const INCOME_SOURCE_FLAGS: readonly string[] = [
           </p>
         </div>
 
-        <div class="d-flex align-items-center gap-1" aria-label="Wizard progress">
-          @for (s of [1, 2, 3, 4]; track s) {
-            <button
-              type="button"
-              class="er-wiz-step-dot"
-              [class.is-active]="step() === s"
-              [class.is-done]="step() > s"
-              [attr.aria-label]="s === 4 ? 'Review' : 'Step ' + s"
-              (click)="jumpToStep(s)"
-            >
-              {{ s === 4 ? '✓' : s }}
-            </button>
-          }
-        </div>
+        <er-assessment-step-nav
+          [items]="stepItems"
+          [activeStep]="step()"
+          ariaLabel="Wizard progress"
+          variant="dots"
+          (stepSelected)="jumpToStep($event)"
+        />
       </div>
 
       @if (step() === 1) {
@@ -479,30 +474,7 @@ export const INCOME_SOURCE_FLAGS: readonly string[] = [
   `,
   styles: [
     `
-      .er-wiz-step-dot {
-        appearance: none;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        border: 1.5px solid var(--er-border-strong);
-        background: var(--er-bg-surface);
-        color: var(--er-ink-muted);
-        font-size: 0.78rem;
-        font-weight: 600;
-        cursor: pointer;
-
-        &.is-active {
-          border-color: var(--er-primary);
-          background: var(--er-primary);
-          color: var(--er-ink-inverse);
-        }
-
-        &.is-done {
-          border-color: var(--er-success-border);
-          background: var(--er-success-bg);
-          color: var(--er-success);
-        }
-      }
+      
 
       .er-wiz-choice {
         appearance: none;
@@ -566,6 +538,13 @@ export class AssessmentWizardComponent {
   @Input() embeddedInPanel = false;
   @Output() completed = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
+
+  protected readonly stepItems: readonly AssessmentStepNavItem[] = [
+    { step: 1, label: 'Step 1' },
+    { step: 2, label: 'Step 2' },
+    { step: 3, label: 'Step 3' },
+    { step: 4, label: 'Review', marker: '✓', ariaLabel: 'Review' },
+  ];
 
   protected readonly statusOptions = ASSESSEE_STATUS_OPTIONS;
   protected readonly locationOptions = LOCATION_OPTIONS;
