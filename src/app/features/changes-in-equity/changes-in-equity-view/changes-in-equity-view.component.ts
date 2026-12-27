@@ -151,7 +151,23 @@ export class ChangesInEquityViewComponent {
       );
       return;
     }
-    this.eqState.updatePriorYearValue(colId, parsed);
+    const trimmed = rawValue.trim();
+    const hasExplicitSign =
+      trimmed.startsWith('-') ||
+      trimmed.startsWith('+') ||
+      (trimmed.startsWith('(') && trimmed.endsWith(')'));
+
+    const signed = hasExplicitSign
+      ? parsed
+      : existing < 0
+        ? -Math.abs(parsed)
+        : Math.abs(parsed);
+
+    this.eqState.updatePriorYearValue(colId, signed);
+  }
+
+  onTogglePriorYearSign(colId: string): void {
+    this.eqState.togglePriorYearSign(colId);
   }
 
   onReorderRow(rowId: string, direction: -1 | 1): void {

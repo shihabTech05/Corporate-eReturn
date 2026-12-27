@@ -12,14 +12,11 @@
 >
   <!-- Compact Step Selector (progress line sits in panel header) -->
   <nav class="mb-3" aria-label="Audit report steps">
-    <div class="d-flex align-items-center gap-1 p-1 rounded-3 bg-light border">
+    <div class="er-view-segmented w-100">
       <button
         type="button"
-        class="btn btn-sm flex-fill border-0 fw-medium"
-        [class.bg-white]="currentStep() === 1"
-        [class.text-primary]="currentStep() === 1"
-        [class.shadow-xs]="currentStep() === 1"
-        [class.text-secondary]="currentStep() !== 1"
+        class="er-view-segmented-btn flex-fill"
+        [class.is-active]="currentStep() === 1"
         [attr.aria-current]="currentStep() === 1 ? 'step' : null"
         (click)="goToStep(1)"
       >
@@ -30,11 +27,8 @@
       </button>
       <button
         type="button"
-        class="btn btn-sm flex-fill border-0 fw-medium"
-        [class.bg-white]="currentStep() === 2"
-        [class.text-primary]="currentStep() === 2"
-        [class.shadow-xs]="currentStep() === 2"
-        [class.text-secondary]="currentStep() !== 2"
+        class="er-view-segmented-btn flex-fill"
+        [class.is-active]="currentStep() === 2"
         [attr.aria-current]="currentStep() === 2 ? 'step' : null"
         (click)="goToStep(2)"
       >
@@ -45,11 +39,8 @@
       </button>
       <button
         type="button"
-        class="btn btn-sm flex-fill border-0 fw-medium"
-        [class.bg-white]="currentStep() === 3"
-        [class.text-primary]="currentStep() === 3"
-        [class.shadow-xs]="currentStep() === 3"
-        [class.text-secondary]="currentStep() !== 3"
+        class="er-view-segmented-btn flex-fill"
+        [class.is-active]="currentStep() === 3"
         [attr.aria-current]="currentStep() === 3 ? 'step' : null"
         (click)="goToStep(3)"
       >
@@ -88,8 +79,8 @@
             </span>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-            <label class="btn btn-sm btn-er-secondary mb-0 er-attach-label">
-              <i class="bi bi-paperclip me-1" aria-hidden="true"></i>
+            <label class="btn btn-er-secondary d-inline-flex align-items-center justify-content-center gap-1 mb-0 er-attach-label">
+              <i class="bi bi-paperclip" aria-hidden="true"></i>
               <span>Choose file</span>
               <input
                 type="file"
@@ -478,7 +469,7 @@
                   <th scope="col" class="er-col-act text-center">
                     <button
                       type="button"
-                      class="btn btn-sm btn-er-secondary er-add-row-icon-btn"
+                      class="btn btn-er-secondary d-inline-flex align-items-center justify-content-center er-add-row-icon-btn"
                       aria-label="Add signatory row"
                       title="Add signatory row"
                       (click)="addSignatoryRow()"
@@ -594,7 +585,7 @@
                   <span class="fw-semibold small text-dark">Signatory #{{ i + 1 }}</span>
                   <button
                     type="button"
-                    class="btn btn-sm er-remove-sig-btn"
+                    class="btn btn-er-destructive d-inline-flex align-items-center justify-content-center gap-1"
                     [attr.aria-label]="'Remove signatory ' + (i + 1)"
                     (click)="removeSignatoryRow(i)"
                   >
@@ -761,7 +752,7 @@
         @if (currentStep() > 1) {
           <er-button
             label="Back"
-            variant="primary"
+            variant="secondary"
             size="sm"
             [fullWidth]="true"
             (clicked)="goBack()"

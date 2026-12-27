@@ -54,13 +54,15 @@
               />
             </div>
 
-            <er-button
-              label="Manage Fields"
-              icon="bi-pencil"
-              variant="secondary"
-              size="sm"
-              (clicked)="manageFieldsOpen.set(true)"
-            />
+            @if (currentYearExpanded()) {
+              <er-button
+                label="Manage Fields"
+                icon="bi-pencil"
+                variant="secondary"
+                size="md"
+                (clicked)="manageFieldsOpen.set(true)"
+              />
+            }
           </div>
 
           <!-- DESKTOP MATRIX VIEW (>= 992px): Airy white card body + rounded group cards matching BS / IS / CF -->
@@ -248,27 +250,6 @@
                   }
                 </div>
 
-                <!-- Unified light-blue grand total bar matching Cash Flow D/G & Balance Sheet Total Assets -->
-                @if (!currentYearExpanded()) {
-                  <div class="er-stmt-grand-total er-eq-grid er-eq-grand-bar align-items-center" role="row">
-                    <div class="er-eq-pin-left er-eq-grand-pin fw-bold text-primary small" role="rowheader">
-                      Total Equity ({{ data.currentPeriodLabel }})
-                    </div>
-                    @for (col of data.columns; track col.id) {
-                      <div class="text-end er-tabular fw-bold small text-primary" role="cell">
-                        <span [class.text-danger]="getColumnTotal(col.id) < 0">
-                          {{ getColumnTotal(col.id) | bdCurrency }}
-                        </span>
-                      </div>
-                    }
-                    <div class="er-eq-pin-right er-eq-grand-pin text-end er-tabular fw-bold small text-primary" role="cell">
-                      <span [class.text-danger]="totals.currentGrandTotal < 0">
-                        {{ totals.currentGrandTotal | bdCurrency }}
-                      </span>
-                    </div>
-                  </div>
-                }
-
                 <!-- Period Card 2: Previous Financial Year -->
                 <div
                   class="er-stmt-group er-eq-group"
@@ -319,14 +300,26 @@
                         </div>
                         @for (col of data.columns; track col.id) {
                           <div role="cell">
-                            <input
-                              type="text"
-                              inputmode="numeric"
-                              class="form-control er-stmt-input text-end er-tabular"
-                              [attr.aria-label]="'Prior year ' + col.label"
-                              [value]="getPriorYearColValue(col.id) | bdCurrency"
-                              (change)="onPriorYearAmountChange(col.id, $any($event.target))"
-                            />
+                            <div class="input-group er-amount-group">
+                              <button
+                                type="button"
+                                class="btn er-amount-sign-btn"
+                                [class.is-neg]="getPriorYearColValue(col.id) < 0"
+                                [attr.aria-label]="'Toggle sign for prior year ' + col.label"
+                                (click)="onTogglePriorYearSign(col.id)"
+                              >
+                                {{ getPriorYearColValue(col.id) < 0 ? '-' : '+' }}
+                              </button>
+                              <input
+                                type="text"
+                                inputmode="numeric"
+                                class="form-control text-end er-tabular"
+                                [class.text-danger]="getPriorYearColValue(col.id) < 0"
+                                [attr.aria-label]="'Prior year ' + col.label"
+                                [value]="getPriorYearColValue(col.id) | bdCurrency"
+                                (change)="onPriorYearAmountChange(col.id, $any($event.target))"
+                              />
+                            </div>
                           </div>
                         }
                         <div class="er-eq-pin-right er-eq-row-pin" role="cell">
@@ -482,16 +475,33 @@
                   <div class="row g-2">
                     @for (col of data.columns; track col.id) {
                       <div class="col-12 col-sm-6">
-                        <label class="form-label small text-secondary mb-1 d-block text-truncate">
+                        <label
+                          class="form-label small fw-medium text-secondary mb-1 d-block text-truncate"
+                          [attr.for]="'mob-eq-prior-' + col.id"
+                          [title]="col.label"
+                        >
                           {{ col.label }}
                         </label>
-                        <input
-                          type="text"
-                          inputmode="numeric"
-                          class="form-control er-stmt-input text-end er-tabular"
-                          [value]="getPriorYearColValue(col.id) | bdCurrency"
-                          (change)="onPriorYearAmountChange(col.id, $any($event.target))"
-                        />
+                        <div class="input-group er-amount-group">
+                          <button
+                            type="button"
+                            class="btn er-amount-sign-btn er-touch-44"
+                            [class.is-neg]="getPriorYearColValue(col.id) < 0"
+                            [attr.aria-label]="'Toggle sign for prior year ' + col.label"
+                            (click)="onTogglePriorYearSign(col.id)"
+                          >
+                            {{ getPriorYearColValue(col.id) < 0 ? '-' : '+' }}
+                          </button>
+                          <input
+                            [id]="'mob-eq-prior-' + col.id"
+                            type="text"
+                            inputmode="numeric"
+                            class="form-control text-end er-tabular"
+                            [class.text-danger]="getPriorYearColValue(col.id) < 0"
+                            [value]="getPriorYearColValue(col.id) | bdCurrency"
+                            (change)="onPriorYearAmountChange(col.id, $any($event.target))"
+                          />
+                        </div>
                       </div>
                     }
                   </div>

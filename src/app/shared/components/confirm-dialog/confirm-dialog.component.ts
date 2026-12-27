@@ -265,8 +265,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         }
 
         .er-confirm-close {
-          min-width: 45px;
-          min-height: 45px;
+          min-width: 44px;
+          min-height: 44px;
         }
       }
 

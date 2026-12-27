@@ -163,6 +163,20 @@ export class ChangesInEquityStateService {
     }));
   }
 
+  togglePriorYearSign(colId: string): void {
+    this.updateActiveWorkspace((data) => {
+      const currentVal = data.priorYearValues[colId] ?? 0;
+      return {
+        ...data,
+        isDraft: true,
+        priorYearValues: {
+          ...data.priorYearValues,
+          [colId]: currentVal === 0 ? 0 : -currentVal,
+        },
+      };
+    });
+  }
+
   reorderRow(rowId: string, direction: -1 | 1): void {
     this.updateActiveWorkspace((data) => {
       const index = data.rows.findIndex((r) => r.id === rowId);

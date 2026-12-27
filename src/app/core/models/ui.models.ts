@@ -2,7 +2,7 @@ export type StatusVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive';
 
-export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonSize = 'xl' | 'md' | 'sm' | 'lg';
 
 export interface SidebarNavItem {
   readonly id: string;

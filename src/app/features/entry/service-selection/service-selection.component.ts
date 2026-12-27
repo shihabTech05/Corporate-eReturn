@@ -9,7 +9,7 @@ import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
-import { isAssessmentReady } from '../assessment-flow.rules';
+import { isAssessmentReady, resolveAuditedAccountsDestination } from '../assessment-flow.rules';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
 import { buildRegularReturnPrototypeUrl } from './regular-return-prototype-url.rules';
@@ -123,17 +123,12 @@ export class ServiceSelectionComponent {
       void this.router.navigate(['/businesses']);
       return;
     }
-    if (!this.assessmentReady()) {
-      this.openRegularReturn();
-      return;
-    }
-    const position = this.shell.getJourneyPosition(active.id);
-    if (position === 'computation' || position === 'appendix-10') {
-      void this.router.navigate(['/income-computation'], { queryParams: { tab: position, journey: '1' } });
-      return;
-    }
-    void this.router.navigate(['/audited-accounts'], {
-      queryParams: { tab: position === 'assessment' ? 'auditor-report' : position },
+    const destination = resolveAuditedAccountsDestination(
+      this.assessmentReady(),
+      this.shell.getJourneyPosition(active.id),
+    );
+    void this.router.navigate([destination.path], {
+      queryParams: destination.queryParams,
     });
   }
 

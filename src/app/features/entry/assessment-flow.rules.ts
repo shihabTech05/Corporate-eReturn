@@ -308,3 +308,33 @@ export function getTerminologyForBusinessType(
       };
   }
 }
+
+export interface AuditedAccountsDestination {
+  readonly path: '/regular-return' | '/audited-accounts' | '/income-computation';
+  readonly queryParams: Readonly<Record<string, string>>;
+}
+
+export function resolveAuditedAccountsDestination(
+  assessmentReady: boolean,
+  journeyPosition: string,
+): AuditedAccountsDestination {
+  if (!assessmentReady) {
+    return {
+      path: '/regular-return',
+      queryParams: { start: 'assessment' },
+    };
+  }
+  if (journeyPosition === 'computation' || journeyPosition === 'appendix-10') {
+    return {
+      path: '/income-computation',
+      queryParams: { tab: journeyPosition, journey: '1' },
+    };
+  }
+  return {
+    path: '/audited-accounts',
+    queryParams: {
+      tab: journeyPosition === 'assessment' ? 'auditor-report' : journeyPosition,
+    },
+  };
+}
+

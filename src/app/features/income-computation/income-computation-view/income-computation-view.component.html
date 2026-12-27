@@ -168,13 +168,27 @@
                     <span class="fw-semibold text-dark">{{ group.title }}</span>
                   </button>
 
-                  <er-button
-                    label="Manage Fields"
-                    icon="bi-pencil"
-                    variant="secondary"
-                    size="sm"
-                    (clicked)="openManageFields(group.id)"
-                  />
+                  @if (!isGroupExpanded(group.id)) {
+                    <div class="d-none d-md-block er-ic-amount-col text-end fw-semibold small er-tabular">
+                      <span [class.text-danger]="totals.groupSubtotals[group.id] < 0">
+                        {{ totals.groupSubtotals[group.id] | bdCurrency }}
+                      </span>
+                    </div>
+                    <strong
+                      class="d-md-none small er-tabular flex-shrink-0"
+                      [class.text-danger]="totals.groupSubtotals[group.id] < 0"
+                    >
+                      {{ totals.groupSubtotals[group.id] | bdCurrency }}
+                    </strong>
+                  } @else {
+                    <er-button
+                      label="Manage Fields"
+                      icon="bi-pencil"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="openManageFields(group.id)"
+                    />
+                  }
                 </div>
 
                 @if (isGroupExpanded(group.id)) {
@@ -224,30 +238,30 @@
                         No fields selected for {{ group.title }}. Use <strong>Manage Fields</strong> to add lines.
                       </div>
                     }
+
+                    <!-- Subtotal Bar -->
+                    <div class="er-ic-total-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
+                      <span class="fw-bold text-primary">{{ group.subtotalLabel }}</span>
+                      <span
+                        class="fw-bold er-tabular text-primary"
+                        [class.text-danger]="totals.groupSubtotals[group.id] < 0"
+                      >
+                        {{ totals.groupSubtotals[group.id] | bdCurrency }}
+                      </span>
+                    </div>
+
+                    <!-- Cumulative Calculated Income Bar -->
+                    <div class="er-ic-total-bar er-ic-cumulative-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
+                      <span class="fw-bold text-primary">{{ group.cumulativeLabel }}</span>
+                      <span
+                        class="fw-bold er-tabular text-primary"
+                        [class.text-danger]="totals.groupCumulatives[group.id] < 0"
+                      >
+                        {{ totals.groupCumulatives[group.id] | bdCurrency }}
+                      </span>
+                    </div>
                   </div>
                 }
-
-                <!-- Subtotal Bar -->
-                <div class="er-ic-total-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
-                  <span class="fw-bold text-primary">{{ group.subtotalLabel }}</span>
-                  <span
-                    class="fw-bold er-tabular text-primary"
-                    [class.text-danger]="totals.groupSubtotals[group.id] < 0"
-                  >
-                    {{ totals.groupSubtotals[group.id] | bdCurrency }}
-                  </span>
-                </div>
-
-                <!-- Cumulative Calculated Income Bar -->
-                <div class="er-ic-total-bar er-ic-cumulative-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2 mt-2">
-                  <span class="fw-bold text-primary">{{ group.cumulativeLabel }}</span>
-                  <span
-                    class="fw-bold er-tabular text-primary"
-                    [class.text-danger]="totals.groupCumulatives[group.id] < 0"
-                  >
-                    {{ totals.groupCumulatives[group.id] | bdCurrency }}
-                  </span>
-                </div>
               </div>
             }
 

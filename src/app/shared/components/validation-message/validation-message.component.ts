@@ -36,7 +36,7 @@ import { StatusVariant } from '../../../core/models/ui.models';
         @if (actionLabel) {
           <button
             type="button"
-            class="btn btn-sm btn-er-secondary flex-shrink-0"
+            class="btn btn-er-secondary d-inline-flex align-items-center justify-content-center flex-shrink-0"
             (click)="actionClicked.emit()"
           >
             {{ actionLabel }}

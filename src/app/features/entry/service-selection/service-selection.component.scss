@@ -364,10 +364,10 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    border-radius: var(--er-radius-sm);
-    min-height: 44px;
-    padding: 10px 10px;
-    font-size: 0.79rem;
+    border-radius: var(--er-radius-pill);
+    min-height: var(--er-btn-primary-h);
+    padding: 0 14px;
+    font-size: var(--er-btn-secondary-fs);
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -389,6 +389,7 @@
     background: var(--er-primary);
     color: var(--er-ink-inverse);
     border: 1px solid var(--er-primary);
+    font-size: var(--er-btn-primary-fs);
 
     &:hover {
       background: var(--er-primary-dark);
@@ -449,10 +450,11 @@
     background: var(--er-primary-soft);
     color: var(--er-primary);
     border: 1px solid #d5e3f8;
-    border-radius: 12px;
+    border-radius: var(--er-radius-pill);
     box-shadow: none;
-    padding: 10px 16px;
-    min-height: 44px;
+    padding: 0 18px;
+    min-height: var(--er-btn-primary-h);
+    font-size: var(--er-btn-primary-fs);
 
     &:hover {
       background: var(--er-primary-tint);
@@ -461,12 +463,12 @@
   }
 
   .er-hero-secondary-btn {
-    min-height: 42px;
-    border-radius: 12px;
+    min-height: 44px;
+    border-radius: var(--er-radius-pill);
     border-color: var(--er-border);
     color: var(--er-ink-secondary);
     text-align: center;
-    font-size: 0.84rem;
+    font-size: var(--er-btn-secondary-fs);
   }
 
   .er-quick-head {

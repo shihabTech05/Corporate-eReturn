@@ -239,6 +239,15 @@ try {
   const cashAfterReload = auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ });
   await cashAfterReload.waitFor({ state: 'visible' });
   assert.match(await cashAfterReload.innerText(), /100/);
+  await auditPage.getByRole('tab', { name: 'Changes in equity', exact: true }).click();
+  await auditPage.getByRole('heading', { name: 'Changes in Equity', exact: true }).waitFor();
+  await auditPage.getByRole('button', { name: 'Summary View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await auditPage.locator('.er-eq-grand-bar').count(), 0);
+  assert.equal(await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).count(), 0);
+  await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).count(), 1);
   await auditPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
   await auditPage.getByRole('heading', { name: 'Statement of Financial Position (Balance Sheet)', exact: true }).waitFor();
   await auditPage.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
@@ -252,6 +261,8 @@ try {
   await mobilePage.getByRole('button', { name: 'Cancel', exact: true }).click();
   await mobilePage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  const mobileRev10HeadHeight = await mobilePage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);
+  assert.equal(mobileRev10HeadHeight > 0 && mobileRev10HeadHeight <= 80, true, `Rev10 mobile header should remain compact (got ${mobileRev10HeadHeight}px)`);
   assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
   assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
   await mobilePage.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -302,9 +313,16 @@ try {
   });
   const handoffPage = await handoff.newPage();
   await handoffPage.goto(base);
+  // Incomplete assessment "Start assessment" CTA stays inside Angular tax-assessment flow instead of jumping to rev10.html
+  await handoffPage.getByRole('button', { name: 'Start assessment', exact: true }).click();
+  await handoffPage.waitForURL(/\/regular-return\?start=assessment/);
+  await handoffPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  await handoffPage.goto(base);
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
+  const rev10HeadHeight = await handoffPage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);
+  assert.equal(rev10HeadHeight > 0 && rev10HeadHeight <= 80, true, `Rev10 desktop header should remain single-row (got ${rev10HeadHeight}px)`);
   const unlabelledAssessmentSelects = await handoffPage.locator('select').evaluateAll((selects) =>
     selects.filter((select) => !select.id || !Array.from(select.labels).some((label) => label.control === select))
       .map((select) => select.outerHTML)

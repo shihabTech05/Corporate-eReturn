@@ -7,6 +7,7 @@ import {
   getTerminologyForBusinessType,
   isAssessmentDraftDirty,
   isAssessmentReady,
+  resolveAuditedAccountsDestination,
   validateAllAssessmentSteps,
   validateAssessmentStep,
 } from './assessment-flow.rules';
@@ -158,5 +159,24 @@ describe('assessment-flow.rules', () => {
     assert.equal(getTerminologyForBusinessType('Bank And Finance').revenueLabel, 'Interest Income');
     assert.equal(getTerminologyForBusinessType('Insurance').revenueLabel, 'Gross Premium Income');
     assert.equal(getTerminologyForBusinessType('Manufacturing And Trading').revenueLabel, 'Revenue');
+  });
+
+  it('routes incomplete Audited Accounts launches to /regular-return?start=assessment and completed ones to saved journey', () => {
+    assert.deepEqual(resolveAuditedAccountsDestination(false, 'auditor-report'), {
+      path: '/regular-return',
+      queryParams: { start: 'assessment' },
+    });
+    assert.deepEqual(resolveAuditedAccountsDestination(true, 'assessment'), {
+      path: '/audited-accounts',
+      queryParams: { tab: 'auditor-report' },
+    });
+    assert.deepEqual(resolveAuditedAccountsDestination(true, 'changes-in-equity'), {
+      path: '/audited-accounts',
+      queryParams: { tab: 'changes-in-equity' },
+    });
+    assert.deepEqual(resolveAuditedAccountsDestination(true, 'appendix-10'), {
+      path: '/income-computation',
+      queryParams: { tab: 'appendix-10', journey: '1' },
+    });
   });
 });
