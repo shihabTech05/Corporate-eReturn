@@ -274,7 +274,7 @@ try {
   await mobilePage.locator('.r-form-main').getByRole('button', { name: 'Add entry', exact: true }).click();
   assert.equal(await mobilePage.locator('.r-form-entry-tabs button').count(), 2);
   await mobilePage.getByRole('button', { name: 'Entry 1', exact: true }).click();
-  await mobilePage.getByRole('button', { name: /Sale Deed Value/ }).click();
+  await mobilePage.locator('.r-form-summary').getByRole('button', { name: /Sale Deed Value/ }).click();
   assert.equal(await mobilePage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), true);
   await mobile.close();
 
@@ -592,7 +592,7 @@ try {
   await handoffPage.getByText('0 / 4 done', { exact: true }).waitFor();
   await handoffPage.locator('.r-gain-section').getByText('Sale Details', { exact: true }).click();
   assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), false);
-  await handoffPage.getByRole('button', { name: /Sale Deed Value/ }).click();
+  await handoffPage.locator('.r-form-summary').getByRole('button', { name: /Sale Deed Value/ }).click();
   assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), true);
   assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).evaluate(el => el === document.activeElement), true);
   assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
