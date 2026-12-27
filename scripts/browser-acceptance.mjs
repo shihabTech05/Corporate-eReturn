@@ -76,7 +76,7 @@ try {
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByText('Step 10 of 10', { exact: true }).waitFor();
   // Corporate account calculation → three-level notes → statement → report view.
-  await page.goto(base + 'audited-accounts?tab=balance');
+  await page.goto(base + 'audited-accounts?tab=balance-sheet');
   await page.getByRole('button', { name: /Current assets/ }).click();
   await page.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
   await page.getByLabel('Note number', { exact: true }).fill('90');
@@ -104,7 +104,7 @@ try {
   await page.locator('[data-act=selectNote]').filter({ hasText: 'Audit level two' }).click();
   assert.match(await page.locator('.note-values').innerText(), /40/);
   assert.match(await page.locator('.note-values').innerText(), /5/);
-  await page.goto(base + 'audited-accounts?tab=balance');
+  await page.goto(base + 'audited-accounts?tab=balance-sheet');
   await page.getByRole('button', { name: /Current assets/ }).click();
   await page.getByRole('button', { name: 'Details for Cash in hand', exact: true }).click();
   const amountSource = page.getByLabel('Amount source', { exact: true });
