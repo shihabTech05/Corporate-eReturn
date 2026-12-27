@@ -479,6 +479,27 @@ try {
   await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
   assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
   assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('Yes', { exact: true }).isChecked(), true);
+  // Signing money: staging-observed fields and gross-income propagation.
+  await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Signing Money/Other benefits from the Developer');
+  await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('AUDIT SIGNING TEST');
+  await handoffPage.getByLabel('Date of Acquisition / Purchase', { exact: true }).fill('2025-06-15');
+  await handoffPage.getByLabel('Total Area', { exact: true }).fill('1');
+  await handoffPage.getByLabel('Name of Real Estate Developer', { exact: true }).fill('AUDIT DEVELOPER');
+  await handoffPage.getByLabel('Agreement No', { exact: true }).fill('AUDIT-AGREEMENT');
+  await handoffPage.getByLabel('Agreement Date', { exact: true }).fill('2025-06-15');
+  await handoffPage.getByLabel('Signing Money/Other benefits Receive Date', { exact: true }).fill('2025-06-15');
+  await handoffPage.getByLabel('Gross Amount', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  assert.match(await handoffPage.locator('.r-inline-total').innerText(), /1,000/);
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Gross Amount', { exact: true }).inputValue(), '1000');
+  assert.equal(await handoffPage.getByLabel('Agreement No', { exact: true }).inputValue(), 'AUDIT-AGREEMENT');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
