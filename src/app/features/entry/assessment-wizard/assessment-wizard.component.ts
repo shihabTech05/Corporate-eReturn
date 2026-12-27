@@ -210,10 +210,14 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
         <section aria-labelledby="wiz-s3-title">
           <h3 id="wiz-s3-title" class="h6 fw-semibold mb-3">Step 3 · Income &amp; declarations</h3>
           <div class="d-flex flex-column gap-4">
-            <div>
-              <div class="form-label fw-medium small mb-2">
-                Do you have any taxable income? <span class="text-danger">*</span>
-              </div>
+            <er-assessment-fieldset
+              id="wiz-has-income-field"
+              label="Do you have any taxable income?"
+              [required]="true"
+              legendClass="form-label fw-medium small mb-2"
+              [error]="errorMap()['hasTaxableIncome'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex gap-2" id="wiz-has-income">
                 <button
                   type="button"
@@ -232,10 +236,6 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                   No
                 </button>
               </div>
-              @if (errorMap()['hasTaxableIncome']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-
               @if (hasTaxableIncome() === 'yes') {
                 <div class="mt-3 p-3 rounded-3 bg-light border">
                   <div class="small fw-semibold mb-2">Select applicable heads of income <span class="text-danger">*</span></div>
@@ -283,12 +283,16 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                   />
                 </div>
               }
-            </div>
+            </er-assessment-fieldset>
 
-            <div>
-              <div class="form-label fw-medium small mb-2">
-                Are you fully tax-exempt under any provision? <span class="text-danger">*</span>
-              </div>
+            <er-assessment-fieldset
+              id="wiz-exempt-field"
+              label="Are you fully tax-exempt under any provision?"
+              [required]="true"
+              legendClass="form-label fw-medium small mb-2"
+              [error]="errorMap()['isFullyTaxExempt'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex gap-2" id="wiz-exempt">
                 <button
                   type="button"
@@ -307,15 +311,16 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                   No
                 </button>
               </div>
-              @if (errorMap()['isFullyTaxExempt']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-            </div>
+            </er-assessment-fieldset>
 
-            <div>
-              <div class="form-label fw-medium small mb-2">
-                Did you make any CSR donation under 6th Schedule Part 2? <span class="text-danger">*</span>
-              </div>
+            <er-assessment-fieldset
+              id="wiz-csr-field"
+              label="Did you make any CSR donation under 6th Schedule Part 2?"
+              [required]="true"
+              legendClass="form-label fw-medium small mb-2"
+              [error]="errorMap()['hasCsrDonation'] ?? null"
+              errorClass="invalid-feedback d-block mt-1"
+            >
               <div class="d-flex gap-2" id="wiz-csr">
                 <button
                   type="button"
@@ -334,10 +339,7 @@ export const TAXABLE_INCOME_HEADS: readonly string[] = [
                   No
                 </button>
               </div>
-              @if (errorMap()['hasCsrDonation']; as err) {
-                <div class="invalid-feedback d-block mt-1">{{ err }}</div>
-              }
-            </div>
+            </er-assessment-fieldset>
           </div>
         </section>
       }
