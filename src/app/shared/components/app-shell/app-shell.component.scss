@@ -16,10 +16,11 @@
 
 // Desktop V13 Centered 2-Column Layout
 .er-v13-container {
-  max-width: 1510px;
+  width: 100%;
+  max-width: none;
   min-height: 100vh;
-  margin: 0 auto;
-  padding: 22px;
+  margin: 0;
+  padding: var(--er-layout-gutter);
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr);
   gap: 32px;
@@ -340,7 +341,7 @@
   .er-v13-container {
     grid-template-columns: 220px minmax(0, 1fr);
     gap: 20px;
-    padding: 16px;
+    padding: var(--er-layout-gutter);
   }
 }
 
@@ -390,7 +391,7 @@
 
   .er-v13-container {
     display: block;
-    padding: 14px 14px calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: var(--er-layout-gutter) var(--er-layout-gutter) calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .er-v13-sidebar {

@@ -159,6 +159,7 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
   --er-focus-ring: 0 0 0 3px rgba(40, 93, 168, 0.24);
 
   --er-topbar-height: 60px;
+  --er-layout-gutter: clamp(14px, 2vw, 38px);
   --er-sidebar-width: 252px;
   --er-sidebar-collapsed-width: 72px;
 
