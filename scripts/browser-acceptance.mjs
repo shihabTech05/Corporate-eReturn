@@ -234,7 +234,7 @@ try {
   await cashAfterReload.waitFor({ state: 'visible' });
   assert.match(await cashAfterReload.innerText(), /100/);
   await auditPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
-  await auditPage.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
+  await auditPage.getByRole('heading', { name: 'Statement of Financial Position (Balance Sheet)', exact: true }).waitFor();
   await auditPage.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
   assert.deepEqual(auditErrors, []);
   await auditContext.close();
