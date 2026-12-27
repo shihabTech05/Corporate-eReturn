@@ -255,10 +255,25 @@ try {
   assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
   assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
   await mobilePage.getByRole('button', { name: 'Continue', exact: true }).click();
+  for (const category of ['rent', 'agriculture', 'business', 'financialAssets', 'otherSources']) {
+    await mobilePage.locator(`[data-act="r-income"][data-id="${category}"]`).click();
+    assert.equal(await mobilePage.locator('.r-form-workspace').count(), 1, `shared workspace for ${category}`);
+    assert.equal(await mobilePage.locator('.r-form-groups').count(), 1);
+    assert.equal(await mobilePage.locator('.r-form-summary').count(), 1);
+  }
   await mobilePage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  const gainDialog = mobilePage.getByRole('dialog', { name: 'Add Capital Gain Entry', exact: true });
+  await mobilePage.locator('.r-income-card-actions [data-act="r-gain-add"]').click();
+  await gainDialog.locator('#r-gain-modal-type').fill('Transfer of property (Land Only)');
+  await gainDialog.locator('#r-gain-modal-type').press('Escape');
+  await gainDialog.waitFor({ state: 'hidden' });
+  assert.equal(await mobilePage.locator('.r-entry').count(), 0);
   await addCapitalGainEntry(mobilePage, 'Transfer of property (Land Only)');
   await mobilePage.getByText('0 / 4 done', { exact: true }).waitFor();
   assert.equal(await mobilePage.locator('.r-form-summary').evaluate(el => el.getBoundingClientRect().right <= window.innerWidth), true);
+  await mobilePage.locator('.r-form-main').getByRole('button', { name: 'Add entry', exact: true }).click();
+  assert.equal(await mobilePage.locator('.r-form-entry-tabs button').count(), 2);
+  await mobilePage.getByRole('button', { name: 'Entry 1', exact: true }).click();
   await mobilePage.getByRole('button', { name: /Sale Deed Value/ }).click();
   assert.equal(await mobilePage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), true);
   await mobile.close();
@@ -583,7 +598,7 @@ try {
   assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
   await handoffPage.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
   await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
-  await handoffPage.getByText('2 / 4 fields entered', { exact: true }).waitFor();
+  await handoffPage.getByText('2 / 4 done', { exact: true }).waitFor();
   assert.equal(await handoffPage.getByLabel('Capital Gain (Based On Sale Deed)', { exact: true }).inputValue(), '-200');
   assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
   await handoffPage.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('250');
