@@ -87,7 +87,7 @@ try {
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
   assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
-  await mobilePage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await mobilePage.getByRole('button', { name: 'Continue', exact: true }).click();
   await mobilePage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
   await mobilePage.getByLabel('Search capital gain type', { exact: true }).fill('Transfer of property (Land Only)');
   await mobilePage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
