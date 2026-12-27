@@ -180,16 +180,30 @@ try {
   await auditPage.reload();
   await auditPage.getByRole('tab', { name: 'Notes', exact: true }).click();
   await auditPage.locator('.er-tree-select-btn').filter({ hasText: 'Audit cash reconciliation' }).click();
-  const persistedFixtureNotes = await auditPage.evaluate(() => {
-    const raw = localStorage.getItem('er_v13_notes::biz-padma::2025-2026');
-    const notes = raw ? (JSON.parse(raw).data?.notes ?? []) : [];
-    return notes.filter((note) => /^90(?:\\.|$)/.test(note.noteNumber))
-      .map((note) => ({ id: note.id, noteNumber: note.noteNumber, parentId: note.parentId }))
-      .sort((a, b) => a.noteNumber.localeCompare(b.noteNumber));
+  const persistedState = await auditPage.evaluate(() => {
+    const shellRaw = localStorage.getItem('er_v13_shell');
+    const keys = Object.keys(localStorage).filter((key) => /^er_v13_notes::/.test(key));
+    return {
+      selectedAssessmentYear: shellRaw ? JSON.parse(shellRaw).data?.selectedAssessmentYear ?? null : null,
+      keys,
+      notes: keys.flatMap((storageKey) => {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+        return (parsed.data?.notes ?? []).map((note) => ({
+          storageKey,
+          id: note.id,
+          noteNumber: note.noteNumber,
+          parentId: note.parentId,
+        }));
+      }),
+    };
   });
+  const persistedFixtureNotes = persistedState.notes
+    .filter((note) => note.noteNumber === '90' || note.noteNumber.startsWith('90.'))
+    .sort((a, b) => a.noteNumber.localeCompare(b.noteNumber));
   assert.deepEqual(
     persistedFixtureNotes.map((note) => note.noteNumber),
     ['90', '90.1', '90.1.1', '90.1.2'],
+    JSON.stringify(persistedState),
   );
   const persistedByNumber = Object.fromEntries(persistedFixtureNotes.map((note) => [note.noteNumber, note]));
   assert.equal(persistedByNumber['90.1'].parentId, persistedByNumber['90'].id);
