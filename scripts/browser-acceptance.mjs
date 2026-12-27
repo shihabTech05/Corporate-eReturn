@@ -198,15 +198,16 @@ try {
     };
   });
   const persistedFixtureNotes = persistedState.notes
-    .filter((note) => note.noteNumber === '90' || note.noteNumber.startsWith('90.'))
+    .filter((note) => note.noteNumber.startsWith('90.'))
     .sort((a, b) => a.noteNumber.localeCompare(b.noteNumber));
   assert.deepEqual(
     persistedFixtureNotes.map((note) => note.noteNumber),
-    ['90', '90.1', '90.1.1', '90.1.2'],
+    ['90.1', '90.1.1', '90.1.2'],
     JSON.stringify(persistedState),
   );
   const persistedByNumber = Object.fromEntries(persistedFixtureNotes.map((note) => [note.noteNumber, note]));
-  assert.equal(persistedByNumber['90.1'].parentId, persistedByNumber['90'].id);
+  // Note 90 is a balance-sheet-linked assignment saved with the statement slice, not a standalone note row.
+  assert.equal(persistedByNumber['90.1'].parentId, 'ca-cash-in-hand');
   assert.equal(persistedByNumber['90.1.1'].parentId, persistedByNumber['90.1'].id);
   assert.equal(persistedByNumber['90.1.2'].parentId, persistedByNumber['90.1'].id);
   const levelTwoToggle = auditPage.getByRole('button', { name: 'Toggle sub-notes for 90.1 Audit level two', exact: true });
