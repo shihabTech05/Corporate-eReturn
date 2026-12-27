@@ -6,6 +6,8 @@ import {
   collectStandaloneNoteAssignments,
   compareNoteNumbers,
   filterNoteTree,
+  calculateChildSummaryTotals,
+  getEffectiveNoteAmounts,
   validateNoteDraft,
   wouldCreateNoteCycle,
 } from './notes.rules';
@@ -53,6 +55,21 @@ describe('notes.rules', () => {
     assert.equal(wouldCreateNoteCycle('second', 'third', notes), true);
     assert.equal(wouldCreateNoteCycle(null, 'second', notes), false);
     assert.equal(wouldCreateNoteCycle('third', 'root', notes), false);
+  });
+
+  it('rolls third-level signed note amounts into second-level and statement note summaries', () => {
+    const flat = [
+      { id: 'cash', noteNumber: '90', title: 'Cash in hand', parentId: null, source: 'balance-sheet' as const, sourceLabel: 'Balance Sheet', sourceGroupId: 'current-asset', sourceGroupTitle: 'Current Asset', description: '', currentAmount: 100, priorAmount: 80, breakdownKind: 'general' as const, generalRows: [], ppeRows: [] },
+      { id: 'level2', noteNumber: '90.1', title: 'Cash reconciliation', parentId: 'cash', source: 'standalone' as const, sourceLabel: 'Disclosure', sourceGroupId: null, sourceGroupTitle: null, description: '', currentAmount: 0, priorAmount: 0, breakdownKind: 'general' as const, generalRows: [], ppeRows: [] },
+      { id: 'level3a', noteNumber: '90.1.1', title: 'Cash ledger', parentId: 'level2', source: 'standalone' as const, sourceLabel: 'Disclosure', sourceGroupId: null, sourceGroupTitle: null, description: '', currentAmount: 17, priorAmount: -9, breakdownKind: 'general' as const, generalRows: [], ppeRows: [] },
+      { id: 'level3b', noteNumber: '90.1.2', title: 'Cash on hand', parentId: 'level2', source: 'standalone' as const, sourceLabel: 'Disclosure', sourceGroupId: null, sourceGroupTitle: null, description: '', currentAmount: 23, priorAmount: 14, breakdownKind: 'general' as const, generalRows: [], ppeRows: [] },
+    ];
+    const tree = buildNoteHierarchy(flat);
+    const level2 = tree[0].children[0];
+
+    assert.deepEqual(getEffectiveNoteAmounts(level2), { current: 40, prior: 5 });
+    assert.deepEqual(calculateChildSummaryTotals(level2), { current: 40, prior: 5 });
+    assert.deepEqual(calculateChildSummaryTotals(tree[0]), { current: 40, prior: 5 });
   });
 
   it('blocks duplicate note numbers across standalone Notes and linked statements', () => {

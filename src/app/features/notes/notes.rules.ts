@@ -83,7 +83,7 @@ export function buildNoteHierarchy(
 export function wouldCreateNoteCycle(
   currentId: string | null,
   proposedParentId: string | null,
-  notes: readonly StandaloneNoteItem[],
+  notes: readonly { readonly id: string; readonly parentId: string | null }[],
 ): boolean {
   if (!proposedParentId) {
     return false;
@@ -211,7 +211,33 @@ export function validateNoteDraft(
 }
 
 /**
- * Computes summary table totals across direct children of a parent note.
+ * Returns the disclosed amount for a leaf note or the signed sum of its nested notes.
+ * Parent values remain the display value only while the note has no children.
+ */
+export function getEffectiveNoteAmounts(
+  node: UnifiedNoteNode,
+): { current: number; prior: number } {
+  if (node.children.length === 0) {
+    return {
+      current: Number.isFinite(node.currentAmount) ? node.currentAmount : 0,
+      prior: Number.isFinite(node.priorAmount) ? node.priorAmount : 0,
+    };
+  }
+  let current = 0;
+  let prior = 0;
+  for (const child of node.children) {
+    const amounts = getEffectiveNoteAmounts(child);
+    current += amounts.current;
+    prior += amounts.prior;
+  }
+  return {
+    current: Object.is(current, -0) ? 0 : current,
+    prior: Object.is(prior, -0) ? 0 : prior,
+  };
+}
+
+/**
+ * Computes summary table totals across direct children, rolling nested note groups to their leaf values.
  */
 export function calculateChildSummaryTotals(
   node: UnifiedNoteNode,
@@ -219,8 +245,9 @@ export function calculateChildSummaryTotals(
   let current = 0;
   let prior = 0;
   for (const child of node.children) {
-    current += child.currentAmount;
-    prior += child.priorAmount;
+    const amounts = getEffectiveNoteAmounts(child);
+    current += amounts.current;
+    prior += amounts.prior;
   }
   return {
     current: Object.is(current, -0) ? 0 : current,

@@ -24,6 +24,7 @@ import {
   calculateChildSummaryTotals,
   filterNoteTree,
   findNoteInTree,
+  getEffectiveNoteAmounts,
 } from '../notes.rules';
 
 @Component({
@@ -194,6 +195,10 @@ export class NotesViewComponent {
     } else if (source === 'cash-flow') {
       this.navigateToTabRequested.emit('cashflow');
     }
+  }
+
+  getNoteAmount(node: UnifiedNoteNode, period: 'current' | 'prior'): number {
+    return getEffectiveNoteAmounts(node)[period];
   }
 
   getPpeClosingWdv(rowIndex: number): number {

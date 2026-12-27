@@ -19,7 +19,6 @@ import { ValidationMessageComponent } from '../../../shared/components/validatio
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import {
   NoteEditorPayload,
-  StandaloneNoteItem,
   UnifiedNoteNode,
 } from '../notes.models';
 import { validateNoteDraft, wouldCreateNoteCycle } from '../notes.rules';
@@ -48,7 +47,7 @@ export class NoteEditorModalComponent implements OnChanges {
   @Input() mode: 'create' | 'edit' = 'create';
   @Input() initialTitle = '';
   @Input() editingNode: UnifiedNoteNode | null = null;
-  @Input() standaloneParentCandidates: readonly StandaloneNoteItem[] = [];
+  @Input() parentCandidates: readonly Pick<UnifiedNoteNode, 'id' | 'parentId' | 'noteNumber' | 'title'>[] = [];
   @Input() allNoteAssignments: readonly NoteAssignment[] = [];
   @Input() currentPeriodLabel = '30 JUN 2026';
   @Input() priorPeriodLabel = '01 JUL 2025';
@@ -117,12 +116,12 @@ export class NoteEditorModalComponent implements OnChanges {
     return 'Configure note number, title, hierarchy, and disclosure text';
   }
 
-  get availableParents(): readonly StandaloneNoteItem[] {
+  get availableParents(): readonly Pick<UnifiedNoteNode, 'id' | 'parentId' | 'noteNumber' | 'title'>[] {
     const currentId = this.mode === 'edit' ? (this.editingNode?.id ?? null) : null;
-    return this.standaloneParentCandidates.filter(
+    return this.parentCandidates.filter(
       (parent) =>
         parent.id !== currentId &&
-        !wouldCreateNoteCycle(currentId, parent.id, this.standaloneParentCandidates),
+        !wouldCreateNoteCycle(currentId, parent.id, this.parentCandidates),
     );
   }
 
@@ -147,7 +146,7 @@ export class NoteEditorModalComponent implements OnChanges {
     const hasCycle = wouldCreateNoteCycle(
       currentId,
       parentId,
-      this.standaloneParentCandidates,
+      this.parentCandidates,
     );
     this.parentError.set(
       hasCycle ? 'A note cannot be nested under one of its own sub-notes.' : null,
