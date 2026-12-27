@@ -367,7 +367,7 @@ try {
   await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill('Transfer of share of listed Company (Individual)');
   await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
   // Values from the previous generic form remain accessible when switching types.
-  await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Other capital gain' });
+  await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Signing Money/Other benefits from the Developer' });
   await handoffPage.getByLabel('Asset / property description', { exact: true }).fill('Previously entered detail');
   await handoffPage.getByLabel('Tax deducted at source (TDS)', { exact: true }).fill('67');
   await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Transfer of share of listed Company (Individual)' });
@@ -410,6 +410,23 @@ try {
   await handoffPage.locator('[data-act="r-gain-group"][data-id="7"]').click();
   assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '-300');
   assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  for (const type of ['Transfer of business or undertaking', 'Transfer of personal effects (Gold, Silver, Gems, Diamond, Coin, Metal, Ornament)', 'Transfer of valuable assets (Painting, Antiques, Club Membership)', 'Other capital gain']) {
+    await handoffPage.getByLabel('Search capital gain type', { exact: true }).fill(type);
+    await handoffPage.getByRole('button', { name: 'Add Capital Gain Entry', exact: true }).click();
+    await handoffPage.getByLabel(type === 'Transfer of business or undertaking' ? 'Description of Business' : 'Description of the Asset', { exact: true }).fill('AUDIT ASSET');
+    await handoffPage.getByLabel('Sales Value/Fair Market Value', { exact: true }).fill('1000');
+    await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('400');
+    await handoffPage.getByLabel('Transfer Related Expenses', { exact: true }).fill('100');
+    assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
+    assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).getAttribute('readonly'), '');
+  }
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="11"]').click();
+  assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
+  assert.equal(await handoffPage.getByLabel('Description of the Asset', { exact: true }).inputValue(), 'AUDIT ASSET');
   await handoff.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
