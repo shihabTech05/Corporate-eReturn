@@ -146,7 +146,7 @@
       </section>
     </main>
   } @else {
-    <main class="tp-auth-page">
+    <main class="tp-auth-page" [class.tp-auth-page--signin]="authView === 'signin'">
       <header class="tp-container tp-auth-header">
         <button type="button" class="tp-back-link" (click)="backToPortal()">
           <i class="bi bi-arrow-left" aria-hidden="true"></i><span>{{ t('backPortal') }}</span>
@@ -160,21 +160,34 @@
         <aside class="tp-showcase" aria-label="eReturn service information">
           <div class="tp-slide-frame">
             @for (slide of slides; track slide.image; let i = $index) {
-              <img [src]="slide.image" [alt]="language === 'bn' ? slide.bnTitle : slide.title" [class.is-active]="i === carouselIndex">
+              <img [src]="authView === 'signin' ? officeLoginImages[i] : slide.image" [alt]="language === 'bn' ? slide.bnTitle : slide.title" [class.is-active]="i === carouselIndex" [attr.aria-hidden]="i === carouselIndex ? null : 'true'">
             }
           </div>
           <h2>{{ slideTitle() }}</h2>
           <p class="tp-showcase-description">{{ slideSubtitle() }}</p>
-          <div class="tp-carousel-controls">
-            <button type="button" (click)="advanceSlide(-1)" [attr.aria-label]="language === 'bn' ? 'আগের স্লাইড' : 'Previous slide'"><i class="bi bi-chevron-left"></i></button>
-            <span>{{ carouselIndex + 1 }} / {{ slides.length }}</span>
-            <button type="button" (click)="advanceSlide(1)" [attr.aria-label]="language === 'bn' ? 'পরের স্লাইড' : 'Next slide'"><i class="bi bi-chevron-right"></i></button>
-            <button type="button" (click)="toggleCarousel()" [attr.aria-label]="carouselPlaying ? 'Pause slides' : 'Play slides'"><i class="bi" [class.bi-pause-fill]="carouselPlaying" [class.bi-play-fill]="!carouselPlaying"></i></button>
-          </div>
-          <div class="tp-showcase-points">
-            <span><i class="bi bi-shield-check" aria-hidden="true"></i>{{ language === 'en' ? 'Secure taxpayer access' : 'নিরাপদ করদাতা প্রবেশাধিকার' }}</span>
-            <span><i class="bi bi-file-earmark-check" aria-hidden="true"></i>{{ language === 'en' ? 'Return and certificate services' : 'রিটার্ন ও সনদ সেবা' }}</span>
-          </div>
+          @if (authView === 'signin') {
+            <div class="tp-carousel-controls tp-carousel-controls--office" role="group" [attr.aria-label]="language === 'bn' ? 'স্লাইড নিয়ন্ত্রণ' : 'Slideshow controls'">
+              <button type="button" class="tp-carousel-sr-nav visually-hidden-focusable" (click)="advanceSlide(-1)">{{ language === 'bn' ? 'আগের স্লাইড' : 'Previous slide' }}</button>
+              <div class="tp-carousel-dots">
+                @for (slide of slides; track slide.image; let i = $index) {
+                  <button type="button" class="tp-carousel-dot" [class.is-active]="i === carouselIndex" [attr.aria-current]="i === carouselIndex ? 'true' : null" [attr.aria-label]="language === 'bn' ? 'স্লাইড ' + (i + 1) + ' দেখুন' : 'Go to slide ' + (i + 1)" (click)="selectSlide(i)"></button>
+                }
+              </div>
+              <button type="button" class="tp-carousel-pause" (click)="toggleCarousel()" [attr.aria-pressed]="!carouselPlaying" [attr.aria-label]="carouselPlaying ? (language === 'bn' ? 'স্লাইড বন্ধ করুন' : 'Pause slides') : (language === 'bn' ? 'স্লাইড চালু করুন' : 'Play slides')"><i class="bi" [class.bi-pause-fill]="carouselPlaying" [class.bi-play-fill]="!carouselPlaying" aria-hidden="true"></i></button>
+              <button type="button" class="tp-carousel-sr-nav visually-hidden-focusable" (click)="advanceSlide(1)">{{ language === 'bn' ? 'পরের স্লাইড' : 'Next slide' }}</button>
+            </div>
+          } @else {
+            <div class="tp-carousel-controls">
+              <button type="button" (click)="advanceSlide(-1)" [attr.aria-label]="language === 'bn' ? 'আগের স্লাইড' : 'Previous slide'"><i class="bi bi-chevron-left"></i></button>
+              <span>{{ carouselIndex + 1 }} / {{ slides.length }}</span>
+              <button type="button" (click)="advanceSlide(1)" [attr.aria-label]="language === 'bn' ? 'পরের স্লাইড' : 'Next slide'"><i class="bi bi-chevron-right"></i></button>
+              <button type="button" (click)="toggleCarousel()" [attr.aria-label]="carouselPlaying ? 'Pause slides' : 'Play slides'"><i class="bi" [class.bi-pause-fill]="carouselPlaying" [class.bi-play-fill]="!carouselPlaying"></i></button>
+            </div>
+            <div class="tp-showcase-points">
+              <span><i class="bi bi-shield-check" aria-hidden="true"></i>{{ language === 'en' ? 'Secure taxpayer access' : 'নিরাপদ করদাতা প্রবেশাধিকার' }}</span>
+              <span><i class="bi bi-file-earmark-check" aria-hidden="true"></i>{{ language === 'en' ? 'Return and certificate services' : 'রিটার্ন ও সনদ সেবা' }}</span>
+            </div>
+          }
         </aside>
 
         <section class="tp-auth-column">
@@ -197,16 +210,16 @@
                 <button type="button" class="tp-help-button" (click)="openHelp()"><i class="bi bi-book" aria-hidden="true"></i>{{ t('helpGuide') }}</button>
               </div>
               <form class="tp-form" (ngSubmit)="submitSignIn()" novalidate>
-                <div class="tp-field">
+                <div class="tp-field tp-login-field" [class.tp-login-field--filled]="!!signInTin">
                   <label for="signin-tin">{{ t('tinLabel') }}</label>
                   <input id="signin-tin" class="form-control" type="text" inputmode="numeric" autocomplete="off" [placeholder]="t('tinPlaceholder')" [(ngModel)]="signInTin" name="signinTin" [attr.aria-invalid]="!!errors['tin']" [attr.aria-describedby]="errors['tin'] ? 'signin-tin-error' : null" (ngModelChange)="clearError('tin')">
                   @if (errors['tin']) { <div id="signin-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
                 </div>
-                <div class="tp-field">
+                <div class="tp-field tp-login-field" [class.tp-login-field--filled]="!!signInPassword">
                   <label for="signin-password">{{ t('password') }}</label>
                   <div class="tp-password-wrap">
                     <input id="signin-password" class="form-control" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="••••••••" [(ngModel)]="signInPassword" name="signinPassword" [attr.aria-invalid]="!!errors['password']" [attr.aria-describedby]="errors['password'] ? 'signin-password-error' : null" (ngModelChange)="clearError('password')">
-                    <button type="button" class="tp-password-toggle" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? t('hidePassword') : t('showPassword')"><i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword"></i></button>
+                    <button type="button" class="tp-password-toggle" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword" [attr.aria-label]="showPassword ? t('hidePassword') : t('showPassword')"><i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword" aria-hidden="true"></i></button>
                   </div>
                   @if (errors['password']) { <div id="signin-password-error" class="tp-error" role="alert">{{ errors['password'] }}</div> }
                 </div>

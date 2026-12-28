@@ -43,7 +43,7 @@ try {
   const entryErrors = [];
   entryPage.on('pageerror', (error) => entryErrors.push(error.message));
   entryPage.on('console', (message) => {
-    if (message.type() === 'error') entryErrors.push(`console: ${message.text()}`);
+    if (message.type() === 'error') entryErrors.push(`console: ${message.text()} (${message.location().url})`);
   });
   entryPage.on('requestfailed', (request) => {
     if (request.url().startsWith(base)) {
@@ -57,6 +57,70 @@ try {
   await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
   await entryPage.getByRole('button', { name: 'I am already registered' }).click();
   await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+
+  // Office-style sign-in layout and its actual controls, with eReturn's own fields retained.
+  const showcase = entryPage.locator('.tp-auth-page--signin .tp-showcase');
+  const card = entryPage.locator('.tp-auth-page--signin .tp-auth-card');
+  assert.equal(await showcase.isVisible(), true);
+  const showcaseBox = await showcase.boundingBox();
+  const cardBox = await card.boundingBox();
+  const illustrationBox = await showcase.locator('.tp-slide-frame').boundingBox();
+  assert.ok(showcaseBox.x + showcaseBox.width < cardBox.x);
+  assert.equal(illustrationBox.height, 400);
+  await entryPage.getByRole('button', { name: 'Pause slides' }).click();
+  assert.equal(await entryPage.getByRole('button', { name: 'Play slides' }).getAttribute('aria-pressed'), 'true');
+  await entryPage.getByRole('button', { name: 'Go to slide 2' }).click();
+  await showcase.locator('.tp-carousel-dot.is-active[aria-label="Go to slide 2"]').waitFor();
+  assert.equal(await entryPage.getByRole('button', { name: 'Go to slide 2' }).getAttribute('aria-current'), 'true');
+  assert.match(await showcase.locator('img.is-active').getAttribute('src'), /office-login-approvals\.png$/);
+  await entryPage.getByRole('button', { name: 'Go to slide 1' }).click();
+  await entryPage.waitForFunction(() => {
+    const image = document.querySelector('.tp-auth-page--signin .tp-slide-frame img.is-active');
+    return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
+  });
+
+  const tin = entryPage.getByLabel("Taxpayer's Identification Number (TIN)");
+  const password = entryPage.getByLabel('Password', { exact: true });
+  await tin.fill('123456789012');
+  await password.fill('example-password');
+  assert.equal(await tin.locator('..').evaluate((element) => element.classList.contains('tp-login-field--filled')), true);
+  await entryPage.getByRole('button', { name: 'Show password' }).click();
+  await entryPage.getByRole('button', { name: 'Hide password' }).waitFor();
+  assert.equal(await password.getAttribute('type'), 'text');
+  assert.equal(await entryPage.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed'), 'true');
+  await entryPage.getByRole('button', { name: 'Hide password' }).click();
+  await entryPage.getByRole('button', { name: 'Show password' }).waitFor();
+  assert.equal(await password.getAttribute('type'), 'password');
+  await tin.clear();
+  await password.clear();
+
+  await entryPage.getByRole('button', { name: 'Help & Guide' }).click();
+  await entryPage.getByRole('dialog', { name: 'Help & User Guide' }).waitFor();
+  await entryPage.getByRole('dialog', { name: 'Help & User Guide' }).getByRole('button', { name: 'Close dialog' }).click();
+  await entryPage.getByRole('button', { name: 'Forgot password?' }).click();
+  await entryPage.getByRole('heading', { name: 'Reset Password' }).waitFor();
+  assert.equal(await entryPage.locator('.tp-auth-page--signin').count(), 0);
+  await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
+  await entryPage.getByRole('button', { name: 'Change mobile number' }).click();
+  await entryPage.getByRole('heading', { name: 'Change Mobile Number' }).waitFor();
+  await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
+  await entryPage.getByRole('button', { name: 'Special Registration for NRB' }).click();
+  await entryPage.getByRole('heading', { name: 'Special Registration for NRB' }).waitFor();
+  await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
+  await entryPage.getByRole('button', { name: 'Register', exact: true }).click();
+  await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
+  await entryPage.getByRole('heading', { name: 'Create an eReturn account' }).waitFor();
+  await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  for (const [width, illustrationVisible] of [[1024, true], [768, false]]) {
+    await entryPage.setViewportSize({ width, height: 900 });
+    assert.equal(await entryPage.locator('.tp-showcase').isVisible(), illustrationVisible);
+    assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
+  }
+  await entryPage.setViewportSize({ width: 1440, height: 900 });
+  if (process.env.LOGIN_PARITY_ARTIFACTS) {
+    await entryPage.screenshot({ path: join(process.env.LOGIN_PARITY_ARTIFACTS, 'login-desktop.png') });
+  }
   await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('er-app-shell').waitFor();
@@ -67,6 +131,8 @@ try {
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
+  assert.equal(await entryPage.locator('.tp-auth-page--signin').count(), 0);
+  assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /auth_slide_.*\.jpg$/);
   await entryPage.locator('#signup-tin').fill('123456789012');
   await entryPage.locator('#signup-mobile').fill('1712345678');
   await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
@@ -81,6 +147,21 @@ try {
   assert.equal(registrationStorage.includes('1712345678'), false);
   assert.deepEqual(entryErrors, []);
 
+  for (const width of [390, 320]) {
+    await entryPage.setViewportSize({ width, height: 844 });
+    await entryPage.goto(base + '#/sign-in');
+    await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+    assert.equal(await entryPage.locator('.tp-showcase').isVisible(), false);
+    assert.ok((await entryPage.locator('#signin-tin').boundingBox()).height >= 56);
+    assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
+    await entryPage.getByRole('button', { name: 'বাংলা', exact: true }).click();
+    await entryPage.getByLabel('করদাতা সনাক্তকরণ নম্বর (TIN)').waitFor();
+    assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
+    if (width === 390 && process.env.LOGIN_PARITY_ARTIFACTS) {
+      await entryPage.screenshot({ path: join(process.env.LOGIN_PARITY_ARTIFACTS, 'login-mobile-bn.png'), fullPage: true });
+    }
+    await entryPage.getByRole('button', { name: 'English', exact: true }).click();
+  }
   await entryPage.setViewportSize({ width: 390, height: 844 });
   await entryPage.goto(base);
   await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();

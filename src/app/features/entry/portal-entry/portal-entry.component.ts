@@ -127,6 +127,13 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     },
   ];
 
+  /** The sign-in artwork matches the Office login; other auth views retain their existing slides. */
+  readonly officeLoginImages: readonly string[] = [
+    'assets/taxpayer-services/office-login-file-returns.png',
+    'assets/taxpayer-services/office-login-approvals.png',
+    'assets/taxpayer-services/office-login-updates.png',
+  ];
+
   readonly heroSlides: readonly HeroSlide[] = HERO_SLIDES;
 
   readonly helpResources: HelpEntry[] = [
@@ -610,6 +617,10 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
 
   advanceSlide(direction: number): void {
     this.carouselIndex = (this.carouselIndex + direction + this.slides.length) % this.slides.length;
+  }
+
+  selectSlide(index: number): void {
+    if (index >= 0 && index < this.slides.length) this.carouselIndex = index;
   }
 
   toggleCarousel(): void {
