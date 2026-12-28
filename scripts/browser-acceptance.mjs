@@ -53,10 +53,42 @@ try {
   await entryPage.goto(base);
   await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   assert.equal(await entryPage.locator('er-app-shell').count(), 0);
+  assert.match(await entryPage.locator('.tp-hero-image').getAttribute('src'), /parliament_hero_banner_1798392643278\.jpg$/);
+  assert.deepEqual(
+    await entryPage.locator('.tp-service-title').allTextContents().then((titles) => titles.map((title) => title.trim())),
+    ['eReturn', 'ReturnVerify / PSR', 'eTIN', 'TRMS', 'eTaxPayment (eTDS)', 'eTaxService'],
+  );
+  await entryPage.getByRole('button', { name: 'Switch language to Bengali' }).click();
+  assert.deepEqual(
+    await entryPage.locator('.tp-service-title').allTextContents().then((titles) => titles.map((title) => title.trim())),
+    ['ই-রিটার্ন', 'রিটার্ন যাচাই / পিএসআর', 'ই-টিআইএন', 'টিআরএমএস', 'ই-ট্যাক্স পেমেন্ট (ই-টিডিএস)', 'ই-ট্যাক্স সার্ভিস'],
+  );
+  await entryPage.getByRole('button', { name: 'Switch language to English' }).click();
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
   await entryPage.getByRole('button', { name: 'I am already registered' }).click();
-  await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+  await entryPage.getByRole('heading', { name: 'Welcome back', exact: true }).waitFor();
+  assert.equal(await entryPage.locator('.tp-showcase').isVisible(), true);
+  assert.equal(await entryPage.locator('.tp-showcase-points').count(), 0);
+  assert.equal(await entryPage.getByRole('button', { name: 'Previous slide' }).count(), 0);
+  assert.equal(await entryPage.locator('.tp-carousel-dot').count(), 3);
+  assert.equal(await entryPage.locator('.tp-back-link').count(), 0);
+  assert.deepEqual(
+    await entryPage.locator('.tp-showcase').evaluate((panel) => {
+      const rect = panel.getBoundingClientRect();
+      return [Math.round(rect.width), Math.round(rect.height)];
+    }),
+    [576, 657],
+  );
+  assert.equal(await entryPage.locator('.tp-auth-nbr-mark').evaluate((button) => button.tagName), 'BUTTON');
+  assert.equal(await entryPage.locator('#signin-tin').getAttribute('placeholder'), ' ');
+  assert.equal(await entryPage.locator('#signin-tin').evaluate((input) => getComputedStyle(input).height), '54px');
+  await entryPage.locator('.tp-auth-nbr-mark').click();
+  await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
+  await entryPage.locator('.tp-service--lead').click();
+  await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
+  await entryPage.getByRole('button', { name: 'I am already registered' }).click();
+  await entryPage.getByRole('heading', { name: 'Welcome back', exact: true }).waitFor();
   await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('er-app-shell').waitFor();
@@ -66,12 +98,14 @@ try {
   await entryPage.goto(base);
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
+  await entryPage.getByRole('heading', { name: 'Sign Up', exact: true }).waitFor();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
   await entryPage.locator('#signup-tin').fill('123456789012');
   await entryPage.locator('#signup-mobile').fill('1712345678');
   await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
-  await entryPage.getByPlaceholder('••••••').waitFor();
-  await entryPage.getByPlaceholder('••••••').fill('123456');
+  await entryPage.locator('.tp-otp-notice').getByText('Enter the 6-digit OTP sent to +880 1712345678.', { exact: true }).waitFor();
+  assert.equal(await entryPage.locator('.tp-prototype-note').count(), 0);
+  await entryPage.locator('#signup-otp').fill('123456');
   await entryPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
   await entryPage.getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
@@ -96,7 +130,7 @@ try {
   await entryPage.locator('#signup-director-tin').fill('210987654321');
   await entryPage.locator('#signup-mobile').fill('1812345678');
   await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
-  await entryPage.getByPlaceholder('••••••').fill('654321');
+  await entryPage.locator('#signup-otp').fill('654321');
   await entryPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
   await entryPage.getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);

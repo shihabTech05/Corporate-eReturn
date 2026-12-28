@@ -62,15 +62,15 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
       href: '#', tone: 'blue', art: 'service-ereturn.svg',
     },
     {
-      id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
-      subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
-      href: 'https://incometax.gov.bd/', tone: 'slate', art: 'service-etin.svg',
-    },
-    {
       id: 'psr', title: 'ReturnVerify / PSR', bnTitle: 'রিটার্ন যাচাই / পিএসআর',
       subtitle: 'Verify your return', bnSubtitle: 'রিটার্ন যাচাই করুন',
       href: 'https://etaxnbr.gov.bd/#/submission-verification',
       tone: 'violet', art: 'service-psr.svg',
+    },
+    {
+      id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
+      subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
+      href: 'https://incometax.gov.bd/', tone: 'slate', art: 'service-etin.svg',
     },
     {
       id: 'trms', title: 'TRMS', bnTitle: 'টিআরএমএস',
@@ -93,20 +93,20 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     {
       image: 'assets/taxpayer-services/auth_slide_filing_1798398227720.jpg',
       title: 'File Returns Online', bnTitle: 'অনলাইনে রিটার্ন দাখিল করুন',
-      subtitle: 'Review and prepare your income tax return from one unified portal.',
-      bnSubtitle: 'একটি পোর্টাল থেকেই আপনার আয়কর রিটার্ন প্রস্তুত ও পর্যালোচনা করুন।',
+      subtitle: 'Submit and review return records securely from one unified portal.',
+      bnSubtitle: 'একটি নিরাপদ পোর্টাল থেকে সহজেই আয়কর রিটার্ন দাখিল ও সংরক্ষণ করুন।',
     },
     {
       image: 'assets/taxpayer-services/auth_slide_certificate_1798398228973.jpg',
       title: 'Instant Tax Certificate', bnTitle: 'তাৎক্ষণিক কর সনদপত্র',
-      subtitle: 'Access acknowledgements and proof of submission after filing.',
-      bnSubtitle: 'রিটার্ন দাখিলের পর প্রাপ্তি স্বীকার ও দাখিলের প্রমাণ দেখুন।',
+      subtitle: 'Download verified acknowledgements and proof of submission right after filing.',
+      bnSubtitle: 'রিটার্ন দাখিলের সাথে সাথেই যাচাইকৃত প্রাপ্তি স্বীকার ও কর সনদ ডাউনলোড করুন।',
     },
     {
       image: 'assets/taxpayer-services/auth_slide_otp_1798398230428.jpg',
-      title: 'Verified Mobile Security', bnTitle: 'যাচাইকৃত মোবাইল নিরাপত্তা',
-      subtitle: 'Use a registered mobile number for taxpayer account access.',
-      bnSubtitle: 'করদাতা অ্যাকাউন্ট ব্যবহারে নিবন্ধিত মোবাইল নম্বর ব্যবহার করুন।',
+      title: 'Verified Mobile Security', bnTitle: 'বায়োমেট্রিক মোবাইল নিরাপত্তা',
+      subtitle: 'Protect your taxpayer account with biometric SIM verification and OTP codes.',
+      bnSubtitle: 'বায়োমেট্রিক সিম যাচাই ও ওটিপি কোডের মাধ্যমে আপনার অ্যাকাউন্ট সুরক্ষিত রাখুন।',
     },
   ];
 
@@ -133,8 +133,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   ];
 
   private readonly translations: Record<string, { en: string; bn: string }> = {
-    taxpayerServices: { en: 'Taxpayer Services', bn: 'অনলাইন কর সেবা' },
-    serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর অনলাইন কর সেবা পোর্টাল' },
+    taxpayerServices: { en: 'Taxpayer Services', bn: 'করদাতা সেবাসমূহ' },
+    serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর করদাতা সেবা পোর্টালসমূহ' },
     taxSupport: { en: 'Contact tax support', bn: 'কর সহায়তায় যোগাযোগ করুন' },
     helpLine: { en: 'Helpline 16555', bn: 'হেল্পলাইন ১৬৫৫৫' },
     registeredPrompt: { en: 'Are you registered in eReturn System?', bn: 'আপনি কি ই-রিটার্ন সিস্টেমে নিবন্ধিত?' },
@@ -142,12 +142,13 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     alreadyRegistered: { en: 'I am already registered', bn: 'আমি ইতিমধ্যে নিবন্ধিত' },
     notRegistered: { en: 'I am not yet registered', bn: 'আমি এখনো নিবন্ধিত নই' },
     close: { en: 'Close dialog', bn: 'ডায়ালগ বন্ধ করুন' },
-    backPortal: { en: 'Back to Taxpayer Services', bn: 'কর সেবা পোর্টালে ফিরে যান' },
+    backPortal: { en: 'Back to Taxpayer Services', bn: 'করদাতা সেবায় ফিরে যান' },
     signIn: { en: 'Sign in', bn: 'সাইন ইন করুন' },
-    signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন করুন' },
-    signInSub: { en: 'Sign in with your 12-digit TIN and password.', bn: 'আপনার ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।' },
+    signInTitle: { en: 'Welcome back', bn: 'স্বাগতম' },
+    signInSub: { en: 'Sign in with your 12-digit TIN and password to continue.', bn: 'সাইন ইন করতে আপনার ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিন।' },
     tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'করদাতা সনাক্তকরণ নম্বর (TIN)' },
-    tinPlaceholder: { en: 'e.g. 160583923490', bn: '১২ ডিজিটের টিআইএন' },
+    taxpayerTin: { en: 'Taxpayer TIN', bn: 'টিআইএন নম্বর (TIN)' },
+    tinPlaceholder: { en: ' ', bn: ' ' },
     password: { en: 'Password', bn: 'পাসওয়ার্ড' },
     remember: { en: 'Remember me', bn: 'মনে রাখুন' },
     forgotPassword: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
@@ -156,7 +157,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     noAccount: { en: "Don't have an account?", bn: 'অ্যাকাউন্ট নেই?' },
     register: { en: 'Register', bn: 'নিবন্ধন করুন' },
     changeMobile: { en: 'Change mobile number', bn: 'মোবাইল নম্বর পরিবর্তন করুন' },
-    helpGuide: { en: 'Help & Guide', bn: 'সহায়তা ও নির্দেশিকা' },
+    changeMobileShort: { en: 'Change mobile', bn: 'মোবাইল পরিবর্তন' },
+    helpGuide: { en: 'Help & User Guide', bn: 'সহায়িকা ও গাইড' },
     helpTitle: { en: 'Help & User Guide', bn: 'সহায়তা ও ব্যবহার নির্দেশিকা' },
     helpDescription: { en: 'Official tutorials and taxpayer assistance resources.', bn: 'সরকারি টিউটোরিয়াল ও করদাতা সহায়তার লিংক।' },
     helpRegister: { en: 'How to Register (Video)', bn: 'কীভাবে নিবন্ধন করবেন (ভিডিও)' },
@@ -169,35 +171,38 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     forgotMobileDescription: { en: 'Confirm your registered mobile number to send OTP.', bn: 'ওটিপি পাঠাতে নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।' },
     forgotOtpDescription: { en: 'Enter the 6-digit OTP code sent to your phone.', bn: 'ফোনে পাঠানো ৬ ডিজিটের ওটিপি কোড লিখুন।' },
     resetNrb: { en: 'Reset Password for NRB', bn: 'প্রবাসীদের পাসওয়ার্ড রিসেট' },
+    nrbResetShort: { en: 'NRB Reset', bn: 'এনআরবি রিসেট' },
     registeredMobile: { en: 'Registered Mobile Number', bn: 'নিবন্ধিত মোবাইল নম্বর' },
     sendOtp: { en: 'Send OTP', bn: 'ওটিপি পাঠান' },
     verifyOtp: { en: 'Verify OTP', bn: 'ওটিপি যাচাই করুন' },
     backSignIn: { en: 'Back to Sign in', bn: 'সাইন ইনে ফিরে যান' },
-    signUpTitle: { en: 'Create an eReturn account', bn: 'ই-রিটার্ন অ্যাকাউন্ট তৈরি করুন' },
-    signUpDescription: { en: 'Enter your TIN and biometric-verified mobile number.', bn: 'আপনার টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিন।' },
+    signUpTitle: { en: 'Sign Up', bn: 'নিবন্ধন করুন' },
+    signUpDescription: { en: 'Enter your details below to register.', bn: 'নতুন অ্যাকাউন্ট খুলতে নিচের তথ্য দিন।' },
     accountType: { en: 'Account type', bn: 'অ্যাকাউন্টের ধরন' },
     individual: { en: 'Individual', bn: 'ব্যক্তিগত' },
     company: { en: 'Company', bn: 'কোম্পানি' },
     companyTin: { en: 'Company TIN', bn: 'কোম্পানি টিআইএন' },
     directorTin: { en: "Director's TIN", bn: 'পরিচালকের টিআইএন' },
     mobileNumber: { en: 'Mobile Number', bn: 'মোবাইল নম্বর' },
-    registeredMobilePlaceholder: { en: 'Enter your registered mobile no', bn: 'বায়োমেট্রিক নিবন্ধিত নম্বর' },
+    registeredMobilePlaceholder: { en: ' ', bn: ' ' },
     verify: { en: 'Verify', bn: 'যাচাই করুন' },
     prototypeOtp: { en: 'Enter any 6-digit verification code to continue.', bn: 'এগিয়ে যেতে যেকোনো ৬ ডিজিটের যাচাইকরণ কোড লিখুন।' },
     confirmRegistration: { en: 'Confirm Registration', bn: 'নিবন্ধন নিশ্চিত করুন' },
-    registrationDone: { en: 'Registration complete', bn: 'নিবন্ধন সম্পন্ন' },
+    registrationDone: { en: 'Registration Details Verified', bn: 'মোবাইল নম্বর যাচাইকৃত!' },
     noAccountCreated: { en: 'Continue to the eReturn dashboard to begin preparing your return.', bn: 'আপনার রিটার্ন প্রস্তুত শুরু করতে ই-রিটার্ন ড্যাশবোর্ডে যান।' },
     continueDashboard: { en: 'Continue to dashboard', bn: 'ড্যাশবোর্ডে যান' },
     alreadyAccount: { en: 'Already registered?', bn: 'ইতিমধ্যে নিবন্ধিত?' },
-    changeTitle: { en: 'Change Mobile Number', bn: 'মোবাইল নম্বর পরিবর্তন' },
-    changeDescription: { en: 'Update your account with a new registered mobile number.', bn: 'নতুন নিবন্ধিত মোবাইল নম্বর দিয়ে আপনার অ্যাকাউন্ট আপডেট করুন।' },
+    simCheck: { en: '*16001# SIM check', bn: 'সিম যাচাই (*১৬০০১#)' },
+    changeTitle: { en: 'Change Mobile', bn: 'মোবাইল পরিবর্তন' },
+    changeDescription: { en: 'Update your account with a biometric-verified SIM.', bn: 'নতুন বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর আপডেট করুন।' },
     newMobile: { en: 'New Mobile Number', bn: 'নতুন মোবাইল নম্বর' },
     confirmNewMobile: { en: 'Confirm New Number', bn: 'নতুন নম্বর নিশ্চিত করুন' },
+    changeVerified: { en: 'Mobile Change Verified', bn: 'মোবাইল নম্বর আপডেট যাচাইকৃত' },
     noAccountChanged: { en: 'Your mobile number update has been recorded.', bn: 'আপনার মোবাইল নম্বর পরিবর্তনের অনুরোধ সম্পন্ন হয়েছে।' },
-    nrbTitle: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
-    nrbDescription: { en: 'For Non-Resident Bangladeshis without a local biometric SIM card.', bn: 'বাংলাদেশি বায়োমেট্রিক সিম ব্যবহার করতে অক্ষম প্রবাসী করদাতাদের জন্য।' },
+    nrbTitle: { en: 'NRB Registration', bn: 'এনআরবি নিবন্ধন' },
+    nrbDescription: { en: 'Register using your email if living abroad.', bn: 'প্রবাসীদের জন্য ইমেইল ভিত্তিক বিশেষ নিবন্ধন।' },
     email: { en: 'Email Address', bn: 'ইমেইল ঠিকানা' },
-    continueEmail: { en: 'Continue with Email Verification', bn: 'ইমেইল যাচাই চালিয়ে যান' },
+    continueEmail: { en: 'Continue with Email', bn: 'ইমেইল যাচাইয়ে এগিয়ে যান' },
     nrbReady: { en: 'Ready for Official NRB Application', bn: 'সরকারি প্রবাসী আবেদনের জন্য প্রস্তুত' },
     openOfficial: { en: 'Open Official NRB Portal', bn: 'সরকারি প্রবাসী পোর্টাল খুলুন' },
     officialInstructions: { en: 'Official instructions', bn: 'সরকারি নির্দেশিকা' },
@@ -268,12 +273,9 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   }
 
   visibleServices(): PortalService[] {
-    if (this.language !== 'bn') return this.services;
-    const byId = new Map(this.services.map((service) => [service.id, service]));
-    return (['etin', 'ereturn', 'psr', 'trms', 'etds', 'etaxservice'] as const)
-      .map((id) => byId.get(id))
-      .filter((service): service is PortalService => Boolean(service));
+    return this.services;
   }
+
 
   serviceTitle(service: PortalService): string {
     return this.language === 'bn' ? service.bnTitle : service.title;
@@ -525,6 +527,10 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
 
   advanceSlide(direction: number): void {
     this.carouselIndex = (this.carouselIndex + direction + this.slides.length) % this.slides.length;
+  }
+
+  selectSlide(index: number): void {
+    if (index >= 0 && index < this.slides.length) this.carouselIndex = index;
   }
 
   toggleCarousel(): void {
