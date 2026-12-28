@@ -24,8 +24,8 @@
 }
 
 .er-biz-name {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   word-break: break-word;
 }
@@ -34,8 +34,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0.22rem 0.55rem;
-  font-size: 0.76rem;
-  font-weight: 500;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-medium);
   color: var(--er-neutral-ink);
   background-color: var(--er-neutral-bg);
   border-radius: var(--er-radius-xs);

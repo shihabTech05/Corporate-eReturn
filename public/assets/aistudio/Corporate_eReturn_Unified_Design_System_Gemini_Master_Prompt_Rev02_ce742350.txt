@@ -1,0 +1,173 @@
+CORPORATE ERETURN — UNIFIED DESIGN SYSTEM
+Complete implementation prompt for Gemini
+
+Implement the unified visual system in the current Corporate eReturn project in one complete pass. First inspect the actual project files and existing interactions. Then update the shared system, apply it to the relevant screens, verify the work and fix regressions. Preserve the existing design and journeys while making reusable UI elements consistent.
+
+The current project is Angular 22 with standalone components, TypeScript, SCSS, Bootstrap 5 and Bootstrap Icons. Use the project already open in Gemini as the working source. If it contains changes newer than the reference ZIP, preserve them. Do not recreate the project or replace newer work with an older snapshot.
+
+The accompanying reference ZIP has the same key portal files, shared token file and Rev10 prototype as GitHub main commit 31f6f326003508ac4b0aba5c7ca3687b309a43d0. This is a reference point, not a requirement to reset the current project. Inspect the current versions before changing anything.
+
+1. Project map
+
+Read these sources before implementation.
+
+- src/app/app.routes.ts defines the public landing page, dashboard, business, audited accounts, income computation, regular return, revised return, tax record, notifications, profile and design-system routes.
+- src/app/shared/styles/tokens.scss defines Sass variables and --er-* custom properties. src/app/shared/styles/bootstrap-overrides.scss configures Bootstrap and global controls. src/styles.scss imports the global styles.
+- src/app/shared/styles/utilities.scss, _statement-primitives.scss and _workspace-primitives.scss contain shared utilities, statement styles and workspace chrome.
+- src/app/shared/components contains the existing app button, form field, data table, status badge, tabs, page header, assessment controls, drawer, confirmation dialog, validation, toast and other shared components. Many styles are inline in the component TypeScript, so inspect those along with SCSS and HTML.
+- src/app/features/entry/portal-entry contains the public landing and authentication views, hero, service-card palettes and artwork. portal-layout.ts controls the bento, equal and stacked card layouts. hero-slider.ts controls the hero slides.
+- src/app/features/entry/service-selection contains the dashboard and the Regular eReturn handoff. The handoff writes the selected business and assessment context before opening the separate prototype.
+- Inspect the feature styles for business, audited accounts, auditor report, balance sheet, income statement, cash flow, changes in equity, notes, income computation and Appendix 10. Include profile, notifications and shared assessment panels.
+- src/app/features/design-system contains the existing /design-system showcase. Extend this screen rather than creating a competing component library.
+- public/corporate-ereturn-interactive-prototype-rev10.html is the active standalone Regular eReturn prototype. It has its own CSS, embedded Poppins fonts, JavaScript, route hash and browser storage. The dashboard opens it using the existing URL and context handoff.
+- angular.json and index.html define global stylesheet and font loading. scripts/run-tests.mjs, scripts/browser-acceptance.mjs and package.json define the available checks.
+
+Read current values and usage before editing. The locations above guide the work. Include any additional reusable component found in the current version.
+
+2. Design direction
+
+Create one understandable set of shared design tokens for reusable controls and application surfaces. The one fixed brand colour is #145DA0. Poppins and Noto Sans Bengali are the UI fonts. Use three font weights and the five-size scale below.
+
+The supporting colours below are the starting palette for reusable UI. They give the system a consistent baseline. Keep them centralised and adjust a derived state when needed for readability.
+
+- Main text #1E293B
+- Secondary text #606E80
+- Page background #F5F7FB
+- Surface #FFFFFF
+- Border #DFE5EE
+- Success #166534
+- Warning #92400E
+- Error #B42318
+
+These supporting values do not replace the special-purpose colours already used for artwork, landing-page cards and meaningful data. Avoid adding unrelated general-purpose brand colours.
+
+3. Preserve special visual treatments
+
+Preserve the public landing page's individual card colours. Keep the existing --service-* values and the .tp-service--blue, .tp-service--violet, .tp-service--slate, .tp-service--gold, .tp-service--teal and .tp-service--taupe variants, including their normal, hover, selected and focus treatments where present.
+
+Preserve the card-specific illustration colours, SVG fills and strokes, decorative backdrops, hero images and gradients, NBR and eReturn logos, flag colours and wordmarks. Preserve other page-specific colours that distinguish artwork, data visualisation or a meaningful special state.
+
+Keep the existing bento, equal and stacked layouts, card order, hero behaviour and responsive presentation. Apply shared styling to ordinary controls around these elements. A service card's unique accent and its own artwork remain part of the card design.
+
+Do not run a global find-and-replace on colour values or alter image assets to make them blue. Scope any exception to the component or artwork that needs it.
+
+4. Shared colour and state tokens
+
+Use #145DA0 for shared primary buttons, primary links, selected navigation, generic active controls, progress indicators and visible focus treatments. Keep text legible on the primary colour.
+
+Define a small, named set of semantic colour and typography tokens in the existing token system. Make the Sass and CSS custom property values agree. Update the Bootstrap overrides so Bootstrap-generated controls and custom Angular components use the same primary colour.
+
+The existing code uses names such as --er-primary, --er-primary-dark, --er-primary-active, --er-primary-soft, --er-primary-tint, --er-info-border and --er-focus-ring. Keep compatible names or aliases wherever existing components rely on them. Consolidate their values through the shared palette and a limited set of derived states. A hover, pressed, selected, disabled or focus state may use an appropriate tint, shade, border or opacity derived from the primary colour.
+
+Keep success, warning and error states distinct and meaningful. Pair status colours with readable text or an icon. Provide visible hover, focus-visible, active, disabled, loading, read-only, validation and selected states for the controls that support them.
+
+Do not replace required Sass colour values with unresolved CSS variables inside Bootstrap Sass colour functions. Keep Sass compilation valid. Remove a legacy token only after its consumers have been migrated or given a compatible alias. Avoid hard-coded old primary blues in reusable controls, including inline styles and Bootstrap overrides.
+
+Keep one documented source for shared design decisions. The standalone Rev10 page cannot directly consume Sass. Use a small shared CSS output or a clearly maintained equivalent mapping with a focused parity check. Ensure that both the normal Angular build and the /Corporate-eReturn/ GitHub Pages build resolve any shared CSS or font assets. Keep the prototype usable when its existing HTML entry is opened.
+
+5. Font families and loading
+
+Use Poppins for Latin UI text and Noto Sans Bengali for Bengali UI text. Provide ordinary system sans-serif fallbacks and preserve Bootstrap Icons for icons. Mixed English and Bengali text must render correctly.
+
+Load Poppins and Noto Sans Bengali weights 400, 500 and 600. The Angular application currently bundles Poppins through @fontsource and requests fonts in index.html. The standalone Rev10 page embeds Poppins faces. Reuse these arrangements where practical, remove redundant downloads when safe and ensure that Rev10 can also load Noto Sans Bengali.
+
+Check the font setup in angular.json, index.html and the standalone prototype. Preserve working fallbacks if an external font service is unavailable. Do not remove the icon font or create an unnecessary dependency on a new UI library.
+
+6. Typography scale
+
+Use these three weights for reusable UI text.
+
+- 400 Regular for body text and ordinary table values
+- 500 Medium for labels, navigation and secondary actions
+- 600 Semibold for headings, primary actions and emphasis
+
+Use these five sizes for reusable UI text.
+
+- 14px for supporting text, metadata, badges and table headers
+- 16px for normal body text, inputs, buttons and table values
+- 20px for section headings
+- 24px for page headings
+- 32px for major dashboard figures
+
+Define the scale as reusable rem-based tokens. At the usual 16px root these correspond to 0.875rem, 1rem, 1.25rem, 1.5rem and 2rem. Respect a user's browser font-size and zoom settings. Normal visible UI text should start at 14px at the usual root size.
+
+Map existing selectors to the nearest suitable role in the scale. Review component SCSS, inline Angular styles, the Rev10 CSS, semantic bold and heading defaults, and Bootstrap utilities such as small, fs-* and fw-bold. Scope overrides so they do not alter user-formatted report content. Do not leave unintended 700, 650 or 750 weights on reusable UI text because an older selector overrides the new tokens.
+
+Keep financial amounts right-aligned with tabular numerals. Preserve Bengali line height and allow labels to wrap naturally. The scale applies to UI text. Existing artwork, wordmarks, icons, print-specific document content and user-formatted report content retain the treatment needed for their purpose.
+
+7. Preserve auditor report formatting
+
+The auditor report editor has user-selectable 12, 14, 16, 18 and 24px document sizes. Keep all five options, including 12px. Preserve text and highlight colours, bold, italic, underline, lists, alignment and the other existing formatting controls.
+
+Style the editor's toolbar and surrounding UI with the shared system. Keep user-authored document formatting, saved report data, preview and print output intact. Do not enforce the UI minimum size on the report document itself or overwrite saved formatting with global CSS.
+
+8. Apply the system to the actual components
+
+Update the existing shared components and primitives first. Use their APIs and preserve their event bindings.
+
+Cover these reusable elements across the application.
+
+- Primary and secondary buttons, quiet actions, destructive actions and icon-only buttons
+- Inputs, selects, text areas, checkboxes, radio controls, labels, hints and validation messages
+- Status badges, alerts, toasts, loading indicators and empty states
+- Sidebar, navigation links, tabs, step navigation and progress indicators
+- Page headers, ordinary content cards, table headers, rows, totals and financial controls
+- Drawers, assessment panels, confirmation dialogs, modal controls and mobile action bars
+
+Then check screens that have local copies of these patterns. Include the public authentication forms and the corporate dashboard, business forms, audited accounts, statements, notes, income computation, Appendix 10, tax record, revised return, profile and notifications. Migrate local styles when they represent the same reusable element.
+
+Preserve existing fields, labels, required markers, values, table columns, financial alignment, actions, focus order and user-facing interactions. Keep both primary and secondary action tiers and their existing functional variants. Keep destructive actions identifiable.
+
+The current source has some fixed-height controls and nowrap labels. Accommodate the new 16px control text and Bengali expansion by allowing appropriate height, padding, wrapping or scrolling where needed. Preserve the layout's intent and responsive behaviour. Do not clip text or remove a control to make it fit.
+
+9. Standalone Regular eReturn
+
+Apply the same reusable colour and typography rules to public/corporate-ereturn-interactive-prototype-rev10.html. Update its generic buttons, forms, navigation, tabs, badges, tables, drawers and status feedback. Preserve its special artwork and meaningful status colours.
+
+Keep the existing URL, #/regular route, selected-business and assessment handoff, local-storage keys and draft restoration. Preserve the seven-stage flow, all fields and actions, validation, calculations, capital-gain entries, source-tax claims, summaries and navigation.
+
+Keep the standalone page and Angular application visually consistent. Do not rebuild the prototype as an Angular feature or edit the historical Rev08 and Rev09 files for this task.
+
+10. Responsive behaviour and accessibility
+
+Check the actual layouts at narrow mobile, normal mobile, tablet and desktop widths. Use the existing responsive breakpoints and adapt them only where the new typography requires it. Check at approximately 320px, 390px, 768px and 1440px if the available preview supports them.
+
+Keep inputs usable on mobile, preserve touch targets, and prevent horizontal page overflow. Financial tables may retain their existing accessible horizontal scrolling. Preserve sticky headers, drawer and footer access, keyboard navigation and visible focus.
+
+Check English and Bengali for clipping, wrapping and line height. Check readable text and control contrast, including hover, selected, error and focus states. Do not rely on colour alone to communicate status. Check up to 200 percent browser zoom where available and respect reduced-motion settings already present.
+
+11. Update the design-system showcase
+
+Extend the current /design-system page so it presents the implementation clearly.
+
+- Show the primary colour and the shared supporting colours.
+- Show Poppins and Noto Sans Bengali with 400, 500 and 600 samples.
+- Show the 14, 16, 20, 24 and 32px scale.
+- Show the existing shared controls and representative interaction states.
+- Identify the landing-card colours as intentionally preserved special treatments.
+
+Keep the showcase's existing interactive examples working. The showcase must use the same tokens and components as the application.
+
+12. Verify and complete
+
+Use the project's package.json scripts. The reference ZIP does not contain bun.lock, while the corresponding GitHub main revision has it. If the open project has the matching lockfile, preserve and use it. If it is missing and the corresponding repository revision is available, reuse that lockfile. If it cannot be obtained, use the available dependency installation method and report that the locked install was not verified. Do not stop the design work solely because the ZIP omitted the lockfile.
+
+Run the following where the environment supports them.
+
+- bun run lint
+- bun run test
+- bun run build
+- bun run build:gh-pages
+- After the Pages build, bun run test:browser with an available Chrome or Chromium. Set CHROME_PATH if the browser is not automatically detected.
+
+For visual and functional verification, check the landing cards in their available layouts, sign-in, dashboard, business form, assessment, auditor report editor, a financial statement and notes, a drawer, the showcase and the standalone Regular eReturn flow. Confirm that saved work and the business context still load.
+
+Where browser tooling is available, inspect computed styles on representative controls and confirm the primary colour, font families, three weights and size roles. Check one example of each preserved landing-card palette and its artwork. Add focused regression checks for user-visible behaviour and the design values that could easily drift, including Rev10 parity. Do not weaken existing tests to make them pass.
+
+Fix failures caused by this work and rerun the affected checks. If a tool, browser, font service or dependency cannot be accessed, complete the remaining work and report the specific unverified check. Do not report a check as passed unless it actually ran and passed.
+
+13. Scope and delivery
+
+This is a shared visual-system task. Preserve routes, tax rules, calculations, storage keys, language behaviour, authentication simulations, service links, business data and current user journeys. Do not redesign the application, introduce unrelated features or change the backend.
+
+Complete the code changes in the current project. At the end, provide a concise result covering the changed files, the shared tokens and typography, the special treatments preserved, the checks that passed and any remaining limitations. Do not deploy, merge or publish from this Gemini task. Do not claim a production deployment from the Gemini implementation.

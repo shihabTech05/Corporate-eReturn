@@ -70,8 +70,8 @@ import { ToastService } from '../../../core/state/toast.service';
       }
 
       .er-toast-detail {
-        font-size: 0.78rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        color: var(--er-ink-muted);
         margin-top: 0.15rem;
       }
 

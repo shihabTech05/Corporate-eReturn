@@ -17,10 +17,10 @@ import { StatusVariant } from '../../../core/models/ui.models';
   styles: [
     `
       .er-badge {
-        font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1.25;
-        padding: 0.25rem 0.6rem;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
+        line-height: 1.3;
+        padding: 0.25rem 0.65rem;
         border-radius: var(--er-radius-xs);
         border: 1px solid transparent;
         white-space: nowrap;

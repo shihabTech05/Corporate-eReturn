@@ -13,17 +13,17 @@
 
 .er-group-toggle {
   color: var(--er-ink);
-  font-size: 0.9rem;
+  font-size: var(--er-fs-base);
 }
 
 .er-fin-table {
-  font-size: 0.85rem;
+  font-size: var(--er-fs-base);
 
   thead th {
     background-color: var(--er-primary-soft);
-    color: var(--er-ink-secondary);
-    font-size: 0.78rem;
-    font-weight: 600;
+    color: var(--er-ink-muted);
+    font-size: var(--er-fs-sm);
+    font-weight: var(--er-fw-semibold);
     text-transform: uppercase;
     letter-spacing: 0.02em;
     border-bottom: 1px solid var(--er-border-strong);
@@ -70,16 +70,16 @@
 }
 
 .er-mobile-period-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--er-ink-secondary);
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
+  color: var(--er-ink-muted);
   text-transform: uppercase;
   margin-bottom: 0.15rem;
 }
 
 .er-subtotal-row,
 .er-grand-total {
-  font-size: 0.875rem;
+  font-size: var(--er-fs-base);
 }
 
 .er-grand-total {

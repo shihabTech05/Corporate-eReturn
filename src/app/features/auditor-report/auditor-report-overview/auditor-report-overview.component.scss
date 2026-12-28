@@ -27,20 +27,20 @@
 }
 
 .er-signatory-name {
-  font-size: 0.94rem;
-  font-weight: 700;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   margin-bottom: 0.25rem;
 }
 
 .er-signatory-role {
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink-secondary);
   margin-bottom: 0.75rem;
 }
 
 .er-signatory-tin {
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink);
   font-variant-numeric: tabular-nums;
 }

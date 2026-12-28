@@ -166,26 +166,26 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
       }
 
       .er-drawer-step-label {
-        font-size: 0.74rem;
-        font-weight: 600;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-primary);
         margin-bottom: 0.15rem;
         letter-spacing: 0.01em;
       }
 
       .er-drawer-subtitle {
-        font-size: 0.8rem;
-        font-weight: 400;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-regular);
+        color: var(--er-ink-muted);
         margin-top: 0.2rem;
-        line-height: 1.35;
+        line-height: 1.4;
       }
 
       .er-drawer-title {
-        font-size: 1.05rem;
-        font-weight: 700;
+        font-size: var(--er-fs-lg);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
-        line-height: 1.3;
+        line-height: var(--er-lh-heading);
       }
 
       .er-drawer-body {

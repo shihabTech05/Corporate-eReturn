@@ -13,15 +13,15 @@
 }
 
 .er-dash-title {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: var(--er-fs-xl);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .er-dash-meta {
-  font-size: 0.88rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink-muted);
 }
 
@@ -30,8 +30,8 @@
   border: 0;
   background: transparent;
   padding: 0;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-primary);
   cursor: pointer;
 
@@ -52,8 +52,8 @@
 }
 
 .er-ay-pill-label {
-  font-size: 0.82rem;
-  font-weight: 500;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-medium);
   color: var(--er-ink-muted);
   white-space: nowrap;
   margin: 0;
@@ -64,8 +64,8 @@
   background-color: var(--er-primary-soft);
   color: var(--er-primary-dark);
   border-radius: var(--er-radius-pill);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
   padding: 5px 28px 5px 12px;
   width: auto;
   cursor: pointer;
@@ -111,20 +111,20 @@
   background-color: var(--er-warning-bg);
   color: var(--er-warning);
   border: 1px solid var(--er-warning-border);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
 }
 
 .er-hero-title {
-  font-size: 1.65rem;
-  font-weight: 700;
+  font-size: var(--er-fs-xl);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   letter-spacing: -0.02em;
   margin-bottom: 6px;
 }
 
 .er-hero-subtitle {
-  font-size: 0.96rem;
+  font-size: var(--er-fs-base);
   color: var(--er-ink-secondary);
   margin-bottom: 22px;
 }
@@ -146,15 +146,15 @@
   background-color: var(--er-primary);
   color: var(--er-ink-inverse);
   min-height: var(--er-btn-primary-h);
-  padding: 0 var(--er-btn-primary-px);
+  padding: 0.5rem var(--er-btn-primary-px);
   border-radius: var(--er-radius-pill);
   font-size: var(--er-btn-primary-fs);
-  font-weight: 600;
+  font-weight: var(--er-fw-semibold);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(40, 93, 168, 0.22);
+  box-shadow: 0 4px 12px rgba(20, 93, 160, 0.22);
   transition: background-color 0.15s ease;
 
   &:hover {
@@ -168,10 +168,10 @@
   background-color: rgba(255, 255, 255, 0.85);
   color: var(--er-primary-dark);
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   border-radius: var(--er-radius-pill);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -206,8 +206,8 @@
 }
 
 .er-quick-title {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: var(--er-fs-lg);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
 }
 
@@ -257,13 +257,13 @@
 }
 
 .er-quick-row-title {
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
 }
 
 .er-quick-row-desc {
-  font-size: 0.83rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink-muted);
 }
 
@@ -316,10 +316,10 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--er-ink-secondary);
-    line-height: 1.2;
+    font-size: var(--er-fs-sm);
+    font-weight: var(--er-fw-semibold);
+    color: var(--er-ink-muted);
+    line-height: 1.25;
   }
 
   .er-banner-flag {
@@ -336,19 +336,19 @@
   }
 
   .er-banner-title {
-    font-size: 1.32rem;
-    font-weight: 700;
+    font-size: var(--er-fs-xl);
+    font-weight: var(--er-fw-semibold);
     color: var(--er-ink);
-    line-height: 1.22;
+    line-height: var(--er-lh-heading);
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   .er-banner-subtitle {
-    font-size: 0.78rem;
-    font-weight: 400;
-    color: var(--er-ink-secondary);
-    line-height: 1.4;
+    font-size: var(--er-fs-sm);
+    font-weight: var(--er-fw-regular);
+    color: var(--er-ink-muted);
+    line-height: 1.45;
   }
 
   .er-banner-actions {
@@ -428,14 +428,14 @@
   }
 
   .er-mobile-draft-biz {
-    font-size: 1.05rem;
-    font-weight: 700;
+    font-size: var(--er-fs-lg);
+    font-weight: var(--er-fw-semibold);
     color: var(--er-ink);
-    line-height: 1.25;
+    line-height: var(--er-lh-heading);
   }
 
   .er-mobile-draft-meta {
-    font-size: 0.8rem;
+    font-size: var(--er-fs-sm);
     color: var(--er-ink-muted);
   }
 

@@ -75,24 +75,25 @@ export interface AssessmentStepNavItem {
       border-radius: var(--er-radius-xs, 0.5rem);
       background: transparent;
       color: var(--er-ink-muted, #606e80);
-      font-size: 0.78rem;
+      font-size: var(--er-fs-sm, 0.875rem);
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 
       &:hover {
-        color: var(--er-primary-dark, #1f4c8d);
+        color: var(--er-primary-dark, #0f487d);
       }
 
       &.is-active {
         background: var(--er-bg-surface, #fff);
-        color: var(--er-primary, #285da8);
+        color: var(--er-primary, #145da0);
+        font-weight: 600;
         box-shadow: var(--er-shadow-xs, 0 1px 2px rgb(15 23 42 / 10%));
       }
 
       &:focus-visible {
-        outline: 2px solid var(--er-primary, #285da8);
+        outline: 2px solid var(--er-primary, #145da0);
         outline-offset: 2px;
         position: relative;
         z-index: 1;
@@ -114,14 +115,14 @@ export interface AssessmentStepNavItem {
       border: 1.5px solid var(--er-border-strong, #cdd4de);
       background: var(--er-bg-surface, #fff);
       color: var(--er-ink-muted, #606e80);
-      font-size: 0.78rem;
+      font-size: var(--er-fs-sm, 0.875rem);
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
       &.is-active {
-        border-color: var(--er-primary, #285da8);
-        background: var(--er-primary, #285da8);
+        border-color: var(--er-primary, #145da0);
+        background: var(--er-primary, #145da0);
         color: var(--er-ink-inverse, #fff);
       }
 
@@ -132,7 +133,7 @@ export interface AssessmentStepNavItem {
       }
 
       &:focus-visible {
-        outline: 2px solid var(--er-primary, #285da8);
+        outline: 2px solid var(--er-primary, #145da0);
         outline-offset: 2px;
       }
     }

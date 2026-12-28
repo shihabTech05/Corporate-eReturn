@@ -225,15 +225,15 @@
       <!-- Grand Total Bar -->
       @if (grandTotalLabel) {
         <div class="er-total-bar er-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
-          <span class="fw-bold">{{ grandTotalLabel }}</span>
+          <span class="fw-semibold">{{ grandTotalLabel }}</span>
           <div class="d-flex flex-wrap align-items-center gap-3 gap-lg-4">
             <div>
               <span class="d-lg-none small fw-normal text-secondary me-1">{{ currentPeriodLabel }}:</span>
-              <span class="er-num fw-bold">{{ grandTotalCurrent | bdCurrency }}</span>
+              <span class="er-num fw-semibold">{{ grandTotalCurrent | bdCurrency }}</span>
             </div>
             <div>
               <span class="d-lg-none small fw-normal text-secondary me-1">{{ priorPeriodLabel }}:</span>
-              <span class="er-num fw-bold">{{ grandTotalPrior | bdCurrency }}</span>
+              <span class="er-num fw-semibold">{{ grandTotalPrior | bdCurrency }}</span>
             </div>
           </div>
         </div>

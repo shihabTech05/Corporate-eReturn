@@ -24,8 +24,8 @@
   border: 1px solid var(--er-border);
   border-radius: var(--er-radius-sm);
   padding: 0.55rem 0.75rem;
-  font-size: 0.84rem;
-  font-weight: 500;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-medium);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 
@@ -38,13 +38,13 @@
     background-color: var(--er-primary-tint);
     border-color: var(--er-info-border);
     color: var(--er-ink);
-    font-weight: 600;
+    font-weight: var(--er-fw-semibold);
   }
 
   &.is-subitem {
     margin-left: 0.5rem;
     width: calc(100% - 0.5rem) !important;
-    font-size: 0.81rem;
+    font-size: var(--er-fs-sm);
   }
 }
 
@@ -59,20 +59,20 @@
 
 .er-doc-heading {
   color: var(--er-primary);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: var(--er-fs-h2);
+  font-weight: var(--er-fw-semibold);
 }
 
 .er-doc-entity {
   color: var(--er-primary);
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
 }
 
 .er-doc-period {
   color: var(--er-primary);
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-medium);
 }
 
 .er-doc-sig-box {
@@ -83,12 +83,13 @@
 }
 
 .er-full-stmt-table {
-  font-size: 0.84rem;
+  font-size: var(--er-fs-base);
 
   .er-full-table-head th {
     background-color: var(--er-table-head-bg);
     color: var(--er-table-head-text);
-    font-weight: 600;
+    font-size: var(--er-fs-sm);
+    font-weight: var(--er-fw-semibold);
   }
 
   .er-full-group-row th {

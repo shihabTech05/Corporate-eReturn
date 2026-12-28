@@ -67,8 +67,8 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
         border: 1px solid var(--er-border);
         border-radius: var(--er-radius-xs);
         padding: 0.48rem 0.9rem;
-        font-size: 0.84rem;
-        font-weight: 500;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
         white-space: nowrap;
         flex-shrink: 0;
         cursor: pointer;
@@ -84,7 +84,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
           background-color: var(--er-primary);
           border-color: var(--er-primary);
           color: var(--er-ink-inverse);
-          font-weight: 600;
+          font-weight: var(--er-fw-semibold);
         }
 
         &:disabled {
@@ -96,9 +96,9 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
       }
 
       .er-tab-badge {
-        font-size: 0.7rem;
-        font-weight: 600;
-        padding: 0.08rem 0.4rem;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-semibold);
+        padding: 0.08rem 0.45rem;
         border-radius: 4px;
         background-color: rgba(15, 23, 42, 0.08);
       }

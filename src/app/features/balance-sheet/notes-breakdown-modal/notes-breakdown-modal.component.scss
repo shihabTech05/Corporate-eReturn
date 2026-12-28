@@ -27,13 +27,13 @@
 
 .er-general-table,
 .er-ppe-table {
-  font-size: 0.84rem;
+  font-size: var(--er-fs-base);
 
   thead th {
     background-color: var(--er-bg-subtle);
     color: var(--er-ink-secondary);
-    font-weight: 600;
-    font-size: 0.78rem;
+    font-weight: var(--er-fw-semibold);
+    font-size: var(--er-fs-sm);
     white-space: nowrap;
   }
 }
@@ -78,7 +78,7 @@
     border: 1px solid var(--er-border-strong);
     background-color: var(--er-bg-subtle);
     color: var(--er-ink);
-    font-weight: 700;
+    font-weight: var(--er-fw-semibold);
 
     &.is-neg {
       background-color: var(--er-danger-bg);
@@ -141,10 +141,10 @@
 }
 
 .er-ppe-policy-hint {
-  font-size: 0.72rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-warning);
-  margin-top: 0.2rem;
-  line-height: 1.25;
+  margin-top: 0.25rem;
+  line-height: var(--er-lh-tight);
 }
 
 .er-mobile-breakdown-card {

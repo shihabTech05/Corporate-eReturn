@@ -38,11 +38,11 @@
   background: var(--er-bg-surface);
   color: var(--er-ink);
   min-height: var(--er-btn-secondary-h);
-  height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   border-radius: var(--er-radius-pill);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
+  line-height: 1.3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -95,14 +95,14 @@
 }
 
 .er-ws-company {
-  font-size: 0.96rem;
-  font-weight: 700;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .er-ws-meta {
-  font-size: 0.78rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink-muted);
   display: flex;
   flex-wrap: wrap;
@@ -164,8 +164,8 @@
   color: var(--er-ink-secondary);
   padding: 9px 16px;
   border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-medium);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
@@ -223,7 +223,7 @@
 }
 
 .er-ws-step-context {
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink-muted);
 }
 
@@ -241,9 +241,10 @@
 
 .er-ws-foot-btn--prev {
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
+  line-height: 1.3;
   background: var(--er-bg-surface);
   border: 1px solid var(--er-border-strong);
   color: var(--er-ink);
@@ -257,9 +258,10 @@
 
 .er-ws-foot-btn--next {
   min-height: var(--er-btn-primary-h);
-  padding: 0 var(--er-btn-primary-px);
+  padding: 0.5rem var(--er-btn-primary-px);
   font-size: var(--er-btn-primary-fs);
-  font-weight: 600;
+  font-weight: var(--er-fw-semibold);
+  line-height: 1.3;
   background: var(--er-primary);
   border: 1px solid var(--er-primary);
   color: var(--er-ink-inverse);
@@ -313,7 +315,7 @@
     justify-content: center;
     text-align: center;
     padding: 8px 10px;
-    font-size: 0.78rem;
+    font-size: var(--er-fs-sm);
   }
 
   .er-workspace-footer-inner,

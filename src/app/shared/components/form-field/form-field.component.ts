@@ -47,19 +47,19 @@ import { ValidationMessageComponent } from '../validation-message/validation-mes
   styles: [
     `
       .er-field-label {
-        font-size: 0.84rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink);
       }
 
       .er-field-hint {
-        font-size: 0.78rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        color: var(--er-ink-muted);
         margin-top: 0.25rem;
       }
 
       .er-computed-tag {
-        font-size: 0.72rem;
-        font-weight: 600;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-primary);
         background-color: var(--er-primary-soft);
         border: 1px solid var(--er-info-border);

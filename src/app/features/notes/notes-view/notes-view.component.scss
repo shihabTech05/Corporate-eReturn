@@ -71,7 +71,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: var(--er-fs-sm);
   padding: 0;
 
   &:hover {
@@ -88,7 +88,7 @@
   border: 0;
   background: transparent;
   padding: 0.42rem 0.5rem 0.42rem 0.15rem;
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink);
   min-height: 36px;
   min-width: 0;
@@ -97,9 +97,9 @@
 }
 
 .er-tree-source-tag {
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 0.1rem 0.35rem;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
+  padding: 0.1rem 0.4rem;
   border-radius: 3px;
   background-color: var(--er-bg-subtle);
   border: 1px solid var(--er-border-strong);

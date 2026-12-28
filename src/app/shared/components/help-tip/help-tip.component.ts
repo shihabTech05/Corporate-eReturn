@@ -49,17 +49,17 @@ import {
 
       .er-help-tip-btn {
         appearance: none;
-        width: 18px;
-        height: 18px;
-        min-width: 18px;
-        min-height: 18px;
+        width: 22px;
+        height: 22px;
+        min-width: 22px;
+        min-height: 22px;
         padding: 0;
         border-radius: 50%;
         border: 1.25px solid var(--er-border-strong);
         background: transparent;
         color: var(--er-ink-muted);
-        font-size: 0.68rem;
-        font-weight: 600;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-semibold);
         line-height: 1;
         display: inline-flex;
         align-items: center;
@@ -86,9 +86,9 @@ import {
         border-radius: 10px;
         background-color: var(--er-ink);
         color: var(--er-ink-inverse);
-        font-size: 0.76rem;
-        font-weight: 400;
-        line-height: 1.4;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-regular);
+        line-height: 1.45;
         white-space: normal;
         box-shadow: var(--er-shadow-md);
         z-index: calc(var(--er-z-modal) + 5);

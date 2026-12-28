@@ -44,7 +44,11 @@ export const BATCH0_WORKSPACE_TABS: readonly WorkspaceTabItem[] = [
   {
     id: 'all',
     label: 'All Foundation Patterns',
-    badge: 'Batch 0',
+    badge: 'Unified',
+  },
+  {
+    id: 'foundation',
+    label: 'Tokens & Typography',
   },
   {
     id: 'controls',

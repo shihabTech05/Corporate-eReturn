@@ -24,14 +24,14 @@
 }
 
 .er-step-kicker {
-  font-size: 0.72rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink-muted);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
 }
 
 .er-step-label {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
 }
 
@@ -57,7 +57,7 @@
 .er-tb-select {
   width: auto;
   min-width: 112px;
-  font-size: 0.82rem;
+  font-size: var(--er-fs-sm);
 }
 
 .er-tb-select--sm {
@@ -79,7 +79,7 @@
   min-width: 32px;
   min-height: 32px;
   padding: 0.2rem 0.45rem;
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink);
   background-color: transparent;
   border: 1px solid transparent;
@@ -117,8 +117,8 @@
 }
 
 .er-tb-color-label {
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   border-bottom: 3px solid var(--er-primary);
   line-height: 1.1;
@@ -154,8 +154,8 @@
 .er-signatory-table {
   th {
     background-color: var(--er-bg-subtle);
-    font-size: 0.82rem;
-    font-weight: 600;
+    font-size: var(--er-fs-sm);
+    font-weight: var(--er-fw-semibold);
     color: var(--er-ink);
     padding: 0.65rem 0.75rem;
   }
@@ -222,20 +222,20 @@
 
 .er-preview-doc-title {
   color: var(--er-primary);
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: var(--er-fs-h2);
+  font-weight: var(--er-fw-semibold);
 }
 
 .er-preview-entity-name {
   color: var(--er-primary);
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
 }
 
 .er-preview-date {
   color: var(--er-primary);
-  font-size: 0.84rem;
-  font-weight: 500;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-medium);
 }
 
 .er-preview-sig-card {

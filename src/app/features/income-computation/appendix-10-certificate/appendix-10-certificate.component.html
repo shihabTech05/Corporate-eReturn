@@ -107,7 +107,7 @@
 
               <div class="er-cert-signature-block d-flex flex-column gap-3 pt-2">
                 <div>
-                  <div class="fw-bold mb-1">
+                  <div class="fw-semibold mb-1">
                     Name of the Registered Chartered Accountant / Cost and Management Accountant / Income Tax Lawyer:
                   </div>
                   <div class="er-cert-sig-line">
@@ -116,14 +116,14 @@
                 </div>
 
                 <div>
-                  <span class="fw-bold me-2">Member/Registration No.:</span>
+                  <span class="fw-semibold me-2">Member/Registration No.:</span>
                   <span class="er-cert-sig-line er-cert-sig-line--inline">
                     {{ data.professional.memberNumber || '\u00A0' }}
                   </span>
                 </div>
 
                 <div>
-                  <span class="fw-bold me-2">Signature:</span>
+                  <span class="fw-semibold me-2">Signature:</span>
                   <span class="er-cert-sig-line er-cert-sig-line--inline">&nbsp;</span>
                 </div>
               </div>
@@ -132,8 +132,8 @@
 
           <!-- Embedded Income Computation Sheet Summary Card matching "12. Appen 10 Certificate.png" -->
           <article class="er-card er-cert-ics-card p-3 p-md-4" aria-labelledby="er-cert-ics-heading">
-            <div class="er-cert-ics-banner text-center fw-bold text-dark mb-3">
-              <h2 id="er-cert-ics-heading" class="h6 fw-bold mb-0">Income Computation Sheet</h2>
+            <div class="er-cert-ics-banner text-center fw-semibold text-dark mb-3">
+              <h2 id="er-cert-ics-heading" class="h6 fw-semibold mb-0">Income Computation Sheet</h2>
             </div>
 
             <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 small">
@@ -164,7 +164,7 @@
 
                   @for (group of data.groups; track group.id) {
                     <tr class="er-cert-group-row">
-                      <td colspan="3" class="fw-bold text-dark">{{ group.title }}</td>
+                      <td colspan="3" class="fw-semibold text-dark">{{ group.title }}</td>
                     </tr>
                     @for (row of group.rows; track row.id) {
                       <tr>
@@ -174,16 +174,16 @@
                       </tr>
                     }
                     <tr class="er-cert-subtotal-row">
-                      <td class="fw-bold text-dark">{{ group.subtotalLabel }}</td>
+                      <td class="fw-semibold text-dark">{{ group.subtotalLabel }}</td>
                       <td></td>
-                      <td class="text-end fw-bold er-tabular">
+                      <td class="text-end fw-semibold er-tabular">
                         {{ totals.groupSubtotals[group.id] | bdCurrency }}
                       </td>
                     </tr>
                     <tr class="er-cert-cumulative-row">
-                      <td class="fw-bold text-dark">{{ group.cumulativeLabel }}</td>
+                      <td class="fw-semibold text-dark">{{ group.cumulativeLabel }}</td>
                       <td></td>
-                      <td class="text-end fw-bold er-tabular">
+                      <td class="text-end fw-semibold er-tabular">
                         {{ totals.groupCumulatives[group.id] | bdCurrency }}
                       </td>
                     </tr>
@@ -197,9 +197,9 @@
                 </tbody>
                 <tfoot>
                   <tr class="er-cert-grand-row">
-                    <td class="fw-bold text-dark">Income From Business</td>
+                    <td class="fw-semibold text-dark">Income From Business</td>
                     <td></td>
-                    <td class="text-end fw-bold er-tabular">
+                    <td class="text-end fw-semibold er-tabular">
                       {{ totals.incomeFromBusiness | bdCurrency }}
                     </td>
                   </tr>

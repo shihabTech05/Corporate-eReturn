@@ -22,24 +22,24 @@ import { Component, Input } from '@angular/core';
   styles: [
     `
       .er-page-eyebrow {
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-semibold);
         text-transform: uppercase;
         letter-spacing: 0.04em;
         color: var(--er-primary);
       }
 
       .er-page-title {
-        font-size: clamp(1.125rem, 2vw, 1.375rem);
-        font-weight: 700;
+        font-size: var(--er-fs-xl);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
-        line-height: 1.3;
+        line-height: var(--er-lh-heading);
         word-break: break-word;
       }
 
       .er-page-subtitle {
-        font-size: 0.85rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        color: var(--er-ink-muted);
       }
     `,
   ],

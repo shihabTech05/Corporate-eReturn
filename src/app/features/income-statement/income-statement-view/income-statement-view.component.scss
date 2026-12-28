@@ -9,8 +9,8 @@
   border: 1px solid var(--er-border-strong);
   background-color: var(--er-bg-surface);
   color: var(--er-ink);
-  font-size: 0.78rem;
-  padding: 0.25rem 0.55rem;
+  font-size: var(--er-fs-sm);
+  padding: 0.25rem 0.6rem;
 
   &:hover {
     border-color: var(--er-primary);

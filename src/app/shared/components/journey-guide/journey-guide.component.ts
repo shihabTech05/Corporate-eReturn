@@ -16,8 +16,8 @@ import { Component, Input } from '@angular/core';
   styles: [`
     .guide { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
     .group { color: var(--er-ink-muted); background: var(--er-bg-surface); border: 1px solid var(--er-border);
-      border-radius: 999px; padding: 4px 10px; font-size: .78rem; line-height: 1.4; }
-    .current { color: var(--er-primary-dark); background: var(--er-primary-soft); border-color: var(--er-info-border); font-weight: 600; }
+      border-radius: 999px; padding: 4px 12px; font-size: var(--er-fs-sm); font-weight: var(--er-fw-medium); line-height: 1.4; }
+    .current { color: var(--er-primary-dark); background: var(--er-primary-soft); border-color: var(--er-info-border); font-weight: var(--er-fw-semibold); }
     @media print { .guide { display: none; } }
   `],
 })

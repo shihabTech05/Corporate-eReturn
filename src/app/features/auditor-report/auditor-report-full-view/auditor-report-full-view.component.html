@@ -112,7 +112,7 @@
                     @for (sig of report.signatories; track sig.id) {
                       <div class="col-12 col-sm-6">
                         <div class="er-doc-sig-box">
-                          <div class="fw-bold text-dark">{{ sig.name }}</div>
+                          <div class="fw-semibold text-dark">{{ sig.name }}</div>
                           <div class="small text-secondary mb-2">{{ sig.designation }}</div>
                           <div class="small text-dark er-tabular">{{ sig.tin }}</div>
                         </div>
@@ -208,14 +208,14 @@
                           <td class="text-end er-tabular">{{ getBsGroupTotal(group.id).prior | bdCurrency }}</td>
                         </tr>
                         @if (group.id === 'current-asset') {
-                          <tr class="er-full-total-row fw-bold">
+                          <tr class="er-full-total-row fw-semibold">
                             <td colspan="2">Total Assets</td>
                             <td class="text-end er-tabular">{{ bsTotals.totalAssetsCurrent | bdCurrency }}</td>
                             <td class="text-end er-tabular">{{ bsTotals.totalAssetsPrior | bdCurrency }}</td>
                           </tr>
                         }
                         @if (group.id === 'current-liabilities') {
-                          <tr class="er-full-total-row fw-bold">
+                          <tr class="er-full-total-row fw-semibold">
                             <td colspan="2">Total Equity and Liabilities</td>
                             <td class="text-end er-tabular">{{ bsTotals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</td>
                             <td class="text-end er-tabular">{{ bsTotals.totalEquityAndLiabilitiesPrior | bdCurrency }}</td>
@@ -270,7 +270,7 @@
                           </td>
                         </tr>
                       }
-                      <tr class="er-full-total-row fw-bold">
+                      <tr class="er-full-total-row fw-semibold">
                         <td colspan="2">{{ block.subtotalLabel }}</td>
                         <td class="text-end er-tabular" [class.text-danger]="getIsCumulative(block.id).current < 0">
                           {{ getIsCumulative(block.id).current | bdCurrency }}
@@ -343,7 +343,7 @@
                           </td>
                         </tr>
                         @if (group.code === 'C') {
-                          <tr class="er-full-total-row fw-bold">
+                          <tr class="er-full-total-row fw-semibold">
                             <td colspan="2">D. Net increase / (decrease) in cash &amp; cash equivalents (A + B + C)</td>
                             <td class="text-end er-tabular" [class.text-danger]="cfTotals.netIncreaseD.current < 0">
                               {{ cfTotals.netIncreaseD.current | bdCurrency }}
@@ -354,7 +354,7 @@
                           </tr>
                         }
                       }
-                      <tr class="er-full-total-row fw-bold">
+                      <tr class="er-full-total-row fw-semibold">
                         <td colspan="2">G. Cash and cash equivalents at the end of the period (D + E + F)</td>
                         <td class="text-end er-tabular" [class.text-danger]="cfTotals.closingCashG.current < 0">
                           {{ cfTotals.closingCashG.current | bdCurrency }}
@@ -413,7 +413,7 @@
                           </td>
                         </tr>
                       }
-                      <tr class="er-full-total-row fw-bold">
+                      <tr class="er-full-total-row fw-semibold">
                         <td>Balance as at {{ eqData.currentPeriodLabel }}</td>
                         @for (col of eqData.columns; track col.id) {
                           <td class="text-end er-tabular" [class.text-danger]="getEqColumnTotal(col.id) < 0">
@@ -431,7 +431,7 @@
                             {{ getEqPriorYearValue(col.id) | bdCurrency }}
                           </td>
                         }
-                        <td class="text-end er-tabular fw-bold" [class.text-danger]="eqTotals.priorGrandTotal < 0">
+                        <td class="text-end er-tabular fw-semibold" [class.text-danger]="eqTotals.priorGrandTotal < 0">
                           {{ eqTotals.priorGrandTotal | bdCurrency }}
                         </td>
                       </tr>
@@ -461,7 +461,7 @@
                 @for (entry of flattenedNotes(); track entry.node.id) {
                   <article [id]="entry.anchorId" class="er-full-note-block">
                     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-                      <h3 class="h6 fw-bold text-dark mb-0">
+                      <h3 class="h6 fw-semibold text-dark mb-0">
                         <span class="text-primary me-1">{{ entry.node.noteNumber }}</span>
                         {{ entry.node.title }}
                       </h3>

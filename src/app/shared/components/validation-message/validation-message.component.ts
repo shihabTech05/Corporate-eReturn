@@ -48,8 +48,8 @@ import { StatusVariant } from '../../../core/models/ui.models';
   styles: [
     `
       .er-inline-msg {
-        font-size: 0.8125rem;
-        line-height: 1.4;
+        font-size: var(--er-fs-sm);
+        line-height: 1.45;
       }
 
       .er-inline-msg--danger {
@@ -73,11 +73,11 @@ import { StatusVariant } from '../../../core/models/ui.models';
         border-radius: var(--er-radius-md);
         border: 1px solid transparent;
         border-left-width: 4px;
-        font-size: 0.875rem;
+        font-size: var(--er-fs-sm);
       }
 
       .er-callout-icon {
-        font-size: 1.05rem;
+        font-size: var(--er-fs-base);
         margin-top: 0.1rem;
       }
 

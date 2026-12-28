@@ -1,13 +1,13 @@
-// Corporate eReturn — V13 Design Tokens
-// Modern V13 blue & cool-grey palette
+// Corporate eReturn — Unified Design System Tokens
+// Fixed primary brand color: #145DA0 with cohesive derived states
 
-$er-primary: #285da8;
-$er-primary-dark: #1f4c8d;
-$er-primary-active: #183d73;
-$er-primary-disabled: #93b0d9;
-$er-primary-soft: #eaf1fd;
-$er-primary-tint: #dce8fb;
-$er-sidebar-active: #eaf1fd;
+$er-primary: #145da0;
+$er-primary-dark: #0f487d;
+$er-primary-active: #0c3963;
+$er-primary-disabled: #8fb1d4;
+$er-primary-soft: #e8f1fa;
+$er-primary-tint: #d5e5f6;
+$er-sidebar-active: #e8f1fa;
 $er-header-tint: #eef1f5;
 
 $er-brand-green: #227c3d;
@@ -33,7 +33,7 @@ $er-bg-readonly: #f1f3f6;
 $er-surface-group: #eef2f8;
 $er-surface-period: #f0f3f8;
 $er-surface-prior: #f6f7f9;
-$er-surface-total: #dce8fb;
+$er-surface-total: #d5e5f6;
 $er-border: #dfe5ee;
 $er-border-strong: #cdd4de;
 $er-border-print: #cbd5e1;
@@ -61,9 +61,9 @@ $er-danger-bg: #fef2f2;
 $er-danger-hover-bg: #fee2e2;
 $er-danger-border: #fecaca;
 
-$er-info: #285da8;
-$er-info-bg: #eaf1fd;
-$er-info-border: #c6daf7;
+$er-info: #145da0;
+$er-info-bg: #e8f1fa;
+$er-info-border: #bfd4eb;
 
 $er-skeleton-a: #edf0f5;
 $er-skeleton-b: #dfe5ee;
@@ -104,7 +104,7 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
   --er-surface-prior: #{$er-surface-prior};
   --er-surface-total: #{$er-surface-total};
   --er-table-head-bg: #{$er-surface-group};
-  --er-table-head-text: #{$er-ink-secondary};
+  --er-table-head-text: #{$er-ink-muted};
   --er-border: #{$er-border};
   --er-border-strong: #{$er-border-strong};
   --er-border-print: #{$er-border-print};
@@ -145,6 +145,20 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
 
   --er-font-sans: #{$er-font-family};
 
+  // Canonical 5-size scale (rem at 16px root) and 3-weight hierarchy
+  --er-fs-sm: 0.875rem;   // 14px: supporting text, metadata, badges, table headers
+  --er-fs-base: 1rem;     // 16px: normal body text, inputs, buttons, table values
+  --er-fs-lg: 1.25rem;    // 20px: section headings
+  --er-fs-xl: 1.5rem;     // 24px: page headings
+  --er-fs-2xl: 2rem;      // 32px: major dashboard figures
+
+  --er-fw-regular: 400;
+  --er-fw-medium: 500;
+  --er-fw-semibold: 600;
+
+  --er-lh-base: 1.5;
+  --er-lh-heading: 1.3;
+
   --er-radius-xs: 6px;
   --er-radius-sm: 10px;
   --er-radius-md: 14px;
@@ -157,20 +171,20 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
   --er-shadow-md: 0 12px 32px rgba(30, 41, 59, 0.12);
   --er-shadow-drawer: -8px 0 32px rgba(30, 41, 59, 0.14);
 
-  --er-focus-ring: 0 0 0 3px rgba(40, 93, 168, 0.24);
+  --er-focus-ring: 0 0 0 3px rgba(20, 93, 160, 0.24);
 
   --er-topbar-height: 60px;
   --er-layout-gutter: clamp(14px, 2vw, 38px);
   --er-sidebar-width: 252px;
   --er-sidebar-collapsed-width: 72px;
 
-  // Strict two-tier button size system: primary (XL) vs all other action buttons (MD)
+  // Strict two-tier button size system with non-clipping 16px label sizing
   --er-btn-primary-h: 44px;
-  --er-btn-primary-px: 24px;
-  --er-btn-primary-fs: 0.9rem;
-  --er-btn-secondary-h: 36px;
+  --er-btn-primary-px: 22px;
+  --er-btn-primary-fs: var(--er-fs-base);
+  --er-btn-secondary-h: 38px;
   --er-btn-secondary-px: 16px;
-  --er-btn-secondary-fs: 0.84rem;
+  --er-btn-secondary-fs: var(--er-fs-base);
 
   --er-z-header: 1020;
   --er-z-sidebar: 1025;

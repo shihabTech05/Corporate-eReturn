@@ -432,12 +432,12 @@
 
                     <!-- Group Subtotal Bar matching screenshot -->
                     <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
-                      <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
-                      <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+                      <span class="fw-semibold text-primary">{{ group.totalLabel }}</span>
+                      <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                         <span>{{ getGroupTotal(group.id).current | bdCurrency }}</span>
                         <span>{{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                       </div>
-                      <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                      <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                         <span>{{ data.currentPeriodLabel }}: {{ getGroupTotal(group.id).current | bdCurrency }}</span>
                         <span>{{ data.priorPeriodLabel }}: {{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                       </div>
@@ -449,12 +449,12 @@
 
             <!-- Total Assets Grand Total Bar -->
             <div class="er-total-bar er-stmt-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
-              <span class="fw-bold text-primary">Total Assets</span>
-              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+              <span class="fw-semibold text-primary">Total Assets</span>
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                 <span>{{ totals.totalAssetsCurrent | bdCurrency }}</span>
                 <span>{{ totals.totalAssetsPrior | bdCurrency }}</span>
               </div>
-              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                 <span>{{ data.currentPeriodLabel }}: {{ totals.totalAssetsCurrent | bdCurrency }}</span>
                 <span>{{ data.priorPeriodLabel }}: {{ totals.totalAssetsPrior | bdCurrency }}</span>
               </div>
@@ -817,12 +817,12 @@
                     }
 
                     <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
-                      <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
-                      <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+                      <span class="fw-semibold text-primary">{{ group.totalLabel }}</span>
+                      <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                         <span>{{ getGroupTotal(group.id).current | bdCurrency }}</span>
                         <span>{{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                       </div>
-                      <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                      <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                         <span>{{ data.currentPeriodLabel }}: {{ getGroupTotal(group.id).current | bdCurrency }}</span>
                         <span>{{ data.priorPeriodLabel }}: {{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                       </div>
@@ -834,12 +834,12 @@
 
             <!-- Total Equity and Liabilities Grand Total Bar -->
             <div class="er-total-bar er-stmt-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
-              <span class="fw-bold text-primary">Total Equity and Liabilities</span>
-              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+              <span class="fw-semibold text-primary">Total Equity and Liabilities</span>
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                 <span>{{ totals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</span>
                 <span>{{ totals.totalEquityAndLiabilitiesPrior | bdCurrency }}</span>
               </div>
-              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                 <span>{{ data.currentPeriodLabel }}: {{ totals.totalEquityAndLiabilitiesCurrent | bdCurrency }}</span>
                 <span>{{ data.priorPeriodLabel }}: {{ totals.totalEquityAndLiabilitiesPrior | bdCurrency }}</span>
               </div>
@@ -923,11 +923,11 @@
                 [class.table-success]="totals.currentReconciliation.isBalanced && totals.priorReconciliation.isBalanced"
                 [class.table-warning]="!totals.currentReconciliation.isBalanced || !totals.priorReconciliation.isBalanced"
               >
-                <td class="fw-bold">Difference (Assets − Equity &amp; Liabilities)</td>
-                <td class="text-end er-tabular fw-bold">
+                <td class="fw-semibold">Difference (Assets − Equity &amp; Liabilities)</td>
+                <td class="text-end er-tabular fw-semibold">
                   {{ totals.currentReconciliation.difference | bdCurrency }}
                 </td>
-                <td class="text-end er-tabular fw-bold">
+                <td class="text-end er-tabular fw-semibold">
                   {{ totals.priorReconciliation.difference | bdCurrency }}
                 </td>
               </tr>

@@ -1,6 +1,6 @@
 @import './tokens';
 
-// Bootstrap 5 theme variable overrides (V13 palette)
+// Bootstrap 5 theme variable overrides (Unified Design System)
 $primary: $er-primary;
 $secondary: $er-ink-muted;
 $success: $er-success;
@@ -11,13 +11,27 @@ $info: $er-info;
 $body-bg: $er-bg-page;
 $body-color: $er-ink;
 $font-family-sans-serif: $er-font-family;
-$font-size-base: 0.875rem; // 14px crisp financial workspace scale
+$font-size-base: 1rem; // 16px standard UI body text
+$font-weight-base: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 600;
+$font-weight-bolder: 600;
+$headings-font-weight: 600;
 $line-height-base: 1.5;
+
+$small-font-size: 0.875rem; // 14px minimum normal UI size
+$h1-font-size: 1.5rem;      // 24px page headings
+$h2-font-size: 1.25rem;     // 20px section headings
+$h3-font-size: 1.25rem;
+$h4-font-size: 1.25rem;
+$h5-font-size: 1rem;
+$h6-font-size: 1rem;
 
 $border-color: $er-border;
 $border-radius: 0.625rem;
 $border-radius-sm: 0.5rem;
-$border-radius-lg: 1.125rem; // 18px V13 cards
+$border-radius-lg: 1.125rem; // 18px cards
 
 $input-bg: $er-bg-surface;
 $input-disabled-bg: $er-bg-readonly;
@@ -26,6 +40,12 @@ $input-focus-border-color: $er-primary;
 $input-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.2);
 $input-color: $er-ink;
 $input-placeholder-color: $er-ink-muted;
+$input-font-size: 1rem;
+$input-font-size-sm: 1rem;
+$form-select-font-size: 1rem;
+$form-select-font-size-sm: 1rem;
+$form-label-font-size: 0.875rem;
+$form-label-font-weight: 500;
 
 $btn-font-weight: 500;
 $btn-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.22);
@@ -48,8 +68,36 @@ body {
   background-color: var(--er-bg-page);
   color: var(--er-ink);
   font-family: var(--er-font-sans);
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-regular);
+  line-height: var(--er-lh-base);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+// Enforce 3-weight & 5-size hierarchy on shared UI without overriding auditor document formatting
+.small:not(.er-report-prose *):not(.er-report-prose),
+small:not(.er-report-prose *):not(.er-report-prose) {
+  font-size: var(--er-fs-sm);
+  line-height: 1.45;
+}
+
+.fw-bold:not(.er-report-prose *):not(.er-report-prose) {
+  font-weight: var(--er-fw-semibold) !important;
+}
+
+strong:not(.er-report-prose *):not(.er-report-prose),
+b:not(.er-report-prose *):not(.er-report-prose) {
+  font-weight: var(--er-fw-semibold);
+}
+
+.er-report-prose strong,
+.er-report-prose b {
+  font-weight: 700;
+}
+
+.text-secondary {
+  color: var(--er-ink-muted) !important;
 }
 
 *:focus-visible {
@@ -66,7 +114,7 @@ body {
   box-shadow: var(--er-focus-ring);
 }
 
-// Tier 1: Primary button (XL — 44px pill)
+// Tier 1: Primary button (XL — min 44px pill)
 .btn-primary {
   --bs-btn-bg: var(--er-primary);
   --bs-btn-border-color: var(--er-primary);
@@ -77,14 +125,14 @@ body {
   --bs-btn-disabled-bg: var(--er-primary-disabled);
   --bs-btn-disabled-border-color: var(--er-primary-disabled);
   min-height: var(--er-btn-primary-h);
-  padding: 0 var(--er-btn-primary-px);
+  padding: 0.5rem var(--er-btn-primary-px);
   font-size: var(--er-btn-primary-fs);
-  font-weight: 600;
+  font-weight: var(--er-fw-semibold);
   border-radius: var(--er-radius-pill);
-  line-height: 1.2;
+  line-height: 1.35;
 }
 
-// Tier 2: Other action buttons (MD — 36px pill desktop, 44px mobile)
+// Tier 2: Other action buttons (MD — min 38px pill desktop, 44px mobile)
 .btn-outline-primary {
   --bs-btn-color: var(--er-primary);
   --bs-btn-border-color: var(--er-primary);
@@ -93,11 +141,11 @@ body {
   --bs-btn-active-bg: var(--er-primary-dark);
   --bs-btn-active-border-color: var(--er-primary-dark);
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
   border-radius: var(--er-radius-pill);
-  line-height: 1.2;
+  line-height: 1.35;
 }
 
 .btn-er-quiet {
@@ -105,11 +153,11 @@ body {
   border: 1px solid transparent;
   color: var(--er-primary);
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
   border-radius: var(--er-radius-pill);
-  line-height: 1.2;
+  line-height: 1.35;
 
   &:hover:not(:disabled) {
     background-color: var(--er-primary-soft);
@@ -128,11 +176,11 @@ body {
   border: 1px solid var(--er-border-strong);
   color: var(--er-ink);
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
   border-radius: var(--er-radius-pill);
-  line-height: 1.2;
+  line-height: 1.35;
 
   &:hover:not(:disabled) {
     background-color: var(--er-primary-soft);
@@ -153,11 +201,11 @@ body {
   border: 1px solid var(--er-danger);
   color: var(--er-ink-inverse);
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
   border-radius: var(--er-radius-pill);
-  line-height: 1.2;
+  line-height: 1.35;
 
   &:hover:not(:disabled) {
     background-color: var(--er-danger-dark);
@@ -177,11 +225,11 @@ body {
   border: 1px solid var(--er-danger);
   color: var(--er-danger);
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
   border-radius: var(--er-radius-pill);
-  line-height: 1.2;
+  line-height: 1.35;
 
   &:hover:not(:disabled) {
     background-color: var(--er-danger-bg);
@@ -198,16 +246,16 @@ body {
 
 .er-btn--xl {
   min-height: var(--er-btn-primary-h);
-  padding: 0 var(--er-btn-primary-px);
+  padding: 0.5rem var(--er-btn-primary-px);
   font-size: var(--er-btn-primary-fs);
-  font-weight: 600;
+  font-weight: var(--er-fw-semibold);
 }
 
 .er-btn--md {
   min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
+  padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
+  font-weight: var(--er-fw-medium);
 }
 
 @media (max-width: 760px) {
@@ -245,7 +293,7 @@ body {
   .form-select-sm:not(.er-tb-select):not(.er-mobile-ay-select),
   .input-group-sm > .form-control,
   .input-group-sm > .form-select {
-    font-size: 1rem;
+    font-size: var(--er-fs-base);
     min-height: 44px;
   }
 
@@ -255,17 +303,17 @@ body {
   }
 
   .er-mobile-ay-select {
-    font-size: 1rem !important;
+    font-size: var(--er-fs-base) !important;
     min-height: 40px;
   }
 
   select.er-tb-select {
-    font-size: 1rem;
+    font-size: var(--er-fs-sm);
     min-height: 40px;
   }
 }
 
-// Unified centered-modal section cards & selectable option tiles (matching screenshot system)
+// Unified centered-modal section cards & selectable option tiles
 .er-modal-section-card {
   background-color: var(--er-bg-subtle);
   border: 1px solid rgba(223, 229, 238, 0.85);
@@ -281,8 +329,8 @@ body {
 }
 
 .er-modal-section-title {
-  font-size: 0.96rem;
-  font-weight: 700;
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   line-height: 1.35;
 }
@@ -308,7 +356,7 @@ body {
   &.is-selected {
     background-color: var(--er-primary-soft);
     border-color: var(--er-primary);
-    box-shadow: inset 0 0 0 1px rgba(40, 93, 168, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.14);
   }
 }
 

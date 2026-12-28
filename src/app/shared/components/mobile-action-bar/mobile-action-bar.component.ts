@@ -64,12 +64,12 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       }
 
       .er-step-indicator {
-        font-size: 0.8125rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink-secondary);
       }
 
       .er-draft-stamp {
-        font-size: 0.78rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink-secondary);
         background-color: var(--er-success-bg);
         border: 1px solid var(--er-success-border);

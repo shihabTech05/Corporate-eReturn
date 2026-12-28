@@ -1,5 +1,6 @@
 .er-fieldset-legend {
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
 }
 
@@ -21,7 +22,7 @@
   border-radius: var(--er-radius-sm);
   padding: 0.55rem 0.75rem;
   min-height: 44px;
-  font-size: 0.84rem;
+  font-size: var(--er-fs-sm);
   color: var(--er-ink);
   background-color: var(--er-bg-surface);
   cursor: pointer;

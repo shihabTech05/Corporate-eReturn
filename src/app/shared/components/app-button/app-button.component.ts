@@ -50,6 +50,8 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
       @media (max-width: 760px) {
         .er-btn {
           min-height: 44px;
+          white-space: normal;
+          text-align: center;
         }
         .er-btn-icon-only {
           width: 44px;

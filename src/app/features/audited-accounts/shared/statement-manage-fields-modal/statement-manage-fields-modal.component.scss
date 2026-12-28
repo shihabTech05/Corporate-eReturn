@@ -50,7 +50,7 @@
   border: 1px solid var(--er-border-strong);
   background-color: var(--er-bg-surface);
   color: var(--er-ink);
-  font-weight: 700;
+  font-weight: var(--er-fw-semibold);
 
   &.is-active {
     background-color: var(--er-primary);

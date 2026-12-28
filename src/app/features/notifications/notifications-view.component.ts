@@ -203,15 +203,15 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
       }
 
       .er-page-title {
-        font-size: 1.45rem;
-        font-weight: 700;
+        font-size: var(--er-fs-xl);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
         letter-spacing: -0.02em;
       }
 
       .er-page-subtitle {
-        font-size: 0.9rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        color: var(--er-ink-muted);
         max-width: 68ch;
       }
 
@@ -240,8 +240,8 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
         min-height: 36px;
         padding: 0 14px;
         border-radius: var(--er-radius-pill);
-        font-size: 0.85rem;
-        font-weight: 500;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -256,20 +256,20 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
         &.is-active {
           background: var(--er-primary-soft);
           color: var(--er-primary);
-          font-weight: 600;
+          font-weight: var(--er-fw-semibold);
         }
       }
 
       .er-notif-tab-count {
-        font-size: 0.78rem;
+        font-size: var(--er-fs-sm);
         font-variant-numeric: tabular-nums;
         color: inherit;
         opacity: 0.8;
       }
 
       .er-notif-summary {
-        font-size: 0.86rem;
-        font-weight: 500;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
         color: var(--er-ink-muted);
         font-variant-numeric: tabular-nums;
       }
@@ -338,28 +338,28 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
       }
 
       .er-notif-card-title {
-        font-size: 0.98rem;
-        font-weight: 600;
+        font-size: var(--er-fs-base);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
         line-height: 1.35;
       }
 
       .er-notif-time {
-        font-size: 0.78rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink-muted);
         white-space: nowrap;
       }
 
       .er-notif-card-body {
-        font-size: 0.88rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink-secondary);
         line-height: 1.5;
         max-width: 78ch;
       }
 
       .er-notif-category {
-        font-size: 0.76rem;
-        font-weight: 500;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
         color: var(--er-ink-muted);
         padding: 4px 10px;
         border-radius: 8px;
@@ -389,19 +389,19 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.35rem;
+        font-size: var(--er-fs-lg);
         margin-bottom: 14px;
       }
 
       .er-notif-empty-title {
-        font-size: 1.05rem;
-        font-weight: 600;
+        font-size: var(--er-fs-lg);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
       }
 
       .er-notif-empty-body {
-        font-size: 0.88rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-base);
+        color: var(--er-ink-muted);
         max-width: 46ch;
       }
 

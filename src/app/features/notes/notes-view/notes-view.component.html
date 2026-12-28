@@ -86,7 +86,7 @@
               <!-- Selected Note Header + Edit / Delete Actions matching "8. Notes.png" -->
               <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
                 <div class="min-w-0">
-                  <h3 class="h5 fw-bold text-dark mb-1">
+                  <h3 class="h5 fw-semibold text-dark mb-1">
                     <span class="text-primary me-1">{{ note.noteNumber }}</span>
                     {{ note.title }}
                   </h3>
@@ -163,7 +163,7 @@
                       }
                     </tbody>
                     <tfoot>
-                      <tr class="fw-bold">
+                      <tr class="fw-semibold">
                         <td colspan="2">Total</td>
                         <td class="text-end er-tabular er-current-col">
                           {{ selectedChildTotals().current | bdCurrency }}
@@ -180,7 +180,7 @@
                 <div class="d-flex flex-column gap-4">
                   @for (child of note.children; track child.id) {
                     <article class="er-subnote-section">
-                      <h4 class="h6 fw-bold text-dark mb-2">
+                      <h4 class="h6 fw-semibold text-dark mb-2">
                         <span class="text-primary me-1">{{ child.noteNumber }}</span>
                         {{ child.title }}
                       </h4>
@@ -273,7 +273,7 @@
                         }
                       </tbody>
                       <tfoot>
-                        <tr class="fw-bold">
+                        <tr class="fw-semibold">
                           <td>Breakdown Total</td>
                           <td class="text-end er-tabular er-current-col">
                             {{ selectedGeneralTotals().current | bdCurrency }}
@@ -322,7 +322,7 @@
                         }
                       </tbody>
                       <tfoot>
-                        <tr class="fw-bold">
+                        <tr class="fw-semibold">
                           <td>Total</td>
                           <td class="text-end er-tabular">{{ ppeTotals.openingWdv | bdCurrency }}</td>
                           <td class="text-end er-tabular">{{ ppeTotals.addition | bdCurrency }}</td>
@@ -364,7 +364,7 @@
                         }
                       </tbody>
                       <tfoot>
-                        <tr class="fw-bold">
+                        <tr class="fw-semibold">
                           <td colspan="3">Total Amount</td>
                           <td class="text-end er-tabular er-current-col">
                             {{ selectedBankLoanTotals().current | bdCurrency }}
@@ -411,7 +411,7 @@
                         }
                       </tbody>
                       <tfoot>
-                        <tr class="fw-bold">
+                        <tr class="fw-semibold">
                           <td colspan="2">Total</td>
                           <td class="text-end er-tabular">{{ shTotals.currentShares | bdCurrency }}</td>
                           <td class="text-end er-tabular er-current-col">{{ shTotals.currentValue | bdCurrency }}</td>

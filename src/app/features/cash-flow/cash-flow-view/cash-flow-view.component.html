@@ -89,8 +89,8 @@
 
             <!-- Computed Bar D: Net increase/(decrease) in cash (A+B+C) -->
             <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
-              <span class="fw-bold text-primary">D. Net increase/(decrease) in cash (A+B+C)</span>
-              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+              <span class="fw-semibold text-primary">D. Net increase/(decrease) in cash (A+B+C)</span>
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                 <span [class.text-danger]="totals.netIncreaseD.current < 0">
                   {{ totals.netIncreaseD.current | bdCurrency }}
                 </span>
@@ -98,7 +98,7 @@
                   {{ totals.netIncreaseD.prior | bdCurrency }}
                 </span>
               </div>
-              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                 <span>
                   {{ data.currentPeriodLabel }}:
                   <span [class.text-danger]="totals.netIncreaseD.current < 0">
@@ -121,8 +121,8 @@
 
             <!-- Computed Grand Total Bar G: Closing cash and cash equivalents (D+E+F) -->
             <div class="er-total-bar er-stmt-grand-total d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2">
-              <span class="fw-bold text-primary">G. Closing cash and cash equivalents (D+E+F)</span>
-              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+              <span class="fw-semibold text-primary">G. Closing cash and cash equivalents (D+E+F)</span>
+              <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                 <span [class.text-danger]="totals.closingCashG.current < 0">
                   {{ totals.closingCashG.current | bdCurrency }}
                 </span>
@@ -130,7 +130,7 @@
                   {{ totals.closingCashG.prior | bdCurrency }}
                 </span>
               </div>
-              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+              <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                 <span>
                   {{ data.currentPeriodLabel }}:
                   <span [class.text-danger]="totals.closingCashG.current < 0">
@@ -508,8 +508,8 @@
 
               <!-- Group Subtotal Bar -->
               <div class="er-total-bar d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2 px-3 py-2 mt-1">
-                <span class="fw-bold text-primary">{{ group.totalLabel }}</span>
-                <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-bold er-tabular text-primary">
+                <span class="fw-semibold text-primary">{{ group.totalLabel }}</span>
+                <div class="d-none d-lg-grid er-stmt-period-cols text-end fw-semibold er-tabular text-primary">
                   <span [class.text-danger]="getGroupTotal(group.id).current < 0">
                     {{ getGroupTotal(group.id).current | bdCurrency }}
                   </span>
@@ -517,7 +517,7 @@
                     {{ getGroupTotal(group.id).prior | bdCurrency }}
                   </span>
                 </div>
-                <div class="d-lg-none d-flex flex-wrap gap-3 small fw-bold er-tabular text-primary">
+                <div class="d-lg-none d-flex flex-wrap gap-3 small fw-semibold er-tabular text-primary">
                   <span>{{ data.currentPeriodLabel }}: {{ getGroupTotal(group.id).current | bdCurrency }}</span>
                   <span>{{ data.priorPeriodLabel }}: {{ getGroupTotal(group.id).prior | bdCurrency }}</span>
                 </div>

@@ -18,8 +18,8 @@
 
 .er-eq-col-labels {
   padding: 0.15rem 0 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-semibold);
   color: var(--er-ink-secondary);
 }
 
@@ -39,7 +39,7 @@
   background: transparent;
   color: var(--er-ink-muted);
   padding: 0 3px;
-  font-size: 0.7rem;
+  font-size: var(--er-fs-sm);
   line-height: 1;
   border-radius: 4px;
   flex-shrink: 0;

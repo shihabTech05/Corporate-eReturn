@@ -87,13 +87,112 @@ export class DesignSystemShowcaseComponent {
   // Step footer state
   private readonly stepLabels = [
     'All Foundation Patterns',
+    'Tokens & Typography',
     'Controls & Feedback',
     'Forms & Rules',
     'Financial Table & Overlays',
   ] as const;
 
+  protected readonly primaryTokens = [
+    { name: 'Primary', token: '--er-primary', hex: '#145DA0', role: 'Primary buttons, links, active nav, progress' },
+    { name: 'Primary Hover', token: '--er-primary-dark', hex: '#0F487D', role: 'Hover and darkened border contrast' },
+    { name: 'Primary Active', token: '--er-primary-active', hex: '#0C3963', role: 'Pressed state' },
+    { name: 'Primary Soft', token: '--er-primary-soft', hex: '#E8F1FA', role: 'Selected surface and info banner' },
+    { name: 'Primary Tint', token: '--er-primary-tint', hex: '#D5E5F6', role: 'Grand total row and emphasized surface' },
+    { name: 'Info Border', token: '--er-info-border', hex: '#BFD4EB', role: 'Selected cards and subtle dividers' },
+    { name: 'Disabled', token: '--er-primary-disabled', hex: '#8FB1D4', role: 'Disabled primary fill' },
+  ] as const;
+
+  protected readonly supportingPalette = [
+    { name: 'Main Ink', token: '--er-ink', hex: '#1E293B', role: 'Headings and body copy' },
+    { name: 'Secondary Ink', token: '--er-ink-secondary', hex: '#475569', role: 'Navigation and table labels' },
+    { name: 'Muted Ink', token: '--er-ink-muted', hex: '#606E80', role: 'Metadata, hints, table headers' },
+    { name: 'Page Canvas', token: '--er-bg-page', hex: '#F5F7FB', role: 'Application background' },
+    { name: 'Surface', token: '--er-bg-surface', hex: '#FFFFFF', role: 'Cards, tables, modals, drawers' },
+    { name: 'Border', token: '--er-border', hex: '#DFE5EE', role: 'Hairline dividers and inputs' },
+    { name: 'Success', token: '--er-success', hex: '#166534', role: 'Reconciled / saved confirmation' },
+    { name: 'Warning', token: '--er-warning', hex: '#92400E', role: 'Pending decision / review alert' },
+    { name: 'Error', token: '--er-danger', hex: '#B42318', role: 'Validation errors and destructive actions' },
+  ] as const;
+
+  protected readonly preservedServicePalettes = [
+    { name: 'eReturn', className: '.tp-service--blue', hex: '#145DA0', bg: '#EFF6FF', border: '#BFDBFE' },
+    { name: 'eTIN', className: '.tp-service--slate', hex: '#1E293B', bg: '#F8FAFC', border: '#CBD5E1' },
+    { name: 'ReturnVerify / PSR', className: '.tp-service--violet', hex: '#1D297D', bg: '#EEF2FF', border: '#C7D2FE' },
+    { name: 'TRMS', className: '.tp-service--gold', hex: '#714320', bg: '#FEF7EE', border: '#F6D8B4' },
+    { name: 'eTaxPayment (eTDS)', className: '.tp-service--teal', hex: '#154D57', bg: '#EFF9FA', border: '#BAE3E8' },
+    { name: 'eTaxService', className: '.tp-service--taupe', hex: '#383A41', bg: '#F8F9FA', border: '#DDE1E6' },
+  ] as const;
+
+  protected readonly typeWeights = [
+    {
+      weight: 400,
+      label: '400 Regular',
+      usage: 'Body copy, table cell values, descriptions',
+      en: 'Audited financial statements prepared under IFRS.',
+      bn: 'আয়কর রিটার্ন ও নিরীক্ষিত হিসাব বিবরণী প্রস্তুত।',
+    },
+    {
+      weight: 500,
+      label: '500 Medium',
+      usage: 'Form labels, sidebar navigation, secondary actions',
+      en: 'Statement of Financial Position · Assessment Year',
+      bn: 'আর্থিক অবস্থার বিবরণী · কর নির্ধারণ বর্ষ',
+    },
+    {
+      weight: 600,
+      label: '600 Semibold',
+      usage: 'Headings, primary actions, section totals, badges',
+      en: 'Total Assets & Tax Payable Reconciliation',
+      bn: 'মোট সম্পদ ও প্রদেয় করের সমন্বয়',
+    },
+  ] as const;
+
+  protected readonly typeScale = [
+    {
+      role: 'Supporting / Metadata / Badges / Table Headers',
+      rem: '0.875rem',
+      px: '14px',
+      weight: 500,
+      sample: 'Step 3 of 10 · 30 JUN 2026 (BDT) · নিরীক্ষা প্রতিবেদন',
+      className: 'er-scale-sm',
+    },
+    {
+      role: 'Body / Inputs / Buttons / Table Values',
+      rem: '1rem',
+      px: '16px',
+      weight: 400,
+      sample: 'Property, Plant and Equipment — মোট সম্পদ ৩৭,৭৬,১০,৭২,৪৯৪',
+      className: 'er-scale-base',
+    },
+    {
+      role: 'Section Headings',
+      rem: '1.25rem',
+      px: '20px',
+      weight: 600,
+      sample: 'Non-Current Assets & Notes · অস্থাবর সম্পত্তি',
+      className: 'er-scale-lg',
+    },
+    {
+      role: 'Page Headings',
+      rem: '1.5rem',
+      px: '24px',
+      weight: 600,
+      sample: 'Corporate eReturn Workspace · কর্পোরেট ই-রিটার্ন',
+      className: 'er-scale-xl',
+    },
+    {
+      role: 'Major Dashboard Figures',
+      rem: '2rem',
+      px: '32px',
+      weight: 600,
+      sample: '৳ 9,338,27,81,724',
+      className: 'er-scale-2xl',
+    },
+  ] as const;
+
   protected readonly stepConfig = computed<StepNavigationConfig>(() => {
-    const tabMap: readonly string[] = ['all', 'controls', 'forms', 'tables'];
+    const tabMap: readonly string[] = ['all', 'foundation', 'controls', 'forms', 'tables'];
     const idx = Math.max(0, tabMap.indexOf(this.activeTabId()));
     return {
       currentStep: idx + 1,
@@ -211,7 +310,7 @@ export class DesignSystemShowcaseComponent {
     ]).isNegative;
   }
 
-  shouldShowSection(section: 'controls' | 'forms' | 'tables'): boolean {
+  shouldShowSection(section: 'foundation' | 'controls' | 'forms' | 'tables'): boolean {
     const current = this.activeTabId();
     return current === 'all' || current === section;
   }
@@ -359,7 +458,7 @@ export class DesignSystemShowcaseComponent {
   }
 
   onStepPrevious(): void {
-    const order = ['all', 'controls', 'forms', 'tables'];
+    const order = ['all', 'foundation', 'controls', 'forms', 'tables'];
     const idx = order.indexOf(this.activeTabId());
     if (idx > 0) {
       this.activeTabId.set(order[idx - 1]);
@@ -367,7 +466,7 @@ export class DesignSystemShowcaseComponent {
   }
 
   onStepNext(): void {
-    const order = ['all', 'controls', 'forms', 'tables'];
+    const order = ['all', 'foundation', 'controls', 'forms', 'tables'];
     const idx = order.indexOf(this.activeTabId());
     if (idx >= 0 && idx < order.length - 1) {
       this.activeTabId.set(order[idx + 1]);

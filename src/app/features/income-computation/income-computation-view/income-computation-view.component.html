@@ -241,9 +241,9 @@
 
                     <!-- Subtotal Bar -->
                     <div class="er-ic-total-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
-                      <span class="fw-bold text-primary">{{ group.subtotalLabel }}</span>
+                      <span class="fw-semibold text-primary">{{ group.subtotalLabel }}</span>
                       <span
-                        class="fw-bold er-tabular text-primary"
+                        class="fw-semibold er-tabular text-primary"
                         [class.text-danger]="totals.groupSubtotals[group.id] < 0"
                       >
                         {{ totals.groupSubtotals[group.id] | bdCurrency }}
@@ -252,9 +252,9 @@
 
                     <!-- Cumulative Calculated Income Bar -->
                     <div class="er-ic-total-bar er-ic-cumulative-bar d-flex align-items-center justify-content-between gap-2 px-3 py-2">
-                      <span class="fw-bold text-primary">{{ group.cumulativeLabel }}</span>
+                      <span class="fw-semibold text-primary">{{ group.cumulativeLabel }}</span>
                       <span
-                        class="fw-bold er-tabular text-primary"
+                        class="fw-semibold er-tabular text-primary"
                         [class.text-danger]="totals.groupCumulatives[group.id] < 0"
                       >
                         {{ totals.groupCumulatives[group.id] | bdCurrency }}
@@ -283,9 +283,9 @@
             </div>
 
             <div class="er-total-bar er-stmt-grand-total d-flex align-items-center justify-content-between gap-2 px-3 py-2">
-              <span class="fw-bold text-primary">Income From Business</span>
+              <span class="fw-semibold text-primary">Income From Business</span>
               <span
-                class="fw-bold er-tabular text-primary"
+                class="fw-semibold er-tabular text-primary"
                 [class.text-danger]="totals.incomeFromBusiness < 0"
               >
                 {{ totals.incomeFromBusiness | bdCurrency }}

@@ -193,8 +193,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       }
 
       .er-confirm-eyebrow {
-        font-size: 0.74rem;
-        font-weight: 600;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-semibold);
         text-transform: uppercase;
         letter-spacing: 0.04em;
         color: var(--er-ink-muted);
@@ -202,14 +202,14 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       }
 
       .er-confirm-title {
-        font-size: 1.05rem;
-        font-weight: 700;
+        font-size: var(--er-fs-lg);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
       }
 
       .er-confirm-body {
         padding: 1.25rem;
-        font-size: 0.9rem;
+        font-size: var(--er-fs-base);
         color: var(--er-ink-secondary);
       }
 

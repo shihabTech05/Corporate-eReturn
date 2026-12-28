@@ -46,6 +46,122 @@
     />
   </div>
 
+  <!-- FOUNDATION: Canonical Colors, Bilingual Typography & Preserved Treatments -->
+  @if (shouldShowSection('foundation')) {
+    <section class="er-card mb-3 overflow-hidden" aria-labelledby="sec-foundation-title">
+      <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 id="sec-foundation-title" class="h6 fw-semibold mb-0">
+          Unified Design Tokens, Bilingual Typography &amp; Preserved Treatments
+        </h2>
+        <er-status-badge label="Primary #145DA0 · 3 Weights · 5 Sizes" variant="info" icon="bi-palette2" />
+      </div>
+
+      <div class="p-3 d-flex flex-column gap-4">
+        <div>
+          <h3 class="er-subsection-title">Fixed Primary Brand Colour &amp; Derived States</h3>
+          <div class="er-swatch-grid">
+            @for (item of primaryTokens; track item.token) {
+              <div class="er-swatch-card">
+                <div class="er-swatch-chip" [style.background]="item.hex"></div>
+                <div class="er-swatch-meta">
+                  <span class="er-swatch-name">{{ item.name }}</span>
+                  <span class="er-swatch-code">{{ item.hex }} · {{ item.token }}</span>
+                  <span class="er-swatch-role">{{ item.role }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <h3 class="er-subsection-title">Shared Supporting Palette</h3>
+          <div class="er-swatch-grid">
+            @for (item of supportingPalette; track item.token) {
+              <div class="er-swatch-card">
+                <div class="er-swatch-chip" [style.background]="item.hex"></div>
+                <div class="er-swatch-meta">
+                  <span class="er-swatch-name">{{ item.name }}</span>
+                  <span class="er-swatch-code">{{ item.hex }} · {{ item.token }}</span>
+                  <span class="er-swatch-role">{{ item.role }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-12 col-xl-6">
+            <h3 class="er-subsection-title">Poppins &amp; Noto Sans Bengali — 3 UI Weights</h3>
+            <div class="er-specimen-list">
+              @for (item of typeWeights; track item.weight) {
+                <div class="er-specimen-row">
+                  <div class="er-specimen-meta">{{ item.label }} · {{ item.usage }}</div>
+                  <div
+                    [class.er-weight-400]="item.weight === 400"
+                    [class.er-weight-500]="item.weight === 500"
+                    [class.er-weight-600]="item.weight === 600"
+                  >
+                    <div>{{ item.en }}</div>
+                    <div lang="bn">{{ item.bn }}</div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="col-12 col-xl-6">
+            <h3 class="er-subsection-title">Canonical 5-Size Rem Type Scale (16px Root)</h3>
+            <div class="er-specimen-list">
+              @for (item of typeScale; track item.px) {
+                <div class="er-specimen-row">
+                  <div class="er-specimen-meta">
+                    {{ item.px }} ({{ item.rem }}) · {{ item.role }}
+                  </div>
+                  <div [class]="item.className">{{ item.sample }}</div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="er-subsection-title">Control Interaction States</h3>
+          <div class="er-state-strip">
+            <span class="er-state-demo-btn">Default</span>
+            <span class="er-state-demo-btn is-hover">Hover (#0F487D / Soft)</span>
+            <span class="er-state-demo-btn is-focus">Focus Visible (Primary Ring)</span>
+            <span class="er-state-demo-btn is-active">Selected / Active (#0C3963)</span>
+            <er-status-badge label="Read-only (#F1F3F6)" variant="neutral" icon="bi-lock" />
+            <er-status-badge label="Validation Error (#B42318)" variant="danger" />
+          </div>
+        </div>
+
+        <div>
+          <h3 class="er-subsection-title">
+            Intentionally Preserved Special Treatments (Landing Cards &amp; Auditor Prose)
+          </h3>
+          <div class="er-preserved-grid mb-2">
+            @for (card of preservedServicePalettes; track card.className) {
+              <div
+                class="er-preserved-card"
+                [style.background]="card.bg"
+                [style.border-color]="card.border"
+                [style.color]="card.hex"
+              >
+                <span class="er-swatch-name" [style.color]="card.hex">{{ card.name }}</span>
+                <span class="er-swatch-code" [style.color]="card.hex">{{ card.className }}</span>
+                <span class="er-swatch-role" [style.color]="card.hex">Accent {{ card.hex }}</span>
+              </div>
+            }
+          </div>
+          <p class="small text-secondary mb-0">
+            Landing service-card accents, SVG illustrations, hero landmarks, NBR/eReturn logos, and Auditor Report document prose sizes (12px, 14px, 16px, 18px, 24px) &amp; custom colours remain scoped and preserved.
+          </p>
+        </div>
+      </div>
+    </section>
+  }
+
   <!-- SECTION 1: Controls, Statuses & Feedback -->
   @if (shouldShowSection('controls')) {
     <section class="er-card mb-3 overflow-hidden" aria-labelledby="sec-controls-title">
@@ -514,7 +630,7 @@
         <div class="row g-2">
           <div class="col-6">
             <div class="small text-secondary">30 JUN 2026 (BDT)</div>
-            <div class="fw-bold er-num text-start" [class.er-num-negative]="row.currentAmount < 0">
+            <div class="fw-semibold er-num text-start" [class.er-num-negative]="row.currentAmount < 0">
               {{ row.currentAmount | bdCurrency }}
             </div>
           </div>

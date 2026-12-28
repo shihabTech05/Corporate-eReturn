@@ -295,8 +295,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
         background: var(--er-primary-soft);
         border: 1px solid var(--er-info-border);
         color: var(--er-primary);
-        font-size: 1.2rem;
-        font-weight: 700;
+        font-size: var(--er-fs-lg);
+        font-weight: var(--er-fw-semibold);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -304,20 +304,20 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       }
 
       .er-page-title {
-        font-size: 1.35rem;
-        font-weight: 700;
+        font-size: var(--er-fs-xl);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
         letter-spacing: -0.02em;
       }
 
       .er-profile-meta {
-        font-size: 0.88rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        color: var(--er-ink-muted);
         font-variant-numeric: tabular-nums;
       }
 
       .er-profile-company {
-        font-size: 0.84rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink-muted);
       }
 
@@ -333,14 +333,14 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       }
 
       .er-card-title {
-        font-size: 1.05rem;
-        font-weight: 600;
+        font-size: var(--er-fs-lg);
+        font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
       }
 
       .er-card-subtitle {
-        font-size: 0.85rem;
-        color: var(--er-ink-secondary);
+        font-size: var(--er-fs-sm);
+        color: var(--er-ink-muted);
       }
 
       .er-form-grid {
@@ -360,7 +360,7 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       }
 
       .er-saved-meta {
-        font-size: 0.8rem;
+        font-size: var(--er-fs-sm);
         color: var(--er-ink-muted);
       }
 
@@ -374,13 +374,13 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       }
 
       .er-pref-label {
-        font-size: 0.88rem;
-        font-weight: 500;
+        font-size: var(--er-fs-base);
+        font-weight: var(--er-fw-medium);
         color: var(--er-ink);
       }
 
       .er-pref-value {
-        font-size: 0.88rem;
+        font-size: var(--er-fs-base);
         color: var(--er-ink-secondary);
         font-variant-numeric: tabular-nums;
       }
@@ -402,15 +402,15 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
         min-height: 32px;
         padding: 0 12px;
         border-radius: 8px;
-        font-size: 0.84rem;
-        font-weight: 500;
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
         cursor: pointer;
         transition: background-color 0.14s ease, color 0.14s ease;
 
         &.is-active {
           background: var(--er-bg-surface);
           color: var(--er-primary);
-          font-weight: 600;
+          font-weight: var(--er-fw-semibold);
           box-shadow: var(--er-shadow-xs);
         }
       }
@@ -421,8 +421,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
         border-radius: 10px;
         background: var(--er-bg-subtle);
         border: 1px solid var(--er-border);
-        color: var(--er-ink-secondary);
-        font-size: 0.8rem;
+        color: var(--er-ink-muted);
+        font-size: var(--er-fs-sm);
         display: flex;
         align-items: flex-start;
         gap: 8px;

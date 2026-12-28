@@ -1,0 +1,79 @@
+/* Corporate eReturn — Canonical Shared Design System Tokens
+ * Shared across Angular workspaces and public/corporate-ereturn-interactive-prototype-rev10.html.
+ * Preserved special treatments (landing service card palettes and auditor report prose styles)
+ * intentionally remain scoped to their respective components.
+ */
+
+:root {
+  /* Fixed primary brand color and derived interaction states */
+  --er-primary: #145da0;
+  --er-primary-dark: #0f487d;
+  --er-primary-active: #0c3963;
+  --er-primary-disabled: #8fb1d4;
+  --er-primary-soft: #e8f1fa;
+  --er-primary-tint: #d5e5f6;
+  --er-sidebar-active: #e8f1fa;
+  --er-header-tint: #eef1f5;
+
+  /* Supporting semantic & surface palette */
+  --er-ink: #1e293b;
+  --er-ink-secondary: #475569;
+  --er-ink-muted: #606e80;
+  --er-ink-disabled: #94a3b8;
+  --er-ink-inverse: #ffffff;
+
+  --er-bg-page: #f5f7fb;
+  --er-bg-surface: #ffffff;
+  --er-bg-subtle: #f7f8fa;
+  --er-bg-hover: #f6f8fb;
+  --er-bg-readonly: #f1f3f6;
+  --er-surface-group: #eef2f8;
+  --er-surface-period: #f0f3f8;
+  --er-surface-prior: #f6f7f9;
+  --er-surface-total: #d5e5f6;
+  --er-border: #dfe5ee;
+  --er-border-strong: #cdd4de;
+  --er-border-print: #cbd5e1;
+
+  --er-success: #166534;
+  --er-success-text: #14532d;
+  --er-success-bg: #ecfdf3;
+  --er-success-border: #bbf7d0;
+
+  --er-warning: #92400e;
+  --er-warning-text: #78350f;
+  --er-warning-accent: #d97706;
+  --er-warning-bg: #fef7e6;
+  --er-warning-border: #f5d89a;
+
+  --er-danger: #b42318;
+  --er-danger-dark: #911b13;
+  --er-danger-text: #7a1811;
+  --er-danger-disabled: #e5a19d;
+  --er-danger-bg: #fef2f2;
+  --er-danger-hover-bg: #fee2e2;
+  --er-danger-border: #fecaca;
+
+  --er-info: #145da0;
+  --er-info-bg: #e8f1fa;
+  --er-info-border: #bfd4eb;
+
+  /* Focus ring derived from primary */
+  --er-focus-ring: 0 0 0 3px rgba(20, 93, 160, 0.24);
+
+  /* Shared typography stack, 5-size scale, and 3-weight hierarchy */
+  --er-font-sans: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+
+  --er-fs-sm: 0.875rem;   /* 14px: supporting text, metadata, badges, table headers */
+  --er-fs-base: 1rem;     /* 16px: normal body text, inputs, buttons, table values */
+  --er-fs-lg: 1.25rem;    /* 20px: section headings */
+  --er-fs-xl: 1.5rem;     /* 24px: page headings */
+  --er-fs-2xl: 2rem;      /* 32px: major dashboard figures */
+
+  --er-fw-regular: 400;
+  --er-fw-medium: 500;
+  --er-fw-semibold: 600;
+
+  --er-lh-base: 1.5;
+  --er-lh-heading: 1.3;
+}

@@ -29,7 +29,7 @@
   border: 1px solid var(--er-border-strong);
   background-color: var(--er-bg-subtle);
   color: var(--er-ink);
-  font-weight: 700;
+  font-weight: var(--er-fw-semibold);
 
   &.is-neg {
     color: var(--er-danger);

@@ -13,13 +13,13 @@
       <div class="col-6">
         <div class="p-2 px-3 rounded-3 bg-light border">
           <div class="small text-secondary text-truncate">{{ currentPeriodLabel }}</div>
-          <div class="fw-bold er-tabular text-dark fs-6">{{ effectiveCurrentTotal() | bdCurrency }}</div>
+          <div class="fw-semibold er-tabular text-dark fs-6">{{ effectiveCurrentTotal() | bdCurrency }}</div>
         </div>
       </div>
       <div class="col-6">
         <div class="p-2 px-3 rounded-3 bg-light border">
           <div class="small text-secondary text-truncate">{{ priorPeriodLabel }}</div>
-          <div class="fw-bold er-tabular text-dark fs-6">{{ effectivePriorTotal() | bdCurrency }}</div>
+          <div class="fw-semibold er-tabular text-dark fs-6">{{ effectivePriorTotal() | bdCurrency }}</div>
         </div>
       </div>
     </div>
@@ -330,7 +330,7 @@
               }
             </tbody>
             <tfoot>
-              <tr class="er-ppe-total-row fw-bold">
+              <tr class="er-ppe-total-row fw-semibold">
                 <td class="er-sticky-col">Total</td>
                 <td class="text-end er-tabular">{{ ppeTotals().value | bdCurrency }}</td>
                 <td class="text-end er-tabular">{{ ppeTotals().openingWdv | bdCurrency }}</td>
@@ -501,7 +501,7 @@
               <span>Depreciation Charged</span>
               <strong class="er-tabular">{{ ppeTotals().depreciationCharged | bdCurrency }}</strong>
             </div>
-            <div class="d-flex justify-content-between small fw-bold text-primary pt-1 border-top">
+            <div class="d-flex justify-content-between small fw-semibold text-primary pt-1 border-top">
               <span>WDV as on {{ currentPeriodLabel }}</span>
               <span class="er-tabular">{{ ppeTotals().closingWdv | bdCurrency }}</span>
             </div>
@@ -664,7 +664,7 @@
               }
             </tbody>
             <tfoot>
-              <tr class="er-general-total-row fw-bold">
+              <tr class="er-general-total-row fw-semibold">
                 <td colspan="3">
                   <div class="d-flex align-items-center gap-2">
                     <span>Total Amount</span>
@@ -1048,7 +1048,7 @@
               }
             </tbody>
             <tfoot>
-              <tr class="er-general-total-row fw-bold">
+              <tr class="er-general-total-row fw-semibold">
                 <td colspan="3">Total Amount</td>
                 <td class="text-end er-tabular text-secondary">{{ shareCapitalTotals().currentShares | bdCurrency }}</td>
                 <td class="text-end er-tabular text-primary">{{ shareCapitalTotals().currentValue | bdCurrency }}</td>
@@ -1364,7 +1364,7 @@
                 }
               </tbody>
               <tfoot>
-                <tr class="er-general-total-row fw-bold">
+                <tr class="er-general-total-row fw-semibold">
                   <td colspan="2">
                     <div class="d-flex align-items-center gap-2">
                       <span>Total Amount</span>
