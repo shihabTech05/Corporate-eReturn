@@ -25,7 +25,7 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
   {
     id: 'nbr-building',
     label: 'NBR Building',
-    image: 'assets/images/nbr_building_hero_1798449832911.jpg',
+    image: 'assets/images/nbr_building_hero_v2_1798450768372.jpg',
   },
   {
     id: 'ahsan-manzil',

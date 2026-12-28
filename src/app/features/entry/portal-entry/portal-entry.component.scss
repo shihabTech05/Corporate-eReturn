@@ -486,6 +486,10 @@
   color: #fff;
 }
 
+.tp-bento-lead-backdrop {
+  display: none;
+}
+
 .tp-service-art {
   position: relative;
   z-index: 0;
@@ -1851,6 +1855,22 @@
 
   .tp-service--lead .tp-service-subtitle {
     font-size: 1rem;
+  }
+
+  .tp-service-grid:not(.tp-service-grid--equal):not(.tp-service-grid--stacked) .tp-service--lead .tp-bento-lead-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: var(--service-muted);
+    pointer-events: none;
+    transition: color 180ms ease;
+  }
+
+  .tp-service-grid:not(.tp-service-grid--equal):not(.tp-service-grid--stacked) .tp-service--lead:hover .tp-bento-lead-backdrop {
+    color: var(--service-accent);
   }
 
   .tp-service-art--lead {
