@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -11,6 +11,7 @@ import {
   type AccountType,
   type AuthView,
 } from './portal-auth.validation';
+import { HERO_SLIDES, HERO_SLIDE_INTERVAL_MS, nextHeroSlideIndex, type HeroSlide } from './hero-slider';
 import { ServiceLineArtComponent } from './service-line-art.component';
 
 type PortalLanguage = 'en' | 'bn';
@@ -55,6 +56,8 @@ interface HelpEntry {
 })
 export class PortalEntryComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly ngZone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly services: PortalService[] = [
     {
@@ -110,6 +113,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
       bnSubtitle: 'করদাতা অ্যাকাউন্ট ব্যবহারে নিবন্ধিত মোবাইল নম্বর ব্যবহার করুন।',
     },
   ];
+
+  readonly heroSlides: readonly HeroSlide[] = HERO_SLIDES;
 
   readonly helpResources: HelpEntry[] = [
     { en: 'FAQ', bn: 'প্রশ্নোত্তর (FAQ)', descriptionEn: 'Common questions and answers', descriptionBn: 'সাধারণ প্রশ্ন ও সমাধান', href: 'https://etaxnbr.gov.bd/#/faq' },
@@ -231,6 +236,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   forgotStep: 1 | 2 | 3 = 1;
   carouselIndex = 0;
   carouselPlaying = true;
+  readonly heroSlideIndex = signal(0);
   nrbSubmitted = false;
   helpSearch = '';
   helpOpenSection = 'workflow';
@@ -251,17 +257,20 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   errors: Record<string, string> = {};
 
   private carouselTimer?: number;
+  private heroSliderTimer?: number;
   private readonly onHashChange = (): void => this.syncFromHash();
 
   ngOnInit(): void {
     this.syncFromHash();
     this.startCarousel();
+    this.startHeroSlider();
     window.addEventListener('hashchange', this.onHashChange);
   }
 
   ngOnDestroy(): void {
     window.removeEventListener('hashchange', this.onHashChange);
     if (this.carouselTimer !== undefined) window.clearInterval(this.carouselTimer);
+    if (this.heroSliderTimer !== undefined) window.clearInterval(this.heroSliderTimer);
   }
 
   t(key: string): string {
@@ -596,6 +605,19 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.carouselTimer = window.setInterval(() => {
       if (this.carouselPlaying) this.advanceSlide(1);
     }, 5500);
+  }
+
+  private startHeroSlider(): void {
+    if (this.heroSliderTimer !== undefined) window.clearInterval(this.heroSliderTimer);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    this.heroSliderTimer = window.setInterval(() => {
+      if (this.page === 'landing') {
+        this.ngZone.run(() => {
+          this.heroSlideIndex.update((index) => nextHeroSlideIndex(index, this.heroSlides.length));
+          this.cdr.detectChanges();
+        });
+      }
+    }, HERO_SLIDE_INTERVAL_MS);
   }
 
   private writeHash(view: AuthView): void {

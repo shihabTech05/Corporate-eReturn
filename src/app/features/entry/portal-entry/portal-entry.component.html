@@ -11,7 +11,16 @@
             [attr.aria-pressed]="gridLayout === 'stacked'"
             [attr.aria-label]="language === 'en' ? 'Switch to stacked card layout' : 'সারিবদ্ধ বিন্যাসে দেখুন'"
           >
-            <img class="tp-hero-image" src="assets/images/parliament_watercolor_hero_1798436742454.jpg" alt="" aria-hidden="true" referrerpolicy="no-referrer">
+            @for (slide of heroSlides; track slide.id; let i = $index) {
+              <img
+                class="tp-hero-image"
+                [class.is-active]="i === heroSlideIndex()"
+                [src]="slide.image"
+                alt=""
+                aria-hidden="true"
+                referrerpolicy="no-referrer"
+              >
+            }
           </button>
         </div>
         <div class="tp-hero-fade" aria-hidden="true"></div>
