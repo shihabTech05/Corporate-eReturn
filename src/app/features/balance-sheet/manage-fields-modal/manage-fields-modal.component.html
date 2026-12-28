@@ -55,6 +55,7 @@
             (ngModelChange)="customFieldName.set($event); customFieldError.set(null)"
             (keydown.enter)="$event.preventDefault(); createCustomField()"
             [attr.aria-invalid]="!!customFieldError()"
+            [attr.aria-describedby]="customFieldError() ? 'er-mf-custom-name-error' : null"
           />
           <er-button
             label="Create"
@@ -65,7 +66,12 @@
           />
         </div>
         @if (customFieldError(); as err) {
-          <er-validation-message mode="inline" variant="danger" [message]="err" />
+          <er-validation-message
+            mode="inline"
+            variant="danger"
+            [message]="err"
+            messageId="er-mf-custom-name-error"
+          />
         }
       </div>
     }

@@ -37,13 +37,13 @@
 
 .er-step-check {
   color: var(--er-primary);
-  font-size: 1.05rem;
+  font-size: var(--er-fs-base);
   flex-shrink: 0;
 }
 
 .er-step-sep {
   color: var(--er-primary);
-  font-size: 0.95rem;
+  font-size: var(--er-fs-sm);
   flex-shrink: 0;
 }
 

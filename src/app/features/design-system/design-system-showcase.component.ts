@@ -150,14 +150,14 @@ export class DesignSystemShowcaseComponent {
       family: 'Tables & Lists',
       components: 'er-data-table, _statement-primitives.scss',
       source: 'src/app/shared/components/data-table/, src/app/shared/styles/_statement-primitives.scss',
-      consumers: 'Showcase table demo, Audited Accounts statements, Notes, Tax Record, Business list',
-      exceptions: 'Editable financial statement grids retain _statement-primitives.scss for inline cell editing & reconciliation rules',
+      consumers: 'er-data-table in Showcase table demo; _statement-primitives.scss across Balance Sheet, Income Statement, Cash Flow, Changes in Equity, and Notes',
+      exceptions: 'Editable financial statement grids retain _statement-primitives.scss for inline cell editing & reconciliation rules; Business list uses .er-biz-card list pattern',
     },
     {
       family: 'Navigation & Shell',
       components: 'er-tab-nav, er-mobile-action-bar, er-page-header, er-journey-guide',
       source: 'src/app/shared/components/{tab-nav,mobile-action-bar,page-header,journey-guide}/',
-      consumers: 'Audited Accounts shell (pill), Income Computation shell (segmented), Showcase (default)',
+      consumers: 'er-tab-nav in Audited Accounts shell (pill), Income Computation shell (segmented), and Showcase (default); er-mobile-action-bar in Showcase (workspaces use .er-ws-foot / .er-stmt-foot primitives)',
       exceptions: 'Rev10 keeps standalone compact topbar (<= 80px) synced to er-shared-tokens.css',
     },
     {

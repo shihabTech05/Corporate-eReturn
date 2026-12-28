@@ -235,8 +235,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   };
 
   page: EntryPage = 'landing';
-  language: PortalLanguage = 'en';
-  gridLayout: GridLayout = 'bento';
+  language: PortalLanguage = this.languageService.lang();
+  gridLayout: GridLayout = this.language === 'bn' ? 'equal' : 'bento';
   authView: AuthView = 'signin';
   authChoiceOpen = false;
   biometricNoticeOpen = false;
@@ -274,6 +274,11 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   private readonly onHashChange = (): void => this.syncFromHash();
 
   ngOnInit(): void {
+    this.language = this.languageService.lang();
+    this.gridLayout = this.language === 'bn' ? 'equal' : 'bento';
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = this.language;
+    }
     this.syncFromHash();
     this.startCarousel();
     this.startHeroSlider();
@@ -368,10 +373,10 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   chooseAuth(view: AuthView): void {
     this.authChoiceOpen = false;
     this.lastDialogTrigger = null;
-    this.openAuth(view);
+    this.openAuth(view, false);
   }
 
-  openAuth(view: AuthView): void {
+  openAuth(view: AuthView, captureTrigger = true): void {
     this.authView = view;
     this.page = 'auth';
     this.errors = {};
@@ -379,7 +384,11 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.nrbSubmitted = false;
     if (view === 'signup') {
       this.signupStep = 'form';
-      this.rememberTrigger();
+      if (captureTrigger) {
+        this.rememberTrigger();
+      } else {
+        this.lastDialogTrigger = null;
+      }
       this.biometricNoticeOpen = true;
       this.focusOverlay(() => this.biometricNoticeDialog?.nativeElement);
     }
@@ -647,9 +656,46 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   private restoreTriggerFocus(): void {
     const target = this.lastDialogTrigger;
     this.lastDialogTrigger = null;
-    if (target?.isConnected) {
-      window.setTimeout(() => target.focus(), 0);
+    window.setTimeout(() => {
+      if (target?.isConnected && !this.getActiveOverlayElement()) {
+        target.focus();
+        return;
+      }
+      this.focusAuthFallback();
+    }, 0);
+  }
+
+  private focusAuthFallback(): void {
+    if (this.page !== 'auth') {
+      const lead = document.querySelector<HTMLElement>('button.tp-service--lead, a.tp-service--lead');
+      lead?.focus();
+      return;
     }
+    const preferredIds =
+      this.authView === 'signup'
+        ? this.signupStep === 'otp'
+          ? ['signup-otp']
+          : this.accountType === 'company'
+            ? ['signup-company-tin', 'signup-director-tin', 'signup-mobile']
+            : ['signup-tin', 'signup-mobile']
+        : this.authView === 'change-mobile'
+          ? ['change-tin', 'change-otp']
+          : this.authView === 'forgot-password'
+            ? ['forgot-tin', 'forgot-mobile', 'forgot-otp']
+            : this.authView === 'nrb'
+              ? ['nrb-tin', 'nrb-email']
+              : ['signin-tin', 'signin-password'];
+    for (const id of preferredIds) {
+      const el = document.getElementById(id);
+      if (el instanceof HTMLElement && el.offsetParent !== null) {
+        el.focus();
+        return;
+      }
+    }
+    const firstControl = document.querySelector<HTMLElement>(
+      '.tp-auth-card input:not([disabled]), .tp-auth-card button:not([disabled]), .tp-auth-card a[href]',
+    );
+    firstControl?.focus();
   }
 
   private localizeErrors(errors: Record<string, string>): Record<string, string> {
@@ -702,7 +748,11 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
       this.page = 'auth';
       this.authView = view;
       this.authChoiceOpen = false;
-      if (view === 'signup') this.biometricNoticeOpen = true;
+      if (view === 'signup') {
+        this.lastDialogTrigger = null;
+        this.biometricNoticeOpen = true;
+        this.focusOverlay(() => this.biometricNoticeDialog?.nativeElement);
+      }
     } else {
       this.page = 'landing';
     }
