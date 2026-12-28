@@ -30,22 +30,27 @@
       </header>
 
       <section class="tp-container tp-services" [attr.aria-label]="t('serviceCards')">
-        <div class="tp-service-grid">
-          @for (service of services; track service.id) {
+        <div class="tp-service-grid" [class.tp-service-grid--equal]="language === 'bn'">
+          @for (service of visibleServices(); track service.id) {
             @if (service.id === 'ereturn') {
-              <button type="button" class="tp-service tp-service--blue tp-service--lead" (click)="activateService($event, service)" aria-haspopup="dialog">
+              <button
+                type="button"
+                [class]="'tp-service tp-service--blue ' + (language === 'bn' ? 'tp-service--equal' : 'tp-service--lead')"
+                (click)="activateService($event, service)"
+                aria-haspopup="dialog"
+              >
                 <span class="tp-service-copy">
                   <span class="tp-service-title">{{ serviceTitle(service) }}</span>
                   <span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span>
                 </span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span class="tp-service-art tp-service-art--lead" aria-hidden="true">
+                <span [class]="'tp-service-art ' + (language === 'bn' ? 'tp-service-art--equal tp-service-art--ereturn-equal' : 'tp-service-art--lead')" aria-hidden="true">
                   <er-service-line-art [serviceId]="service.id" />
                 </span>
               </button>
             } @else {
               <a
-                [class]="'tp-service tp-service--' + service.tone + (service.id === 'etin' ? ' tp-service--wide' : service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide tp-service--bottom' : ' tp-service--square')"
+                [class]="'tp-service tp-service--' + service.tone + (language === 'bn' ? ' tp-service--equal' : service.id === 'etin' ? ' tp-service--wide' : service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide tp-service--bottom' : ' tp-service--square')"
                 [href]="service.href"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -56,7 +61,7 @@
                 </span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
                 <span
-                  [class]="'tp-service-art tp-service-art--' + service.id"
+                  [class]="'tp-service-art tp-service-art--' + service.id + (language === 'bn' ? ' tp-service-art--equal' : '')"
                   aria-hidden="true"
                 >
                   <er-service-line-art [serviceId]="service.id" />
@@ -68,8 +73,8 @@
       </section>
     </main>
 
-    <footer class="tp-footer">
-      <div class="tp-container tp-footer-main">
+    <footer class="tp-container tp-footer">
+      <div class="tp-footer-main">
         <p><span>© 2026 {{ language === 'en' ? 'National Board of Revenue, Bangladesh' : 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' }}</span><span aria-hidden="true">·</span><span>{{ t('helpLine') }}</span></p>
         <a href="https://ticket.etaxnbr.gov.bd/" target="_blank" rel="noopener noreferrer">
           {{ t('taxSupport') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
@@ -78,7 +83,7 @@
     </footer>
   } @else {
     <main class="tp-auth-page">
-      <header class="tp-auth-header">
+      <header class="tp-container tp-auth-header">
         <button type="button" class="tp-back-link" (click)="backToPortal()">
           <i class="bi bi-arrow-left" aria-hidden="true"></i><span>{{ t('backPortal') }}</span>
         </button>
@@ -87,7 +92,7 @@
         </button>
       </header>
 
-      <div class="tp-auth-layout">
+      <div class="tp-container tp-auth-layout">
         <aside class="tp-showcase" aria-label="eReturn service information">
           <div class="tp-slide-frame">
             @for (slide of slides; track slide.image; let i = $index) {

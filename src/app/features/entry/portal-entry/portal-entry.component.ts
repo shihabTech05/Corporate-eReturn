@@ -267,6 +267,14 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     return item?.[this.language] ?? key;
   }
 
+  visibleServices(): PortalService[] {
+    if (this.language !== 'bn') return this.services;
+    const byId = new Map(this.services.map((service) => [service.id, service]));
+    return (['etin', 'ereturn', 'psr', 'trms', 'etds', 'etaxservice'] as const)
+      .map((id) => byId.get(id))
+      .filter((service): service is PortalService => Boolean(service));
+  }
+
   serviceTitle(service: PortalService): string {
     return this.language === 'bn' ? service.bnTitle : service.title;
   }
