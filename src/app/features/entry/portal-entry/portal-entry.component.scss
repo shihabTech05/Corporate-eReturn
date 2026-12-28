@@ -2248,3 +2248,309 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Sign-in follows the Office login composition while retaining eReturn controls. */
+.tp-auth-page--signin {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+}
+
+.tp-auth-page--signin .tp-auth-header,
+.tp-auth-page--signin .tp-auth-layout {
+  width: 100%;
+  max-width: 560px;
+  padding: 0;
+  margin-inline: auto;
+}
+
+.tp-auth-page--signin .tp-auth-header {
+  margin-bottom: 1.5rem;
+}
+
+.tp-auth-page--signin .tp-auth-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2rem;
+  margin-top: 0;
+}
+
+.tp-auth-page--signin .tp-showcase {
+  display: none;
+}
+
+.tp-auth-page--signin .tp-auth-column {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tp-auth-page--signin .tp-auth-brand-row {
+  margin-bottom: 0;
+  gap: 1.25rem;
+}
+
+.tp-auth-page--signin .tp-auth-brand-name .tp-logo-ereturn--auth {
+  height: 32px;
+}
+
+.tp-auth-page--signin .tp-logo-nbr--auth {
+  width: auto;
+  max-width: 200px;
+  height: auto;
+  max-height: 48px;
+}
+
+.tp-auth-page--signin .tp-auth-card {
+  padding: 1.5rem;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgb(30 41 59 / 8%);
+}
+
+.tp-auth-page--signin .tp-form-heading {
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tp-auth-page--signin .tp-form-heading > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.tp-auth-page--signin .tp-form-heading h1 {
+  font-size: var(--er-fs-xl, 1.5rem);
+}
+
+.tp-auth-page--signin .tp-help-button {
+  min-height: 40px;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+}
+
+.tp-auth-page--signin .tp-form {
+  gap: 1.25rem;
+}
+
+.tp-auth-page--signin .tp-login-field {
+  position: relative;
+}
+
+.tp-auth-page--signin .tp-login-field > label {
+  position: absolute;
+  z-index: 1;
+  top: 28px;
+  left: 0.875rem;
+  padding: 0 0.25rem;
+  transform: translateY(-50%);
+  background: var(--er-bg-surface, #fff);
+  color: var(--er-ink-muted, #606e80);
+  font-size: var(--er-fs-base, 1rem);
+  font-weight: var(--er-fw-regular, 400);
+  line-height: 1.2;
+  pointer-events: none;
+  transition: top 150ms ease, font-size 150ms ease, color 150ms ease;
+}
+
+.tp-auth-page--signin .tp-login-field:focus-within > label,
+.tp-auth-page--signin .tp-login-field--filled > label {
+  top: 0;
+  font-size: var(--er-fs-sm, 0.875rem);
+}
+
+.tp-auth-page--signin .tp-login-field:focus-within > label {
+  color: var(--er-primary, #145da0);
+}
+
+.tp-auth-page--signin .tp-login-field .form-control {
+  min-height: 56px;
+  padding: 0 1rem;
+  border-radius: 0.25rem;
+}
+
+.tp-auth-page--signin .tp-login-field .form-control::placeholder {
+  color: transparent;
+}
+
+.tp-auth-page--signin .tp-login-field:focus-within .form-control::placeholder {
+  color: var(--er-ink-muted, #606e80);
+  opacity: 0.7;
+}
+
+.tp-auth-page--signin .tp-password-wrap .form-control {
+  padding-right: 2.8rem;
+}
+
+.tp-auth-page--signin .tp-submit {
+  min-height: 48px;
+  border-radius: 0.5rem;
+}
+
+.tp-auth-page--signin .tp-nrb-callout {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--er-border, #dfe5ee);
+}
+
+.tp-auth-page--signin .tp-nrb-button {
+  min-height: 44px;
+  border-color: var(--er-primary, #145da0);
+  border-radius: 0.5rem;
+  background: transparent;
+}
+
+@media (min-width: 1024px) {
+  .tp-auth-page--signin {
+    padding: 4rem 2rem;
+  }
+
+  .tp-auth-page--signin .tp-auth-header {
+    position: absolute;
+    top: 1rem;
+    left: 50%;
+    width: calc(100% - 4rem);
+    max-width: 1280px;
+    margin-bottom: 0;
+    transform: translateX(-50%);
+  }
+
+  .tp-auth-page--signin .tp-auth-layout {
+    max-width: 1280px;
+    flex-direction: row;
+    align-items: center;
+    gap: 3rem;
+  }
+
+  .tp-auth-page--signin .tp-showcase {
+    flex: 0 0 45%;
+    min-width: 0;
+    min-height: 600px;
+    display: flex;
+    padding: 2.5rem;
+    border-radius: 1rem;
+    background: var(--er-primary, #145da0);
+    box-shadow: none;
+  }
+
+  .tp-auth-page--signin .tp-slide-frame {
+    flex: 0 0 400px;
+    height: 400px;
+    aspect-ratio: auto;
+    border-radius: 0.75rem;
+    box-shadow: none;
+  }
+
+  .tp-auth-page--signin .tp-slide-frame img {
+    transition-duration: 600ms;
+  }
+
+  .tp-auth-page--signin .tp-showcase h2 {
+    margin: 1.5rem 0 0.75rem;
+    font-size: var(--er-fs-2xl, 2rem);
+    line-height: 1.3;
+    letter-spacing: normal;
+  }
+
+  .tp-auth-page--signin .tp-showcase-description {
+    min-height: 0;
+    font-size: var(--er-fs-base, 1rem);
+    line-height: 1.5;
+  }
+
+  .tp-auth-page--signin .tp-carousel-controls--office {
+    position: relative;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .tp-auth-page--signin .tp-carousel-dots {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tp-auth-page--signin .tp-carousel-controls .tp-carousel-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 30%);
+    transition: width 300ms ease, background-color 300ms ease;
+  }
+
+  .tp-auth-page--signin .tp-carousel-controls .tp-carousel-dot.is-active {
+    width: 24px;
+    background: #fff;
+  }
+
+  .tp-auth-page--signin .tp-carousel-controls .tp-carousel-dot:focus-visible,
+  .tp-auth-page--signin .tp-carousel-controls .tp-carousel-pause:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  .tp-auth-page--signin .tp-carousel-controls .tp-carousel-pause {
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid rgb(255 255 255 / 50%);
+    background: rgb(255 255 255 / 12%);
+  }
+
+  .tp-auth-page--signin .tp-carousel-controls .tp-carousel-sr-nav:focus-visible {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1;
+    width: auto;
+    height: auto;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--er-primary-dark, #0f487d);
+    color: #fff;
+  }
+
+  .tp-auth-page--signin .tp-auth-column {
+    flex: 1 1 0;
+    gap: 2rem;
+  }
+
+  .tp-auth-page--signin .tp-auth-card {
+    padding: 2.5rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .tp-auth-page--signin .tp-auth-brand-name .tp-logo-ereturn--auth {
+    height: 25px;
+  }
+
+  .tp-auth-page--signin .tp-logo-nbr--auth {
+    max-width: 140px;
+    max-height: 36px;
+  }
+
+  /* Keep long bilingual labels readable in narrow inputs. */
+  .tp-auth-page--signin .tp-login-field > label,
+  .tp-auth-page--signin .tp-login-field:focus-within > label,
+  .tp-auth-page--signin .tp-login-field--filled > label {
+    position: static;
+    padding: 0;
+    transform: none;
+    background: transparent;
+    color: var(--er-ink, #1e293b);
+    font-size: var(--er-fs-sm, 0.875rem);
+    font-weight: var(--er-fw-medium, 500);
+  }
+
+  .tp-auth-page--signin .tp-login-field .form-control::placeholder {
+    color: var(--er-ink-muted, #606e80);
+    opacity: 0.7;
+  }
+}
