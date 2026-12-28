@@ -62,15 +62,15 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
       href: '#', tone: 'blue', art: 'service-ereturn.svg',
     },
     {
+      id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
+      subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
+      href: 'https://incometax.gov.bd/', tone: 'slate', art: 'service-etin.svg',
+    },
+    {
       id: 'psr', title: 'ReturnVerify / PSR', bnTitle: 'রিটার্ন যাচাই / পিএসআর',
       subtitle: 'Verify your return', bnSubtitle: 'রিটার্ন যাচাই করুন',
       href: 'https://etaxnbr.gov.bd/#/submission-verification',
       tone: 'violet', art: 'service-psr.svg',
-    },
-    {
-      id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
-      subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
-      href: 'https://incometax.gov.bd/', tone: 'slate', art: 'service-etin.svg',
     },
     {
       id: 'trms', title: 'TRMS', bnTitle: 'টিআরএমএস',

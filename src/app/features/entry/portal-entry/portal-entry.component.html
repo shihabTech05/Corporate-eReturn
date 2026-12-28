@@ -45,7 +45,7 @@
               </button>
             } @else {
               <a
-                [class]="'tp-service tp-service--' + service.tone + (service.id === 'psr' ? ' tp-service--wide' : service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide tp-service--bottom' : ' tp-service--square')"
+                [class]="'tp-service tp-service--' + service.tone + (service.id === 'etin' ? ' tp-service--wide' : service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide tp-service--bottom' : ' tp-service--square')"
                 [href]="service.href"
                 target="_blank"
                 rel="noopener noreferrer"
