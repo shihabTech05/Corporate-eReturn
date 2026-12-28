@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
     <iframe
       class="er-portal-frame"
       #portalFrame
-      [src]="portalUrl"
+      src="portal/index.html"
       title="National Board of Revenue taxpayer services and eReturn access"
       sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
     ></iframe>
@@ -49,8 +49,6 @@ export class PortalEntryComponent implements OnDestroy {
     void this.router.navigateByUrl('/home');
   };
 
-  protected readonly portalUrl = this.getPortalUrl();
-
   constructor() {
     window.addEventListener('message', this.onPortalMessage);
   }
@@ -59,8 +57,4 @@ export class PortalEntryComponent implements OnDestroy {
     window.removeEventListener('message', this.onPortalMessage);
   }
 
-  private getPortalUrl(): string {
-    const baseHref = document.querySelector('base')?.getAttribute('href') ?? '/';
-    return `${baseHref.endsWith('/') ? baseHref : `${baseHref}/`}portal/index.html`;
-  }
 }

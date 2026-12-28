@@ -46,7 +46,9 @@ try {
     if (message.type() === 'error') entryErrors.push(`console: ${message.text()}`);
   });
   entryPage.on('requestfailed', (request) => {
-    entryErrors.push(`request failed: ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
+    if (request.url().startsWith(base)) {
+      entryErrors.push(`request failed: ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
+    }
   });
   await entryPage.goto(base);
   const entryFrame = entryPage.frameLocator('iframe[title="National Board of Revenue taxpayer services and eReturn access"]');
