@@ -195,7 +195,7 @@
 }
 
 .tp-hero-inner {
-  min-height: 164px;
+  min-height: 180px;
   display: flex;
   position: relative;
   align-items: center;
@@ -212,7 +212,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
-  width: min(92%, 380px);
+  width: min(92%, 418px);
   height: 100%;
   padding: 0;
   border: 0;
@@ -1643,7 +1643,7 @@
   }
 
   .tp-hero-inner {
-    min-height: 204px;
+    min-height: 224px;
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -1656,7 +1656,7 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: min(68%, 460px);
+    width: min(72%, 506px);
   }
 
   .tp-hero-image.is-active {
@@ -1804,7 +1804,7 @@
   }
 
   .tp-hero-inner {
-    min-height: 248px;
+    min-height: 273px;
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -1817,7 +1817,7 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: min(54%, 520px);
+    width: min(58%, 572px);
   }
 
   .tp-services {
@@ -1857,7 +1857,7 @@
     font-size: 1rem;
   }
 
-  .tp-service-grid:not(.tp-service-grid--equal):not(.tp-service-grid--stacked) .tp-service--lead .tp-bento-lead-backdrop {
+  .tp-service-grid:not(.tp-service-grid--equal) .tp-service--lead .tp-bento-lead-backdrop {
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -1869,7 +1869,7 @@
     transition: color 180ms ease;
   }
 
-  .tp-service-grid:not(.tp-service-grid--equal):not(.tp-service-grid--stacked) .tp-service--lead:hover .tp-bento-lead-backdrop {
+  .tp-service-grid:not(.tp-service-grid--equal) .tp-service--lead:hover .tp-bento-lead-backdrop {
     color: var(--service-accent);
   }
 
