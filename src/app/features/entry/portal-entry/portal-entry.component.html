@@ -35,13 +35,13 @@
               <button type="button" class="tp-service tp-service--blue tp-service--lead" (click)="activateService($event, service)" aria-haspopup="dialog">
                 <span class="tp-service-copy"><span class="tp-service-title">{{ serviceTitle(service) }}</span><span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span></span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span class="tp-service-art" aria-hidden="true"><img [src]="'assets/taxpayer-services/' + service.art" alt=""></span>
+                <span class="tp-service-art" aria-hidden="true"><img class="tp-service-art-base" [src]="'assets/taxpayer-services/' + service.art" alt=""><img class="tp-service-art-hover" [src]="'assets/taxpayer-services/' + service.hoverArt" alt=""></span>
               </button>
             } @else {
-              <a [class]="'tp-service tp-service--' + service.tone + (service.id === 'psr' || service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide' : '')" [href]="service.href" target="_blank" rel="noopener noreferrer">
+              <a [class]="'tp-service tp-service--' + service.tone + (service.id === 'psr' || service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide' : '') + (service.id === 'psr' ? ' tp-service--psr' : '') + (service.id === 'etds' ? ' tp-service--etds' : '') + (service.id === 'etaxservice' ? ' tp-service--support' : '')" [href]="service.href" target="_blank" rel="noopener noreferrer">
                 <span class="tp-service-copy"><span class="tp-service-title">{{ serviceTitle(service) }}</span><span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span></span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span class="tp-service-art" aria-hidden="true"><img [src]="'assets/taxpayer-services/' + service.art" alt=""></span>
+                <span class="tp-service-art" aria-hidden="true"><img class="tp-service-art-base" [src]="'assets/taxpayer-services/' + service.art" alt=""><img class="tp-service-art-hover" [src]="'assets/taxpayer-services/' + service.hoverArt" alt=""></span>
               </a>
             }
           }

@@ -53,6 +53,22 @@ try {
   await entryPage.goto(base);
   await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   assert.equal(await entryPage.locator('er-app-shell').count(), 0);
+  const leadCard = entryPage.locator('.tp-service--lead');
+  const leadArrow = leadCard.locator('.tp-service-arrow');
+  const leadArtBase = leadCard.locator('.tp-service-art-base');
+  const leadArtHover = leadCard.locator('.tp-service-art-hover');
+  await entryPage.waitForFunction(() => getComputedStyle(document.querySelector('.tp-service--lead .tp-service-arrow')).opacity === '0');
+  await leadCard.hover();
+  await entryPage.waitForFunction(() => {
+    const arrow = document.querySelector('.tp-service--lead .tp-service-arrow');
+    const base = document.querySelector('.tp-service--lead .tp-service-art-base');
+    const hover = document.querySelector('.tp-service--lead .tp-service-art-hover');
+    return getComputedStyle(arrow).opacity === '1' && getComputedStyle(base).opacity === '0' && getComputedStyle(hover).opacity === '1';
+  });
+  assert.equal(await leadArrow.count(), 1);
+  assert.equal(await leadArtBase.count(), 1);
+  assert.equal(await leadArtHover.count(), 1);
+  await entryPage.mouse.move(0, 0);
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
   await entryPage.getByRole('button', { name: 'I am already registered' }).click();
