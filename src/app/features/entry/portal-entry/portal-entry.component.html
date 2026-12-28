@@ -44,7 +44,11 @@
         </div>
       </header>
 
-      <section class="tp-container tp-services" [attr.aria-label]="t('serviceCards')">
+      <section
+        class="tp-container tp-services"
+        [class.tp-services--stacked]="gridLayout === 'stacked'"
+        [attr.aria-label]="t('serviceCards')"
+      >
         <div
           class="tp-service-grid"
           [class.tp-service-grid--equal]="gridLayout === 'equal'"

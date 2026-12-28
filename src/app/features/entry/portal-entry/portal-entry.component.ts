@@ -12,13 +12,18 @@ import {
   type AuthView,
 } from './portal-auth.validation';
 import { HERO_SLIDES, HERO_SLIDE_INTERVAL_MS, nextHeroSlideIndex, type HeroSlide } from './hero-slider';
+import {
+  isBottomRowService,
+  orderServicesForLayout,
+  type GridLayout,
+  type PortalServiceId,
+} from './portal-layout';
 import { ServiceLineArtComponent } from './service-line-art.component';
 
 type PortalLanguage = 'en' | 'bn';
 type EntryPage = 'landing' | 'auth';
 type DemoStep = 'form' | 'otp' | 'done';
-type ServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'etaxservice';
-type GridLayout = 'bento' | 'equal' | 'stacked';
+type ServiceId = PortalServiceId;
 
 interface PortalService {
   id: ServiceId;
@@ -279,11 +284,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   }
 
   visibleServices(): PortalService[] {
-    if (this.gridLayout !== 'equal') return this.services;
-    const byId = new Map(this.services.map((service) => [service.id, service]));
-    return (['etin', 'ereturn', 'psr', 'trms', 'etds', 'etaxservice'] as const)
-      .map((id) => byId.get(id))
-      .filter((service): service is PortalService => Boolean(service));
+    return orderServicesForLayout(this.services, this.gridLayout);
   }
 
   serviceCardClass(service: PortalService): string {
@@ -296,7 +297,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
       || service.id === 'etds'
       || service.id === 'etaxservice'
     ) {
-      const bottom = service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--bottom' : '';
+      const bottom = isBottomRowService(service.id, this.gridLayout) ? ' tp-service--bottom' : '';
       return `${base} tp-service--wide${bottom}`;
     }
     return `${base} tp-service--square`;

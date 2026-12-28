@@ -195,7 +195,7 @@
 }
 
 .tp-hero-inner {
-  min-height: 180px;
+  min-height: clamp(174px, calc(120px + 13.8vw), 205px);
   display: flex;
   position: relative;
   align-items: center;
@@ -1643,7 +1643,7 @@
   }
 
   .tp-hero-inner {
-    min-height: 224px;
+    min-height: clamp(208px, calc(150px + 9.1vw), 242px);
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -1656,7 +1656,7 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: min(72%, 506px);
+    width: min(74%, 520px);
   }
 
   .tp-hero-image.is-active {
@@ -1700,8 +1700,7 @@
     gap: 0.65rem;
   }
 
-  .tp-service--etaxservice:not(.tp-service--equal),
-  .tp-service-grid--stacked .tp-service--wide:not(.tp-service--equal) {
+  .tp-service--etaxservice:not(.tp-service--equal) {
     grid-column: span 2;
     flex-direction: row;
     align-items: center;
@@ -1730,8 +1729,7 @@
     padding-right: 0;
   }
 
-  .tp-service--etaxservice:not(.tp-service--equal) .tp-service-copy,
-  .tp-service-grid--stacked .tp-service--wide .tp-service-copy {
+  .tp-service--etaxservice:not(.tp-service--equal) .tp-service-copy {
     width: auto;
   }
 
@@ -1764,8 +1762,7 @@
     --tp-equal-icon-width: 92px;
   }
 
-  .tp-service-art--etaxservice,
-  .tp-service-grid--stacked .tp-service--wide .tp-service-art {
+  .tp-service-art--etaxservice {
     width: 156px;
     min-height: 78px;
     margin-top: 0;
@@ -1784,9 +1781,179 @@
   }
 }
 
-@media (min-width: 768px) {
-  .tp-service-grid--equal {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 1023.98px) {
+  .tp-service-grid,
+  .tp-service-grid--equal,
+  .tp-service-grid--stacked {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tp-service--ereturn {
+    order: 1;
+    grid-column: span 2;
+    min-height: 118px;
+    padding: 1.05rem 1rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .tp-service--etin {
+    order: 2;
+  }
+
+  .tp-service--psr {
+    order: 3;
+  }
+
+  .tp-service--trms {
+    order: 4;
+  }
+
+  .tp-service--etds {
+    order: 5;
+  }
+
+  .tp-service--etin,
+  .tp-service--psr,
+  .tp-service--trms,
+  .tp-service--etds {
+    grid-column: span 1;
+    min-height: 168px;
+    padding: 0.9rem 0.85rem 0.8rem;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .tp-service--etaxservice {
+    order: 6;
+    grid-column: span 2;
+    min-height: 88px;
+    padding: 0.95rem 1rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .tp-service--ereturn .tp-service-copy,
+  .tp-service--etaxservice .tp-service-copy {
+    width: auto;
+    padding-right: 0;
+  }
+
+  .tp-service--etin .tp-service-copy,
+  .tp-service--psr .tp-service-copy,
+  .tp-service--trms .tp-service-copy,
+  .tp-service--etds .tp-service-copy {
+    width: 100%;
+    padding-right: 0;
+  }
+
+  .tp-service--ereturn .tp-service-title {
+    font-size: 24px;
+    line-height: 1.12;
+  }
+
+  .tp-service--ereturn .tp-service-subtitle,
+  .tp-service:not(.tp-service--ereturn) .tp-service-subtitle {
+    font-size: 1rem;
+  }
+
+  .tp-service:not(.tp-service--ereturn) .tp-service-title {
+    font-size: 1.125rem;
+  }
+
+  .tp-service--ereturn .tp-service-art {
+    width: 126px;
+    min-height: 74px;
+    margin-top: 0;
+    align-self: center;
+    --tp-equal-icon-width: 88px;
+  }
+
+  .tp-service--etin .tp-service-art,
+  .tp-service--psr .tp-service-art,
+  .tp-service--trms .tp-service-art,
+  .tp-service--etds .tp-service-art {
+    width: 100%;
+    min-height: 72px;
+    margin-top: auto;
+    align-self: stretch;
+    --tp-equal-icon-width: 74px;
+  }
+
+  .tp-service--etaxservice .tp-service-art {
+    width: 118px;
+    min-height: 62px;
+    margin-top: 0;
+    align-self: center;
+    --tp-equal-icon-width: 76px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .tp-service-grid,
+  .tp-service-grid--equal,
+  .tp-service-grid--stacked {
+    gap: 0.875rem;
+  }
+
+  .tp-service--ereturn {
+    padding: 1.3rem 1.5rem;
+    min-height: 140px;
+    gap: 1rem;
+  }
+
+  .tp-service--ereturn .tp-service-title {
+    font-size: 28px;
+  }
+
+  .tp-service--etin,
+  .tp-service--psr,
+  .tp-service--trms,
+  .tp-service--etds {
+    padding: 1.15rem 1.25rem 1rem;
+    min-height: 162px;
+    gap: 0.65rem;
+  }
+
+  .tp-service--etaxservice {
+    padding: 1.15rem 1.5rem;
+    min-height: 112px;
+    gap: 1.15rem;
+  }
+
+  .tp-service:not(.tp-service--ereturn) .tp-service-title {
+    font-size: 1.25rem;
+  }
+
+  .tp-service--ereturn .tp-service-art {
+    width: 164px;
+    min-height: 86px;
+    --tp-equal-icon-width: 106px;
+  }
+
+  .tp-service--etin .tp-service-art,
+  .tp-service--psr .tp-service-art,
+  .tp-service--trms .tp-service-art,
+  .tp-service--etds .tp-service-art {
+    width: 100%;
+    min-height: 82px;
+    margin-top: auto;
+    align-self: stretch;
+    --tp-equal-icon-width: 92px;
+  }
+
+  .tp-service--etaxservice .tp-service-art {
+    width: 156px;
+    min-height: 78px;
+    margin-top: 0;
+    align-self: center;
+    --tp-equal-icon-width: 92px;
   }
 }
 
@@ -1796,15 +1963,16 @@
   }
 
   .tp-header {
-    margin-top: -2.4rem;
+    margin-top: -2.5rem;
   }
 
   .tp-header-inner {
+    height: clamp(70px, 5.4vw, 84px);
     padding-inline: 1.5rem;
   }
 
   .tp-hero-inner {
-    min-height: 273px;
+    min-height: clamp(216px, calc(136px + 7.5vw), 280px);
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -1817,7 +1985,7 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: min(58%, 572px);
+    width: min(62%, clamp(465px, calc(312px + 14.375vw), 588px));
   }
 
   .tp-services {
@@ -1825,9 +1993,18 @@
     padding-bottom: 2.5rem;
   }
 
+  .tp-services--stacked {
+    padding-top: 0.875rem;
+    padding-bottom: 1.5rem;
+  }
+
   .tp-service-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
+  }
+
+  .tp-service-grid--stacked {
+    gap: 0.75rem;
   }
 
   .tp-service-grid--equal {
@@ -1846,7 +2023,8 @@
 
   .tp-service-grid--stacked .tp-service--lead {
     grid-row: span 3;
-    min-height: 368px;
+    min-height: 318px;
+    padding: 1.5rem 1.65rem;
   }
 
   .tp-service--lead .tp-service-title {
@@ -1881,6 +2059,11 @@
     --tp-equal-icon-width: 224px;
   }
 
+  .tp-service-grid--stacked .tp-service--lead .tp-service-art--lead {
+    min-height: 158px;
+    --tp-equal-icon-width: 204px;
+  }
+
   .tp-service--wide,
   .tp-service-grid--stacked .tp-service--wide:not(.tp-service--equal),
   .tp-service--etin:not(.tp-service--equal),
@@ -1901,15 +2084,20 @@
     width: auto;
   }
 
-  .tp-service-grid--stacked .tp-service--wide {
-    min-height: 112px;
-    padding: 1rem 1.35rem;
-  }
-
-  .tp-service--wide.tp-service--bottom,
-  .tp-service-grid--stacked .tp-service--wide.tp-service--bottom {
+  .tp-service--wide.tp-service--bottom {
     min-height: 138px;
     padding: 1.25rem 1.5rem;
+  }
+
+  .tp-service-grid--stacked .tp-service--wide:not(.tp-service--equal) {
+    min-height: 98px;
+    padding: 0.8rem 1.35rem;
+    gap: 1rem;
+  }
+
+  .tp-service-grid--stacked .tp-service--wide.tp-service--bottom:not(.tp-service--equal) {
+    min-height: 112px;
+    padding: 0.95rem 1.35rem;
   }
 
   .tp-service-art--etin,
@@ -1923,6 +2111,18 @@
     align-self: center;
     margin-right: 0.25rem;
     --tp-equal-icon-width: 95px;
+  }
+
+  .tp-service-grid--stacked .tp-service--wide:not(.tp-service--bottom) .tp-service-art {
+    width: 172px;
+    min-height: 70px;
+    --tp-equal-icon-width: 86px;
+  }
+
+  .tp-service-grid--stacked .tp-service--wide.tp-service--bottom .tp-service-art {
+    width: 178px;
+    min-height: 76px;
+    --tp-equal-icon-width: 90px;
   }
 
   .tp-service--square {
@@ -1964,11 +2164,11 @@
     padding-inline: 0.65rem;
   }
 
-  .tp-service:not(.tp-service--lead) .tp-service-title {
+  .tp-service:not(.tp-service--ereturn) .tp-service-title {
     font-size: 1.125rem;
   }
 
-  .tp-service:not(.tp-service--lead) .tp-service-subtitle {
+  .tp-service:not(.tp-service--ereturn) .tp-service-subtitle {
     font-size: 1rem;
   }
 
