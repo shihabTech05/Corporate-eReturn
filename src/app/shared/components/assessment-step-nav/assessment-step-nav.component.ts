@@ -62,7 +62,7 @@ export interface AssessmentStepNavItem {
       padding: 0.25rem;
       border: 1px solid var(--er-border);
       border-radius: var(--er-radius-sm, 0.75rem);
-      background: var(--er-bg-subtle, #f4f6f8);
+      background: var(--er-bg-subtle, #f7f8fa);
     }
 
     .step-pill {
@@ -74,7 +74,7 @@ export interface AssessmentStepNavItem {
       border: 0;
       border-radius: var(--er-radius-xs, 0.5rem);
       background: transparent;
-      color: var(--er-ink-muted, #5f6b76);
+      color: var(--er-ink-muted, #606e80);
       font-size: 0.78rem;
       font-weight: 500;
       white-space: nowrap;
@@ -82,17 +82,17 @@ export interface AssessmentStepNavItem {
       transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 
       &:hover {
-        color: var(--er-primary-dark, #064b75);
+        color: var(--er-primary-dark, #1f4c8d);
       }
 
       &.is-active {
         background: var(--er-bg-surface, #fff);
-        color: var(--er-primary, #085587);
+        color: var(--er-primary, #285da8);
         box-shadow: var(--er-shadow-xs, 0 1px 2px rgb(15 23 42 / 10%));
       }
 
       &:focus-visible {
-        outline: 2px solid var(--er-primary, #085587);
+        outline: 2px solid var(--er-primary, #285da8);
         outline-offset: 2px;
         position: relative;
         z-index: 1;
@@ -111,28 +111,28 @@ export interface AssessmentStepNavItem {
       height: 30px;
       flex: 0 0 30px;
       border-radius: 50%;
-      border: 1.5px solid var(--er-border-strong, #cbd2d9);
+      border: 1.5px solid var(--er-border-strong, #cdd4de);
       background: var(--er-bg-surface, #fff);
-      color: var(--er-ink-muted, #5f6b76);
+      color: var(--er-ink-muted, #606e80);
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
       &.is-active {
-        border-color: var(--er-primary, #085587);
-        background: var(--er-primary, #085587);
+        border-color: var(--er-primary, #285da8);
+        background: var(--er-primary, #285da8);
         color: var(--er-ink-inverse, #fff);
       }
 
       &.is-done {
-        border-color: var(--er-success-border, #a7d9c0);
-        background: var(--er-success-bg, #e6f5ed);
-        color: var(--er-success, #16794f);
+        border-color: var(--er-success-border, #bbf7d0);
+        background: var(--er-success-bg, #ecfdf3);
+        color: var(--er-success, #166534);
       }
 
       &:focus-visible {
-        outline: 2px solid var(--er-primary, #085587);
+        outline: 2px solid var(--er-primary, #285da8);
         outline-offset: 2px;
       }
     }

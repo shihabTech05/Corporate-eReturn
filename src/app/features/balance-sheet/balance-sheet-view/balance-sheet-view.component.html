@@ -22,7 +22,7 @@
             label="Reconciliation Details"
             icon="bi-scale"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="reconcileDrawerOpen.set(true)"
           />
         </er-statement-toolbar>
@@ -115,7 +115,7 @@
                       label="Manage Fields"
                       icon="bi-pencil"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       (clicked)="openManageFields(group.id)"
                     />
                   }
@@ -166,7 +166,7 @@
                             @if (row.noteNumber) {
                               <button
                                 type="button"
-                                class="btn btn-sm er-note-ref-btn"
+                                class="btn er-note-ref-btn"
                                 [attr.aria-label]="'Edit Note ' + row.noteNumber + ' for ' + row.label"
                                 title="Open Notes and breakdowns"
                                 (click)="openNotesModal(group.id, row.id)"
@@ -175,7 +175,7 @@
                               </button>
                               <button
                                 type="button"
-                                class="btn btn-sm er-note-unlink-btn"
+                                class="btn er-note-unlink-btn"
                                 [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
                                 title="Unlink note"
                                 (click)="requestInlineUnlink(group.id, row)"
@@ -185,7 +185,7 @@
                             } @else {
                               <button
                                 type="button"
-                                class="btn btn-sm er-note-calc-btn"
+                                class="btn er-note-calc-btn"
                                 [attr.aria-label]="'Add note and breakdown for ' + row.label"
                                 title="Add Notes and breakdowns"
                                 (click)="openNotesModal(group.id, row.id)"
@@ -292,13 +292,13 @@
                                 [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
                                 icon="bi-calculator"
                                 variant="secondary"
-                                size="sm"
+                                size="md"
                                 (clicked)="openNotesModal(group.id, row.id)"
                               />
                               @if (row.noteNumber) {
                                 <button
                                   type="button"
-                                  class="btn btn-sm er-note-unlink-btn er-touch-44"
+                                  class="btn er-note-unlink-btn er-touch-44"
                                   [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
                                   (click)="requestInlineUnlink(group.id, row)"
                                 >
@@ -384,7 +384,7 @@
                             label="Add Account Heads"
                             icon="bi-plus-lg"
                             variant="secondary"
-                            size="sm"
+                            size="md"
                             (clicked)="openManageFields(group.id)"
                           />
                         </div>
@@ -424,7 +424,7 @@
                           label="Manage Fields"
                           icon="bi-plus-lg"
                           variant="secondary"
-                          size="sm"
+                          size="md"
                           (clicked)="openManageFields(group.id)"
                         />
                       </div>
@@ -520,7 +520,7 @@
                       label="Manage Fields"
                       icon="bi-pencil"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       (clicked)="openManageFields(group.id)"
                     />
                   }
@@ -568,7 +568,7 @@
                             @if (row.noteNumber) {
                               <button
                                 type="button"
-                                class="btn btn-sm er-note-ref-btn"
+                                class="btn er-note-ref-btn"
                                 [attr.aria-label]="'Edit Note ' + row.noteNumber + ' for ' + row.label"
                                 (click)="openNotesModal(group.id, row.id)"
                               >
@@ -576,7 +576,7 @@
                               </button>
                               <button
                                 type="button"
-                                class="btn btn-sm er-note-unlink-btn"
+                                class="btn er-note-unlink-btn"
                                 [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
                                 (click)="requestInlineUnlink(group.id, row)"
                               >
@@ -585,7 +585,7 @@
                             } @else {
                               <button
                                 type="button"
-                                class="btn btn-sm er-note-calc-btn"
+                                class="btn er-note-calc-btn"
                                 [attr.aria-label]="'Add note and breakdown for ' + row.label"
                                 (click)="openNotesModal(group.id, row.id)"
                               >
@@ -683,13 +683,13 @@
                                 [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
                                 icon="bi-calculator"
                                 variant="secondary"
-                                size="sm"
+                                size="md"
                                 (clicked)="openNotesModal(group.id, row.id)"
                               />
                               @if (row.noteNumber) {
                                 <button
                                   type="button"
-                                  class="btn btn-sm er-note-unlink-btn er-touch-44"
+                                  class="btn er-note-unlink-btn er-touch-44"
                                   [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + row.label"
                                   (click)="requestInlineUnlink(group.id, row)"
                                 >
@@ -770,7 +770,7 @@
                             label="Add Account Heads"
                             icon="bi-plus-lg"
                             variant="secondary"
-                            size="sm"
+                            size="md"
                             (clicked)="openManageFields(group.id)"
                           />
                         </div>
@@ -810,7 +810,7 @@
                           label="Manage Fields"
                           icon="bi-plus-lg"
                           variant="secondary"
-                          size="sm"
+                          size="md"
                           (clicked)="openManageFields(group.id)"
                         />
                       </div>
@@ -945,7 +945,7 @@
           <er-button
             label="Done"
             variant="primary"
-            size="sm"
+            size="xl"
             (clicked)="reconcileDrawerOpen.set(false)"
           />
         </ng-container>

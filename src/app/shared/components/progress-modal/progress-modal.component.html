@@ -1,6 +1,7 @@
 @if (open) {
   <div
     class="er-pm-backdrop"
+    [ngClass]="backdropClass()"
     (click)="onBackdropClick()"
     aria-hidden="true"
   ></div>
@@ -25,7 +26,7 @@
           @if (showBack) {
             <button
               type="button"
-              class="er-pm-icon-btn"
+              class="er-icon-tile-btn"
               [disabled]="backDisabled"
               [attr.aria-label]="backAriaLabel"
               (click)="onBackClick()"
@@ -46,7 +47,7 @@
           <ng-content select="[modal-header-extra]"></ng-content>
           <button
             type="button"
-            class="er-pm-icon-btn"
+            class="er-icon-tile-btn"
             [attr.aria-label]="closeAriaLabel"
             (click)="requestClose()"
           >
@@ -57,7 +58,7 @@
 
       <!-- Edge-to-Edge Linear Progress Bar -->
       <div
-        class="er-pm-progress-track"
+        class="er-linear-progress-track"
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
@@ -65,7 +66,7 @@
         [attr.aria-label]="progressAriaLabel || title + ' progress'"
       >
         <div
-          class="er-pm-progress-fill"
+          class="er-linear-progress-fill"
           [style.width.%]="resolvedProgress()"
         ></div>
       </div>
@@ -94,7 +95,7 @@
                 <er-button
                   [label]="saveDraftLabel"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   [disabled]="disableSaveDraft"
                   (clicked)="saveDraftClicked.emit()"
                 />
@@ -106,7 +107,7 @@
                 <er-button
                   [label]="cancelLabel"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="cancelClicked.emit()"
                 />
               }
@@ -116,7 +117,7 @@
                   [icon]="primaryIcon"
                   [iconPosition]="primaryIconPosition"
                   variant="primary"
-                  size="sm"
+                  size="xl"
                   [disabled]="disablePrimary"
                   class="er-pm-primary-cta"
                   (clicked)="primaryClicked.emit()"

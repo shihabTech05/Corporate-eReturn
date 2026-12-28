@@ -9,14 +9,14 @@
         label="Reset Showcase"
         icon="bi-arrow-counterclockwise"
         variant="quiet"
-        size="sm"
+        size="md"
         (clicked)="confirmOpen.set(true)"
       />
       <er-button
         label="Manage Business"
         icon="bi-gear"
         variant="secondary"
-        size="sm"
+        size="md"
         (clicked)="openManageBusinessDrawer()"
       />
     </div>
@@ -66,34 +66,34 @@
                 label="Primary Action"
                 icon="bi-check2"
                 variant="primary"
-                size="sm"
+                size="xl"
                 (clicked)="triggerToast('success')"
               />
               <er-button
                 label="Secondary Action"
                 icon="bi-pencil-square"
                 variant="secondary"
-                size="sm"
+                size="md"
                 (clicked)="openManageBusinessDrawer()"
               />
               <er-button
                 label="Quiet Action"
                 variant="quiet"
-                size="sm"
+                size="md"
                 (clicked)="triggerToast('warning')"
               />
               <er-button
                 label="Destructive"
                 icon="bi-trash"
                 variant="destructive"
-                size="sm"
+                size="md"
                 (clicked)="confirmOpen.set(true)"
               />
               <er-button
                 label="Edit note details"
                 icon="bi-sliders"
                 variant="secondary"
-                size="sm"
+                size="md"
                 [iconOnly]="true"
                 (clicked)="openManageBusinessDrawer()"
               />
@@ -101,7 +101,7 @@
                 label="Test Loading"
                 loadingLabel="Processing..."
                 variant="primary"
-                size="sm"
+                size="xl"
                 [loading]="isActionLoading()"
                 (clicked)="triggerSampleLoading()"
               />
@@ -109,7 +109,7 @@
                 label="Locked Action"
                 icon="bi-lock"
                 variant="secondary"
-                size="sm"
+                size="md"
                 [disabled]="true"
                 disabledReason="Disabled until required audited figures are reconciled"
               />
@@ -120,33 +120,33 @@
               <er-button
                 label="Show Success Toast"
                 variant="secondary"
-                size="sm"
+                size="md"
                 (clicked)="triggerToast('success')"
               />
               <er-button
                 label="Show Warning Toast"
                 variant="secondary"
-                size="sm"
+                size="md"
                 (clicked)="triggerToast('warning')"
               />
               <er-button
                 label="Show Error Toast"
                 variant="secondary"
-                size="sm"
+                size="md"
                 (clicked)="triggerToast('danger')"
               />
               <er-button
                 label="Modal with Progress Bar"
                 icon="bi-window-stack"
                 variant="secondary"
-                size="sm"
+                size="md"
                 (clicked)="openProgressModalDemo(1)"
               />
               <er-button
                 label="Tax Assessment Modal"
                 icon="bi-sliders"
                 variant="primary"
-                size="sm"
+                size="xl"
                 (clicked)="taxAssessmentDemoOpen.set(true)"
               />
             </div>
@@ -191,7 +191,7 @@
           label="Trigger Edge-Case Errors"
           icon="bi-bug"
           variant="secondary"
-          size="sm"
+          size="md"
           (clicked)="applyInvalidEdgeCases()"
         />
       </div>
@@ -421,7 +421,7 @@
             icon="bi-shield-check"
             type="submit"
             variant="primary"
-            size="sm"
+            size="xl"
           />
         </div>
       </form>
@@ -435,39 +435,39 @@
         <div class="small fw-semibold text-secondary">
           Statement Table States (Desktop Grid + Mobile Stacked Cards)
         </div>
-        <div class="btn-group btn-group-sm" role="group" aria-label="Switch table preview state">
+        <div class="er-view-segmented" role="group" aria-label="Switch table preview state">
           <button
             type="button"
-            class="btn"
-            [class.btn-primary]="tableState() === 'ready'"
-            [class.btn-er-secondary]="tableState() !== 'ready'"
+            class="er-view-segmented-btn"
+            [class.is-active]="tableState() === 'ready'"
+            [attr.aria-pressed]="tableState() === 'ready'"
             (click)="setTableState('ready')"
           >
             Populated
           </button>
           <button
             type="button"
-            class="btn"
-            [class.btn-primary]="tableState() === 'loading'"
-            [class.btn-er-secondary]="tableState() !== 'loading'"
+            class="er-view-segmented-btn"
+            [class.is-active]="tableState() === 'loading'"
+            [attr.aria-pressed]="tableState() === 'loading'"
             (click)="setTableState('loading')"
           >
             Loading
           </button>
           <button
             type="button"
-            class="btn"
-            [class.btn-primary]="tableState() === 'empty'"
-            [class.btn-er-secondary]="tableState() !== 'empty'"
+            class="er-view-segmented-btn"
+            [class.is-active]="tableState() === 'empty'"
+            [attr.aria-pressed]="tableState() === 'empty'"
             (click)="setTableState('empty')"
           >
             Empty
           </button>
           <button
             type="button"
-            class="btn"
-            [class.btn-primary]="tableState() === 'error'"
-            [class.btn-er-secondary]="tableState() !== 'error'"
+            class="er-view-segmented-btn"
+            [class.is-active]="tableState() === 'error'"
+            [attr.aria-pressed]="tableState() === 'error'"
             (click)="setTableState('error')"
           >
             Error
@@ -578,14 +578,14 @@
     <er-button
       label="Cancel"
       variant="secondary"
-      size="sm"
+      size="md"
       (clicked)="drawerOpen.set(false)"
     />
     <er-button
       label="Save &amp; Close"
       icon="bi-check2"
       variant="primary"
-      size="sm"
+      size="xl"
       (clicked)="saveDrawerChanges()"
     />
   </ng-container>

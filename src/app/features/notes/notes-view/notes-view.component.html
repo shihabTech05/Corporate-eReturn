@@ -24,7 +24,7 @@
               label="Add Note"
               icon="bi-plus-lg"
               variant="secondary"
-              size="sm"
+              size="md"
               (clicked)="openAddNoteFlow()"
             />
           </div>
@@ -103,7 +103,7 @@
                       [label]="'View in ' + note.sourceLabel"
                       icon="bi-box-arrow-up-right"
                       variant="quiet"
-                      size="sm"
+                      size="md"
                       (clicked)="openSourceStatement(note.source)"
                     />
                   }
@@ -111,14 +111,14 @@
                     label="Edit Note"
                     icon="bi-pencil"
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     (clicked)="openEditNote()"
                   />
                   <er-button
                     [label]="note.source === 'standalone' ? 'Delete Note' : 'Unlink Note'"
                     icon="bi-trash"
                     variant="destructive"
-                    size="sm"
+                    size="md"
                     (clicked)="deleteConfirmOpen.set(true)"
                   />
                 </div>
@@ -131,11 +131,11 @@
                     <thead>
                       <tr class="er-note-table-head">
                         <th scope="col">Property</th>
-                        <th scope="col" class="text-center" style="width: 90px;">Notes</th>
-                        <th scope="col" class="text-end er-current-col" style="min-width: 150px;">
+                        <th scope="col" class="text-center er-col-w-90">Notes</th>
+                        <th scope="col" class="text-end er-current-col er-col-mw-150">
                           {{ currentPeriodLabel }}
                         </th>
-                        <th scope="col" class="text-end" style="min-width: 150px;">
+                        <th scope="col" class="text-end er-col-mw-150">
                           {{ priorPeriodLabel }}
                         </th>
                       </tr>
@@ -146,7 +146,7 @@
                           <td>
                             <button
                               type="button"
-                              class="btn btn-link btn-sm p-0 text-start text-decoration-none fw-medium text-dark er-child-link"
+                              class="btn btn-link p-0 text-start text-decoration-none fw-medium text-dark er-child-link"
                               (click)="selectNote(child)"
                             >
                               {{ child.title }}
@@ -222,11 +222,11 @@
                       <thead>
                         <tr class="er-note-table-head">
                           <th scope="col">Particulars</th>
-                          <th scope="col" class="text-center" style="width: 90px;">Note</th>
-                          <th scope="col" class="text-end er-current-col" style="min-width: 160px;">
+                          <th scope="col" class="text-center er-col-w-90">Note</th>
+                          <th scope="col" class="text-end er-current-col er-col-mw-160">
                             {{ currentPeriodLabel }}
                           </th>
-                          <th scope="col" class="text-end" style="min-width: 160px;">
+                          <th scope="col" class="text-end er-col-mw-160">
                             {{ priorPeriodLabel }}
                           </th>
                         </tr>
@@ -309,7 +309,7 @@
                                 {{ ppe.propertyType === 'Other' ? ppe.customPropertyType : ppe.propertyType }}
                               </div>
                               @if (ppe.description) {
-                                <div class="text-secondary" style="font-size: 0.76rem;">{{ ppe.description }}</div>
+                                <div class="text-secondary er-text-xs-76">{{ ppe.description }}</div>
                               }
                             </td>
                             <td class="text-end er-tabular">{{ ppe.openingWdv | bdCurrency }}</td>

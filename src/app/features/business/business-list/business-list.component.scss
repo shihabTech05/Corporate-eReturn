@@ -41,24 +41,6 @@
   border-radius: var(--er-radius-xs);
 }
 
-.er-btn-delete-outline {
-  background-color: var(--er-bg-surface);
-  border: 1px solid var(--er-danger);
-  color: var(--er-danger);
-  min-height: var(--er-btn-secondary-h);
-  padding: 0 var(--er-btn-secondary-px);
-  font-size: var(--er-btn-secondary-fs);
-  font-weight: 500;
-  border-radius: var(--er-radius-pill);
-  white-space: nowrap;
-
-  &:hover {
-    background-color: var(--er-danger-bg);
-    border-color: var(--er-danger-dark);
-    color: var(--er-danger-dark);
-  }
-}
-
 @media (max-width: 767.98px) {
   .er-search-group,
   .er-cat-select {
@@ -72,10 +54,8 @@
     border-top: 1px solid var(--er-border);
   }
 
-  .er-biz-actions ::ng-deep er-button,
-  .er-biz-actions .er-btn-delete-outline {
+  .er-biz-actions ::ng-deep er-button {
     flex: 1 1 0;
-    min-height: 44px;
   }
 
   .er-biz-actions ::ng-deep er-button button {

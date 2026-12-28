@@ -18,12 +18,12 @@
           label="Save draft"
           icon="bi-bookmark-check"
           variant="secondary"
-          size="sm"
+          size="md"
           (clicked)="saveDraftClicked.emit()"
         />
         <button
           type="button"
-          class="btn btn-sm btn-er-secondary rounded-circle d-inline-flex align-items-center justify-content-center er-review-close-btn"
+          class="er-icon-tile-btn"
           aria-label="Close review and return to assessment entry"
           (click)="closed.emit()"
         >
@@ -45,7 +45,7 @@
             label="Edit"
             icon="bi-pencil"
             variant="quiet"
-            size="sm"
+            size="md"
             ariaLabel="Edit assessment information"
             (clicked)="editStepRequested.emit(1)"
           />
@@ -84,7 +84,7 @@
             label="Edit"
             icon="bi-pencil"
             variant="quiet"
-            size="sm"
+            size="md"
             ariaLabel="Edit status of assessee"
             (clicked)="editStepRequested.emit(2)"
           />
@@ -124,7 +124,7 @@
             label="Edit"
             icon="bi-pencil"
             variant="quiet"
-            size="sm"
+            size="md"
             ariaLabel="Edit heads of income"
             (clicked)="editStepRequested.emit(3)"
           />
@@ -205,14 +205,14 @@
         label="Previous"
         icon="bi-arrow-left"
         variant="secondary"
-        size="sm"
+        size="md"
         (clicked)="previousClicked.emit()"
       />
       <er-button
         [label]="continueLabel"
         icon="bi-check2-circle"
         variant="primary"
-        size="sm"
+        size="xl"
         (clicked)="continueClicked.emit()"
       />
     </div>

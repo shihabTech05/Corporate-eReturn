@@ -24,7 +24,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
           [label]="saveLabel"
           icon="bi-bookmark-check"
           variant="secondary"
-          size="sm"
+          size="md"
           (clicked)="saveClicked.emit()"
         />
       </div>

@@ -62,7 +62,7 @@
             <er-button
               label="Add"
               variant="primary"
-              size="sm"
+              size="xl"
               (clicked)="createCustomColumn()"
             />
           </div>
@@ -104,7 +104,7 @@
               }
               <button
                 type="button"
-                class="btn btn-sm er-info-btn"
+                class="btn er-info-btn"
                 [attr.aria-expanded]="expandedInfoId() === opt.id"
                 [attr.aria-label]="'More info about ' + opt.label"
                 [title]="opt.description"
@@ -130,8 +130,8 @@
   </div>
 
   <ng-container drawer-footer>
-    <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
-    <er-button label="Save & Add Column" variant="primary" size="sm" (clicked)="requestSave()" />
+    <er-button label="Cancel" variant="secondary" size="md" (clicked)="requestClose()" />
+    <er-button label="Save & Add Column" variant="primary" size="xl" (clicked)="requestSave()" />
   </ng-container>
 </er-detail-drawer>
 

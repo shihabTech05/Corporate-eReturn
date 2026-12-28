@@ -7,7 +7,7 @@
           label="Back to Auditor's Report"
           icon="bi-arrow-left"
           variant="quiet"
-          size="sm"
+          size="md"
           (clicked)="backToOverviewRequested.emit()"
         />
 
@@ -16,14 +16,14 @@
             [label]="report.hasReport ? 'Edit Report' : 'Add Audit Report'"
             icon="bi-pencil"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="editRequested.emit()"
           />
           <er-button
             label="Print"
             icon="bi-printer"
             variant="primary"
-            size="sm"
+            size="xl"
             [disabled]="!report.hasReport && !bsState.hasAnyLineItems() && !isState.hasAnyNonZeroValues()"
             disabledReason="Add an Auditor's Report or statement figures before printing"
             (clicked)="printReport()"
@@ -171,9 +171,9 @@
                     <thead>
                       <tr class="er-full-table-head">
                         <th scope="col">Particulars</th>
-                        <th scope="col" class="text-center" style="width: 72px;">Notes</th>
-                        <th scope="col" class="text-end" style="width: 170px;">{{ bsData.currentPeriodLabel }}</th>
-                        <th scope="col" class="text-end" style="width: 170px;">{{ bsData.priorPeriodLabel }}</th>
+                        <th scope="col" class="text-center er-col-w-72">Notes</th>
+                        <th scope="col" class="text-end er-col-w-170">{{ bsData.currentPeriodLabel }}</th>
+                        <th scope="col" class="text-end er-col-w-170">{{ bsData.priorPeriodLabel }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -251,9 +251,9 @@
                   <thead>
                     <tr class="er-full-table-head">
                       <th scope="col">Particulars</th>
-                      <th scope="col" class="text-center" style="width: 72px;">Notes</th>
-                      <th scope="col" class="text-end" style="width: 170px;">{{ isData.currentPeriodLabel }}</th>
-                      <th scope="col" class="text-end" style="width: 170px;">{{ isData.priorPeriodLabel }}</th>
+                      <th scope="col" class="text-center er-col-w-72">Notes</th>
+                      <th scope="col" class="text-end er-col-w-170">{{ isData.currentPeriodLabel }}</th>
+                      <th scope="col" class="text-end er-col-w-170">{{ isData.priorPeriodLabel }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -309,9 +309,9 @@
                     <thead>
                       <tr class="er-full-table-head">
                         <th scope="col">Particulars</th>
-                        <th scope="col" class="text-center" style="width: 72px;">Notes</th>
-                        <th scope="col" class="text-end" style="width: 170px;">{{ cfData.currentPeriodLabel }}</th>
-                        <th scope="col" class="text-end" style="width: 170px;">{{ cfData.priorPeriodLabel }}</th>
+                        <th scope="col" class="text-center er-col-w-72">Notes</th>
+                        <th scope="col" class="text-end er-col-w-170">{{ cfData.currentPeriodLabel }}</th>
+                        <th scope="col" class="text-end er-col-w-170">{{ cfData.priorPeriodLabel }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -480,9 +480,9 @@
                           <thead>
                             <tr class="er-full-table-head">
                               <th scope="col">Sub-note</th>
-                              <th scope="col" class="text-center" style="width: 72px;">Note</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }}</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }}</th>
+                              <th scope="col" class="text-center er-col-w-72">Note</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().currentPeriodLabel }}</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().priorPeriodLabel }}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -508,8 +508,8 @@
                           <thead>
                             <tr class="er-full-table-head">
                               <th scope="col">Particulars</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }}</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }}</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().currentPeriodLabel }}</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().priorPeriodLabel }}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -539,8 +539,8 @@
                             <tr class="er-full-table-head">
                               <th scope="col">Bank Name</th>
                               <th scope="col">Branch / Account</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }}</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }}</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().currentPeriodLabel }}</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().priorPeriodLabel }}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -572,8 +572,8 @@
                               <th scope="col">Shareholder</th>
                               <th scope="col">TIN</th>
                               <th scope="col" class="text-end">{{ statementPeriodLabels().currentPeriodLabel }} Shares</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().currentPeriodLabel }} Value</th>
-                              <th scope="col" class="text-end" style="width: 150px;">{{ statementPeriodLabels().priorPeriodLabel }} Value</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().currentPeriodLabel }} Value</th>
+                              <th scope="col" class="text-end er-col-w-150">{{ statementPeriodLabels().priorPeriodLabel }} Value</th>
                             </tr>
                           </thead>
                           <tbody>

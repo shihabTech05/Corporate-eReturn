@@ -68,7 +68,7 @@
             <div class="row g-2" id="er-ap-fy-radios">
               <div class="col-12 col-md-4">
                 <div class="er-option-card" [class.is-selected]="periodPreset() === 'july-june'">
-                  <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                  <label class="er-option-card-main flex-grow-1 mb-0 er-cursor-pointer">
                     <input
                       type="radio"
                       name="er-fy-preset"
@@ -88,7 +88,7 @@
 
               <div class="col-12 col-md-4">
                 <div class="er-option-card" [class.is-selected]="periodPreset() === 'jan-dec'">
-                  <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                  <label class="er-option-card-main flex-grow-1 mb-0 er-cursor-pointer">
                     <input
                       type="radio"
                       name="er-fy-preset"
@@ -108,7 +108,7 @@
 
               <div class="col-12 col-md-4">
                 <div class="er-option-card" [class.is-selected]="periodPreset() === 'custom'">
-                  <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                  <label class="er-option-card-main flex-grow-1 mb-0 er-cursor-pointer">
                     <input
                       type="radio"
                       name="er-fy-preset"
@@ -241,7 +241,7 @@
               @for (loc of locationOptions; track loc) {
                 <div class="col-12 col-sm-4">
                   <div class="er-option-card" [class.is-selected]="businessLocation() === loc">
-                    <label class="er-option-card-main flex-grow-1 mb-0" style="cursor: pointer">
+                    <label class="er-option-card-main flex-grow-1 mb-0 er-cursor-pointer">
                       <input
                         type="radio"
                         name="er-biz-location"
@@ -279,7 +279,7 @@
               @for (choice of businessTypeChoices; track choice.value) {
                 <div class="col-12 col-sm-6">
                   <div class="er-option-card er-option-card--tall" [class.is-selected]="businessType() === choice.value">
-                    <label class="er-option-card-main align-items-start flex-grow-1 mb-0" style="cursor: pointer">
+                    <label class="er-option-card-main align-items-start flex-grow-1 mb-0 er-cursor-pointer">
                       <input
                         type="radio"
                         name="er-assessment-business-type"
@@ -545,7 +545,8 @@
     [subtitle]="'Corporate tax assessment · Step ' + currentStep() + ' of 3'"
     instruction="Complete the information below to continue."
     [progressPercent]="stepMeta().progressPercent"
-    size="lg"
+    size="xl"
+    backdropMode="neutral"
     [showBack]="true"
     [backAriaLabel]="currentStep() === 1 || returnToReview ? 'Close tax assessment' : 'Previous step'"
     closeAriaLabel="Close tax assessment dialog"
@@ -570,7 +571,7 @@
         @if (currentStep() > 1 && !returnToReview) {
           <button
             type="button"
-            class="er-pm-icon-btn"
+            class="er-icon-tile-btn"
             aria-label="Previous step"
             (click)="onBackAction()"
           >
@@ -584,8 +585,8 @@
       </div>
       <span class="small fw-medium text-secondary">{{ stepMeta().progressPercent }}%</span>
     </div>
-    <div class="er-inline-progress-track" aria-hidden="true">
-      <div class="er-inline-progress-fill" [style.width.%]="stepMeta().progressPercent"></div>
+    <div class="er-linear-progress-track" aria-hidden="true">
+      <div class="er-linear-progress-fill" [style.width.%]="stepMeta().progressPercent"></div>
     </div>
     <div class="p-3 p-md-4">
       <p class="small text-dark mb-3">Complete the information below to continue.</p>
@@ -594,7 +595,7 @@
     <div class="p-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white">
       <div class="d-flex align-items-center gap-2">
         <span class="small text-secondary">{{ footerStatusText() }}</span>
-        <er-button label="Save draft" variant="secondary" size="sm" (clicked)="saveDraftOnly()" />
+        <er-button label="Save draft" variant="secondary" size="md" (clicked)="saveDraftOnly()" />
       </div>
       <div class="d-flex align-items-center gap-2 ms-auto">
         <er-button
@@ -602,7 +603,7 @@
           icon="bi-arrow-right"
           iconPosition="end"
           variant="primary"
-          size="sm"
+          size="xl"
           (clicked)="onPrimaryAction()"
         />
       </div>

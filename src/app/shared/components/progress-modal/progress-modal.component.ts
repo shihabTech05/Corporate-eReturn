@@ -16,7 +16,9 @@ import {
 import { PanelStateService } from '../../../core/state/panel-state.service';
 import { AppButtonComponent } from '../app-button/app-button.component';
 import {
+  ProgressModalBackdropMode,
   ProgressModalSize,
+  resolveBackdropClass,
   resolveModalSizeClass,
   resolveProgressPercent,
 } from './progress-modal.rules';
@@ -40,6 +42,7 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
   @Input() totalSteps: number | null = null;
   @Input() progressAriaLabel = '';
   @Input() size: ProgressModalSize = 'lg';
+  @Input() backdropMode: ProgressModalBackdropMode = 'scrim';
 
   @Input() showBack = true;
   @Input() backDisabled = false;
@@ -134,6 +137,10 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
 
   protected sizeClass(): string {
     return resolveModalSizeClass(this.size);
+  }
+
+  protected backdropClass(): string {
+    return resolveBackdropClass(this.backdropMode);
   }
 
   protected onBackdropClick(): void {

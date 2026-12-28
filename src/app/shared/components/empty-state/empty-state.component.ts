@@ -17,7 +17,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
           [label]="actionLabel"
           [icon]="actionIcon"
           variant="primary"
-          size="sm"
+          size="xl"
           (clicked)="actionClicked.emit()"
         />
       }

@@ -17,7 +17,7 @@
             label="Configure Terminology"
             icon="bi-sliders"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="openTerminologyDrawer()"
           />
           <er-status-badge
@@ -103,7 +103,7 @@
                       label="Manage Fields"
                       icon="bi-pencil"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       (clicked)="openManageFields(block.id)"
                     />
                   }
@@ -155,7 +155,7 @@
                         @if (row.noteNumber) {
                           <button
                             type="button"
-                            class="btn btn-sm er-note-ref-btn"
+                            class="btn er-note-ref-btn"
                             [attr.aria-label]="'Edit Note ' + row.noteNumber + ' for ' + getRowLabel(row)"
                             title="Open Notes and breakdowns"
                             (click)="openNotesModal(block.id, row.id)"
@@ -164,7 +164,7 @@
                           </button>
                           <button
                             type="button"
-                            class="btn btn-sm er-note-unlink-btn"
+                            class="btn er-note-unlink-btn"
                             [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + getRowLabel(row)"
                             title="Unlink note"
                             (click)="requestInlineUnlink(block.id, row)"
@@ -174,7 +174,7 @@
                         } @else {
                           <button
                             type="button"
-                            class="btn btn-sm er-note-calc-btn"
+                            class="btn er-note-calc-btn"
                             [attr.aria-label]="'Add note and breakdown for ' + getRowLabel(row)"
                             title="Add Notes and breakdowns"
                             (click)="openNotesModal(block.id, row.id)"
@@ -279,13 +279,13 @@
                             [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
                             icon="bi-calculator"
                             variant="secondary"
-                            size="sm"
+                            size="md"
                             (clicked)="openNotesModal(block.id, row.id)"
                           />
                           @if (row.noteNumber) {
                             <button
                               type="button"
-                              class="btn btn-sm er-note-unlink-btn er-touch-44"
+                              class="btn er-note-unlink-btn er-touch-44"
                               [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + getRowLabel(row)"
                               (click)="requestInlineUnlink(block.id, row)"
                             >
@@ -469,7 +469,7 @@
             @for (preset of revenuePresets; track preset) {
               <button
                 type="button"
-                class="btn btn-sm er-preset-chip"
+                class="btn er-preset-chip"
                 [class.is-selected]="draftRevenueLabel() === preset"
                 (click)="draftRevenueLabel.set(preset)"
               >
@@ -499,7 +499,7 @@
             @for (preset of cogsPresets; track preset) {
               <button
                 type="button"
-                class="btn btn-sm er-preset-chip"
+                class="btn er-preset-chip"
                 [class.is-selected]="draftCogsLabel() === preset"
                 (click)="draftCogsLabel.set(preset)"
               >
@@ -513,13 +513,13 @@
           <er-button
             label="Cancel"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="terminologyDrawerOpen.set(false)"
           />
           <er-button
             label="Apply Terminology"
             variant="primary"
-            size="sm"
+            size="xl"
             (clicked)="saveTerminology()"
           />
         </ng-container>

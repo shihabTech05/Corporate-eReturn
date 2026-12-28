@@ -44,35 +44,6 @@
   line-height: 1.35;
 }
 
-.er-inline-progress-track {
-  height: 4px;
-  width: 100%;
-  background-color: var(--er-border);
-}
-
-.er-inline-progress-fill {
-  height: 100%;
-  background-color: var(--er-primary);
-  transition: width 0.24s ease;
-}
-
-.er-pm-icon-btn {
-  appearance: none;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-radius: 10px;
-  border: 1px solid var(--er-border);
-  background-color: var(--er-bg-surface);
-  color: var(--er-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
 @media (max-width: 760px) {
   .er-inline-radio {
     min-height: 44px;

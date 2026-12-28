@@ -62,7 +62,7 @@
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
               <button
                 type="button"
-                class="btn btn-sm er-sign-pill"
+                class="btn er-sign-pill"
                 [class.is-active]="customFieldSign() === '+'"
                 aria-label="Positive sign default"
                 title="Default positive (+)"
@@ -72,7 +72,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-sm er-sign-pill is-neg"
+                class="btn er-sign-pill is-neg"
                 [class.is-active]="customFieldSign() === '-'"
                 aria-label="Negative sign default"
                 title="Default negative (-)"
@@ -83,7 +83,7 @@
               <er-button
                 label="Create"
                 variant="primary"
-                size="sm"
+                size="xl"
                 (clicked)="createCustomField()"
               />
             </div>
@@ -140,8 +140,8 @@
   </div>
 
   <ng-container drawer-footer>
-    <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
-    <er-button label="Save & Add Field" variant="primary" size="sm" (clicked)="requestSave()" />
+    <er-button label="Cancel" variant="secondary" size="md" (clicked)="requestClose()" />
+    <er-button label="Save & Add Field" variant="primary" size="xl" (clicked)="requestSave()" />
   </ng-container>
 </er-detail-drawer>
 

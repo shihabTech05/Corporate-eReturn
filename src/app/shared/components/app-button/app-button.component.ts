@@ -47,7 +47,7 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
         min-height: var(--er-btn-secondary-h);
       }
 
-      @media (max-width: 991.98px) {
+      @media (max-width: 760px) {
         .er-btn {
           min-height: 44px;
         }
@@ -79,7 +79,7 @@ export class AppButtonComponent {
   @Output() clicked = new EventEmitter<MouseEvent>();
 
   get isPrimaryTier(): boolean {
-    return this.variant === 'primary' || this.size === 'xl' || this.size === 'lg';
+    return this.variant === 'primary' || this.size === 'xl';
   }
 
   get buttonClasses(): Record<string, boolean> {
@@ -88,6 +88,7 @@ export class AppButtonComponent {
       'btn-er-secondary': this.variant === 'secondary',
       'btn-er-quiet': this.variant === 'quiet',
       'btn-er-destructive': this.variant === 'destructive',
+      'btn-er-destructive-outline': this.variant === 'destructive-outline',
       'er-btn--xl': this.isPrimaryTier && !this.iconOnly,
       'er-btn--md': !this.isPrimaryTier && !this.iconOnly,
       'er-btn-icon-only': this.iconOnly,

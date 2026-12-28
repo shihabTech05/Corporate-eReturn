@@ -50,7 +50,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
           label="Return to Dashboard"
           icon="bi-arrow-left"
           variant="quiet"
-          size="sm"
+          size="md"
           (clicked)="goHome()"
         />
       </div>
@@ -76,7 +76,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
               icon="bi-arrow-right"
               iconPosition="end"
               variant="primary"
-              size="sm"
+              size="xl"
               (clicked)="goAuditedAccounts()"
             />
           </div>
@@ -95,7 +95,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   label="Manage Business"
                   icon="bi-gear"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="goBusinesses()"
                 />
               </div>
@@ -147,14 +147,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       label="View Tax Record"
                       icon="bi-folder2"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       (clicked)="goTaxRecord()"
                     />
                     <er-button
                       label="Edit Revision Draft"
                       icon="bi-pencil"
                       variant="primary"
-                      size="sm"
+                      size="xl"
                       (clicked)="openRevisionPanel()"
                     />
                   </div>
@@ -241,14 +241,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
               <er-button
                 label="Cancel"
                 variant="quiet"
-                size="sm"
+                size="md"
                 (clicked)="requestCloseRevisionPanel()"
               />
               <er-button
                 label="Save draft"
                 icon="bi-save"
                 variant="primary"
-                size="sm"
+                size="xl"
                 (clicked)="saveRevisionDraft()"
               />
             </ng-container>
@@ -287,7 +287,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     label="Edit Draft"
                     icon="bi-pencil"
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     (clicked)="goRevisedReturn()"
                   />
                 </div>
@@ -305,7 +305,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   icon="bi-arrow-right"
                   iconPosition="end"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="goAuditedAccounts()"
                 />
               </div>
@@ -321,7 +321,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   label="Open Computation"
                   icon="bi-calculator"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="goIncomeComputation()"
                 />
               </div>
@@ -337,7 +337,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   label="Open Appendix 10"
                   icon="bi-patch-check"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="goAppendix10()"
                 />
               </div>
@@ -353,7 +353,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   label="Open Full View"
                   icon="bi-file-earmark-text"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="goAuditorReportFullView()"
                 />
               </div>
@@ -434,7 +434,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       label="Edit assessment"
                       icon="bi-pencil"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       (clicked)="enterReviewView()"
                     />
                     <er-button
@@ -442,7 +442,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       icon="bi-arrow-right"
                       iconPosition="end"
                       variant="primary"
-                      size="sm"
+                      size="xl"
                       (clicked)="continueToAuditorReport()"
                     />
                   </div>
@@ -505,7 +505,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                         label="Open review"
                         icon="bi-clipboard-check"
                         variant="secondary"
-                        size="sm"
+                        size="md"
                         (clicked)="enterReviewView()"
                       />
                     }
@@ -514,7 +514,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       icon="bi-arrow-right"
                       iconPosition="end"
                       variant="primary"
-                      size="sm"
+                      size="xl"
                       (clicked)="resumeAssessmentDraft(draft)"
                     />
                   </div>
@@ -524,15 +524,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
               <!-- Compact Initial Start Your Tax Assessment Card -->
               <section class="er-card p-4 p-md-5 text-center mb-3" aria-labelledby="er-start-assess-title">
                 <div
-                  class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle"
-                  style="width: 52px; height: 52px; background: var(--er-primary-soft); color: var(--er-primary); font-size: 1.4rem"
+                  class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle er-icon-badge-52"
                 >
                   <i class="bi bi-sliders" aria-hidden="true"></i>
                 </div>
                 <h2 id="er-start-assess-title" class="h5 fw-semibold text-dark mb-2">
                   Start your tax assessment
                 </h2>
-                <p class="small text-secondary mx-auto mb-4" style="max-width: 460px">
+                <p class="small text-secondary mx-auto mb-4 er-maxw-460">
                   Confirm assessment year dates, status of assessee, and heads of income for {{ biz.name }} (AY {{ shell.selectedAssessmentYear() }}).
                 </p>
                 <er-button
@@ -540,7 +539,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   icon="bi-arrow-right"
                   iconPosition="end"
                   variant="primary"
-                  size="sm"
+                  size="xl"
                   (clicked)="openAssessmentStep(1, false)"
                 />
               </section>
@@ -559,21 +558,21 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     label="Audited Accounts"
                     icon="bi-journal-check"
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     (clicked)="goAuditedAccounts()"
                   />
                   <er-button
                     label="Income Computation Sheet"
                     icon="bi-calculator"
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     (clicked)="goIncomeComputation()"
                   />
                   <er-button
                     label="Appendix 10 Certificate"
                     icon="bi-patch-check"
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     (clicked)="goAppendix10()"
                   />
                 </div>

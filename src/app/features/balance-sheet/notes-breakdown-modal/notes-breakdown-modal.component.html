@@ -120,7 +120,7 @@
             label="Add Property"
             icon="bi-plus-circle"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="addPpeRow()"
           />
         </div>
@@ -318,7 +318,7 @@
                   <td class="text-center">
                     <button
                       type="button"
-                      class="btn btn-sm er-trash-btn"
+                      class="btn er-trash-btn"
                       [attr.aria-label]="'Remove property row ' + (i + 1)"
                       title="Remove property row"
                       (click)="removePpeRow(item.id)"
@@ -355,7 +355,7 @@
                 <span class="fw-semibold small text-dark">Property #{{ i + 1 }}</span>
                 <button
                   type="button"
-                  class="btn btn-sm er-trash-btn"
+                  class="btn er-trash-btn"
                   [attr.aria-label]="'Remove property row ' + (i + 1)"
                   (click)="removePpeRow(item.id)"
                 >
@@ -524,7 +524,7 @@
             label="Add Row"
             icon="bi-plus-circle"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="addBankLoanRow()"
           />
         </div>
@@ -647,7 +647,7 @@
                   <td class="text-center">
                     <button
                       type="button"
-                      class="btn btn-sm er-trash-btn"
+                      class="btn er-trash-btn"
                       [attr.aria-label]="'Remove bank row ' + (i + 1)"
                       (click)="removeBankLoanRow(item.id)"
                     >
@@ -691,7 +691,7 @@
                 <span class="fw-semibold small text-dark">Account #{{ i + 1 }}</span>
                 <button
                   type="button"
-                  class="btn btn-sm er-trash-btn"
+                  class="btn er-trash-btn"
                   [attr.aria-label]="'Remove bank row ' + (i + 1)"
                   (click)="removeBankLoanRow(item.id)"
                 >
@@ -806,7 +806,7 @@
             <table class="table table-bordered align-middle mb-0 er-general-table">
               <thead>
                 <tr>
-                  <th scope="col" rowspan="2" class="align-middle" style="min-width: 180px;">Authorized Capital</th>
+                  <th scope="col" rowspan="2" class="align-middle er-col-mw-180">Authorized Capital</th>
                   <th scope="colgroup" colspan="2" class="text-center">{{ currentPeriodLabel }}</th>
                   <th scope="colgroup" colspan="2" class="text-center">{{ priorPeriodLabel }}</th>
                 </tr>
@@ -927,7 +927,7 @@
             label="Add Row"
             icon="bi-plus-circle"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="addShareholderRow()"
           />
         </div>
@@ -937,9 +937,9 @@
           <table class="table table-bordered align-middle mb-0 er-general-table er-shares-table">
             <thead>
               <tr>
-                <th scope="col" rowspan="2" class="text-center align-middle" style="width: 82px;">Having TIN?</th>
-                <th scope="col" rowspan="2" class="align-middle" style="min-width: 150px;">TIN</th>
-                <th scope="col" rowspan="2" class="align-middle" style="min-width: 180px;">Name</th>
+                <th scope="col" rowspan="2" class="text-center align-middle er-col-w-82">Having TIN?</th>
+                <th scope="col" rowspan="2" class="align-middle er-col-mw-150">TIN</th>
+                <th scope="col" rowspan="2" class="align-middle er-col-mw-180">Name</th>
                 <th scope="colgroup" colspan="2" class="text-center">{{ currentPeriodLabel }}</th>
                 <th scope="colgroup" colspan="2" class="text-center">{{ priorPeriodLabel }}</th>
                 <th scope="col" rowspan="2" class="text-center align-middle er-col-act">Action</th>
@@ -1031,7 +1031,7 @@
                   <td class="text-center">
                     <button
                       type="button"
-                      class="btn btn-sm er-trash-btn"
+                      class="btn er-trash-btn"
                       [attr.aria-label]="'Remove shareholder row ' + (i + 1)"
                       (click)="removeShareholderRow(item.id)"
                     >
@@ -1068,7 +1068,7 @@
                 <span class="fw-semibold small text-dark">Shareholder #{{ i + 1 }}</span>
                 <button
                   type="button"
-                  class="btn btn-sm er-trash-btn"
+                  class="btn er-trash-btn"
                   [attr.aria-label]="'Remove shareholder row ' + (i + 1)"
                   (click)="removeShareholderRow(item.id)"
                 >
@@ -1241,7 +1241,7 @@
                   <th scope="col" class="er-col-act text-center">
                     <button
                       type="button"
-                      class="btn btn-sm er-icon-square-btn"
+                      class="btn er-icon-square-btn"
                       aria-label="Add breakdown row"
                       title="Add breakdown row"
                       (click)="addGeneralRow()"
@@ -1258,7 +1258,7 @@
                       <div class="d-inline-flex align-items-center gap-1">
                         <button
                           type="button"
-                          class="btn btn-sm btn-light border er-move-btn"
+                          class="btn btn-light border er-move-btn"
                           [disabled]="i === 0"
                           [attr.aria-label]="'Move row ' + (i + 1) + ' up'"
                           (click)="moveGeneralRow(i, -1)"
@@ -1267,7 +1267,7 @@
                         </button>
                         <button
                           type="button"
-                          class="btn btn-sm btn-light border er-move-btn"
+                          class="btn btn-light border er-move-btn"
                           [disabled]="i === generalRows().length - 1"
                           [attr.aria-label]="'Move row ' + (i + 1) + ' down'"
                           (click)="moveGeneralRow(i, 1)"
@@ -1346,7 +1346,7 @@
                     <td class="text-center">
                       <button
                         type="button"
-                        class="btn btn-sm er-trash-btn"
+                        class="btn er-trash-btn"
                         [attr.aria-label]="'Remove breakdown row ' + (i + 1)"
                         title="Remove row"
                         (click)="removeGeneralRow(item.id)"
@@ -1396,7 +1396,7 @@
                 label="Add Breakdown Row"
                 icon="bi-plus-lg"
                 variant="secondary"
-                size="sm"
+                size="md"
                 (clicked)="addGeneralRow()"
               />
             </div>
@@ -1408,7 +1408,7 @@
                   <div class="d-flex align-items-center gap-1">
                     <button
                       type="button"
-                      class="btn btn-sm btn-light border"
+                      class="btn btn-light border"
                       [disabled]="i === 0"
                       [attr.aria-label]="'Move row ' + (i + 1) + ' up'"
                       (click)="moveGeneralRow(i, -1)"
@@ -1417,7 +1417,7 @@
                     </button>
                     <button
                       type="button"
-                      class="btn btn-sm btn-light border"
+                      class="btn btn-light border"
                       [disabled]="i === generalRows().length - 1"
                       [attr.aria-label]="'Move row ' + (i + 1) + ' down'"
                       (click)="moveGeneralRow(i, 1)"
@@ -1426,7 +1426,7 @@
                     </button>
                     <button
                       type="button"
-                      class="btn btn-sm er-trash-btn"
+                      class="btn er-trash-btn"
                       [attr.aria-label]="'Remove breakdown row ' + (i + 1)"
                       (click)="removeGeneralRow(item.id)"
                     >
@@ -1531,7 +1531,7 @@
         <er-button
           label="Save Draft"
           variant="secondary"
-          size="sm"
+          size="md"
           [fullWidth]="true"
           class="flex-fill"
           (clicked)="save(true)"
@@ -1539,7 +1539,7 @@
         <er-button
           label="Save & Close"
           variant="primary"
-          size="sm"
+          size="xl"
           [fullWidth]="true"
           class="flex-fill"
           (clicked)="save(false)"
@@ -1551,7 +1551,7 @@
         <er-button
           label="Cancel"
           variant="quiet"
-          size="sm"
+          size="md"
           (clicked)="requestClose()"
         />
         @if (canUnlinkNote) {
@@ -1559,7 +1559,7 @@
             label="Unlink Note"
             icon="bi-x-circle"
             variant="destructive"
-            size="sm"
+            size="md"
             (clicked)="unlinkDialogOpen.set(true)"
           />
         }
@@ -1572,7 +1572,7 @@
             label="Unlink Note"
             icon="bi-x-circle"
             variant="destructive"
-            size="sm"
+            size="md"
             (clicked)="unlinkDialogOpen.set(true)"
           />
         }
@@ -1582,19 +1582,19 @@
         <er-button
           label="Cancel"
           variant="quiet"
-          size="sm"
+          size="md"
           (clicked)="requestClose()"
         />
         <er-button
           label="Save Draft"
           variant="secondary"
-          size="sm"
+          size="md"
           (clicked)="save(true)"
         />
         <er-button
           label="Save & Close"
           variant="primary"
-          size="sm"
+          size="xl"
           (clicked)="save(false)"
         />
       </div>

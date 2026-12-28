@@ -104,6 +104,123 @@
   font-variant-numeric: tabular-nums;
 }
 
+.er-cursor-pointer {
+  cursor: pointer;
+}
+
+// Unified square-rounded header icon tile (ProgressModal, DetailDrawer, ConfirmDialog, Review)
+.er-icon-tile-btn {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--er-radius-sm);
+  border: 1px solid var(--er-border);
+  background-color: var(--er-bg-surface);
+  color: var(--er-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--er-bg-hover);
+    border-color: var(--er-border-strong);
+    color: var(--er-primary);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.er-icon-close-btn {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--er-radius-xs);
+  background: transparent;
+  color: var(--er-ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  &:hover:not(:disabled) {
+    background-color: rgba(15, 23, 42, 0.06);
+    color: var(--er-ink);
+  }
+}
+
+// Unified edge-to-edge linear progress bar (modals, drawers, workspaces)
+.er-linear-progress-track {
+  height: 4px;
+  width: 100%;
+  background-color: var(--er-border);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.er-linear-progress-fill {
+  height: 100%;
+  background-color: var(--er-primary);
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.er-icon-badge-52 {
+  width: 52px;
+  height: 52px;
+  background-color: var(--er-primary-soft);
+  color: var(--er-primary);
+  font-size: 1.4rem;
+}
+
+.er-maxw-180 { max-width: 180px; }
+.er-maxw-460 { max-width: 460px; }
+.er-maxw-480 { max-width: 480px; }
+
+.er-text-xs-76 { font-size: 0.76rem; }
+
+.er-skeleton-h18 { height: 18px; }
+.er-w-42 { width: 42%; }
+.er-w-18 { width: 18%; }
+
+.er-col-w-52 { width: 52px; }
+.er-col-w-72 { width: 72px; }
+.er-col-w-82 { width: 82px; }
+.er-col-w-90 { width: 90px; }
+.er-col-w-150 { width: 150px; }
+.er-col-w-170 { width: 170px; }
+.er-col-w-340 { width: 340px; }
+.er-col-mw-150 { min-width: 150px; }
+.er-col-mw-160 { min-width: 160px; }
+.er-col-mw-180 { min-width: 180px; }
+.er-col-mw-195 { min-width: 195px; }
+.er-col-mw-220 { min-width: 220px; }
+
+@media (max-width: 760px) {
+  .er-icon-tile-btn,
+  .er-icon-close-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 // Desktop docked right-side split layout (>= 1024px)
 @media (min-width: 1024px) {
   html.er-has-right-panel .er-workspace-content,

@@ -55,9 +55,9 @@ import {
         min-height: 18px;
         padding: 0;
         border-radius: 50%;
-        border: 1.25px solid #9aa6b5;
+        border: 1.25px solid var(--er-border-strong);
         background: transparent;
-        color: #64748b;
+        color: var(--er-ink-muted);
         font-size: 0.68rem;
         font-weight: 600;
         line-height: 1;

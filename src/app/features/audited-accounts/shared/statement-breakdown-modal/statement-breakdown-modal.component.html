@@ -106,7 +106,7 @@
             label="Add Row"
             icon="bi-plus-lg"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="addGeneralRow()"
           />
         }
@@ -126,10 +126,10 @@
           <table class="table table-bordered align-middle mb-0 small">
             <thead class="table-light">
               <tr>
-                <th scope="col" style="min-width: 220px;">Particulars</th>
-                <th scope="col" class="text-end" style="min-width: 195px;">{{ currentPeriodLabel }}</th>
-                <th scope="col" class="text-end" style="min-width: 195px;">{{ priorPeriodLabel }}</th>
-                <th scope="col" class="text-center" style="width: 52px;">
+                <th scope="col" class="er-col-mw-220">Particulars</th>
+                <th scope="col" class="text-end er-col-mw-195">{{ currentPeriodLabel }}</th>
+                <th scope="col" class="text-end er-col-mw-195">{{ priorPeriodLabel }}</th>
+                <th scope="col" class="text-center er-col-w-52">
                   <span class="visually-hidden">Delete</span>
                 </th>
               </tr>
@@ -191,7 +191,7 @@
                   <td class="text-center">
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger er-del-btn"
+                      class="btn btn-outline-danger er-del-btn"
                       [attr.aria-label]="'Remove ' + (item.particulars || 'row')"
                       (click)="removeGeneralRow(item.id)"
                     >
@@ -233,15 +233,15 @@
             label="Unlink Note"
             icon="bi-x-circle"
             variant="destructive"
-            size="sm"
+            size="md"
             (clicked)="unlinkDialogOpen.set(true)"
           />
         }
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
-        <er-button label="Save Draft" variant="secondary" size="sm" (clicked)="save(true)" />
-        <er-button label="Save & Close" variant="primary" size="sm" (clicked)="save(false)" />
+        <er-button label="Cancel" variant="secondary" size="md" (clicked)="requestClose()" />
+        <er-button label="Save Draft" variant="secondary" size="md" (clicked)="save(true)" />
+        <er-button label="Save & Close" variant="primary" size="xl" (clicked)="save(false)" />
       </div>
     </div>
   </ng-container>

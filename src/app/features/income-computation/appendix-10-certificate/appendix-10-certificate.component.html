@@ -9,22 +9,22 @@
               label="Print"
               icon="bi-printer"
               variant="secondary"
-              size="sm"
+              size="md"
               (clicked)="printCertificate()"
             />
             <er-button
               label="Edit Computation"
               icon="bi-pencil"
               variant="quiet"
-              size="sm"
+              size="md"
               (clicked)="backToComputationRequested.emit()"
             />
           </div>
 
-          <div class="btn-group er-lang-switcher" role="group" aria-label="Certificate language">
+          <div class="er-view-segmented" role="group" aria-label="Certificate language">
             <button
               type="button"
-              class="btn btn-sm er-lang-btn"
+              class="er-view-segmented-btn"
               [class.is-active]="language() === 'en'"
               [attr.aria-pressed]="language() === 'en'"
               (click)="setLanguage('en')"
@@ -33,7 +33,7 @@
             </button>
             <button
               type="button"
-              class="btn btn-sm er-lang-btn"
+              class="er-view-segmented-btn"
               [class.is-active]="language() === 'bn'"
               [attr.aria-pressed]="language() === 'bn'"
               (click)="setLanguage('bn')"
@@ -152,7 +152,7 @@
                 <thead>
                   <tr>
                     <th scope="col" class="text-center">Particulars</th>
-                    <th scope="col" colspan="2" class="text-center" style="width: 340px;">Amount</th>
+                    <th scope="col" colspan="2" class="text-center er-col-w-340">Amount</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -29,7 +29,7 @@ import { ToastService } from '../../../core/state/toast.service';
           </div>
           <button
             type="button"
-            class="btn btn-sm p-1 er-toast-dismiss"
+            class="er-icon-close-btn"
             aria-label="Dismiss notification"
             (click)="toastService.dismiss(toast.id)"
           >
@@ -68,11 +68,6 @@ import { ToastService } from '../../../core/state/toast.service';
         font-size: 0.78rem;
         color: var(--er-ink-secondary);
         margin-top: 0.15rem;
-      }
-
-      .er-toast-dismiss {
-        color: var(--er-ink-secondary);
-        line-height: 1;
       }
 
       .er-toast--success {

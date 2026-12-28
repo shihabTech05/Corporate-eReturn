@@ -43,7 +43,7 @@ export type StatementViewMode = 'summary' | 'extended';
             [label]="allExpanded ? collapseLabel : expandLabel"
             [icon]="allExpanded ? 'bi-arrows-collapse' : 'bi-arrows-expand'"
             variant="quiet"
-            size="sm"
+            size="md"
             (clicked)="onToggleExpand()"
           />
         }

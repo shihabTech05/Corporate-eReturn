@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   clampProgressPercent,
+  resolveBackdropClass,
   resolveModalSizeClass,
   resolveProgressPercent,
 } from './progress-modal.rules';
@@ -30,5 +31,10 @@ describe('progress-modal.rules', () => {
     assert.equal(resolveModalSizeClass('md'), 'er-pm-dialog--md');
     assert.equal(resolveModalSizeClass('lg'), 'er-pm-dialog--lg');
     assert.equal(resolveModalSizeClass('xl'), 'er-pm-dialog--xl');
+  });
+
+  it('maps backdrop mode to CSS modifier classes', () => {
+    assert.equal(resolveBackdropClass('scrim'), '');
+    assert.equal(resolveBackdropClass('neutral'), 'er-pm-backdrop--neutral');
   });
 });

@@ -64,7 +64,7 @@ import { BUSINESS_TYPE_CHOICES } from '../assessment-flow.rules';
         <er-button
           label="Cancel"
           variant="quiet"
-          size="sm"
+          size="md"
           (clicked)="cancelled.emit()"
         />
         <er-button
@@ -72,7 +72,7 @@ import { BUSINESS_TYPE_CHOICES } from '../assessment-flow.rules';
           icon="bi-arrow-right"
           iconPosition="end"
           variant="primary"
-          size="sm"
+          size="xl"
           (clicked)="confirm()"
         />
       </ng-container>

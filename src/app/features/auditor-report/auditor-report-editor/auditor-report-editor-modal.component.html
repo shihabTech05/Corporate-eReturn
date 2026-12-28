@@ -93,7 +93,7 @@
             @if (attachment(); as fileMeta) {
               <span class="er-attach-chip d-inline-flex align-items-center gap-2 small">
                 <i class="bi" [class.bi-file-earmark-pdf]="fileMeta.fileType === 'pdf'" [class.bi-file-earmark-text]="fileMeta.fileType === 'txt'" aria-hidden="true"></i>
-                <span class="text-truncate" style="max-width: 180px">{{ fileMeta.fileName }}</span>
+                <span class="text-truncate er-maxw-180">{{ fileMeta.fileName }}</span>
                 <span class="text-secondary">({{ formatFileSize(fileMeta.sizeBytes) }})</span>
                 <button
                   type="button"
@@ -437,7 +437,7 @@
             label="Add Signatory"
             icon="bi-plus-lg"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="addSignatoryRow()"
           />
         </div>
@@ -563,7 +563,7 @@
                     <td class="text-center">
                       <button
                         type="button"
-                        class="btn btn-sm er-remove-sig-btn"
+                        class="btn er-remove-sig-btn"
                         [attr.aria-label]="'Remove signatory ' + (i + 1)"
                         title="Remove signatory"
                         (click)="removeSignatoryRow(i)"
@@ -677,7 +677,7 @@
               label="Add First Signatory"
               icon="bi-plus-lg"
               variant="primary"
-              size="sm"
+              size="xl"
               (clicked)="addSignatoryRow()"
             />
           </div>
@@ -700,14 +700,14 @@
               label="Edit Report Text"
               icon="bi-pencil"
               variant="quiet"
-              size="sm"
+              size="md"
               (clicked)="goToStep(1)"
             />
             <er-button
               label="Edit Signatories"
               icon="bi-people"
               variant="quiet"
-              size="sm"
+              size="md"
               (clicked)="goToStep(2)"
             />
           </div>
@@ -753,7 +753,7 @@
           <er-button
             label="Back"
             variant="secondary"
-            size="sm"
+            size="md"
             [fullWidth]="true"
             (clicked)="goBack()"
           />
@@ -764,20 +764,20 @@
         <er-button
           label="Cancel"
           variant="quiet"
-          size="sm"
+          size="md"
           (clicked)="requestCancel()"
         />
         <er-button
           label="Save Draft"
           variant="secondary"
-          size="sm"
+          size="md"
           (clicked)="saveDraft()"
         />
         @if (currentStep() < 3) {
           <er-button
             label="Go to Next Step"
             variant="primary"
-            size="sm"
+            size="xl"
             (clicked)="goNext()"
           />
         } @else {
@@ -785,7 +785,7 @@
             label="Save Report"
             icon="bi-check2"
             variant="primary"
-            size="sm"
+            size="xl"
             (clicked)="saveFinalReport()"
           />
         }

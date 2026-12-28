@@ -59,7 +59,7 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
           </div>
           <button
             type="button"
-            class="btn btn-sm btn-er-quiet er-drawer-close"
+            class="er-icon-tile-btn"
             [attr.aria-label]="closeAriaLabel"
             (click)="requestClose()"
           >
@@ -68,9 +68,9 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         </div>
 
         @if (progressPercent !== null) {
-          <div class="er-drawer-progress-track" aria-hidden="true">
+          <div class="er-linear-progress-track" aria-hidden="true">
             <div
-              class="er-drawer-progress-fill"
+              class="er-linear-progress-fill"
               [style.width.%]="progressPercent"
             ></div>
           </div>
@@ -188,26 +188,6 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         line-height: 1.3;
       }
 
-      .er-drawer-close {
-        min-width: 40px;
-        min-height: 40px;
-        color: var(--er-ink-secondary);
-        border-radius: var(--er-radius-sm);
-      }
-
-      .er-drawer-progress-track {
-        height: 3px;
-        width: 100%;
-        background-color: var(--er-border);
-        flex-shrink: 0;
-      }
-
-      .er-drawer-progress-fill {
-        height: 100%;
-        background-color: var(--er-primary);
-        transition: width 0.22s ease;
-      }
-
       .er-drawer-body {
         padding: 1.15rem 1.25rem;
         -webkit-overflow-scrolling: touch;
@@ -231,11 +211,6 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
 
         .er-drawer-footer {
           padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
-        }
-
-        .er-drawer-close {
-          min-width: 44px;
-          min-height: 44px;
         }
       }
 

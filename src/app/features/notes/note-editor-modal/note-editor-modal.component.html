@@ -144,11 +144,11 @@
   </form>
 
   <ng-container drawer-footer>
-    <er-button label="Cancel" variant="secondary" size="sm" (clicked)="requestClose()" />
+    <er-button label="Cancel" variant="secondary" size="md" (clicked)="requestClose()" />
     <er-button
       [label]="mode === 'edit' ? 'Save Changes' : 'Save Note'"
       variant="primary"
-      size="sm"
+      size="xl"
       (clicked)="save()"
     />
   </ng-container>

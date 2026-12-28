@@ -1,4 +1,5 @@
 export type ProgressModalSize = 'md' | 'lg' | 'xl';
+export type ProgressModalBackdropMode = 'scrim' | 'neutral';
 
 export interface ProgressResolutionInput {
   readonly progressPercent: number | null;
@@ -34,4 +35,8 @@ export function resolveModalSizeClass(size: ProgressModalSize): string {
     default:
       return 'er-pm-dialog--lg';
   }
+}
+
+export function resolveBackdropClass(mode: ProgressModalBackdropMode): string {
+  return mode === 'neutral' ? 'er-pm-backdrop--neutral' : '';
 }

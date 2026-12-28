@@ -50,7 +50,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
           </div>
           <button
             type="button"
-            class="btn btn-sm btn-er-quiet er-confirm-close"
+            class="er-icon-tile-btn"
             aria-label="Close confirmation"
             (click)="onCancel()"
           >
@@ -78,13 +78,13 @@ import { AppButtonComponent } from '../app-button/app-button.component';
           <er-button
             [label]="cancelLabel"
             variant="secondary"
-            size="sm"
+            size="md"
             (clicked)="onCancel()"
           />
           <er-button
             [label]="confirmLabel"
             [variant]="variant"
-            size="sm"
+            [size]="variant === 'primary' ? 'xl' : 'md'"
             (clicked)="confirmed.emit()"
           />
         </div>
@@ -206,12 +206,6 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         color: var(--er-ink);
       }
 
-      .er-confirm-close {
-        min-width: 40px;
-        min-height: 40px;
-        border-radius: 10px;
-      }
-
       .er-confirm-body {
         padding: 1.25rem;
         font-size: 0.9rem;
@@ -262,11 +256,6 @@ import { AppButtonComponent } from '../app-button/app-button.component';
 
         .er-confirm-footer {
           padding: 0.85rem 1rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
-        }
-
-        .er-confirm-close {
-          min-width: 44px;
-          min-height: 44px;
         }
       }
 

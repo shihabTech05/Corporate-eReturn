@@ -12,9 +12,9 @@
     <div class="p-3" role="status" aria-label="Loading statement data">
       @for (row of skeletonRows; track row) {
         <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
-          <div class="er-skeleton" style="height: 18px; width: 42%;"></div>
-          <div class="er-skeleton" style="height: 18px; width: 18%;"></div>
-          <div class="er-skeleton d-none d-sm-block" style="height: 18px; width: 18%;"></div>
+          <div class="er-skeleton er-skeleton-h18 er-w-42"></div>
+          <div class="er-skeleton er-skeleton-h18 er-w-18"></div>
+          <div class="er-skeleton d-none d-sm-block er-skeleton-h18 er-w-18"></div>
         </div>
       }
     </div>
@@ -73,7 +73,7 @@
                   label="Manage Fields"
                   icon="bi-pencil-square"
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   (clicked)="manageFieldsClicked.emit(group)"
                 />
               }
@@ -139,7 +139,7 @@
                           label="Inspect"
                           icon="bi-layout-sidebar-inset-reverse"
                           variant="quiet"
-                          size="sm"
+                          size="md"
                           (clicked)="rowInspect.emit(row)"
                         />
                       </td>
@@ -172,7 +172,7 @@
                       label="Inspect"
                       icon="bi-sliders2"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       (clicked)="rowInspect.emit(row)"
                     />
                   </div>

@@ -83,8 +83,8 @@
 
 // Desktop pale-blue gradient hero card
 .er-hero-card {
-  background: linear-gradient(135deg, #eaf1fd 0%, #f5f9ff 58%, #ffffff 100%);
-  border: 1px solid #d5e3f8;
+  background: linear-gradient(135deg, var(--er-primary-soft) 0%, var(--er-bg-subtle) 58%, var(--er-bg-surface) 100%);
+  border: 1px solid var(--er-info-border);
   border-radius: 22px;
   padding: 32px 36px;
   display: flex;
@@ -144,7 +144,7 @@
   appearance: none;
   border: 0;
   background-color: var(--er-primary);
-  color: #ffffff;
+  color: var(--er-ink-inverse);
   min-height: var(--er-btn-primary-h);
   padding: 0 var(--er-btn-primary-px);
   border-radius: var(--er-radius-pill);
@@ -164,7 +164,7 @@
 
 .er-hero-secondary-btn {
   appearance: none;
-  border: 1px solid #c6daf7;
+  border: 1px solid var(--er-info-border);
   background-color: rgba(255, 255, 255, 0.85);
   color: var(--er-primary-dark);
   min-height: var(--er-btn-secondary-h);
@@ -179,7 +179,7 @@
   transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background-color: #ffffff;
+    background-color: var(--er-bg-surface);
     border-color: var(--er-primary);
   }
 }
@@ -449,7 +449,7 @@
     justify-content: space-between;
     background: var(--er-primary-soft);
     color: var(--er-primary);
-    border: 1px solid #d5e3f8;
+    border: 1px solid var(--er-info-border);
     border-radius: var(--er-radius-pill);
     box-shadow: none;
     padding: 0 18px;
