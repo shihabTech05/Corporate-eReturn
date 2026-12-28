@@ -23,6 +23,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install taxpayer portal dependencies
+        run: npm ci --prefix portal
+      - name: Type check taxpayer portal
+        run: npm run lint --prefix portal
+      - name: Test taxpayer portal flows
+        run: npm test --prefix portal
+      - name: Build taxpayer portal into Pages assets
+        run: npm run build --prefix portal
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.5.0'
@@ -48,11 +56,15 @@ jobs:
           test -s dist/index.html
           test -s dist/favicon.svg
           test -s dist/404.html
+          test -s dist/portal/index.html
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
           const html = readFileSync('dist/index.html', 'utf8');
+          const portal = readFileSync('dist/portal/index.html', 'utf8');
           if (!/<script[^>]+src=["'][^"']+\.js/.test(html)) throw new Error('Missing built JavaScript');
           if (!html.includes('<base href="/Corporate-eReturn/">')) throw new Error('Incorrect Pages base path');
+          if (!portal.includes('<div id="root"></div>')) throw new Error('Missing taxpayer portal mount point');
+          if (!portal.includes('./assets/')) throw new Error('Taxpayer portal assets are not relative to its deployed directory');
           writeFileSync('dist/release.json', JSON.stringify({ commit: process.env.GITHUB_SHA }) + '\n');
           NODE
       - uses: actions/upload-pages-artifact@v3

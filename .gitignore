@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 .angular/
+portal/node_modules/
+portal/.vite/
+public/portal/
