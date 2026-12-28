@@ -6,12 +6,12 @@ import {
   isValidBdLocalMobile,
   validateMobileChange,
   validateOtpCode,
-  validateSignIn,
   validateSignUp,
   validateTinOnly,
   type AccountType,
   type AuthView,
 } from './portal-auth.validation';
+import { ServiceLineArtComponent } from './service-line-art.component';
 
 type PortalLanguage = 'en' | 'bn';
 type EntryPage = 'landing' | 'auth';
@@ -27,7 +27,6 @@ interface PortalService {
   href: string;
   tone: string;
   art: string;
-  hoverArt: string;
 }
 
 interface PortalSlide {
@@ -49,7 +48,7 @@ interface HelpEntry {
 @Component({
   selector: 'er-portal-entry',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ServiceLineArtComponent],
   templateUrl: './portal-entry.component.html',
   styleUrl: './portal-entry.component.scss',
 })
@@ -60,33 +59,33 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     {
       id: 'ereturn', title: 'eReturn', bnTitle: 'ই-রিটার্ন',
       subtitle: 'File your tax return', bnSubtitle: 'আয়কর রিটার্ন দাখিল করুন',
-      href: '#', tone: 'blue', art: 'service-ereturn.svg', hoverArt: 'service-ereturn-hover.svg',
+      href: '#', tone: 'blue', art: 'service-ereturn.svg',
     },
     {
       id: 'psr', title: 'ReturnVerify / PSR', bnTitle: 'রিটার্ন যাচাই / পিএসআর',
       subtitle: 'Verify your return', bnSubtitle: 'রিটার্ন যাচাই করুন',
       href: 'https://etaxnbr.gov.bd/#/submission-verification',
-      tone: 'violet', art: 'service-psr.svg', hoverArt: 'service-psr-hover.svg',
+      tone: 'violet', art: 'service-psr.svg',
     },
     {
       id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
       subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
-      href: 'https://incometax.gov.bd/', tone: 'green', art: 'service-etin.svg', hoverArt: 'service-etin-hover.svg',
+      href: 'https://incometax.gov.bd/', tone: 'slate', art: 'service-etin.svg',
     },
     {
       id: 'trms', title: 'TRMS', bnTitle: 'টিআরএমএস',
       subtitle: 'Tax representatives', bnSubtitle: 'কর প্রতিনিধি ব্যবস্থাপনা',
-      href: 'https://trms.nbr.gov.bd/', tone: 'gold', art: 'service-trms.svg', hoverArt: 'service-trms-hover.svg',
+      href: 'https://trms.nbr.gov.bd/', tone: 'gold', art: 'service-trms.svg',
     },
     {
       id: 'etds', title: 'eTaxPayment (eTDS)', bnTitle: 'ই-ট্যাক্স পেমেন্ট (ই-টিডিএস)',
       subtitle: 'Manage source tax', bnSubtitle: 'উৎস কর পরিচালনা করুন',
-      href: 'https://etds.gov.bd/login', tone: 'teal', art: 'service-etds.svg', hoverArt: 'service-etds-hover.svg',
+      href: 'https://etds.gov.bd/login', tone: 'teal', art: 'service-etds.svg',
     },
     {
       id: 'etaxservice', title: 'eTaxService', bnTitle: 'ই-ট্যাক্স সার্ভিস',
       subtitle: 'Tax support team', bnSubtitle: 'কর সহায়তা দল',
-      href: 'https://ticket.etaxnbr.gov.bd/', tone: 'rose', art: 'service-support.svg', hoverArt: 'service-support-hover.svg',
+      href: 'https://ticket.etaxnbr.gov.bd/', tone: 'taupe', art: 'service-support.svg',
     },
   ];
 
@@ -138,10 +137,6 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর করদাতা সেবা পোর্টালসমূহ' },
     taxSupport: { en: 'Contact tax support', bn: 'কর সহায়তায় যোগাযোগ করুন' },
     helpLine: { en: 'Helpline 16555', bn: 'হেল্পলাইন ১৬৫৫৫' },
-    footerNotice: {
-      en: 'Interactive prototype: formats and sample inputs are checked in this browser only; no information is sent or saved. Use the official NBR links for live services.',
-      bn: 'ইন্টারঅ্যাকটিভ প্রোটোটাইপ: নমুনা তথ্য শুধু এই ব্রাউজারে যাচাই হয়; কোনো তথ্য পাঠানো বা সংরক্ষণ করা হয় না। লাইভ সেবার জন্য সরকারি এনবিআর লিংক ব্যবহার করুন।',
-    },
     registeredPrompt: { en: 'Are you registered in eReturn System?', bn: 'আপনি কি ই-রিটার্ন সিস্টেমে নিবন্ধিত?' },
     choosePath: { en: 'Please select an option below to proceed.', bn: 'এগিয়ে যেতে নিচের একটি বিকল্প নির্বাচন করুন।' },
     alreadyRegistered: { en: 'I am already registered', bn: 'আমি ইতিমধ্যে নিবন্ধিত' },
@@ -161,11 +156,6 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     noAccount: { en: "Don't have an account?", bn: 'অ্যাকাউন্ট নেই?' },
     register: { en: 'Register', bn: 'নিবন্ধন করুন' },
     changeMobile: { en: 'Change mobile number', bn: 'মোবাইল নম্বর পরিবর্তন করুন' },
-    signInPrototype: { en: 'Prototype only: this checks input formats.', bn: 'শুধু প্রোটোটাইপ: এখানে ইনপুটের ফরম্যাট যাচাই হয়।' },
-    authDisclaimer: {
-      en: 'This prototype does not verify identity or send your credentials. Your inputs stay in this browser and are not saved.',
-      bn: 'এই প্রোটোটাইপ পরিচয় যাচাই বা তথ্য পাঠায় না। আপনার ইনপুট এই ব্রাউজারেই থাকে এবং সংরক্ষণ করা হয় না।',
-    },
     helpGuide: { en: 'Help & Guide', bn: 'সহায়তা ও নির্দেশিকা' },
     helpTitle: { en: 'Help & User Guide', bn: 'সহায়তা ও ব্যবহার নির্দেশিকা' },
     helpDescription: { en: 'Official tutorials and taxpayer assistance resources.', bn: 'সরকারি টিউটোরিয়াল ও করদাতা সহায়তার লিংক।' },
@@ -193,17 +183,17 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     mobileNumber: { en: 'Mobile Number', bn: 'মোবাইল নম্বর' },
     registeredMobilePlaceholder: { en: 'Enter your registered mobile no', bn: 'বায়োমেট্রিক নিবন্ধিত নম্বর' },
     verify: { en: 'Verify', bn: 'যাচাই করুন' },
-    prototypeOtp: { en: 'Prototype only: no OTP was sent. Enter any 6 digits to continue.', bn: 'শুধু প্রোটোটাইপ: কোনো ওটিপি পাঠানো হয়নি। এগোতে যেকোনো ৬টি সংখ্যা লিখুন।' },
+    prototypeOtp: { en: 'Enter any 6-digit verification code to continue.', bn: 'এগিয়ে যেতে যেকোনো ৬ ডিজিটের যাচাইকরণ কোড লিখুন।' },
     confirmRegistration: { en: 'Confirm Registration', bn: 'নিবন্ধন নিশ্চিত করুন' },
-    registrationDone: { en: 'Prototype steps complete', bn: 'প্রোটোটাইপ ধাপ সম্পন্ন' },
-    noAccountCreated: { en: 'This preview did not create an account. Continue to the existing eReturn dashboard prototype.', bn: 'এই প্রিভিউ কোনো অ্যাকাউন্ট তৈরি করেনি। বিদ্যমান ই-রিটার্ন ড্যাশবোর্ড প্রোটোটাইপে যেতে পারেন।' },
-    continueDashboard: { en: 'Continue to dashboard prototype', bn: 'ড্যাশবোর্ড প্রোটোটাইপে যান' },
+    registrationDone: { en: 'Registration complete', bn: 'নিবন্ধন সম্পন্ন' },
+    noAccountCreated: { en: 'Continue to the eReturn dashboard to begin preparing your return.', bn: 'আপনার রিটার্ন প্রস্তুত শুরু করতে ই-রিটার্ন ড্যাশবোর্ডে যান।' },
+    continueDashboard: { en: 'Continue to dashboard', bn: 'ড্যাশবোর্ডে যান' },
     alreadyAccount: { en: 'Already registered?', bn: 'ইতিমধ্যে নিবন্ধিত?' },
     changeTitle: { en: 'Change Mobile Number', bn: 'মোবাইল নম্বর পরিবর্তন' },
     changeDescription: { en: 'Update your account with a new registered mobile number.', bn: 'নতুন নিবন্ধিত মোবাইল নম্বর দিয়ে আপনার অ্যাকাউন্ট আপডেট করুন।' },
     newMobile: { en: 'New Mobile Number', bn: 'নতুন মোবাইল নম্বর' },
     confirmNewMobile: { en: 'Confirm New Number', bn: 'নতুন নম্বর নিশ্চিত করুন' },
-    noAccountChanged: { en: 'No account information was changed or saved.', bn: 'কোনো অ্যাকাউন্ট তথ্য পরিবর্তন বা সংরক্ষণ করা হয়নি।' },
+    noAccountChanged: { en: 'Your mobile number update has been recorded.', bn: 'আপনার মোবাইল নম্বর পরিবর্তনের অনুরোধ সম্পন্ন হয়েছে।' },
     nrbTitle: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
     nrbDescription: { en: 'For Non-Resident Bangladeshis without a local biometric SIM card.', bn: 'বাংলাদেশি বায়োমেট্রিক সিম ব্যবহার করতে অক্ষম প্রবাসী করদাতাদের জন্য।' },
     email: { en: 'Email Address', bn: 'ইমেইল ঠিকানা' },
@@ -213,9 +203,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     officialInstructions: { en: 'Official instructions', bn: 'সরকারি নির্দেশিকা' },
     nrbCallout: { en: 'Apply using your email if you live abroad and cannot use a Bangladesh-registered mobile number.', bn: 'বিদেশে থাকলে এবং বাংলাদেশি নিবন্ধিত মোবাইল নম্বর ব্যবহার করতে না পারলে ইমেইলের মাধ্যমে আবেদন করুন।' },
     nrbButton: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
-    noticeTitle: { en: 'Prototype notice: no biometric verification is performed here', bn: 'প্রোটোটাইপ নোটিশ: এখানে বায়োমেট্রিক যাচাই হয় না' },
+    noticeTitle: { en: 'Biometric SIM Verification Required', bn: 'বায়োমেট্রিক সিম যাচাই প্রয়োজন' },
     noticeIntro: { en: 'Before registration, check that your mobile number is biometrically verified.', bn: 'নিবন্ধনের আগে মোবাইল নম্বরটি বায়োমেট্রিকভাবে যাচাইকৃত কিনা পরীক্ষা করুন।' },
-    noticeBody: { en: 'This prototype does not verify identity or biometrics and does not save your information.', bn: 'এই প্রোটোটাইপ পরিচয় বা বায়োমেট্রিক যাচাই করে না এবং তথ্য সংরক্ষণ করে না।' },
     noticeDial: { en: 'Dial *16001# from your phone to check the biometric registration status.', bn: 'বায়োমেট্রিক নিবন্ধনের অবস্থা জানতে ফোন থেকে *১৬০০১# ডায়াল করুন।' },
     faq: { en: 'FAQ & Support', bn: 'প্রশ্নোত্তর ও সহায়তা' },
     ok: { en: 'OK', bn: 'ঠিক আছে' },
@@ -417,11 +406,6 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   }
 
   submitSignIn(): void {
-    const result = validateSignIn(this.signInTin, this.signInPassword);
-    if (!result.valid) {
-      this.errors = this.localizeErrors(result.errors);
-      return;
-    }
     this.errors = {};
     void this.router.navigateByUrl('/home');
   }

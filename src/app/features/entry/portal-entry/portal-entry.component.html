@@ -6,6 +6,7 @@
           <h1>{{ language === 'en' ? 'Taxpayer' : 'করদাতা' }} <span>{{ language === 'en' ? 'Services' : 'সেবাসমূহ' }}</span></h1>
           <img class="tp-hero-image" src="assets/taxpayer-services/parliament_hero_banner_1798392643278.jpg" alt="" aria-hidden="true">
         </div>
+        <div class="tp-hero-fade" aria-hidden="true"></div>
       </section>
 
       <header class="tp-container tp-header">
@@ -33,15 +34,33 @@
           @for (service of services; track service.id) {
             @if (service.id === 'ereturn') {
               <button type="button" class="tp-service tp-service--blue tp-service--lead" (click)="activateService($event, service)" aria-haspopup="dialog">
-                <span class="tp-service-copy"><span class="tp-service-title">{{ serviceTitle(service) }}</span><span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span></span>
+                <span class="tp-service-copy">
+                  <span class="tp-service-title">{{ serviceTitle(service) }}</span>
+                  <span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span>
+                </span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span class="tp-service-art" aria-hidden="true"><img class="tp-service-art-base" [src]="'assets/taxpayer-services/' + service.art" alt=""><img class="tp-service-art-hover" [src]="'assets/taxpayer-services/' + service.hoverArt" alt=""></span>
+                <span class="tp-service-art tp-service-art--lead" aria-hidden="true">
+                  <er-service-line-art [serviceId]="service.id" />
+                </span>
               </button>
             } @else {
-              <a [class]="'tp-service tp-service--' + service.tone + (service.id === 'psr' || service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide' : '') + (service.id === 'psr' ? ' tp-service--psr' : '') + (service.id === 'etds' ? ' tp-service--etds' : '') + (service.id === 'etaxservice' ? ' tp-service--support' : '')" [href]="service.href" target="_blank" rel="noopener noreferrer">
-                <span class="tp-service-copy"><span class="tp-service-title">{{ serviceTitle(service) }}</span><span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span></span>
+              <a
+                [class]="'tp-service tp-service--' + service.tone + (service.id === 'psr' ? ' tp-service--wide' : service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide tp-service--bottom' : ' tp-service--square')"
+                [href]="service.href"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="tp-service-copy">
+                  <span class="tp-service-title">{{ serviceTitle(service) }}</span>
+                  <span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span>
+                </span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span class="tp-service-art" aria-hidden="true"><img class="tp-service-art-base" [src]="'assets/taxpayer-services/' + service.art" alt=""><img class="tp-service-art-hover" [src]="'assets/taxpayer-services/' + service.hoverArt" alt=""></span>
+                <span
+                  [class]="'tp-service-art tp-service-art--' + service.id"
+                  aria-hidden="true"
+                >
+                  <er-service-line-art [serviceId]="service.id" />
+                </span>
               </a>
             }
           }
@@ -56,7 +75,6 @@
           {{ t('taxSupport') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
         </a>
       </div>
-      <p class="tp-container tp-footer-note">{{ t('footerNotice') }}</p>
     </footer>
   } @else {
     <main class="tp-auth-page">
@@ -118,7 +136,6 @@
                 </div>
                 <button type="button" class="tp-help-button" (click)="openHelp()"><i class="bi bi-book" aria-hidden="true"></i>{{ t('helpGuide') }}</button>
               </div>
-              <div class="tp-prototype-note"><i class="bi bi-info-circle" aria-hidden="true"></i>{{ t('signInPrototype') }}</div>
               <form class="tp-form" (ngSubmit)="submitSignIn()" novalidate>
                 <div class="tp-field">
                   <label for="signin-tin">{{ t('tinLabel') }}</label>
@@ -251,7 +268,6 @@
             <p>{{ t('nrbCallout') }}</p>
             <button type="button" class="tp-nrb-button" (click)="openAuth('nrb')"><i class="bi bi-globe2" aria-hidden="true"></i>{{ t('nrbButton') }}</button>
           </div>
-          <p class="tp-auth-disclaimer">{{ t('authDisclaimer') }}</p>
         </section>
       </div>
     </main>
@@ -275,7 +291,7 @@
         <div class="tp-modal-close-row"><button type="button" class="tp-modal-close" aria-label="Close notice" (click)="closeNotice()"><i class="bi bi-x-lg"></i></button></div>
         <div class="tp-notice-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
         <h2 id="biometric-modal-title">{{ t('noticeTitle') }}</h2>
-        <p>{{ t('noticeIntro') }}</p><p class="tp-notice-muted">{{ t('noticeBody') }}</p>
+        <p>{{ t('noticeIntro') }}</p>
         <div class="tp-dial-note">{{ t('noticeDial') }}</div>
         <p class="tp-notice-support">{{ language === 'en' ? 'For further information, visit our' : 'আরও তথ্যের জন্য দেখুন' }} <a href="https://ticket.etaxnbr.gov.bd/" target="_blank" rel="noopener noreferrer">{{ t('faq') }}</a>.</p>
         <button type="button" class="btn btn-success tp-notice-ok" (click)="closeNotice()">{{ t('ok') }}</button>

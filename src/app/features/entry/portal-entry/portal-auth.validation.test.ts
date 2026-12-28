@@ -19,11 +19,13 @@ test('normalizeBdLocalMobile strips +880 or a leading zero cleanly', () => {
   assert.equal(isValidBdLocalMobile('1212345678'), false);
 });
 
-test('validateSignIn enforces 12-digit TIN and password length', () => {
-  const bad = validateSignIn('1234', 'abc');
-  assert.equal(bad.valid, false);
-  assert.ok(bad.errors.tin);
-  assert.ok(bad.errors.password);
+test('validateSignIn allows empty or arbitrary inputs for frontend-only login', () => {
+  const empty = validateSignIn('', '');
+  assert.equal(empty.valid, true);
+  assert.deepEqual(empty.errors, {});
+  const arbitrary = validateSignIn('1234', 'abc');
+  assert.equal(arbitrary.valid, true);
+  assert.deepEqual(arbitrary.errors, {});
   assert.equal(validateSignIn('4829-1038-4756', 'secret123').valid, true);
 });
 

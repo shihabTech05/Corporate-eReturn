@@ -29,14 +29,8 @@ export function getMaskedRegisteredPhone(rawTin: string): string {
   return operators[opIndex] + '*****' + suffix;
 }
 
-export function validateSignIn(tin: string, password: string): AuthValidationResult {
-  const errors: Record<string, string> = {};
-  const cleanTin = normalizeTin(tin);
-  if (!cleanTin) errors['tin'] = 'Enter your 12-digit TIN.';
-  else if (!/^\d{12}$/.test(cleanTin)) errors['tin'] = 'TIN must contain exactly 12 digits.';
-  if (!password.trim()) errors['password'] = 'Enter your password.';
-  else if (password.length < 6) errors['password'] = 'Password must be at least 6 characters.';
-  return { valid: Object.keys(errors).length === 0, errors };
+export function validateSignIn(_tin: string, _password: string): AuthValidationResult {
+  return { valid: true, errors: {} };
 }
 
 export function validateSignUp(params: {
