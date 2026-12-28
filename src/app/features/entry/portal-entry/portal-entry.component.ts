@@ -27,6 +27,7 @@ interface PortalService {
   href: string;
   tone: string;
   art: string;
+  hoverArt: string;
 }
 
 interface PortalSlide {
@@ -59,33 +60,33 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     {
       id: 'ereturn', title: 'eReturn', bnTitle: 'ই-রিটার্ন',
       subtitle: 'File your tax return', bnSubtitle: 'আয়কর রিটার্ন দাখিল করুন',
-      href: '#', tone: 'blue', art: 'service-ereturn.svg',
+      href: '#', tone: 'blue', art: 'service-ereturn.svg', hoverArt: 'service-ereturn-hover.svg',
     },
     {
       id: 'psr', title: 'ReturnVerify / PSR', bnTitle: 'রিটার্ন যাচাই / পিএসআর',
       subtitle: 'Verify your return', bnSubtitle: 'রিটার্ন যাচাই করুন',
       href: 'https://etaxnbr.gov.bd/#/submission-verification',
-      tone: 'violet', art: 'service-psr.svg',
+      tone: 'violet', art: 'service-psr.svg', hoverArt: 'service-psr-hover.svg',
     },
     {
       id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
       subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
-      href: 'https://incometax.gov.bd/', tone: 'green', art: 'service-etin.svg',
+      href: 'https://incometax.gov.bd/', tone: 'green', art: 'service-etin.svg', hoverArt: 'service-etin-hover.svg',
     },
     {
       id: 'trms', title: 'TRMS', bnTitle: 'টিআরএমএস',
       subtitle: 'Tax representatives', bnSubtitle: 'কর প্রতিনিধি ব্যবস্থাপনা',
-      href: 'https://trms.nbr.gov.bd/', tone: 'gold', art: 'service-trms.svg',
+      href: 'https://trms.nbr.gov.bd/', tone: 'gold', art: 'service-trms.svg', hoverArt: 'service-trms-hover.svg',
     },
     {
       id: 'etds', title: 'eTaxPayment (eTDS)', bnTitle: 'ই-ট্যাক্স পেমেন্ট (ই-টিডিএস)',
       subtitle: 'Manage source tax', bnSubtitle: 'উৎস কর পরিচালনা করুন',
-      href: 'https://etds.gov.bd/login', tone: 'teal', art: 'service-etds.svg',
+      href: 'https://etds.gov.bd/login', tone: 'teal', art: 'service-etds.svg', hoverArt: 'service-etds-hover.svg',
     },
     {
       id: 'etaxservice', title: 'eTaxService', bnTitle: 'ই-ট্যাক্স সার্ভিস',
       subtitle: 'Tax support team', bnSubtitle: 'কর সহায়তা দল',
-      href: 'https://ticket.etaxnbr.gov.bd/', tone: 'rose', art: 'service-support.svg',
+      href: 'https://ticket.etaxnbr.gov.bd/', tone: 'rose', art: 'service-support.svg', hoverArt: 'service-support-hover.svg',
     },
   ];
 

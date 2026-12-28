@@ -280,14 +280,19 @@
 }
 
 .tp-service--lead {
-  min-height: 176px;
+  min-height: 124px;
   grid-column: span 2;
-  padding: 1.25rem;
+  padding: 1rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .tp-service--wide {
-  min-height: 124px;
+  min-height: 94px;
   grid-column: span 2;
+  align-items: center;
+  padding: 1rem;
+  gap: 0.75rem;
 }
 
 .tp-service-copy {
@@ -324,6 +329,15 @@
   border-radius: 50%;
   background: #fff;
   color: var(--service-accent);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.tp-service:hover .tp-service-arrow,
+.tp-service:focus-visible .tp-service-arrow {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .tp-service-art {
@@ -346,14 +360,94 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transition: opacity 300ms ease-out;
+}
+
+.tp-service-art .tp-service-art-base {
+  opacity: 1;
+}
+
+.tp-service-art .tp-service-art-hover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.tp-service:hover .tp-service-art-base,
+.tp-service:focus-visible .tp-service-art-base {
+  opacity: 0;
+}
+
+.tp-service:hover .tp-service-art-hover,
+.tp-service:focus-visible .tp-service-art-hover {
+  opacity: 1;
 }
 
 .tp-service--lead .tp-service-art {
-  right: clamp(1rem, 3vw, 2rem);
-  bottom: 1rem;
-  width: clamp(6rem, 12vw, 10rem);
-  height: clamp(5rem, 10vw, 8rem);
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 104px;
+  height: auto;
+  aspect-ratio: 320 / 210;
+  margin-left: auto;
   font-size: clamp(3.5rem, 6vw, 5.5rem);
+}
+
+.tp-service--wide .tp-service-art {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 78px;
+  height: 52px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.tp-service--psr .tp-service-art {
+  aspect-ratio: 180 / 120;
+}
+
+.tp-service--etds .tp-service-art,
+.tp-service--support .tp-service-art {
+  aspect-ratio: 210 / 120;
+}
+
+.tp-service--lead .tp-service-copy {
+  padding-right: 0;
+}
+
+.tp-service--lead .tp-service-title {
+  font-size: 23px;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+}
+
+.tp-service--lead .tp-service-subtitle {
+  margin-top: 0.25rem;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.tp-service--wide .tp-service-title {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.tp-service--wide .tp-service-subtitle {
+  margin-top: 0.25rem;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.tp-service--psr .tp-service-arrow,
+.tp-service--etds .tp-service-arrow,
+.tp-service--support .tp-service-arrow {
+  top: 0.875rem;
+  right: 0.875rem;
+  width: 24px;
+  height: 24px;
 }
 
 .tp-footer {
@@ -1485,8 +1579,56 @@
     padding: 1.25rem;
   }
 
+}
+
+@media (min-width: 640px) {
   .tp-service--lead {
-    min-height: 212px;
+    min-height: 158px;
+    padding: 1.5rem;
+    gap: 1rem;
+  }
+
+  .tp-service--lead .tp-service-art {
+    width: 144px;
+  }
+
+  .tp-service--lead .tp-service-title {
+    font-size: 28px;
+  }
+
+  .tp-service--lead .tp-service-subtitle {
+    margin-top: 0.5rem;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .tp-service--wide {
+    min-height: 138px;
+    padding: 1.25rem 1.5rem;
+    gap: 1.25rem;
+  }
+
+  .tp-service--psr {
+    min-height: 144px;
+  }
+
+  .tp-service--wide .tp-service-art {
+    width: 108px;
+    height: 62px;
+  }
+
+  .tp-service--psr .tp-service-art {
+    width: 104px;
+    height: 70px;
+  }
+
+  .tp-service--wide .tp-service-title {
+    font-size: 20px;
+  }
+
+  .tp-service--wide .tp-service-subtitle {
+    margin-top: 0.375rem;
+    font-size: 13.5px;
   }
 }
 
@@ -1503,11 +1645,47 @@
     grid-column: span 2;
     grid-row: span 2;
     min-height: 304px;
+    padding: 1.75rem;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
   }
 
   .tp-service--wide {
     grid-column: span 2;
     min-height: 138px;
+  }
+
+  .tp-service--psr {
+    min-height: 144px;
+  }
+
+  .tp-service--lead .tp-service-art {
+    width: 248px;
+    margin-top: auto;
+  }
+
+  .tp-service--lead .tp-service-title {
+    font-size: 34px;
+  }
+
+  .tp-service--lead .tp-service-subtitle {
+    font-size: 15.5px;
+  }
+
+  .tp-service--psr .tp-service-art {
+    width: 114px;
+    height: 76px;
+  }
+
+  .tp-service--etds .tp-service-art,
+  .tp-service--support .tp-service-art {
+    width: 120px;
+    height: 69px;
+  }
+
+  .tp-service--wide .tp-service-title {
+    font-size: 21px;
   }
 
   .tp-service--green,
@@ -1583,11 +1761,11 @@
   }
 
   .tp-service--lead {
-    min-height: 132px;
+    min-height: 124px;
   }
 
   .tp-service--wide {
-    min-height: 96px;
+    min-height: 94px;
   }
 
   .tp-service-title {
@@ -1607,11 +1785,23 @@
   }
 
   .tp-service--lead .tp-service-art {
-    right: 0.9rem;
-    bottom: 0.5rem;
-    width: 6.25rem;
-    height: 4.2rem;
+    right: auto;
+    bottom: auto;
+    width: 104px;
+    height: auto;
     font-size: 2.9rem;
+  }
+
+  .tp-service--wide .tp-service-art {
+    right: auto;
+    bottom: auto;
+    width: 64px;
+    height: 43px;
+  }
+
+  .tp-service--psr .tp-service-art {
+    width: 64px;
+    height: 43px;
   }
 
   .tp-auth-brand-row {
