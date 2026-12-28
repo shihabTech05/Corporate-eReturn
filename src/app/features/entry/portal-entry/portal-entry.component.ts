@@ -17,6 +17,7 @@ type PortalLanguage = 'en' | 'bn';
 type EntryPage = 'landing' | 'auth';
 type DemoStep = 'form' | 'otp' | 'done';
 type ServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'etaxservice';
+type GridLayout = 'bento' | 'equal' | 'stacked';
 
 interface PortalService {
   id: ServiceId;
@@ -217,6 +218,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
 
   page: EntryPage = 'landing';
   language: PortalLanguage = 'en';
+  gridLayout: GridLayout = 'bento';
   authView: AuthView = 'signin';
   authChoiceOpen = false;
   biometricNoticeOpen = false;
@@ -268,11 +270,36 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   }
 
   visibleServices(): PortalService[] {
-    if (this.language !== 'bn') return this.services;
+    if (this.gridLayout !== 'equal') return this.services;
     const byId = new Map(this.services.map((service) => [service.id, service]));
     return (['etin', 'ereturn', 'psr', 'trms', 'etds', 'etaxservice'] as const)
       .map((id) => byId.get(id))
       .filter((service): service is PortalService => Boolean(service));
+  }
+
+  serviceCardClass(service: PortalService): string {
+    const base = `tp-service tp-service--${service.tone} tp-service--${service.id}`;
+    if (this.gridLayout === 'equal') return `${base} tp-service--equal`;
+    if (service.id === 'ereturn') return `${base} tp-service--lead`;
+    if (
+      this.gridLayout === 'stacked'
+      || service.id === 'etin'
+      || service.id === 'etds'
+      || service.id === 'etaxservice'
+    ) {
+      const bottom = service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--bottom' : '';
+      return `${base} tp-service--wide${bottom}`;
+    }
+    return `${base} tp-service--square`;
+  }
+
+  serviceArtClass(service: PortalService): string {
+    if (this.gridLayout === 'equal') {
+      const ereturnEqual = service.id === 'ereturn' ? ' tp-service-art--ereturn-equal' : '';
+      return `tp-service-art tp-service-art--equal${ereturnEqual}`;
+    }
+    if (service.id === 'ereturn') return 'tp-service-art tp-service-art--lead';
+    return `tp-service-art tp-service-art--${service.id}`;
   }
 
   serviceTitle(service: PortalService): string {
@@ -295,6 +322,18 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
 
   toggleLanguage(): void {
     this.language = this.language === 'en' ? 'bn' : 'en';
+    this.gridLayout = this.language === 'bn' ? 'equal' : 'bento';
+  }
+
+  activateStackedLayout(): void {
+    this.gridLayout = 'stacked';
+  }
+
+  resetToDefaultLayout(event?: Event): void {
+    event?.preventDefault();
+    this.language = 'en';
+    this.gridLayout = 'bento';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   activateService(event: MouseEvent, service: PortalService): void {

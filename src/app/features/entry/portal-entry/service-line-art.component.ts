@@ -5,7 +5,88 @@ export type LineArtServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'e
 @Component({
   selector: 'er-service-line-art',
   standalone: true,
+  host: {
+    '[class.tp-art-host--equal]': 'showEqualBackdrop',
+  },
   template: `
+    @if (showEqualBackdrop) {
+      <svg class="tp-art-backdrop" viewBox="0 0 280 86" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient [attr.id]="'tp-bg-fade-' + serviceId" x1="0" y1="0" x2="280" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fff" stop-opacity="0" />
+            <stop offset="16%" stop-color="#fff" stop-opacity="1" />
+            <stop offset="36%" stop-color="#fff" stop-opacity="0.72" />
+            <stop offset="50%" stop-color="#fff" stop-opacity="0.18" />
+            <stop offset="64%" stop-color="#fff" stop-opacity="0.72" />
+            <stop offset="84%" stop-color="#fff" stop-opacity="1" />
+            <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+          </linearGradient>
+          <mask [attr.id]="'tp-bg-mask-' + serviceId" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="86">
+            <rect x="0" y="0" width="280" height="86" [attr.fill]="'url(#tp-bg-fade-' + serviceId + ')'" />
+          </mask>
+        </defs>
+        <g [attr.mask]="'url(#tp-bg-mask-' + serviceId + ')'" class="tp-art-backdrop-lines">
+          <line x1="8" y1="73" x2="272" y2="73" stroke="currentColor" stroke-width="1" stroke-opacity="0.16" stroke-linecap="round" />
+          <line x1="20" y1="78" x2="260" y2="78" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.1" stroke-dasharray="2 5" stroke-linecap="round" />
+          @switch (serviceId) {
+            @case ('etin') {
+              <path d="M26 35V25H38" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="40" y1="43" x2="62" y2="43" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" stroke-linecap="round" />
+              <line x1="40" y1="51" x2="54" y2="51" stroke="currentColor" stroke-width="1" stroke-opacity="0.13" stroke-linecap="round" />
+              <circle cx="67" cy="29" r="2.1" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+              <path d="M222 27L226.5 31.5L222 36L217.5 31.5Z" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" stroke-linejoin="round" />
+              <line x1="202" y1="47" x2="226" y2="47" stroke="currentColor" stroke-width="1" stroke-opacity="0.16" stroke-dasharray="3 4" stroke-linecap="round" />
+              <path d="M238 59H250V48" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />
+            }
+            @case ('ereturn') {
+              <path d="M32 25H48V35" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M32 25V47" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.2" stroke-linecap="round" />
+              <line x1="40" y1="55" x2="66" y2="55" stroke="currentColor" stroke-width="1" stroke-opacity="0.16" stroke-linecap="round" />
+              <line x1="46" y1="61" x2="64" y2="61" stroke="currentColor" stroke-width="1" stroke-opacity="0.12" stroke-linecap="round" />
+              <path d="M226 27V33M223 30H229" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.22" stroke-linecap="round" />
+              <path d="M204 58A24 24 0 0 1 232 42" stroke="currentColor" stroke-width="1" stroke-opacity="0.16" stroke-dasharray="3 4" stroke-linecap="round" />
+              <circle cx="242" cy="56" r="2.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+            }
+            @case ('psr') {
+              <path d="M36 58A24 24 0 0 1 60 28" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" stroke-dasharray="3 4" stroke-linecap="round" />
+              <circle cx="32" cy="36" r="2.6" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+              <line x1="48" y1="53" x2="68" y2="53" stroke="currentColor" stroke-width="1" stroke-opacity="0.15" stroke-linecap="round" />
+              <path d="M234 26H244V58H234" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.2" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="204" y1="38" x2="224" y2="38" stroke="currentColor" stroke-width="1" stroke-opacity="0.17" stroke-linecap="round" />
+              <line x1="204" y1="46" x2="218" y2="46" stroke="currentColor" stroke-width="1" stroke-opacity="0.13" stroke-linecap="round" />
+            }
+            @case ('trms') {
+              <circle cx="34" cy="49" r="2.8" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+              <circle cx="62" cy="34" r="2.3" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" />
+              <line x1="37" y1="47" x2="59" y2="36" stroke="currentColor" stroke-width="1" stroke-opacity="0.16" stroke-dasharray="2.5 3.5" stroke-linecap="round" />
+              <line x1="32" y1="60" x2="62" y2="60" stroke="currentColor" stroke-width="1" stroke-opacity="0.14" stroke-linecap="round" />
+              <circle cx="218" cy="34" r="2.3" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" />
+              <circle cx="244" cy="49" r="2.8" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+              <line x1="221" y1="36" x2="241" y2="47" stroke="currentColor" stroke-width="1" stroke-opacity="0.16" stroke-dasharray="2.5 3.5" stroke-linecap="round" />
+              <line x1="214" y1="59" x2="236" y2="59" stroke="currentColor" stroke-width="1" stroke-opacity="0.14" stroke-linecap="round" />
+            }
+            @case ('etds') {
+              <line x1="30" y1="35" x2="56" y2="35" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" stroke-linecap="round" />
+              <line x1="36" y1="43" x2="64" y2="43" stroke="currentColor" stroke-width="1" stroke-opacity="0.15" stroke-linecap="round" />
+              <line x1="30" y1="51" x2="52" y2="51" stroke="currentColor" stroke-width="1" stroke-opacity="0.12" stroke-linecap="round" />
+              <circle cx="64" cy="27" r="2.2" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+              <path d="M232 25H244V37" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.2" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="206" y1="47" x2="238" y2="47" stroke="currentColor" stroke-width="1" stroke-opacity="0.17" stroke-dasharray="3 4" stroke-linecap="round" />
+              <line x1="212" y1="55" x2="232" y2="55" stroke="currentColor" stroke-width="1" stroke-opacity="0.13" stroke-linecap="round" />
+            }
+            @case ('etaxservice') {
+              <path d="M32 52A18 18 0 0 1 50 34" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" stroke-linecap="round" />
+              <path d="M40 56A13 13 0 0 1 54 42" stroke="currentColor" stroke-width="1" stroke-opacity="0.14" stroke-linecap="round" />
+              <circle cx="65" cy="30" r="2.2" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" />
+              <path d="M222 28H244V44" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="212" cy="54" r="1.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" />
+              <circle cx="220" cy="54" r="1.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" />
+              <circle cx="228" cy="54" r="1.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.18" />
+            }
+          }
+        </g>
+      </svg>
+    }
     @switch (serviceId) {
       @case ('ereturn') {
         <svg class="tp-art-svg tp-art-ereturn" viewBox="0 0 320 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -214,10 +295,48 @@ export type LineArtServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'e
       line-height: 0;
     }
 
+    :host.tp-art-host--equal {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: inherit;
+    }
+
+    .tp-art-backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      color: var(--service-muted, #4d6172);
+      pointer-events: none;
+      z-index: 0;
+      transition: color 180ms ease, opacity 200ms ease;
+    }
+
+    @media (min-width: 1024px) {
+      :host-context(.tp-service-art--lead) .tp-art-backdrop {
+        top: auto;
+        bottom: 0;
+        height: 116px;
+      }
+    }
+
+    :host-context(.tp-service:hover) .tp-art-backdrop {
+      color: var(--service-accent, #1b4368);
+    }
+
     .tp-art-svg {
       display: block;
       width: 100%;
       height: auto;
+    }
+
+    :host.tp-art-host--equal .tp-art-svg {
+      position: relative;
+      z-index: 1;
+      width: var(--tp-equal-icon-width, 83px);
     }
 
     .tp-art-psr,
@@ -632,4 +751,5 @@ export type LineArtServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'e
 })
 export class ServiceLineArtComponent {
   @Input({ required: true }) serviceId!: LineArtServiceId;
+  @Input() showEqualBackdrop = false;
 }

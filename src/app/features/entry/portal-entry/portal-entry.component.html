@@ -4,15 +4,28 @@
       <section class="tp-hero">
         <div class="tp-container tp-hero-inner">
           <h1>{{ language === 'en' ? 'Taxpayer' : 'অনলাইন' }} <span>{{ language === 'en' ? 'Services' : 'কর সেবা' }}</span></h1>
-          <img class="tp-hero-image" src="assets/images/parliament_watercolor_hero_1798436742454.jpg" alt="" aria-hidden="true" referrerpolicy="no-referrer">
+          <button
+            type="button"
+            class="tp-hero-image-btn"
+            (click)="activateStackedLayout()"
+            [attr.aria-pressed]="gridLayout === 'stacked'"
+            [attr.aria-label]="language === 'en' ? 'Switch to stacked card layout' : 'সারিবদ্ধ বিন্যাসে দেখুন'"
+          >
+            <img class="tp-hero-image" src="assets/images/parliament_watercolor_hero_1798436742454.jpg" alt="" aria-hidden="true" referrerpolicy="no-referrer">
+          </button>
         </div>
         <div class="tp-hero-fade" aria-hidden="true"></div>
       </section>
 
       <header class="tp-container tp-header">
         <div class="tp-header-inner">
-          <a class="tp-brand" href="#top" aria-label="National Board of Revenue eReturn home">
-            <img class="tp-logo-nbr" src="assets/aistudio/nbr_left_header_part_a4006e9c.png" alt="National Board of Revenue, Bangladesh">
+          <a
+            class="tp-brand"
+            href="#top"
+            (click)="resetToDefaultLayout($event)"
+            aria-label="National Board of Revenue eReturn home — reset to default layout"
+          >
+            <img class="tp-logo-nbr" src="assets/images/nbr-logo.svg" alt="National Board of Revenue, Bangladesh">
             <span class="tp-brand-divider" aria-hidden="true"></span>
             <img class="tp-logo-ereturn" src="assets/aistudio/eReturn_logo_png_3233d580.png" alt="eReturn">
           </a>
@@ -23,12 +36,16 @@
       </header>
 
       <section class="tp-container tp-services" [attr.aria-label]="t('serviceCards')">
-        <div class="tp-service-grid" [class.tp-service-grid--equal]="language === 'bn'">
+        <div
+          class="tp-service-grid"
+          [class.tp-service-grid--equal]="gridLayout === 'equal'"
+          [class.tp-service-grid--stacked]="gridLayout === 'stacked'"
+        >
           @for (service of visibleServices(); track service.id) {
             @if (service.id === 'ereturn') {
               <button
                 type="button"
-                [class]="'tp-service tp-service--blue ' + (language === 'bn' ? 'tp-service--equal' : 'tp-service--lead')"
+                [class]="serviceCardClass(service)"
                 (click)="activateService($event, service)"
                 aria-haspopup="dialog"
               >
@@ -37,13 +54,13 @@
                   <span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span>
                 </span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span [class]="'tp-service-art ' + (language === 'bn' ? 'tp-service-art--equal tp-service-art--ereturn-equal' : 'tp-service-art--lead')" aria-hidden="true">
-                  <er-service-line-art [serviceId]="service.id" />
+                <span [class]="serviceArtClass(service)" aria-hidden="true">
+                  <er-service-line-art [serviceId]="service.id" [showEqualBackdrop]="true" />
                 </span>
               </button>
             } @else {
               <a
-                [class]="'tp-service tp-service--' + service.tone + (language === 'bn' ? ' tp-service--equal' : service.id === 'etin' ? ' tp-service--wide' : service.id === 'etds' || service.id === 'etaxservice' ? ' tp-service--wide tp-service--bottom' : ' tp-service--square')"
+                [class]="serviceCardClass(service)"
                 [href]="service.href"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -53,11 +70,8 @@
                   <span class="tp-service-subtitle">{{ serviceSubtitle(service) }}</span>
                 </span>
                 <span class="tp-service-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-                <span
-                  [class]="'tp-service-art tp-service-art--' + service.id + (language === 'bn' ? ' tp-service-art--equal' : '')"
-                  aria-hidden="true"
-                >
-                  <er-service-line-art [serviceId]="service.id" />
+                <span [class]="serviceArtClass(service)" aria-hidden="true">
+                  <er-service-line-art [serviceId]="service.id" [showEqualBackdrop]="true" />
                 </span>
               </a>
             }
@@ -113,7 +127,7 @@
               <span>{{ language === 'en' ? 'NBR Taxpayer Services Portal' : 'এনবিআর অনলাইন কর সেবা পোর্টাল' }}</span>
             </a>
             <div class="tp-auth-nbr-mark">
-              <img class="tp-logo-nbr tp-logo-nbr--auth" src="assets/aistudio/nbr_left_header_part_a4006e9c.png" alt="National Board of Revenue, Bangladesh">
+              <img class="tp-logo-nbr tp-logo-nbr--auth" src="assets/images/nbr-logo.svg" alt="National Board of Revenue, Bangladesh">
             </div>
           </div>
           <div class="tp-auth-card">
