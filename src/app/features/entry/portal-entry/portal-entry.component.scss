@@ -12,11 +12,11 @@
   --tp-muted: #546575;
   --tp-blue: #1e56a0;
   --tp-blue-dark: #174683;
-  --tp-border: #d4dde5;
+  --tp-border: #dfe5ee;
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--tp-ink);
-  background: #f1f3f5;
+  background: #f5f7fb;
   font-family: Poppins, 'Noto Sans Bengali', 'Noto Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
@@ -43,7 +43,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-inline: 1rem;
-  border: 1px solid #d4dde5;
+  border: 1px solid var(--tp-border);
   border-radius: 1rem;
   background: rgb(255 255 255 / 95%);
   backdrop-filter: blur(12px);
@@ -72,7 +72,7 @@
   width: 1px;
   height: clamp(20px, 5vw, 38px);
   flex: 0 0 auto;
-  background: #d4dde5;
+  background: var(--tp-border);
 }
 
 .tp-logo-ereturn {
@@ -142,7 +142,7 @@
   align-items: center;
   gap: 0.5rem;
   padding-inline: 0.8rem;
-  border: 1px solid #cfd8e1;
+  border: 1px solid var(--tp-border);
   border-radius: 0.75rem;
   background: #f6f8fa;
   color: #1e3448;
@@ -173,7 +173,7 @@
   border-bottom: 0;
   background-color: #e4f4ed;
   background-image:
-    linear-gradient(to bottom, transparent 58%, #f1f3f5 100%),
+    linear-gradient(to bottom, transparent 58%, #f5f7fb 100%),
     repeating-linear-gradient(
       115deg,
       rgb(27 67 104 / 2.2%) 0,
@@ -191,7 +191,7 @@
   z-index: 2;
   height: 5rem;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent 0%, rgb(241 243 245 / 65%) 50%, #f1f3f5 100%);
+  background: linear-gradient(to bottom, transparent 0%, rgb(245 247 251 / 65%) 50%, #f5f7fb 100%);
 }
 
 .tp-hero-inner {
@@ -276,20 +276,21 @@
   min-width: 0;
   display: flex;
   overflow: hidden;
-  border: 1px solid var(--service-border);
+  border: 1px solid var(--tp-border);
   border-radius: 1rem;
-  background: var(--service-bg);
+  background: #fff;
   color: var(--service-ink);
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
   box-shadow: 0 1px 2px rgb(22 35 47 / 4%);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .tp-service:hover {
   border-color: var(--service-hover);
+  background: var(--service-bg);
   color: var(--service-ink);
   box-shadow: 0 14px 28px -12px rgb(22 35 47 / 14%), 0 4px 10px -2px rgb(22 35 47 / 6%);
 }
@@ -302,7 +303,7 @@
 }
 
 .tp-service--blue {
-  --service-bg: #fff;
+  --service-bg: #f1f6fc;
   --service-border: #d3e1f2;
   --service-arrow-border: #c5d7ec;
   --service-hover: rgb(26 95 180 / 52%);
@@ -312,7 +313,7 @@
 }
 
 .tp-service--violet {
-  --service-bg: #fff;
+  --service-bg: #f4f4fa;
   --service-border: #dcddec;
   --service-arrow-border: #cfd0e6;
   --service-hover: rgb(59 66 150 / 50%);
@@ -322,7 +323,7 @@
 }
 
 .tp-service--slate {
-  --service-bg: #fff;
+  --service-bg: #f2f5f8;
   --service-border: #d3dce5;
   --service-arrow-border: #c8d4df;
   --service-hover: rgb(43 80 110 / 50%);
@@ -332,7 +333,7 @@
 }
 
 .tp-service--gold {
-  --service-bg: #fff;
+  --service-bg: #f9f6f0;
   --service-border: #e4ddd0;
   --service-arrow-border: #dad0be;
   --service-hover: rgb(140 90 22 / 48%);
@@ -342,7 +343,7 @@
 }
 
 .tp-service--teal {
-  --service-bg: #fff;
+  --service-bg: #f1f7f8;
   --service-border: #d2e3e6;
   --service-arrow-border: #c4dbe0;
   --service-hover: rgb(13 100 114 / 50%);
@@ -352,7 +353,7 @@
 }
 
 .tp-service--taupe {
-  --service-bg: #fff;
+  --service-bg: #f5f3f0;
   --service-border: #ddd8d1;
   --service-arrow-border: #d4cec6;
   --service-hover: rgb(92 83 73 / 48%);
@@ -554,7 +555,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-top: 1.1rem;
-  border-top: 1px solid #dce3e9;
+  border-top: 1px solid var(--tp-border);
   color: #546575;
   font-size: 0.75rem;
 }
@@ -585,7 +586,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 1rem 0 2.5rem;
-  background: #f4f7fc;
+  background: #f5f7fb;
   color: #0f2340;
 }
 
@@ -756,7 +757,7 @@
 
 .tp-auth-card {
   padding: 1.6rem;
-  border: 1px solid #dce4ee;
+  border: 1px solid #dfe5ee;
   border-radius: 1.15rem;
   background: #fff;
   box-shadow: 0 12px 32px rgb(29 52 82 / 6%);
@@ -793,7 +794,7 @@
   justify-content: center;
   gap: 0.4rem;
   padding: 0.35rem 0.65rem;
-  border: 1px solid #d4dce8;
+  border: 1px solid #dfe5ee;
   border-radius: 0.6rem;
   background: #fff;
   color: #233956;
@@ -849,7 +850,7 @@
 .tp-field .form-control,
 .tp-phone-input {
   min-height: 44px;
-  border-color: #d4dce8;
+  border-color: #dfe5ee;
   color: #0f2340;
   font-size: 0.87rem;
 }
@@ -950,7 +951,7 @@
   gap: 0.55rem;
   margin-top: 1.15rem;
   padding-top: 0.9rem;
-  border-top: 1px solid #e6ecf4;
+  border-top: 1px solid #dfe5ee;
   color: #5b6e87;
   font-size: 0.75rem;
 }
@@ -969,7 +970,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.25rem;
   padding: 0.25rem;
-  border: 1px solid #dce5f0;
+  border: 1px solid #dfe5ee;
   border-radius: 0.75rem;
   background: #eef3f9;
 }
@@ -994,7 +995,7 @@
   display: flex;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid #d4dce8;
+  border: 1px solid #dfe5ee;
   border-radius: 0.625rem;
   background: #fff;
 }
@@ -1008,7 +1009,7 @@
   display: flex;
   align-items: center;
   padding-inline: 0.75rem;
-  border-right: 1px solid #d4dce8;
+  border-right: 1px solid #dfe5ee;
   background: #f1f5f9;
   color: #334155;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1149,7 +1150,7 @@
 .tp-modal {
   width: min(100%, 440px);
   padding: 1.45rem;
-  border: 1px solid #d4dde5;
+  border: 1px solid var(--tp-border);
   border-radius: 1.2rem;
   background: #fff;
   box-shadow: 0 24px 60px rgb(22 35 47 / 22%);
@@ -1183,7 +1184,7 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border: 1px solid #dce4ee;
+  border: 1px solid #dfe5ee;
   border-radius: 50%;
   background: #fff;
   color: #5b6e87;
@@ -1278,7 +1279,7 @@
 .tp-dial-note {
   margin-top: 0.7rem;
   padding: 0.65rem;
-  border: 1px solid #dce4ee;
+  border: 1px solid #dfe5ee;
   border-radius: 0.6rem;
   background: #f4f7fc;
   color: #0f2340;
@@ -1324,7 +1325,7 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid #dde7f5;
+  border-left: 1px solid #dfe5ee;
   background: #fff;
   box-shadow: -16px 0 42px rgb(17 31 55 / 17%);
   color: #172033;
@@ -1337,7 +1338,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1.1rem;
-  border-bottom: 1px solid #dde7f5;
+  border-bottom: 1px solid #dfe5ee;
 }
 
 .tp-help-drawer-title {
@@ -1379,7 +1380,7 @@
   gap: 0.5rem;
   margin: 0.7rem 1rem 0;
   padding: 0 0.65rem;
-  border: 1px solid #dde7f5;
+  border: 1px solid #dfe5ee;
   border-radius: 0.65rem;
   background: #f8faff;
   color: #64748b;
@@ -1410,7 +1411,7 @@
 .tp-help-section + .tp-help-section {
   margin-top: 1.15rem;
   padding-top: 1rem;
-  border-top: 1px solid #dde7f5;
+  border-top: 1px solid #dfe5ee;
 }
 
 .tp-help-section h3 {
@@ -1449,7 +1450,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.55rem 0.65rem;
-  border: 1px solid #dde7f5;
+  border: 1px solid #dfe5ee;
   border-radius: 0.6rem;
   color: #172033;
   text-decoration: none;
@@ -1511,7 +1512,7 @@
 .tp-help-accordion {
   overflow: hidden;
   margin-top: 0.45rem;
-  border: 1px solid #dde7f5;
+  border: 1px solid #dfe5ee;
   border-radius: 0.6rem;
 }
 
@@ -1545,7 +1546,7 @@
 .tp-help-faq-list {
   margin: 0;
   padding: 0.7rem;
-  border-top: 1px solid #dde7f5;
+  border-top: 1px solid #dfe5ee;
 }
 
 .tp-help-accordion ol {

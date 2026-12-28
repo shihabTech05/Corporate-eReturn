@@ -25,7 +25,7 @@ $er-ink-disabled: #94a3b8;
 $er-ink-inverse: #ffffff;
 $er-dark-chip-bg: #374151;
 
-$er-bg-page: #f2f4f7;
+$er-bg-page: #f5f7fb;
 $er-bg-surface: #ffffff;
 $er-bg-subtle: #f7f8fa;
 $er-bg-hover: #f6f8fb;
@@ -34,7 +34,7 @@ $er-surface-group: #eef2f8;
 $er-surface-period: #f0f3f8;
 $er-surface-prior: #f6f7f9;
 $er-surface-total: #dce8fb;
-$er-border: #e2e6eb;
+$er-border: #dfe5ee;
 $er-border-strong: #cdd4de;
 $er-border-print: #cbd5e1;
 
@@ -66,7 +66,7 @@ $er-info-bg: #eaf1fd;
 $er-info-border: #c6daf7;
 
 $er-skeleton-a: #edf0f5;
-$er-skeleton-b: #e2e6eb;
+$er-skeleton-b: #dfe5ee;
 
 $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
 
@@ -140,7 +140,7 @@ $er-font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-s
   --er-skeleton-b: #{$er-skeleton-b};
 
   --er-backdrop: rgba(15, 23, 42, 0.36);
-  --er-backdrop-docked: rgba(242, 244, 247, 0.58);
+  --er-backdrop-docked: rgba(245, 247, 251, 0.58);
   --er-backdrop-neutral: #8e949c;
 
   --er-font-sans: #{$er-font-family};
