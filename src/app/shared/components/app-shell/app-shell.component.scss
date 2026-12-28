@@ -68,6 +68,17 @@
   align-items: center;
 }
 
+.er-brand-logo {
+  display: block;
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+}
+
+.er-brand-logo--desktop {
+  height: 36px;
+}
+
 .er-brand-wordmark {
   font-size: 1.45rem;
   font-weight: 700;

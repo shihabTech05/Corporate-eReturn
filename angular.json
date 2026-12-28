@@ -56,6 +56,11 @@
                 ]
               },
               {
+                "glob": "{nbr_left_header_part_a4006e9c.png,eReturn_logo_png_3233d580.png}",
+                "input": "public/assets/aistudio",
+                "output": "/assets/aistudio/"
+              },
+              {
                 "glob": "**/*",
                 "input": "src/assets/taxpayer-services",
                 "output": "/assets/taxpayer-services/"

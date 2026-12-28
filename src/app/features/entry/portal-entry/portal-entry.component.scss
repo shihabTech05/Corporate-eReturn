@@ -51,11 +51,36 @@
 }
 
 .tp-brand {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   color: inherit;
   text-decoration: none;
+}
+
+.tp-logo-nbr {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.tp-brand-divider {
+  width: 1px;
+  height: 22px;
+  flex: 0 0 auto;
+  background: #d4dde5;
+}
+
+.tp-logo-ereturn {
+  display: block;
+  height: 22px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .tp-seal {
@@ -671,24 +696,18 @@
   text-decoration: none;
 }
 
-.tp-auth-brand-name .tp-wordmark {
-  font-size: 1.75rem;
+.tp-auth-brand-name .tp-logo-ereturn--auth {
+  height: 34px;
 }
 
 .tp-auth-nbr-mark {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: #17643d;
-  font-size: 0.58rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: left;
+  flex: 0 0 auto;
 }
 
-.tp-auth-nbr-mark b {
-  font-family: 'Noto Sans Bengali', sans-serif;
-  font-size: 0.57rem;
+.tp-logo-nbr--auth {
+  height: 44px;
 }
 
 .tp-auth-card {
@@ -1608,6 +1627,22 @@
     padding-inline: 1.5rem;
   }
 
+  .tp-brand {
+    gap: 0.85rem;
+  }
+
+  .tp-logo-nbr {
+    height: 46px;
+  }
+
+  .tp-brand-divider {
+    height: 28px;
+  }
+
+  .tp-logo-ereturn {
+    height: 29px;
+  }
+
   .tp-seal {
     width: 2.25rem;
     height: 2.25rem;
@@ -1837,12 +1872,12 @@
     gap: 0.55rem;
   }
 
-  .tp-auth-nbr-mark {
-    font-size: 0.5rem;
+  .tp-auth-brand-name .tp-logo-ereturn--auth {
+    height: 28px;
   }
 
-  .tp-auth-nbr-mark b {
-    font-size: 0.48rem;
+  .tp-logo-nbr--auth {
+    height: 36px;
   }
 
   .tp-help-drawer-head {

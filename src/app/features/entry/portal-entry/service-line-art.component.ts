@@ -218,10 +218,28 @@ export type LineArtServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'e
       display: block;
       width: 100%;
       height: auto;
+    }
+
+    .tp-art-psr,
+    .tp-art-etin,
+    .tp-art-trms,
+    .tp-art-etds,
+    .tp-art-support {
       overflow: visible;
     }
 
-    .tp-art-svg * {
+    .tp-art-ereturn * {
+      transition:
+        fill 220ms ease,
+        stroke 220ms ease,
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tp-art-psr *,
+    .tp-art-etin *,
+    .tp-art-trms *,
+    .tp-art-etds *,
+    .tp-art-support * {
       transform-box: fill-box;
       transform-origin: center;
       transition:
@@ -230,53 +248,44 @@ export type LineArtServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'e
         transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* eReturn (lead blueprint pattern) */
-    :host-context(.tp-service:hover) .tp-art-sheet-back,
-    :host-context(.tp-service:focus-visible) .tp-art-sheet-back {
+    /* eReturn (original hover choreography) */
+    :host-context(.tp-service:hover) .tp-art-sheet-back {
       transform: rotate(-10deg) translate(-2px, -2px);
     }
 
-    :host-context(.tp-service:hover) .tp-art-sheet-back-rect,
-    :host-context(.tp-service:focus-visible) .tp-art-sheet-back-rect {
+    :host-context(.tp-service:hover) .tp-art-sheet-back-rect {
       fill: #dce9fa;
       stroke: #1a5fb4;
     }
 
-    :host-context(.tp-service:hover) .tp-art-chart-box,
-    :host-context(.tp-service:focus-visible) .tp-art-chart-box {
+    :host-context(.tp-service:hover) .tp-art-chart-box {
       fill: #e8f1fc;
       stroke: #9ebce0;
     }
 
-    :host-context(.tp-service:hover) .tp-art-bar--1,
-    :host-context(.tp-service:focus-visible) .tp-art-bar--1 {
+    :host-context(.tp-service:hover) .tp-art-bar--1 {
       fill: #647b96;
     }
 
-    :host-context(.tp-service:hover) .tp-art-bar--2,
-    :host-context(.tp-service:focus-visible) .tp-art-bar--2 {
+    :host-context(.tp-service:hover) .tp-art-bar--2 {
       fill: #4b6a91;
     }
 
-    :host-context(.tp-service:hover) .tp-art-bar--3,
-    :host-context(.tp-service:focus-visible) .tp-art-bar--3 {
+    :host-context(.tp-service:hover) .tp-art-bar--3 {
       fill: #1a5fb4;
     }
 
-    :host-context(.tp-service:hover) .tp-art-bar--tall,
-    :host-context(.tp-service:focus-visible) .tp-art-bar--tall {
+    :host-context(.tp-service:hover) .tp-art-bar--tall {
       fill: #123c73;
       stroke: #123c73;
     }
 
-    :host-context(.tp-service:hover) .tp-art-stamp,
-    :host-context(.tp-service:focus-visible) .tp-art-stamp {
+    :host-context(.tp-service:hover) .tp-art-stamp {
       transform: translate(0, -2px) scale(1.03);
       transform-origin: 104px 154px;
     }
 
-    :host-context(.tp-service:hover) .tp-art-pen,
-    :host-context(.tp-service:focus-visible) .tp-art-pen {
+    :host-context(.tp-service:hover) .tp-art-pen {
       transform: rotate(10deg) translate(-2px, -3px);
     }
 
