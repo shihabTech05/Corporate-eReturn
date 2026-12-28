@@ -160,7 +160,7 @@
         <aside class="tp-showcase" aria-label="eReturn service information">
           <div class="tp-slide-frame">
             @for (slide of slides; track slide.image; let i = $index) {
-              <img [src]="authView === 'signin' ? officeLoginImages[i] : slide.image" [alt]="language === 'bn' ? slide.bnTitle : slide.title" [class.is-active]="i === carouselIndex" [attr.aria-hidden]="i === carouselIndex ? null : 'true'">
+              <img [src]="authView === 'signin' ? officeLoginImages[i] : slide.image" [attr.loading]="authView === 'signin' ? 'lazy' : null" [alt]="language === 'bn' ? slide.bnTitle : slide.title" [class.is-active]="i === carouselIndex" [attr.aria-hidden]="i === carouselIndex ? null : 'true'">
             }
           </div>
           <h2>{{ slideTitle() }}</h2>

@@ -188,6 +188,18 @@ try {
   assert.deepEqual(entryErrors, []);
   await entryContext.close();
 
+  const compactLoginContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const compactLoginPage = await compactLoginContext.newPage();
+  const compactIllustrationRequests = [];
+  compactLoginPage.on('request', (request) => {
+    if (/office-login-.*\.png/.test(request.url())) compactIllustrationRequests.push(request.url());
+  });
+  await compactLoginPage.goto(base + '#/sign-in');
+  await compactLoginPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+  await compactLoginPage.waitForTimeout(300);
+  assert.deepEqual(compactIllustrationRequests, [], 'hidden desktop illustrations should not download on mobile');
+  await compactLoginContext.close();
+
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const errors = [];
@@ -1081,7 +1093,7 @@ try {
   const inlineHelpBtn = dsPage.locator('.tp-inline-help').first();
   await inlineHelpBtn.click();
   await dsPage.locator('.tp-modal--notice[role="dialog"]').getByRole('button', { name: 'Close notice' }).click();
-  await dsPage.waitForTimeout(40);
+  await dsPage.waitForFunction(() => document.activeElement?.matches('.tp-inline-help'));
   assert.equal(await inlineHelpBtn.evaluate((el) => document.activeElement === el), true, 'inline help restores focus to its trigger');
 
   await dsPage.locator('#signup-tin').fill('123456789012');
