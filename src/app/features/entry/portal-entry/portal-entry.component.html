@@ -3,7 +3,7 @@
     <main id="top" class="tp-main">
       <section class="tp-hero">
         <div class="tp-container tp-hero-inner">
-          <h1>{{ language === 'en' ? 'Taxpayer' : 'অনলাইন' }} <span>{{ language === 'en' ? 'Services' : 'কর সেবা' }}</span></h1>
+          <h1 class="visually-hidden">{{ language === 'en' ? 'Taxpayer' : 'অনলাইন' }} <span>{{ language === 'en' ? 'Services' : 'কর সেবা' }}</span></h1>
           <button
             type="button"
             class="tp-hero-image-btn"
@@ -79,15 +79,6 @@
         </div>
       </section>
     </main>
-
-    <footer class="tp-container tp-footer">
-      <div class="tp-footer-main">
-        <p><span>© 2026 {{ language === 'en' ? 'National Board of Revenue, Bangladesh' : 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' }}</span><span aria-hidden="true">·</span><span>{{ t('helpLine') }}</span></p>
-        <a href="https://ticket.etaxnbr.gov.bd/" target="_blank" rel="noopener noreferrer">
-          {{ t('taxSupport') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-        </a>
-      </div>
-    </footer>
   } @else {
     <main class="tp-auth-page">
       <header class="tp-container tp-auth-header">
