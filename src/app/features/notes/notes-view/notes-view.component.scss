@@ -11,6 +11,21 @@
   }
 }
 
+:host-context(.er-has-right-panel) {
+  .er-notes-workspace > .row > [class*='col-'] {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .er-notes-index-card {
+    position: static;
+  }
+
+  .er-notes-tree {
+    max-height: 280px;
+  }
+}
+
 .er-notes-tree {
   max-height: 540px;
   overflow-y: auto;

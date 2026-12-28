@@ -18,7 +18,7 @@
       <!-- LEFT PANE: Notes Index -->
       <div class="col-12 col-lg-4 col-xl-3">
         <section class="er-card overflow-hidden er-notes-index-card" aria-labelledby="er-notes-index-title">
-          <div class="er-notes-pane-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-notes-pane-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 id="er-notes-index-title" class="h6 fw-semibold mb-0 text-dark">Notes Index</h2>
             <er-button
               label="Add Note"
@@ -71,7 +71,7 @@
       <!-- RIGHT PANE: Notes Description -->
       <div class="col-12 col-lg-8 col-xl-9">
         <section class="er-card overflow-hidden er-notes-detail-card" aria-labelledby="er-notes-desc-title">
-          <div class="er-notes-pane-header d-flex align-items-center justify-content-between gap-2">
+          <div class="er-notes-pane-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 id="er-notes-desc-title" class="h6 fw-semibold mb-0 text-dark">Notes Description</h2>
             @if (selectedNote(); as note) {
               <er-status-badge
@@ -117,7 +117,7 @@
                   <er-button
                     [label]="note.source === 'standalone' ? 'Delete Note' : 'Unlink Note'"
                     icon="bi-trash"
-                    variant="destructive"
+                    variant="destructive-outline"
                     size="md"
                     (clicked)="deleteConfirmOpen.set(true)"
                   />

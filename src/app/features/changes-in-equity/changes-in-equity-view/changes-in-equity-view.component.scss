@@ -17,7 +17,7 @@
 }
 
 .er-eq-col-labels {
-  padding: 0.15rem 1rem 0.35rem;
+  padding: 0.15rem 0 0.35rem;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--er-ink-secondary);
@@ -57,13 +57,20 @@
 .er-eq-pin-left {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 3;
+  padding-left: 0.75rem;
+  padding-right: 0.5rem;
+  box-shadow: 6px 0 8px -8px rgba(15, 23, 42, 0.16);
 }
 
 .er-eq-pin-right {
   position: sticky;
   right: 0;
-  z-index: 2;
+  z-index: 3;
+  padding-left: 0.5rem;
+  padding-right: 0.75rem;
+  border-left: 1px solid var(--er-border);
+  box-shadow: -8px 0 10px -8px rgba(15, 23, 42, 0.18);
 }
 
 .er-eq-group {
@@ -72,7 +79,7 @@
 }
 
 .er-eq-group-bar {
-  padding: 0.65rem 1rem;
+  padding: 0.65rem 0;
 }
 
 .er-eq-bar-pin {
@@ -88,7 +95,7 @@
 }
 
 .er-eq-row-card {
-  padding: 0.5rem;
+  padding: 0.5rem 0;
   border: 1px solid var(--er-border);
   border-radius: var(--er-radius-sm);
   background-color: var(--er-bg-surface);
@@ -113,7 +120,7 @@
   background-color: var(--er-primary-soft);
   border: 1px solid var(--er-info-border);
   border-radius: var(--er-radius-sm);
-  padding: 0.65rem 0.5rem;
+  padding: 0.65rem 0;
 }
 
 .er-eq-subtotal-pin {

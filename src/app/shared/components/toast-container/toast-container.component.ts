@@ -54,6 +54,11 @@ import { ToastService } from '../../../core/state/toast.service';
         pointer-events: none;
       }
 
+      :host-context(.er-has-right-panel) .er-toast-stack {
+        left: calc((100vw - var(--er-panel-width, 0px) - 18px) / 2);
+        width: min(380px, calc(100vw - var(--er-panel-width, 0px) - 3rem));
+      }
+
       .er-toast {
         pointer-events: auto;
         padding: 0.75rem 0.9rem;

@@ -10,9 +10,9 @@ export type StatementViewMode = 'summary' | 'extended';
   imports: [CommonModule, AppButtonComponent],
   template: `
     <div
-      class="er-stmt-toolbar d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3"
+      class="er-stmt-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
     >
-      <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
         @if (showViewToggle) {
           <div class="er-view-segmented" role="group" [attr.aria-label]="ariaLabel">
             <button
@@ -51,7 +51,7 @@ export type StatementViewMode = 'summary' | 'extended';
         <ng-content select="[toolbar-left-extra]" />
       </div>
 
-      <div class="d-flex flex-wrap align-items-center justify-content-start justify-content-md-end gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
         <ng-content select="[toolbar-status]" />
         <ng-content select="[toolbar-actions]" />
       </div>
