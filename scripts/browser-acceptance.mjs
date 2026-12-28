@@ -58,12 +58,12 @@ try {
     await entryPage.locator('.tp-service-title').allTextContents().then((titles) => titles.map((title) => title.trim())),
     ['eReturn', 'ReturnVerify / PSR', 'eTIN', 'TRMS', 'eTaxPayment (eTDS)', 'eTaxService'],
   );
-  await entryPage.getByRole('button', { name: 'বাংলা' }).click();
+  await entryPage.getByRole('button', { name: 'Switch language to Bengali' }).click();
   assert.deepEqual(
     await entryPage.locator('.tp-service-title').allTextContents().then((titles) => titles.map((title) => title.trim())),
     ['ই-রিটার্ন', 'রিটার্ন যাচাই / পিএসআর', 'ই-টিআইএন', 'টিআরএমএস', 'ই-ট্যাক্স পেমেন্ট (ই-টিডিএস)', 'ই-ট্যাক্স সার্ভিস'],
   );
-  await entryPage.getByRole('button', { name: 'English' }).click();
+  await entryPage.getByRole('button', { name: 'Switch language to English' }).click();
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
   await entryPage.getByRole('button', { name: 'I am already registered' }).click();
