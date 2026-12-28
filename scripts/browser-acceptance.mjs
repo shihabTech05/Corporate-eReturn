@@ -914,6 +914,392 @@ try {
   );
   await handoff.close();
 
+  // --- Unified Design System & Component Library Regression Suite ---
+  const dsContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const dsPage = await dsContext.newPage();
+  const dsErrors = [];
+  dsPage.on('pageerror', (error) => dsErrors.push(error.message));
+  dsPage.on('console', (message) => {
+    if (message.type() === 'error') dsErrors.push(`console: ${message.text()}`);
+  });
+  dsPage.on('requestfailed', (request) => {
+    if (request.url().startsWith(base)) {
+      dsErrors.push(`request failed: ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
+    }
+  });
+
+  // 1. All 6 landing cards preserve exact computed --service-* palettes
+  await dsPage.goto(base);
+  await dsPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
+  const expectedCardPalettes = [
+    { cls: '.tp-service--blue', name: 'eReturn', bg: '#f1f6fc', border: '#d3e1f2', accent: '#1a5fb4' },
+    { cls: '.tp-service--slate', name: 'eTIN', bg: '#f2f5f8', border: '#d3dce5', accent: '#2b506e' },
+    { cls: '.tp-service--violet', name: 'ReturnVerify / PSR', bg: '#f4f4fa', border: '#dcddec', accent: '#3b4296' },
+    { cls: '.tp-service--gold', name: 'TRMS', bg: '#f9f6f0', border: '#e4ddd0', accent: '#8c5a16' },
+    { cls: '.tp-service--teal', name: 'eTaxPayment (eTDS)', bg: '#f1f7f8', border: '#d2e3e6', accent: '#0d6472' },
+    { cls: '.tp-service--taupe', name: 'eTaxService', bg: '#f5f3f0', border: '#ddd8d1', accent: '#5c5349' },
+  ];
+  for (const card of expectedCardPalettes) {
+    const vars = await dsPage.locator(card.cls).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        bg: s.getPropertyValue('--service-bg').trim().toLowerCase(),
+        border: s.getPropertyValue('--service-border').trim().toLowerCase(),
+        accent: s.getPropertyValue('--service-accent').trim().toLowerCase(),
+      };
+    });
+    assert.deepEqual(vars, { bg: card.bg, border: card.border, accent: card.accent }, `${card.name} palette drifted`);
+  }
+
+  // 2. Portal auth choice dialog Tab/Shift+Tab trap & Escape restoration
+  const leadCard = dsPage.locator('.tp-service--lead');
+  await leadCard.focus();
+  await leadCard.click();
+  const choiceDialog = dsPage.locator('.tp-modal[role="dialog"]');
+  await choiceDialog.waitFor();
+  assert.equal(await choiceDialog.evaluate((el) => el.contains(document.activeElement)), true, 'choice dialog receives initial focus');
+  await dsPage.keyboard.press('Shift+Tab');
+  assert.equal(await choiceDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab stays trapped in choice dialog');
+  await dsPage.keyboard.press('Tab');
+  assert.equal(await choiceDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Tab stays trapped in choice dialog');
+  await dsPage.keyboard.press('Escape');
+  await choiceDialog.waitFor({ state: 'detached' });
+  assert.equal(await leadCard.evaluate((el) => document.activeElement === el), true, 'Escape on choice dialog restores focus to eReturn card');
+
+  // 3. Biometric notice: Escape, Close notice, and OK all restore focus to live #signup-tin
+  for (const dismissMethod of ['escape', 'close', 'ok']) {
+    await dsPage.goto(base);
+    await dsPage.locator('.tp-service--lead').click();
+    await dsPage.getByRole('button', { name: 'I am not yet registered' }).click();
+    const notice = dsPage.locator('.tp-modal--notice[role="dialog"]');
+    await notice.waitFor();
+    await dsPage.keyboard.press('Shift+Tab');
+    assert.equal(await notice.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab stays trapped in biometric notice');
+    if (dismissMethod === 'escape') {
+      await dsPage.keyboard.press('Escape');
+    } else if (dismissMethod === 'close') {
+      await notice.getByRole('button', { name: 'Close notice' }).click();
+    } else {
+      await notice.locator('button.tp-notice-ok').click();
+    }
+    await notice.waitFor({ state: 'detached' });
+    await dsPage.waitForTimeout(40);
+    assert.equal(await dsPage.evaluate(() => document.activeElement?.id), 'signup-tin', `biometric notice (${dismissMethod}) restores focus to #signup-tin`);
+  }
+
+  // 4. Portal phone prefix and OTP use Poppins + tabular numerals (no monospace)
+  const phonePrefixStyle = await dsPage.locator('.tp-phone-input span').first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontFamily: s.fontFamily, fontVariantNumeric: s.fontVariantNumeric };
+  });
+  assert.match(phonePrefixStyle.fontFamily, /Poppins/i);
+  assert.doesNotMatch(phonePrefixStyle.fontFamily, /monospace/i);
+  assert.match(phonePrefixStyle.fontVariantNumeric, /tabular-nums/i);
+
+  // Inline help trigger restores focus to .tp-inline-help
+  const inlineHelpBtn = dsPage.locator('.tp-inline-help').first();
+  await inlineHelpBtn.click();
+  await dsPage.locator('.tp-modal--notice[role="dialog"]').getByRole('button', { name: 'Close notice' }).click();
+  await dsPage.waitForTimeout(40);
+  assert.equal(await inlineHelpBtn.evaluate((el) => document.activeElement === el), true, 'inline help restores focus to its trigger');
+
+  await dsPage.locator('#signup-tin').fill('123456789012');
+  await dsPage.locator('#signup-mobile').fill('1712345678');
+  await dsPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  const otpInput = dsPage.locator('#signup-otp');
+  await otpInput.waitFor();
+  const otpStyle = await otpInput.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontFamily: s.fontFamily, fontVariantNumeric: s.fontVariantNumeric };
+  });
+  assert.match(otpStyle.fontFamily, /Poppins/i);
+  assert.doesNotMatch(otpStyle.fontFamily, /monospace/i);
+  assert.match(otpStyle.fontVariantNumeric, /tabular-nums/i);
+
+  // 5. EN / BN language persistence across reload, /home, and return to portal
+  await dsPage.goto(base);
+  await dsPage.locator('.tp-language').click();
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  assert.match(await dsPage.locator('body').innerText(), /অনলাইন কর সেবা/);
+  await dsPage.reload();
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  assert.equal(await dsPage.locator('.tp-service-grid--equal').count(), 1, 'BN reload keeps equal layout');
+  await dsPage.goto(base + 'home');
+  await dsPage.locator('.er-dashboard').waitFor();
+  assert.equal(await dsPage.evaluate(() => document.documentElement.lang), 'bn', '/home preserves BN language');
+  await dsPage.goto(base);
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  await dsPage.locator('.tp-language').click();
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'en');
+
+  // 6. Showcase swatch parity, ProgressModal focus trap, and TaxAssessment panel modes
+  await dsPage.goto(base + 'design-system');
+  await dsPage.locator('.er-showcase .er-preserved-card').first().waitFor();
+  const swatchCards = await dsPage.locator('.er-preserved-card').evaluateAll((els) =>
+    els.map((el) => ({
+      name: el.querySelector('.er-swatch-name')?.textContent?.trim(),
+      code: el.querySelector('.er-swatch-code')?.textContent?.trim(),
+      role: el.querySelector('.er-swatch-role')?.textContent?.trim().toLowerCase(),
+    })),
+  );
+  assert.equal(swatchCards.length, 6, 'showcase displays all 6 preserved landing palettes');
+  for (const expected of expectedCardPalettes) {
+    const match = swatchCards.find((s) => s.code === expected.cls);
+    assert.ok(match, `showcase missing ${expected.cls}`);
+    assert.equal(match.name, expected.name);
+    assert.match(match.role ?? '', new RegExp(expected.accent));
+  }
+
+  const pmTrigger = dsPage.getByRole('button', { name: 'Modal with Progress Bar', exact: true });
+  await pmTrigger.focus();
+  await pmTrigger.click();
+  const pmDialog = dsPage.locator('.er-pm-dialog[role="dialog"]');
+  await pmDialog.waitFor();
+  await dsPage.waitForTimeout(40);
+  assert.equal(await pmDialog.evaluate((el) => el.contains(document.activeElement)), true, 'progress modal receives initial focus');
+  await dsPage.keyboard.press('Shift+Tab');
+  assert.equal(await pmDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab trapped inside progress modal');
+  await dsPage.keyboard.press('Escape');
+  await pmDialog.waitFor({ state: 'detached' });
+  await dsPage.waitForTimeout(40);
+  assert.equal(await pmTrigger.evaluate((el) => document.activeElement === el), true, 'Escape restores focus to progress modal trigger');
+
+  const assessTrigger = dsPage.getByRole('button', { name: 'Tax Assessment Panel', exact: true });
+  await assessTrigger.click();
+  const desktopAssessPanel = dsPage.locator('er-tax-assessment [role="region"]');
+  await desktopAssessPanel.waitFor();
+  assert.equal(await desktopAssessPanel.getAttribute('aria-modal'), null, 'desktop tax assessment panel is nonblocking region');
+  await dsPage.setViewportSize({ width: 390, height: 844 });
+  const phoneAssessPanel = dsPage.locator('er-tax-assessment [role="dialog"]');
+  await phoneAssessPanel.waitFor();
+  assert.equal(await phoneAssessPanel.getAttribute('aria-modal'), 'true', 'phone tax assessment panel is blocking dialog');
+  await dsPage.keyboard.press('Escape');
+  await phoneAssessPanel.waitFor({ state: 'detached' });
+  await dsPage.setViewportSize({ width: 1440, height: 900 });
+
+  // 7. Business form aria-invalid / aria-describedby including #er-biz-fy-end
+  await dsPage.goto(base + 'businesses');
+  await dsPage.getByRole('button', { name: 'Add Business', exact: true }).first().click();
+  await dsPage.locator('#er-biz-fy-end').waitFor();
+  await dsPage.locator('#er-biz-fy-end').fill('');
+  await dsPage.getByRole('button', { name: 'Save Business', exact: true }).click();
+  await dsPage.locator('#er-biz-name-error').waitFor();
+  await dsPage.locator('#er-biz-fy-end-error').waitFor();
+  for (const fieldId of ['er-biz-name', 'er-biz-fy-end']) {
+    const field = dsPage.locator(`#${fieldId}`);
+    assert.equal(await field.getAttribute('aria-invalid'), 'true', `${fieldId} should be aria-invalid`);
+    const descId = await field.getAttribute('aria-describedby');
+    assert.equal(descId, `${fieldId}-error`, `${fieldId} should point aria-describedby to error`);
+    assert.equal(await dsPage.locator(`#${descId}`).isVisible(), true, `${descId} must be visible`);
+  }
+  await dsPage.keyboard.press('Escape');
+  await dsPage.locator('er-business-form er-detail-drawer aside').waitFor({ state: 'detached' });
+
+  // 8. Balance Sheet Manage Fields computed typography, custom-name error, nested top-layer-only Escape
+  await dsPage.goto(base + 'audited-accounts?tab=balance-sheet');
+  await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
+  await dsPage.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Service/ }).check();
+  await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
+  await dsPage.getByRole('button', { name: 'Review assessment', exact: true }).click();
+  await dsPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await dsPage.goto(base + 'audited-accounts?tab=balance-sheet');
+  await dsPage.getByText('Step 3 of 10', { exact: true }).waitFor();
+  await dsPage.getByRole('button', { name: 'Manage Fields' }).first().click();
+  const createToggle = dsPage.locator('.er-mf-create-toggle').first();
+  await createToggle.waitFor();
+  const createToggleStyle = await createToggle.evaluate((el) => {
+    const span = el.querySelector('span') || el;
+    const s = getComputedStyle(span);
+    return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, fontFamily: s.fontFamily };
+  });
+  assert.equal(createToggleStyle.fontSize, '16px', 'Manage Fields Create New uses 16px token');
+  assert.equal(createToggleStyle.fontWeight, '600', 'Manage Fields Create New uses 600 weight');
+  assert.equal(createToggleStyle.color, 'rgb(20, 93, 160)', 'Manage Fields Create New uses #145DA0');
+  assert.match(createToggleStyle.fontFamily, /Poppins/i);
+
+  await dsPage.getByRole('button', { name: 'Create', exact: true }).click();
+  await dsPage.locator('#er-mf-custom-name-error').waitFor();
+  const customInput = dsPage.locator('#er-mf-custom-name');
+  assert.equal(await customInput.getAttribute('aria-invalid'), 'true');
+  assert.equal(await customInput.getAttribute('aria-describedby'), 'er-mf-custom-name-error');
+  assert.equal(await dsPage.locator('#er-mf-custom-name-error').isVisible(), true);
+
+  // Dirty Manage Fields drawer -> Escape opens discard confirm -> Escape closes ONLY confirm
+  const firstUnlockedCheckbox = dsPage.locator('.er-mf-list input[type="checkbox"]:not([disabled])').first();
+  await firstUnlockedCheckbox.click();
+  await dsPage.keyboard.press('Escape');
+  const discardConfirm = dsPage.locator('er-confirm-dialog [role="alertdialog"]');
+  await discardConfirm.waitFor();
+  assert.equal(await dsPage.locator('er-manage-fields-modal er-detail-drawer aside').isVisible(), true, 'Manage Fields stays open behind confirm');
+  await dsPage.keyboard.press('Escape');
+  await discardConfirm.waitFor({ state: 'detached' });
+  assert.equal(await dsPage.locator('er-manage-fields-modal er-detail-drawer aside').isVisible(), true, 'top-layer-only Escape leaves Manage Fields open');
+  await dsPage.getByRole('button', { name: 'Close Manage Fields dialog' }).click();
+  await discardConfirm.waitFor();
+  await discardConfirm.getByRole('button', { name: 'Discard Changes', exact: true }).click();
+  await dsPage.locator('er-manage-fields-modal er-detail-drawer aside').waitFor({ state: 'detached' });
+
+  // 9. Auditor Report 12px + custom text color + highlight save -> reload -> preview & print
+  await dsPage.goto(base + 'audited-accounts?tab=auditor-report');
+  await dsPage.getByRole('button', { name: 'Create new auditor’s report', exact: true }).first().click();
+  await dsPage.locator('#er-tb-size').selectOption('12px');
+  await dsPage.locator('input.er-tb-color-input').evaluate((el) => {
+    el.value = '#0f487d';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await dsPage.getByRole('button', { name: 'Toggle text highlight', exact: true }).click();
+  await dsPage.locator('#er-rep-opinion-intro').fill('Audited financial statements test introduction.');
+  await dsPage.locator('#er-rep-opinion-conclusion').fill('In our opinion the statements present a true and fair view.');
+  await dsPage.locator('#er-rep-basis').fill('Conducted in accordance with International Standards on Auditing.');
+  await dsPage.getByRole('button', { name: 'Go to Next Step', exact: true }).click();
+  await dsPage.locator('#er-sig-tin-0').fill('100000000003');
+  await dsPage.getByRole('button', { name: 'Lookup signatory 1', exact: true }).click();
+  await dsPage.getByRole('button', { name: 'Go to Next Step', exact: true }).click();
+  const editorPreviewStyle = await dsPage.locator('er-auditor-report-editor-modal .er-report-prose').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontSize: s.fontSize, color: s.color, backgroundColor: s.backgroundColor };
+  });
+  assert.deepEqual(editorPreviewStyle, { fontSize: '12px', color: 'rgb(15, 72, 125)', backgroundColor: 'rgb(255, 251, 235)' });
+  await dsPage.getByRole('button', { name: 'Save Report', exact: true }).click();
+  await dsPage.getByRole('button', { name: "Auditor's Report View", exact: true }).waitFor();
+  await dsPage.reload();
+  await dsPage.getByRole('button', { name: "Auditor's Report View", exact: true }).click();
+  await dsPage.locator('#section-auditors-report .er-report-prose').waitFor();
+  const fullViewStyle = await dsPage.locator('#section-auditors-report .er-report-prose').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontSize: s.fontSize, color: s.color, backgroundColor: s.backgroundColor };
+  });
+  assert.deepEqual(fullViewStyle, { fontSize: '12px', color: 'rgb(15, 72, 125)', backgroundColor: 'rgb(255, 251, 235)' }, '12px + custom color + highlight survive reload & preview');
+  await dsPage.emulateMedia({ media: 'print' });
+  const printStyle = await dsPage.locator('#section-auditors-report .er-report-prose').evaluate((el) => {
+    const s = getComputedStyle(el);
+    const hideEl = document.querySelector('.er-print-hide');
+    return {
+      fontSize: s.fontSize,
+      color: s.color,
+      backgroundColor: s.backgroundColor,
+      printHideDisplay: hideEl ? getComputedStyle(hideEl).display : 'none',
+    };
+  });
+  assert.equal(printStyle.fontSize, '12px', 'print media preserves 12px report prose');
+  assert.equal(printStyle.color, 'rgb(15, 72, 125)', 'print media preserves custom text color');
+  assert.equal(printStyle.backgroundColor, 'rgb(255, 251, 235)', 'print media preserves highlight');
+  assert.equal(printStyle.printHideDisplay, 'none', 'print media hides print-hide controls');
+  await dsPage.emulateMedia({ media: 'screen' });
+
+  // 10. Rev10 Capital Gain panel desktop nonblocking, resize across 1024px, tablet/phone blocking & Escape
+  await dsPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
+  await dsPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').waitFor();
+  await dsPage.locator('[data-rhead="capitalGain"]').check();
+  await dsPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await dsPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  const revAddBtn = dsPage.locator('.r-income-card-actions [data-act="r-gain-add"]');
+  await revAddBtn.click();
+  const revBackdrop = dsPage.locator('#r-gain-modal-backdrop');
+  const revDialog = dsPage.locator('#r-gain-modal-backdrop .r-gain-modal');
+  await revBackdrop.waitFor();
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'false', 'Rev10 desktop panel is nonblocking');
+  assert.equal(await dsPage.locator('.r-workspace.has-r-gain-panel').count(), 1, 'workspace reserves right dock width');
+  const hitOutsidePanel = await dsPage.evaluate(() => {
+    const el = document.elementFromPoint(180, 300);
+    const backdrop = document.getElementById('r-gain-modal-backdrop');
+    return Boolean(el && backdrop && !backdrop.contains(el));
+  });
+  assert.equal(hitOutsidePanel, true, 'desktop workspace outside Rev10 panel is clickable');
+  await dsPage.locator('#r-gain-modal-type').fill('Transfer of property (Land Only)');
+  await dsPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').focus();
+  assert.equal(
+    await dsPage.evaluate(() => document.activeElement?.getAttribute('data-id')),
+    'assessment',
+    'keyboard focus can leave nonblocking Rev10 desktop panel',
+  );
+  // Resize across 1024px: 1440 -> 768 -> 390 -> 1440 retaining draft text
+  await dsPage.setViewportSize({ width: 768, height: 1024 });
+  await dsPage.waitForTimeout(50);
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'true', 'Rev10 tablet panel is blocking');
+  assert.equal(await dsPage.locator('#r-gain-modal-type').inputValue(), 'Transfer of property (Land Only)');
+  await dsPage.locator('#r-gain-modal-type').focus();
+  await dsPage.keyboard.press('Shift+Tab');
+  assert.equal(await revDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab trapped on tablet');
+  await dsPage.setViewportSize({ width: 390, height: 844 });
+  await dsPage.waitForTimeout(50);
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'true', 'Rev10 phone panel is blocking');
+  const phonePanelWidth = await revDialog.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  assert.equal(phonePanelWidth, 390, 'Rev10 phone panel is full width');
+  assert.equal(await dsPage.locator('#r-gain-modal-type').inputValue(), 'Transfer of property (Land Only)');
+  await dsPage.setViewportSize({ width: 1440, height: 900 });
+  await dsPage.waitForTimeout(50);
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'false', 'Rev10 resizing back to desktop restores nonblocking mode');
+  assert.equal(await dsPage.locator('#r-gain-modal-type').inputValue(), 'Transfer of property (Land Only)');
+  await dsPage.keyboard.press('Escape');
+  await revBackdrop.waitFor({ state: 'detached' });
+  await dsPage.waitForTimeout(40);
+  assert.equal(await revAddBtn.evaluate((el) => document.activeElement === el), true, 'Rev10 Escape restores focus to Add button');
+
+  // 11. 5-breakpoint overflow matrix across key real screens
+  const overflowRoutes = [
+    base,
+    base + 'home',
+    base + 'design-system',
+    base + 'audited-accounts?tab=balance-sheet',
+    base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular',
+  ];
+  const overflowViewports = [
+    { width: 320, height: 740 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ];
+  for (const vp of overflowViewports) {
+    await dsPage.setViewportSize(vp);
+    for (const url of overflowRoutes) {
+      await dsPage.goto(url);
+      await dsPage.waitForTimeout(120);
+      const overflow = await dsPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.equal(overflow <= 1, true, `overflow ${overflow}px at ${vp.width}x${vp.height} on ${url}`);
+    }
+  }
+  assert.deepEqual(dsErrors, []);
+  await dsContext.close();
+
+  // 12. 200% zoom equivalent (720x450 logical viewport @ deviceScaleFactor: 2)
+  const zoomContext = await browser.newContext({ viewport: { width: 720, height: 450 }, deviceScaleFactor: 2 });
+  const zoomPage = await zoomContext.newPage();
+  const zoomErrors = [];
+  zoomPage.on('pageerror', (error) => zoomErrors.push(error.message));
+  for (const url of [base, base + 'home', base + 'design-system', base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular']) {
+    await zoomPage.goto(url);
+    await zoomPage.waitForTimeout(120);
+    const overflow = await zoomPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(overflow <= 1, true, `200%-zoom equivalent overflow ${overflow}px on ${url}`);
+  }
+  assert.deepEqual(zoomErrors, []);
+  await zoomContext.close();
+
+  // 13. Offline external Google Fonts fallback (app-origin errors must stay empty)
+  const offlineContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const offlinePage = await offlineContext.newPage();
+  const offlineAppErrors = [];
+  await offlinePage.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  offlinePage.on('pageerror', (error) => offlineAppErrors.push(error.message));
+  offlinePage.on('requestfailed', (request) => {
+    if (request.url().startsWith(base)) {
+      offlineAppErrors.push(`app request failed: ${request.url()}`);
+    }
+  });
+  await offlinePage.goto(base);
+  await offlinePage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
+  const offlineFont = await offlinePage.evaluate(async () => {
+    await document.fonts.ready;
+    return getComputedStyle(document.querySelector('.tp-app') || document.body).fontFamily;
+  });
+  assert.match(offlineFont, /Poppins/i, 'bundled Poppins remains active with external fonts blocked');
+  await offlinePage.goto(base + 'home');
+  await offlinePage.locator('.er-dashboard').waitFor();
+  assert.deepEqual(offlineAppErrors, []);
+  await offlineContext.close();
+
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {
   await browser?.close();

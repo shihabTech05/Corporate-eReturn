@@ -7,7 +7,7 @@
   [stepLabel]="stepHeaderLabel"
   [progressPercent]="stepProgressPercent"
   closeAriaLabel="Close Add Audit Report dialog"
-  [closeOnEscape]="!discardDialogOpen()"
+  [closeOnEscape]="!discardDialogOpen() && pendingTxtImport() === null"
   (closed)="requestCancel()"
 >
   <!-- Compact Step Selector (progress line sits in panel header) -->
