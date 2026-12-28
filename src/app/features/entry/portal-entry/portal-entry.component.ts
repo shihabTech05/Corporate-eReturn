@@ -133,8 +133,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   ];
 
   private readonly translations: Record<string, { en: string; bn: string }> = {
-    taxpayerServices: { en: 'Taxpayer Services', bn: 'করদাতা সেবাসমূহ' },
-    serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর করদাতা সেবা পোর্টালসমূহ' },
+    taxpayerServices: { en: 'Taxpayer Services', bn: 'অনলাইন কর সেবা' },
+    serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর অনলাইন কর সেবা পোর্টাল' },
     taxSupport: { en: 'Contact tax support', bn: 'কর সহায়তায় যোগাযোগ করুন' },
     helpLine: { en: 'Helpline 16555', bn: 'হেল্পলাইন ১৬৫৫৫' },
     registeredPrompt: { en: 'Are you registered in eReturn System?', bn: 'আপনি কি ই-রিটার্ন সিস্টেমে নিবন্ধিত?' },
@@ -142,7 +142,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     alreadyRegistered: { en: 'I am already registered', bn: 'আমি ইতিমধ্যে নিবন্ধিত' },
     notRegistered: { en: 'I am not yet registered', bn: 'আমি এখনো নিবন্ধিত নই' },
     close: { en: 'Close dialog', bn: 'ডায়ালগ বন্ধ করুন' },
-    backPortal: { en: 'Back to Taxpayer Services', bn: 'করদাতা সেবায় ফিরে যান' },
+    backPortal: { en: 'Back to Taxpayer Services', bn: 'কর সেবা পোর্টালে ফিরে যান' },
     signIn: { en: 'Sign in', bn: 'সাইন ইন করুন' },
     signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন করুন' },
     signInSub: { en: 'Sign in with your 12-digit TIN and password.', bn: 'আপনার ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।' },
