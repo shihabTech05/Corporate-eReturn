@@ -407,12 +407,12 @@ try {
     }));
   });
   const handoffPage = await handoff.newPage();
-  await handoffPage.goto(base);
+  await handoffPage.goto(base + 'home');
   // Incomplete assessment "Start assessment" CTA stays inside Angular tax-assessment flow instead of jumping to rev10.html
   await handoffPage.getByRole('button', { name: 'Start assessment', exact: true }).click();
   await handoffPage.waitForURL(/\/regular-return\?start=assessment/);
   await handoffPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
-  await handoffPage.goto(base);
+  await handoffPage.goto(base + 'home');
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
   await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
@@ -431,7 +431,7 @@ try {
   await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
   await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
 
-  await handoffPage.goto(base);
+  await handoffPage.goto(base + 'home');
   await handoffPage.evaluate(() => {
     const business = JSON.parse(localStorage.getItem('er_v13_businesses'));
     business.data.selectedBusinessId = 'biz-meghna';
@@ -451,7 +451,7 @@ try {
   });
   assert.deepEqual(isolatedEntries, []);
 
-  await handoffPage.goto(base);
+  await handoffPage.goto(base + 'home');
   await handoffPage.evaluate(() => {
     const business = JSON.parse(localStorage.getItem('er_v13_businesses'));
     business.data.selectedBusinessId = 'biz-shapla';
