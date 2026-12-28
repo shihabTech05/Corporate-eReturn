@@ -51,6 +51,8 @@ export class AppShellLayoutComponent {
       'tax-record': '/tax-record',
       'audited-accounts': '/audited-accounts',
       'income-computation': '/income-computation',
+      notifications: '/notifications',
+      profile: '/profile',
     };
 
     const target = routeMap[item.id] ?? '/home';
@@ -83,6 +85,10 @@ export class AppShellLayoutComponent {
       this.shell.activeSidebarId.set('revised-return');
     } else if (url.startsWith('/tax-record')) {
       this.shell.activeSidebarId.set('tax-record');
+    } else if (url.startsWith('/notifications')) {
+      this.shell.activeSidebarId.set('notifications');
+    } else if (url.startsWith('/profile')) {
+      this.shell.activeSidebarId.set('profile');
     } else if (url.startsWith('/regular-return')) {
       this.shell.activeSidebarId.set('home');
     } else if (url.startsWith('/audited-accounts')) {

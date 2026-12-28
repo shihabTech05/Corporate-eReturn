@@ -15,6 +15,7 @@ export interface SidebarNavItem {
   readonly icon: string;
   readonly route?: string;
   readonly badge?: string;
+  readonly badgeCount?: number;
   readonly disabled?: boolean;
   readonly disabledReason?: string;
   readonly children?: readonly SidebarNavItem[];

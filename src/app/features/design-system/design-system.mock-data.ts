@@ -33,6 +33,11 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     label: 'Income Computation Sheet',
     icon: 'bi-calculator',
   },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    icon: 'bi-bell',
+  },
 ];
 
 export const BATCH0_WORKSPACE_TABS: readonly WorkspaceTabItem[] = [

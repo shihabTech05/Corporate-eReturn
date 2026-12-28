@@ -1,0 +1,553 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AppLanguage } from '../../core/state/language.rules';
+import { LanguageService } from '../../core/state/language.service';
+import { ProfileValidationErrors } from '../../core/state/profile.rules';
+import { ProfileService } from '../../core/state/profile.service';
+import { ShellStateService } from '../../core/state/shell-state.service';
+import { ToastService } from '../../core/state/toast.service';
+import { BusinessStateService } from '../business/business-state.service';
+import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
+
+@Component({
+  selector: 'er-profile-view',
+  standalone: true,
+  imports: [CommonModule, FormsModule, AppButtonComponent, FormFieldComponent, ConfirmDialogComponent],
+  template: `
+    <section class="er-page-shell" aria-labelledby="er-profile-heading">
+      <header class="er-profile-hero">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="er-profile-avatar" aria-hidden="true">{{ profileService.initials() }}</div>
+            <div class="min-w-0">
+              <h1 id="er-profile-heading" class="er-page-title mb-0">
+                {{ profileService.profile().displayName }}
+              </h1>
+              <p class="er-profile-meta mb-0">
+                {{ profileService.profile().designation }} · eTIN {{ profileService.profile().eTin }}
+              </p>
+              <p class="er-profile-company mb-0">
+                {{ i18n.t('profile.activeCompany') }}:
+                <strong>{{ activeBusinessName() }}</strong>
+                · AY {{ shell.selectedAssessmentYear() }}
+              </p>
+            </div>
+          </div>
+
+          <er-button
+            [label]="i18n.t('profile.manageBusiness')"
+            variant="secondary"
+            size="md"
+            icon="bi-building"
+            (clicked)="openManageBusiness()"
+          />
+        </div>
+      </header>
+
+      <div class="er-profile-grid">
+        <form class="er-profile-card" (ngSubmit)="saveProfile()" novalidate>
+          <div class="er-card-header">
+            <h2 class="er-card-title mb-1">{{ i18n.t('profile.sectionRep') }}</h2>
+            <p class="er-card-subtitle mb-0">{{ i18n.t('profile.sectionRepDesc') }}</p>
+          </div>
+
+          <div class="er-form-grid">
+            <er-form-field
+              [label]="i18n.t('profile.displayName')"
+              controlId="profile-display-name"
+              [required]="true"
+              [error]="errors().displayName ?? null"
+            >
+              <input
+                id="profile-display-name"
+                name="displayName"
+                type="text"
+                class="form-control"
+                [(ngModel)]="draftName"
+                [class.is-invalid]="!!errors().displayName"
+                autocomplete="name"
+              />
+            </er-form-field>
+
+            <er-form-field
+              [label]="i18n.t('profile.designation')"
+              controlId="profile-designation"
+              [required]="true"
+              [error]="errors().designation ?? null"
+            >
+              <input
+                id="profile-designation"
+                name="designation"
+                type="text"
+                class="form-control"
+                [(ngModel)]="draftDesignation"
+                [class.is-invalid]="!!errors().designation"
+                autocomplete="organization-title"
+              />
+            </er-form-field>
+
+            <er-form-field
+              [label]="i18n.t('profile.email')"
+              controlId="profile-email"
+              [required]="true"
+              [error]="errors().email ?? null"
+            >
+              <input
+                id="profile-email"
+                name="email"
+                type="email"
+                class="form-control"
+                [(ngModel)]="draftEmail"
+                [class.is-invalid]="!!errors().email"
+                autocomplete="email"
+              />
+            </er-form-field>
+
+            <er-form-field
+              [label]="i18n.t('profile.mobile')"
+              controlId="profile-mobile"
+              [required]="true"
+              [hint]="i18n.t('profile.mobileHint')"
+              [error]="errors().mobile ?? null"
+            >
+              <input
+                id="profile-mobile"
+                name="mobile"
+                type="tel"
+                class="form-control"
+                [(ngModel)]="draftMobile"
+                [class.is-invalid]="!!errors().mobile"
+                autocomplete="tel"
+              />
+            </er-form-field>
+
+            <er-form-field
+              [label]="i18n.t('profile.etin')"
+              controlId="profile-etin"
+              [required]="true"
+              [hint]="i18n.t('profile.etinHint')"
+              [error]="errors().eTin ?? null"
+            >
+              <input
+                id="profile-etin"
+                name="eTin"
+                type="text"
+                inputmode="numeric"
+                maxlength="12"
+                class="form-control"
+                [(ngModel)]="draftEtin"
+                [class.is-invalid]="!!errors().eTin"
+              />
+            </er-form-field>
+
+            <er-form-field
+              [label]="i18n.t('profile.circle')"
+              controlId="profile-circle"
+              [showOptionalTag]="true"
+            >
+              <input
+                id="profile-circle"
+                name="circle"
+                type="text"
+                class="form-control"
+                [(ngModel)]="draftCircle"
+              />
+            </er-form-field>
+
+            <er-form-field
+              class="er-form-field--full"
+              [label]="i18n.t('profile.zone')"
+              controlId="profile-zone"
+              [showOptionalTag]="true"
+            >
+              <input
+                id="profile-zone"
+                name="zone"
+                type="text"
+                class="form-control"
+                [(ngModel)]="draftZone"
+              />
+            </er-form-field>
+          </div>
+
+          <div class="er-card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="er-saved-meta">
+              {{ i18n.t('profile.savedAt') }}: {{ profileService.profile().updatedAtLabel }}
+            </span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <er-button
+                [label]="i18n.t('profile.reset')"
+                variant="secondary"
+                size="md"
+                (clicked)="resetDraft()"
+              />
+              <er-button
+                type="submit"
+                [label]="i18n.t('profile.save')"
+                variant="primary"
+                size="xl"
+                icon="bi-check2"
+              />
+            </div>
+          </div>
+        </form>
+
+        <div class="d-flex flex-column gap-3">
+          <section class="er-profile-card">
+            <div class="er-card-header">
+              <h2 class="er-card-title mb-1">{{ i18n.t('profile.sectionPrefs') }}</h2>
+              <p class="er-card-subtitle mb-0">{{ i18n.t('profile.sectionPrefsDesc') }}</p>
+            </div>
+
+            <div class="er-pref-row">
+              <span class="er-pref-label">{{ i18n.t('profile.langLabel') }}</span>
+              <div class="er-lang-segmented" role="group" [attr.aria-label]="i18n.t('profile.langLabel')">
+                <button
+                  type="button"
+                  class="er-lang-option"
+                  [class.is-active]="!i18n.isBangla()"
+                  [attr.aria-pressed]="!i18n.isBangla()"
+                  (click)="switchLanguage('en')"
+                >
+                  {{ i18n.t('profile.langEn') }}
+                </button>
+                <button
+                  type="button"
+                  class="er-lang-option"
+                  [class.is-active]="i18n.isBangla()"
+                  [attr.aria-pressed]="i18n.isBangla()"
+                  (click)="switchLanguage('bn')"
+                >
+                  {{ i18n.t('profile.langBn') }}
+                </button>
+              </div>
+            </div>
+
+            <div class="er-pref-row">
+              <span class="er-pref-label">{{ i18n.t('profile.ayLabel') }}</span>
+              <span class="er-pref-value">AY {{ shell.selectedAssessmentYear() }}</span>
+            </div>
+
+            <div class="er-local-note">
+              <i class="bi bi-shield-check" aria-hidden="true"></i>
+              <span>{{ i18n.t('profile.localNotice') }}</span>
+            </div>
+          </section>
+
+          <section class="er-profile-card">
+            <div class="er-card-header">
+              <h2 class="er-card-title mb-1">{{ i18n.t('profile.sectionAccount') }}</h2>
+              <p class="er-card-subtitle mb-0">{{ i18n.t('profile.sectionAccountDesc') }}</p>
+            </div>
+
+            <div class="d-flex justify-content-start">
+              <er-button
+                [label]="i18n.t('profile.logoutBtn')"
+                variant="destructive-outline"
+                size="md"
+                icon="bi-box-arrow-right"
+                (clicked)="logoutDialogOpen.set(true)"
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <er-confirm-dialog
+      [open]="logoutDialogOpen()"
+      [centered]="true"
+      [title]="i18n.t('logout.title')"
+      [message]="i18n.t('logout.message')"
+      [confirmLabel]="i18n.t('logout.confirm')"
+      [cancelLabel]="i18n.t('logout.cancel')"
+      variant="destructive"
+      (confirmed)="confirmLogout()"
+      (cancelled)="logoutDialogOpen.set(false)"
+    />
+  `,
+  styles: [
+    `
+      .er-page-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 100%;
+      }
+
+      .er-profile-hero,
+      .er-profile-card {
+        background: var(--er-bg-surface);
+        border: 1px solid var(--er-border);
+        border-radius: var(--er-radius-lg);
+        padding: 22px 24px;
+        box-shadow: var(--er-shadow-xs);
+      }
+
+      .er-profile-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: var(--er-primary-soft);
+        border: 1px solid var(--er-info-border);
+        color: var(--er-primary);
+        font-size: 1.2rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .er-page-title {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--er-ink);
+        letter-spacing: -0.02em;
+      }
+
+      .er-profile-meta {
+        font-size: 0.88rem;
+        color: var(--er-ink-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .er-profile-company {
+        font-size: 0.84rem;
+        color: var(--er-ink-muted);
+      }
+
+      .er-profile-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .er-card-header {
+        margin-bottom: 18px;
+      }
+
+      .er-card-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--er-ink);
+      }
+
+      .er-card-subtitle {
+        font-size: 0.85rem;
+        color: var(--er-ink-secondary);
+      }
+
+      .er-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 16px;
+      }
+
+      .er-form-field--full {
+        grid-column: 1 / -1;
+      }
+
+      .er-card-footer {
+        margin-top: 8px;
+        padding-top: 16px;
+        border-top: 1px solid var(--er-border);
+      }
+
+      .er-saved-meta {
+        font-size: 0.8rem;
+        color: var(--er-ink-muted);
+      }
+
+      .er-pref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0;
+        border-top: 1px solid var(--er-border);
+      }
+
+      .er-pref-label {
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--er-ink);
+      }
+
+      .er-pref-value {
+        font-size: 0.88rem;
+        color: var(--er-ink-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .er-lang-segmented {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--er-bg-subtle);
+        border: 1px solid var(--er-border);
+        gap: 2px;
+      }
+
+      .er-lang-option {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--er-ink-secondary);
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.14s ease, color 0.14s ease;
+
+        &.is-active {
+          background: var(--er-bg-surface);
+          color: var(--er-primary);
+          font-weight: 600;
+          box-shadow: var(--er-shadow-xs);
+        }
+      }
+
+      .er-local-note {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--er-bg-subtle);
+        border: 1px solid var(--er-border);
+        color: var(--er-ink-secondary);
+        font-size: 0.8rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+
+        .bi {
+          color: var(--er-primary);
+          margin-top: 2px;
+          flex-shrink: 0;
+        }
+      }
+
+      @media (max-width: 1080px) {
+        .er-profile-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .er-profile-hero,
+        .er-profile-card {
+          padding: 18px 16px;
+        }
+
+        .er-form-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .er-lang-option {
+          min-height: 44px;
+        }
+      }
+    `,
+  ],
+})
+export class ProfileViewComponent {
+  protected readonly profileService = inject(ProfileService);
+  protected readonly i18n = inject(LanguageService);
+  protected readonly shell = inject(ShellStateService);
+  private readonly businesses = inject(BusinessStateService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+
+  protected readonly activeBusinessName = computed(
+    () => this.businesses.selectedBusiness()?.name ?? this.shell.activeBusinessName(),
+  );
+  protected readonly errors = signal<ProfileValidationErrors>({});
+  protected readonly logoutDialogOpen = signal<boolean>(false);
+
+  protected draftName = '';
+  protected draftDesignation = '';
+  protected draftEmail = '';
+  protected draftMobile = '';
+  protected draftEtin = '';
+  protected draftCircle = '';
+  protected draftZone = '';
+
+  constructor() {
+    this.syncDraftFromStore();
+  }
+
+  private syncDraftFromStore(): void {
+    const p = this.profileService.profile();
+    this.draftName = p.displayName;
+    this.draftDesignation = p.designation;
+    this.draftEmail = p.email;
+    this.draftMobile = p.mobile;
+    this.draftEtin = p.eTin;
+    this.draftCircle = p.circle;
+    this.draftZone = p.zone;
+    this.errors.set({});
+  }
+
+  saveProfile(): void {
+    const result = this.profileService.saveProfile({
+      displayName: this.draftName,
+      designation: this.draftDesignation,
+      email: this.draftEmail,
+      mobile: this.draftMobile,
+      eTin: this.draftEtin,
+      circle: this.draftCircle,
+      zone: this.draftZone,
+    });
+
+    if (!result.validation.isValid) {
+      this.errors.set(result.validation.errors);
+      return;
+    }
+
+    this.syncDraftFromStore();
+    this.toast.show(
+      this.i18n.t('profile.toastSaved'),
+      'success',
+      this.i18n.t('profile.toastSavedDetail'),
+    );
+  }
+
+  resetDraft(): void {
+    this.syncDraftFromStore();
+    this.toast.show(this.i18n.t('profile.toastReset'), 'info');
+  }
+
+  switchLanguage(lang: AppLanguage): void {
+    if (this.i18n.lang() === lang) {
+      return;
+    }
+    this.i18n.setLanguage(lang);
+    this.toast.show(
+      this.i18n.t('lang.switchedTitle'),
+      'info',
+      this.i18n.t('lang.switchedDetail'),
+    );
+  }
+
+  openManageBusiness(): void {
+    void this.router.navigate(['/businesses']);
+  }
+
+  confirmLogout(): void {
+    this.logoutDialogOpen.set(false);
+    this.shell.closeMobileSidebar();
+    this.toast.show(
+      this.i18n.t('logout.toastTitle'),
+      'info',
+      this.i18n.t('logout.toastDetail'),
+    );
+    void this.router.navigate(['/']);
+  }
+}

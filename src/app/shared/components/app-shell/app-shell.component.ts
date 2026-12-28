@@ -12,7 +12,11 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { SidebarNavItem } from '../../../core/models/ui.models';
+import { LanguageService } from '../../../core/state/language.service';
+import { NotificationsService } from '../../../core/state/notifications.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
+import { ToastService } from '../../../core/state/toast.service';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { ToastContainerComponent } from '../toast-container/toast-container.component';
 
 export type ReturnMenuChoice = 'regular-return' | 'audited-accounts';
@@ -20,12 +24,15 @@ export type ReturnMenuChoice = 'regular-return' | 'audited-accounts';
 @Component({
   selector: 'er-app-shell',
   standalone: true,
-  imports: [CommonModule, ToastContainerComponent],
+  imports: [CommonModule, ToastContainerComponent, ConfirmDialogComponent],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })
 export class AppShellComponent {
   protected readonly shell = inject(ShellStateService);
+  protected readonly i18n = inject(LanguageService);
+  protected readonly notifications = inject(NotificationsService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
 
@@ -42,6 +49,57 @@ export class AppShellComponent {
   protected expandedGroupIds = new Set<string>([]);
   protected readonly desktopMenuOpen = signal<boolean>(false);
   protected readonly mobileMenuOpen = signal<boolean>(false);
+  protected readonly logoutDialogOpen = signal<boolean>(false);
+
+  navLabel(item: SidebarNavItem): string {
+    return this.i18n.navLabel(item.id, item.label);
+  }
+
+  navCount(item: SidebarNavItem): number | null {
+    if (typeof item.badgeCount === 'number') {
+      return item.badgeCount > 0 ? item.badgeCount : null;
+    }
+    if (item.id === 'notifications') {
+      const count = this.notifications.unreadCount();
+      return count > 0 ? count : null;
+    }
+    return null;
+  }
+
+  openProfile(): void {
+    this.desktopMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
+    this.shell.closeMobileSidebar();
+    this.shell.setActiveSidebar('profile');
+    void this.router.navigate(['/profile']);
+  }
+
+  toggleLanguage(): void {
+    this.i18n.toggle();
+    this.toast.show(
+      this.i18n.t('lang.switchedTitle'),
+      'info',
+      this.i18n.t('lang.switchedDetail'),
+    );
+  }
+
+  requestLogout(): void {
+    this.desktopMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
+    this.shell.closeMobileSidebar();
+    this.logoutDialogOpen.set(true);
+  }
+
+  confirmLogout(): void {
+    this.logoutDialogOpen.set(false);
+    this.shell.closeMobileSidebar();
+    this.toast.show(
+      this.i18n.t('logout.toastTitle'),
+      'info',
+      this.i18n.t('logout.toastDetail'),
+    );
+    void this.router.navigate(['/']);
+  }
 
   goHome(): void {
     this.desktopMenuOpen.set(false);

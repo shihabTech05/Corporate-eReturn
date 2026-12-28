@@ -12,6 +12,7 @@ import {
   ViewChild,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { PanelStateService } from '../../../core/state/panel-state.service';
 import { AppButtonComponent } from '../app-button/app-button.component';
@@ -276,6 +277,13 @@ export class ConfirmDialogComponent implements OnChanges, OnDestroy {
   @Input() confirmLabel = 'Confirm';
   @Input() cancelLabel = 'Cancel';
   @Input() variant: 'primary' | 'destructive' = 'primary';
+  private readonly centeredSignal = signal(false);
+  @Input() set centered(value: boolean) {
+    this.centeredSignal.set(value);
+  }
+  get centered(): boolean {
+    return this.centeredSignal();
+  }
 
   @Output() confirmed = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
@@ -291,10 +299,10 @@ export class ConfirmDialogComponent implements OnChanges, OnDestroy {
   protected readonly isMobile = computed(() => this.panelState.mode() === 'mobile');
   protected readonly isTablet = computed(() => this.panelState.mode() === 'tablet');
   protected readonly isCenteredModal = computed(
-    () => !this.isMobile() && this.panelState.hasModalOverlay(),
+    () => !this.isMobile() && (this.centeredSignal() || this.panelState.hasModalOverlay()),
   );
   protected readonly isBlocking = computed(
-    () => this.panelState.mode() !== 'docked' || this.panelState.hasModalOverlay(),
+    () => this.centeredSignal() || this.panelState.mode() !== 'docked' || this.panelState.hasModalOverlay(),
   );
 
   ngOnChanges(changes: SimpleChanges): void {

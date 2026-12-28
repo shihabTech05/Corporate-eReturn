@@ -1,4 +1,4 @@
-<a class="er-skip-link" href="#main-content">Skip to main content</a>
+<a class="er-skip-link" href="#main-content">{{ i18n.t('shell.skipToMain') }}</a>
 
 <div class="er-v13-shell min-vh-100" [class.er-v13-shell--workspace]="shell.isWorkspaceRoute()">
   @if (!shell.isWorkspaceRoute()) {
@@ -19,7 +19,7 @@
         <select
           id="er-mobile-ay"
           class="form-select form-select-sm er-mobile-ay-select"
-          aria-label="Assessment Year"
+          [attr.aria-label]="i18n.t('shell.assessmentYear')"
           [value]="shell.selectedAssessmentYear()"
           (change)="onYearChange($event)"
         >
@@ -31,7 +31,7 @@
         <button
           type="button"
           class="er-mobile-menu-btn"
-          [attr.aria-label]="shell.mobileSidebarOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+          [attr.aria-label]="shell.mobileSidebarOpen() ? i18n.t('shell.closeMenu') : i18n.t('shell.openMenu')"
           [attr.aria-expanded]="shell.mobileSidebarOpen()"
           (click)="shell.mobileSidebarOpen() ? shell.closeMobileSidebar() : shell.openMobileSidebar()"
         >
@@ -70,7 +70,7 @@
           >
             <span class="d-inline-flex align-items-center gap-2">
               <i class="bi bi-plus-circle" aria-hidden="true"></i>
-              <span>My Tax Return</span>
+              <span>{{ i18n.t('shell.myTaxReturn') }}</span>
             </span>
             <i
               class="bi"
@@ -84,7 +84,7 @@
             <div
               class="er-return-menu er-return-menu--desktop"
               role="menu"
-              aria-label="My Tax Return options"
+              [attr.aria-label]="i18n.t('shell.myTaxReturn')"
               (keydown)="onReturnMenuKeydown($event, 'desktop')"
             >
               <button
@@ -97,8 +97,8 @@
                   <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
                 </span>
                 <span class="text-start">
-                  <span class="d-block fw-semibold">Regular eReturn</span>
-                  <span class="d-block er-return-menu-sub">Assessment details &amp; return setup</span>
+                  <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
+                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSub') }}</span>
                 </span>
               </button>
               <button
@@ -111,15 +111,15 @@
                   <i class="bi bi-journal-check" aria-hidden="true"></i>
                 </span>
                 <span class="text-start">
-                  <span class="d-block fw-semibold">Audited Accounts</span>
-                  <span class="d-block er-return-menu-sub">Open audited statements workspace</span>
+                  <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
+                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
                 </span>
               </button>
             </div>
           }
         </div>
 
-        <!-- 3. White Nav Card (exact 4 items) -->
+        <!-- 3. White Nav Card (with plain right-aligned unread count on Notifications) -->
         <nav class="er-nav-card" aria-label="Portal sections">
           @for (item of navItems; track item.id) {
             <div class="er-nav-group">
@@ -133,7 +133,7 @@
               >
                 <span class="d-inline-flex align-items-center gap-3 min-w-0">
                   <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
-                  <span class="er-v13-nav-label">{{ item.label }}</span>
+                  <span class="er-v13-nav-label">{{ navLabel(item) }}</span>
                 </span>
                 @if (item.children?.length) {
                   <i
@@ -142,6 +142,8 @@
                     [class.bi-chevron-right]="!isGroupExpanded(item.id)"
                     aria-hidden="true"
                   ></i>
+                } @else if (navCount(item); as count) {
+                  <span class="er-nav-count">{{ count }}</span>
                 }
               </button>
 
@@ -155,7 +157,7 @@
                       [attr.aria-current]="shell.activeSidebarId() === child.id ? 'page' : null"
                       (click)="onNavClick(child)"
                     >
-                      {{ child.label }}
+                      {{ navLabel(child) }}
                     </button>
                   }
                 </div>
@@ -163,6 +165,41 @@
             </div>
           }
         </nav>
+
+        <!-- 4. Bottom Floating Utility Card (Profile, Language, Logout) -->
+        <div class="er-utility-card" aria-label="Account and preferences">
+          <button
+            type="button"
+            class="er-utility-row"
+            [class.is-active]="shell.activeSidebarId() === 'profile'"
+            [attr.aria-current]="shell.activeSidebarId() === 'profile' ? 'page' : null"
+            (click)="openProfile()"
+          >
+            <i class="bi bi-person er-utility-icon" aria-hidden="true"></i>
+            <span class="er-utility-label">{{ i18n.t('utility.profile') }}</span>
+          </button>
+
+          <div class="er-utility-row er-utility-row--language">
+            <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
+            <button
+              type="button"
+              class="er-lang-chip"
+              [attr.aria-label]="i18n.t('utility.languageSwitchAria')"
+              (click)="toggleLanguage()"
+            >
+              {{ i18n.toggleChipLabel() }}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="er-utility-row"
+            (click)="requestLogout()"
+          >
+            <i class="bi bi-box-arrow-right er-utility-icon" aria-hidden="true"></i>
+            <span class="er-utility-label">{{ i18n.t('utility.logout') }}</span>
+          </button>
+        </div>
       </aside>
     }
 
@@ -202,14 +239,14 @@
         </div>
 
         <div class="p-3 border-bottom">
-          <div class="small fw-semibold text-secondary mb-2">My Tax Return</div>
+          <div class="small fw-semibold text-secondary mb-2">{{ i18n.t('shell.myTaxReturn') }}</div>
           <div class="d-grid gap-2">
             <button
               type="button"
               class="btn btn-er-secondary d-flex align-items-center justify-content-between px-3 py-2"
               (click)="selectReturnChoice('regular-return', 'drawer')"
             >
-              <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>Regular eReturn</span>
+              <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>{{ i18n.t('shell.regularReturn') }}</span>
               <i class="bi bi-chevron-right small" aria-hidden="true"></i>
             </button>
             <button
@@ -217,7 +254,7 @@
               class="btn btn-primary rounded-pill d-flex align-items-center justify-content-between px-3 py-2"
               (click)="selectReturnChoice('audited-accounts', 'drawer')"
             >
-              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>Audited Accounts</span>
+              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
               <i class="bi bi-chevron-right small" aria-hidden="true"></i>
             </button>
           </div>
@@ -234,7 +271,7 @@
             >
               <span class="d-inline-flex align-items-center gap-3">
                 <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
-                <span>{{ item.label }}</span>
+                <span>{{ navLabel(item) }}</span>
               </span>
               @if (item.children?.length) {
                 <i
@@ -243,6 +280,8 @@
                   [class.bi-chevron-right]="!isGroupExpanded(item.id)"
                   aria-hidden="true"
                 ></i>
+              } @else if (navCount(item); as count) {
+                <span class="er-nav-count">{{ count }}</span>
               }
             </button>
 
@@ -255,13 +294,46 @@
                     [class.is-active]="shell.activeSidebarId() === child.id"
                     (click)="onNavClick(child)"
                   >
-                    {{ child.label }}
+                    {{ navLabel(child) }}
                   </button>
                 }
               </div>
             }
           }
         </nav>
+
+        <div class="er-mobile-utility-footer">
+          <button
+            type="button"
+            class="er-utility-row er-utility-row--mobile"
+            [class.is-active]="shell.activeSidebarId() === 'profile'"
+            (click)="openProfile()"
+          >
+            <i class="bi bi-person er-utility-icon" aria-hidden="true"></i>
+            <span class="er-utility-label">{{ i18n.t('utility.profile') }}</span>
+          </button>
+
+          <div class="er-utility-row er-utility-row--language er-utility-row--mobile">
+            <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
+            <button
+              type="button"
+              class="er-lang-chip er-lang-chip--mobile"
+              [attr.aria-label]="i18n.t('utility.languageSwitchAria')"
+              (click)="toggleLanguage()"
+            >
+              {{ i18n.toggleChipLabel() }}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="er-utility-row er-utility-row--mobile"
+            (click)="requestLogout()"
+          >
+            <i class="bi bi-box-arrow-right er-utility-icon" aria-hidden="true"></i>
+            <span class="er-utility-label">{{ i18n.t('utility.logout') }}</span>
+          </button>
+        </div>
       </aside>
     }
 
@@ -276,7 +348,7 @@
           (click)="onDockNav('home')"
         >
           <i class="bi bi-house-door" aria-hidden="true"></i>
-          <span>Home</span>
+          <span>{{ i18n.t('nav.home') }}</span>
         </button>
         <button
           type="button"
@@ -286,7 +358,7 @@
           (click)="onDockNav('tax-record')"
         >
           <i class="bi bi-folder2-open" aria-hidden="true"></i>
-          <span>Records</span>
+          <span>{{ i18n.t('shell.recordsShort') }}</span>
         </button>
         <button
           type="button"
@@ -296,7 +368,7 @@
           (click)="onDockNav('report')"
         >
           <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-          <span>Report</span>
+          <span>{{ i18n.t('shell.reportShort') }}</span>
         </button>
       </div>
 
@@ -305,7 +377,7 @@
           <div
             class="er-return-menu er-return-menu--dock"
             role="menu"
-            aria-label="My Tax Return options"
+            [attr.aria-label]="i18n.t('shell.myTaxReturn')"
             (keydown)="onReturnMenuKeydown($event, 'dock')"
           >
             <button
@@ -318,8 +390,8 @@
                 <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
               </span>
               <span class="text-start">
-                <span class="d-block fw-semibold">Regular eReturn</span>
-                <span class="d-block er-return-menu-sub">Assessment details</span>
+                <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
+                <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSubShort') }}</span>
               </span>
             </button>
             <button
@@ -332,8 +404,8 @@
                 <i class="bi bi-journal-check" aria-hidden="true"></i>
               </span>
               <span class="text-start">
-                <span class="d-block fw-semibold">Audited Accounts</span>
-                <span class="d-block er-return-menu-sub">Audited workspace</span>
+                <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
+                <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSubShort') }}</span>
               </span>
             </button>
           </div>
@@ -348,11 +420,23 @@
           (click)="toggleMobileReturnMenu()"
         >
           <i class="bi bi-plus-lg" aria-hidden="true"></i>
-          <span>Return</span>
+          <span>{{ i18n.t('shell.returnShort') }}</span>
         </button>
       </div>
     </nav>
   }
 </div>
+
+<er-confirm-dialog
+  [open]="logoutDialogOpen()"
+  [centered]="true"
+  [title]="i18n.t('logout.title')"
+  [message]="i18n.t('logout.message')"
+  [confirmLabel]="i18n.t('logout.confirm')"
+  [cancelLabel]="i18n.t('logout.cancel')"
+  variant="destructive"
+  (confirmed)="confirmLogout()"
+  (cancelled)="logoutDialogOpen.set(false)"
+/>
 
 <er-toast-container />

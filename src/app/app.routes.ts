@@ -7,6 +7,8 @@ import { PortalEntryComponent } from './features/entry/portal-entry/portal-entry
 import { ServiceContextViewComponent } from './features/entry/service-selection/service-context-view.component';
 import { ServiceSelectionComponent } from './features/entry/service-selection/service-selection.component';
 import { IncomeComputationShellComponent } from './features/income-computation/income-computation-shell/income-computation-shell.component';
+import { NotificationsViewComponent } from './features/notifications/notifications-view.component';
+import { ProfileViewComponent } from './features/profile/profile-view.component';
 import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
 
 export const APP_ROUTES: Routes = [
@@ -59,6 +61,16 @@ export const APP_ROUTES: Routes = [
         component: ServiceContextViewComponent,
         data: { mode: 'tax-record' },
         title: 'Tax Record — Corporate eReturn',
+      },
+      {
+        path: 'notifications',
+        component: NotificationsViewComponent,
+        title: 'Notifications — Corporate eReturn',
+      },
+      {
+        path: 'profile',
+        component: ProfileViewComponent,
+        title: 'Profile — Corporate eReturn',
       },
       {
         path: 'design-system',
