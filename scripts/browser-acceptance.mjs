@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 17565)
-Total output lines: 945
-
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -326,7 +323,402 @@ try {
   assert.equal(await levelTwoToggle.getAttribute('aria-expanded'), 'true');
   const persistedTotals = await auditPage.locator('.er-note-summary-table:visible tfoot').innerText();
   assert.match(persistedTotals, /40/);
-  assert.match(persisted…7565 tokens truncated…nputValue(), '50');
+  assert.match(persistedTotals, /5/);
+  const persistedTree = await auditPage.getByRole('navigation', { name: 'Audited accounts notes index', exact: true }).innerText();
+  assert.match(persistedTree, /Audit level three A/);
+  assert.match(persistedTree, /Audit level three B/);
+  await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await ensureCurrentAssetGroupOpen();
+  const cashAfterReload = auditPage.getByRole('button', { name: /Cash in hand 30 JUN 2026 computed amount/ });
+  await cashAfterReload.waitFor({ state: 'visible' });
+  assert.match(await cashAfterReload.innerText(), /100/);
+  await auditPage.getByRole('tab', { name: 'Changes in equity', exact: true }).click();
+  await auditPage.getByRole('heading', { name: 'Changes in Equity', exact: true }).waitFor();
+  await auditPage.getByRole('button', { name: 'Summary View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await auditPage.locator('.er-eq-grand-bar').count(), 0);
+  assert.equal(await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).count(), 0);
+  await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).count(), 1);
+  await auditPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
+  await auditPage.getByRole('heading', { name: 'Statement of Financial Position (Balance Sheet)', exact: true }).waitFor();
+  await auditPage.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
+  assert.deepEqual(auditErrors, []);
+  await auditContext.close();
+
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mobilePage = await mobile.newPage();
+  await mobilePage.goto(base + 'audited-accounts?tab=notes');
+  await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  await mobilePage.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await mobilePage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
+  await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  const mobileRev10HeadHeight = await mobilePage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);
+  assert.equal(mobileRev10HeadHeight > 0 && mobileRev10HeadHeight <= 80, true, `Rev10 mobile header should remain compact (got ${mobileRev10HeadHeight}px)`);
+  assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
+  assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  await mobilePage.getByRole('button', { name: 'Continue', exact: true }).click();
+  for (const category of ['rent', 'agriculture', 'business', 'financialAssets', 'otherSources']) {
+    await mobilePage.locator(`[data-act="r-income"][data-id="${category}"]`).click();
+    assert.equal(await mobilePage.locator('.r-form-workspace').count(), 1, `shared workspace for ${category}`);
+    assert.equal(await mobilePage.locator('.r-form-groups').count(), 1);
+    assert.equal(await mobilePage.locator('.r-form-summary').count(), 1);
+  }
+  await mobilePage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  const gainDialog = mobilePage.getByRole('dialog', { name: 'Add Capital Gain Entry', exact: true });
+  await mobilePage.locator('.r-income-card-actions [data-act="r-gain-add"]').click();
+  await gainDialog.locator('#r-gain-modal-type').fill('Transfer of property (Land Only)');
+  await gainDialog.locator('#r-gain-modal-type').press('Escape');
+  await gainDialog.waitFor({ state: 'hidden' });
+  assert.equal(await mobilePage.locator('.r-entry').count(), 0);
+  await addCapitalGainEntry(mobilePage, 'Transfer of property (Land Only)');
+  await mobilePage.getByText('0 / 4 done', { exact: true }).waitFor();
+  assert.equal(await mobilePage.locator('.r-form-summary').evaluate(el => el.getBoundingClientRect().right <= window.innerWidth), true);
+  await mobilePage.locator('.r-form-main').getByRole('button', { name: 'Add entry', exact: true }).click();
+  assert.equal(await mobilePage.locator('.r-form-entry-tabs button').count(), 2);
+  await mobilePage.getByRole('button', { name: 'Entry 1', exact: true }).click();
+  await mobilePage.locator('.r-form-summary').getByRole('button', { name: /Sale Deed Value/ }).click();
+  assert.equal(await mobilePage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), true);
+  await mobile.close();
+
+  const handoff = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await handoff.addInitScript(() => {
+    if (localStorage.getItem('er_v13_businesses')) return;
+    const now = new Date().toISOString();
+    localStorage.setItem('er_v13_businesses', JSON.stringify({
+      version: 1,
+      savedAt: now,
+      data: {
+        businesses: [
+          { id: 'biz-padma', name: 'Padma Textiles Ltd.', categories: ['Manufacturing And Trading'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: true, updatedAtLabel: 'Acceptance fixture' },
+          { id: 'biz-shapla', name: 'Shapla Consulting Ltd.', categories: ['Service'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: false, updatedAtLabel: 'Acceptance fixture' },
+          { id: 'biz-meghna', name: 'Meghna Imports Ltd.', categories: ['Trading'], financialYearEnd: '2026-06-30', statementBasis: 'separate', hasSuppliedFinancialDataset: false, updatedAtLabel: 'Acceptance fixture' },
+        ],
+        selectedBusinessId: 'biz-shapla',
+      },
+    }));
+    localStorage.setItem('er_v13_shell', JSON.stringify({
+      version: 1,
+      savedAt: now,
+      data: { selectedAssessmentYear: '2025-2026' },
+    }));
+  });
+  const handoffPage = await handoff.newPage();
+  await handoffPage.goto(base);
+  // Incomplete assessment "Start assessment" CTA stays inside Angular tax-assessment flow instead of jumping to rev10.html
+  await handoffPage.getByRole('button', { name: 'Start assessment', exact: true }).click();
+  await handoffPage.waitForURL(/\/regular-return\?start=assessment/);
+  await handoffPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  await handoffPage.goto(base);
+  await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
+  await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
+  await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
+  const rev10HeadHeight = await handoffPage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);
+  assert.equal(rev10HeadHeight > 0 && rev10HeadHeight <= 80, true, `Rev10 desktop header should remain single-row (got ${rev10HeadHeight}px)`);
+  const unlabelledAssessmentSelects = await handoffPage.locator('select').evaluateAll((selects) =>
+    selects.filter((select) => !select.id || !Array.from(select.labels).some((label) => label.control === select))
+      .map((select) => select.outerHTML)
+  );
+  assert.deepEqual(unlabelledAssessmentSelects, []);
+  assert.equal(await handoffPage.getByLabel('Return scheme', { exact: true }).count(), 1);
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
+  await handoffPage.locator('.r-form-empty').getByRole('button', { name: 'Add declaration', exact: true }).click();
+  await handoffPage.getByLabel('Financial asset type', { exact: true }).waitFor();
+  await handoffPage.getByLabel('TDS', { exact: true }).fill('321');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+
+  await handoffPage.goto(base);
+  await handoffPage.evaluate(() => {
+    const business = JSON.parse(localStorage.getItem('er_v13_businesses'));
+    business.data.selectedBusinessId = 'biz-meghna';
+    localStorage.setItem('er_v13_businesses', JSON.stringify(business));
+    const shell = JSON.parse(localStorage.getItem('er_v13_shell'));
+    shell.data.selectedAssessmentYear = '2024-2025';
+    localStorage.setItem('er_v13_shell', JSON.stringify(shell));
+  });
+  await handoffPage.reload();
+  await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
+  await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
+  await handoffPage.getByText('Meghna Imports Ltd. · AY 2024-2025', { exact: true }).waitFor();
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  const isolatedEntries = await handoffPage.evaluate(() => {
+    const registry = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') ?? '{}');
+    return registry.contexts?.['meghna|2024-2025']?.entries?.financialAssets ?? null;
+  });
+  assert.deepEqual(isolatedEntries, []);
+
+  await handoffPage.goto(base);
+  await handoffPage.evaluate(() => {
+    const business = JSON.parse(localStorage.getItem('er_v13_businesses'));
+    business.data.selectedBusinessId = 'biz-shapla';
+    localStorage.setItem('er_v13_businesses', JSON.stringify(business));
+    const shell = JSON.parse(localStorage.getItem('er_v13_shell'));
+    shell.data.selectedAssessmentYear = '2025-2026';
+    localStorage.setItem('er_v13_shell', JSON.stringify(shell));
+  });
+  await handoffPage.reload();
+  await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
+  await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
+  await handoffPage.getByText('Shapla Consulting Ltd. · AY 2025-2026', { exact: true }).waitFor();
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
+  assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
+
+  await handoffPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.locator('[data-rbool="foreign"]').check();
+  await handoffPage.locator('[data-rbool="voluntary"]').check();
+  await handoffPage.getByRole('group', { name: 'Any taxable income in the income year?' })
+    .getByRole('radio', { name: 'No', exact: true }).check();
+  const clearedControls = await handoffPage.locator('[data-rhead]').evaluateAll((inputs) =>
+    inputs.map((input) => ({ checked: input.checked, disabled: input.disabled }))
+  );
+  assert.equal(clearedControls.length, 6);
+  assert.equal(clearedControls.every((input) => !input.checked && input.disabled), true);
+  assert.equal(await handoffPage.locator('[data-rbool="foreign"]').isChecked(), false);
+  assert.equal(await handoffPage.locator('[data-rbool="voluntary"]').isChecked(), false);
+
+  const retainedDraft = await handoffPage.evaluate(() => {
+    const registry = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') ?? '{}');
+    const context = Object.values(registry.contexts ?? {}).find((entry) =>
+      entry?.assessment?.year === '2025-2026' && entry?.entries?.financialAssets?.length
+    );
+    return context ? {
+      heads: context.assessment.heads,
+      foreign: context.assessment.foreign,
+      voluntary: context.assessment.voluntary,
+      financialAssets: context.entries.financialAssets,
+    } : null;
+  });
+  assert.deepEqual(retainedDraft?.heads, []);
+  assert.equal(retainedDraft?.foreign, false);
+  assert.equal(retainedDraft?.voluntary, false);
+  assert.equal(retainedDraft?.financialAssets?.[0]?.tds, 321);
+
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.getByText('No income heads selected', { exact: true }).waitFor();
+  const excludedTds = handoffPage.locator('.r-totals > div')
+    .filter({ hasText: 'Source-tax credit included' });
+  assert.equal(await excludedTds.locator('strong').innerText(), '0');
+  await handoffPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  assert.equal(
+    await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue(),
+    '0',
+  );
+
+  await handoffPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.getByRole('group', { name: 'Any taxable income in the income year?' })
+    .getByRole('radio', { name: 'Yes', exact: true }).check();
+  await handoffPage.locator('[data-rhead="financialAssets"]').check();
+  await handoffPage.locator('[data-rhead="otherSources"]').check();
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).inputValue(), '321');
+  const restoredTds = handoffPage.locator('.r-totals > div')
+    .filter({ hasText: 'Source-tax credit included' });
+  assert.equal(await restoredTds.locator('strong').innerText(), '321');
+  await handoffPage.getByRole('button', { name: 'Add declaration', exact: true }).click();
+  const dividendSelectors = handoffPage.getByLabel('Financial asset type', { exact: true });
+  await dividendSelectors.last().selectOption({ label: 'Dividend (Any kind)' });
+  await handoffPage.getByLabel('Name of company', { exact: true }).last().fill('AUDIT DIVIDEND COMPANY');
+  await handoffPage.getByLabel('Gross dividend amount', { exact: true }).fill('500');
+  await handoffPage.getByLabel('TDS', { exact: true }).last().fill('90');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
+  assert.equal(await handoffPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '321');
+  await handoffPage.locator('.r-form-group-button').filter({ hasText: 'Dividend (Any kind)' }).click();
+  await handoffPage.getByLabel('Depositing Authority / Person / Company', { exact: true }).fill('AUDIT DIVIDEND COMPANY');
+  await handoffPage.getByLabel('Payment Document Type', { exact: true }).selectOption('Certificate');
+  await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).fill('AUDIT-DIVIDEND-INLINE');
+  await handoffPage.getByLabel('Challan/ Certificate Date', { exact: true }).fill('2025-12-01');
+  await handoffPage.getByLabel('Challan/ Certificate Amount', { exact: true }).fill('75');
+  await handoffPage.getByLabel('Claimed Amount', { exact: true }).fill('75');
+  await handoffPage.getByRole('button', { name: 'Save source tax claim', exact: true }).last().click();
+  assert.equal(await handoffPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '396');
+  await handoffPage.getByLabel('TDS', { exact: true }).last().fill('30');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.getByRole('button', { name: /Income from Financial Assets/ }).click();
+  await handoffPage.locator('.r-form-group-button').filter({ hasText: 'Dividend (Any kind)' }).click();
+  assert.equal(await handoffPage.getByLabel('TDS', { exact: true }).last().inputValue(), '30');
+  assert.equal(await handoffPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '396');
+  assert.match(await handoffPage.locator('.r-entry').last().innerText(), /Saved claim:.*75/);
+  await handoffPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  assert.equal(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue(), '396');
+
+  // eLedger-style claims stay beside the source declaration and reconcile once per saved claim.
+  const enterInlineClaim = async (category, type, reference, amount, duplicate = false) => {
+    await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+    await handoffPage.locator(`[data-act="r-income"][data-id="${category}"]`).click();
+    if (duplicate) await handoffPage.locator('.r-income-card-actions').getByRole('button', { name: 'Add declaration', exact: true }).click();
+    else await handoffPage.locator('.r-form-empty').getByRole('button', { name: 'Add declaration', exact: true }).click();
+    const typeLabel = category === 'financialAssets' ? 'Financial asset type' : 'Other source type';
+    await handoffPage.getByLabel(typeLabel, { exact: true }).last().selectOption({ label: type });
+    await handoffPage.getByLabel('TDS', { exact: true }).last().fill(String(amount));
+    await handoffPage.getByLabel('Depositing Authority / Person / Company', { exact: true }).last().fill('AUDIT CLAIM TEST');
+    await handoffPage.getByLabel('Payment Document Type', { exact: true }).last().selectOption('Certificate');
+    await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).last().fill(reference);
+    await handoffPage.getByLabel('Challan/ Certificate Date', { exact: true }).last().fill('2025-12-01');
+    await handoffPage.getByLabel('Challan/ Certificate Amount', { exact: true }).last().fill(String(amount));
+    await handoffPage.getByLabel('Claimed Amount', { exact: true }).last().fill(String(amount));
+    await handoffPage.getByRole('button', { name: 'Save source tax claim', exact: true }).last().click();
+  };
+  const sourceCredit = async () => {
+    await handoffPage.locator('[data-act="r-step"][data-id="payment"]').click();
+    return Number(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue());
+  };
+  await enterInlineClaim('otherSources', 'Royalty', 'AUDIT-ROYALTY-INLINE', 75);
+  assert.equal(await sourceCredit(), 471);
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await handoffPage.getByRole('button', { name: 'Add declaration', exact: true }).click();
+  await handoffPage.getByLabel('Other source type', { exact: true }).last().selectOption({ label: 'Royalty' });
+  await handoffPage.getByLabel('TDS', { exact: true }).last().fill('75');
+  await handoffPage.getByLabel('Depositing Authority / Person / Company', { exact: true }).last().fill('AUDIT CLAIM TEST');
+  await handoffPage.getByLabel('Payment Document Type', { exact: true }).last().selectOption('Certificate');
+  await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).last().fill('AUDIT-ROYALTY-INLINE');
+  await handoffPage.getByLabel('Challan/ Certificate Date', { exact: true }).last().fill('2025-12-01');
+  await handoffPage.getByLabel('Challan/ Certificate Amount', { exact: true }).last().fill('75');
+  await handoffPage.getByLabel('Claimed Amount', { exact: true }).last().fill('80');
+  await handoffPage.getByRole('button', { name: 'Save source tax claim', exact: true }).last().click();
+  assert.match(await handoffPage.locator('#toast').innerText(), /cannot be greater/i);
+  await handoffPage.getByLabel('Claimed Amount', { exact: true }).last().fill('75');
+  await handoffPage.getByRole('button', { name: 'Save source tax claim', exact: true }).last().click();
+  assert.match(await handoffPage.locator('#toast').innerText(), /already claimed/i);
+  assert.equal(await sourceCredit(), 471);
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await handoffPage.locator('.r-entry').last().getByRole('button', { name: 'Remove declaration', exact: true }).click();
+  await handoffPage.locator('.r-entry').last().getByRole('button', { name: 'Remove declaration', exact: true }).click();
+
+  await enterInlineClaim('otherSources', 'Fees for Technical Services', 'AUDIT-SERVICE-INLINE', 40);
+  assert.equal(await sourceCredit(), 436);
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await handoffPage.locator('.r-entry').last().getByRole('button', { name: 'Remove declaration', exact: true }).click();
+  await enterInlineClaim('financialAssets', 'Interest/Profit (Bank/FI)', 'AUDIT-BANK-INLINE', 60, true);
+  assert.equal(await sourceCredit(), 456);
+  await handoffPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="financialAssets"]').click();
+  await handoffPage.locator('.r-entry').last().getByRole('button', { name: 'Remove declaration', exact: true }).click();
+  assert.equal(await sourceCredit(), 396);
+
+  // Check the visible return-line arithmetic with synthetic values, independently of tax-rate rules.
+  for (const [key, value] of Object.entries({
+    grossTaxBeforeRebate: 1000, investmentRebate: 100, firmAopRebate: 50, foreignRebate: 25,
+    otherRebate: 25, minimumTax: 900, turnoverTax: 700, delayPenaltyOther: 50,
+    advanceTax: 40, taxPaidWithReturn: 20, refundAdjustment: 30, carryForward: 10,
+  })) await handoffPage.locator(`[data-rbind="payment.${key}"]`).fill(String(value));
+  assert.match(await handoffPage.locator('#r-payment-afterRebate').innerText(), /800/);
+  assert.match(await handoffPage.locator('#r-payment-taxPayable').innerText(), /900/);
+  assert.match(await handoffPage.locator('#r-payment-totalPayable').innerText(), /950/);
+  assert.match(await handoffPage.locator('#r-payment-totalPayment').innerText(), /496/);
+  assert.match(await handoffPage.locator('#r-payment-net').innerText(), /454/);
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  assert.match(await handoffPage.locator('#r-payment-net').innerText(), /454/);
+  await handoffPage.locator('[data-act="r-step"][data-id="return"]').click();
+  assert.match(await handoffPage.locator('.r-return-grid').innerText(), /454/);
+  const rev10Response = await handoffPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?acceptance=direct#/regular');
+  assert.equal(rev10Response?.status(), 200, 'Rev10 prototype must be served from the Pages build');
+  await handoffPage.locator('.r-workspace .r-steps').waitFor();
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
+  assert.equal(await handoffPage.locator('.r-workspace .main-pane > .page-heading h1').innerText(), 'Assessment');
+  assert.equal(await handoffPage.getByText('Step 1 of 7', { exact: true }).count(), 1);
+  const rev10Journey = [
+    ['income', 'Income declarations'],
+    ['rebate', 'Tax rebate and investment'],
+    ['expenditure', 'Annual expenditure'],
+    ['assets', 'Assets, liabilities and sources of fund'],
+    ['payment', 'Tax and payment'],
+    ['return', 'Regular eReturn · Return View'],
+  ];
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  for (const [step, heading] of rev10Journey) {
+    await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
+    await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
+  }
+  // A recorded net income must not have its expenses deducted a second time.
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.locator('[data-rhead="otherSources"]').check();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.grossAmountReceived"]').fill('1000');
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.relatedExpenses"]').fill('200');
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.netIncome"]').fill('800');
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  let otherEntry = handoffPage.locator('.r-entry').first();
+  assert.equal(await otherEntry.locator('.r-inline-total strong').first().innerText(), '800');
+  await handoffPage.locator('[data-rbind="entries.otherSources.0.netIncome"]').fill('0');
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  otherEntry = handoffPage.locator('.r-entry').first();
+  assert.equal(await otherEntry.locator('.r-inline-total strong').first().innerText(), '0');
+  // Meeting fee net income and same-page TDS reconcile after draft reload.
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  const meetingCreditBefore = Number(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue());
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  const declaredIncomeBeforeMeetingFee = Number(await handoffPage.locator('[data-r-declared-total]').innerText());
+  assert.equal(declaredIncomeBeforeMeetingFee, 500, 'the existing dividend remains in the declared-income aggregate');
+  await handoffPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.type"]').selectOption({ label: 'Meeting Fee/Honorarium etc. (with TDS)' });
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.grossAmountReceived"]').fill('1000');
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.relatedExpenses"]').fill('200');
+  const meetingNet = handoffPage.locator('#r-entries-otherSources-1-netIncome');
+  assert.equal(await meetingNet.inputValue(), '800');
+  assert.equal(await meetingNet.getAttribute('readonly'), '');
+  const declaredIncomeAfterMeetingFee = (
+    await handoffPage.locator('[data-r-declared-total]').innerText()
+  ).replaceAll(',', '');
+  assert.equal(
+    Number(declaredIncomeAfterMeetingFee),
+    declaredIncomeBeforeMeetingFee + 800,
+    'the meeting-fee net adds 800 without removing prior declared income',
+  );
+  await handoffPage.locator('[data-rbind="entries.otherSources.1.tds"]').fill('75');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await handoffPage.locator('.r-form-groups-list .r-form-group-button').filter({ hasText: 'Meeting Fee/Honorarium etc. (with TDS)' }).click();
+  assert.equal(await handoffPage.locator('#r-entries-otherSources-1-netIncome').inputValue(), '800');
+  assert.equal(await handoffPage.locator('[data-rbind="entries.otherSources.1.tds"]').inputValue(), '75');
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  assert.equal(Number(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue()), meetingCreditBefore + 75);
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  // Land-transfer inputs and excess value drive the same-page gain and bank fields.
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
+  await handoffPage.locator('[data-rhead="capitalGain"]').check();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await addCapitalGainEntry(handoffPage, 'Transfer of property (Land Only)');
+  assert.equal(await handoffPage.locator('[data-rbind="entries.capitalGain.0.type"]').inputValue(), 'Transfer of property (Land Only)');
+  for (const name of ['Property Information', 'Acquisition & Cost', 'Sale Details', 'Tax & Bank Information']) {
+    assert.equal(await handoffPage.locator('.r-gain-section').getByText(name, { exact: true }).count(), 1);
+  }
+  await handoffPage.getByText('0 / 4 done', { exact: true }).waitFor();
+  await handoffPage.locator('.r-gain-section').getByText('Sale Details', { exact: true }).click();
+  assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), false);
+  await handoffPage.locator('.r-form-summary').getByRole('button', { name: /Sale Deed Value/ }).click();
+  assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).isVisible(), true);
+  assert.equal(await handoffPage.getByLabel('Sale Deed Value', { exact: true }).evaluate(el => el === document.activeElement), true);
+  assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
+  await handoffPage.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
+  await handoffPage.getByText('2 / 4 done', { exact: true }).waitFor();
+  assert.equal(await handoffPage.getByLabel('Capital Gain (Based On Sale Deed)', { exact: true }).inputValue(), '-200');
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  await handoffPage.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('250');
+  assert.equal(await handoffPage.getByLabel('Capital Gain (Excess Amount Received)', { exact: true }).inputValue(), '250');
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
   await handoffPage.getByLabel('Bank Name', { exact: true }).selectOption({ label: 'AB Bank PLC' });
   await handoffPage.getByLabel('Bank Branch', { exact: true }).fill('Test branch');
   await handoffPage.getByLabel('Bank A/C Number', { exact: true }).fill('123');
