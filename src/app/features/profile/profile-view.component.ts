@@ -69,6 +69,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 class="form-control"
                 [(ngModel)]="draftName"
                 [class.is-invalid]="!!errors().displayName"
+                [attr.aria-invalid]="!!errors().displayName"
+                [attr.aria-describedby]="errors().displayName ? 'profile-display-name-error' : null"
                 autocomplete="name"
               />
             </er-form-field>
@@ -86,6 +88,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 class="form-control"
                 [(ngModel)]="draftDesignation"
                 [class.is-invalid]="!!errors().designation"
+                [attr.aria-invalid]="!!errors().designation"
+                [attr.aria-describedby]="errors().designation ? 'profile-designation-error' : null"
                 autocomplete="organization-title"
               />
             </er-form-field>
@@ -103,6 +107,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 class="form-control"
                 [(ngModel)]="draftEmail"
                 [class.is-invalid]="!!errors().email"
+                [attr.aria-invalid]="!!errors().email"
+                [attr.aria-describedby]="errors().email ? 'profile-email-error' : null"
                 autocomplete="email"
               />
             </er-form-field>
@@ -121,6 +127,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 class="form-control"
                 [(ngModel)]="draftMobile"
                 [class.is-invalid]="!!errors().mobile"
+                [attr.aria-invalid]="!!errors().mobile"
+                [attr.aria-describedby]="errors().mobile ? 'profile-mobile-error' : 'profile-mobile-hint'"
                 autocomplete="tel"
               />
             </er-form-field>
@@ -141,6 +149,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 class="form-control"
                 [(ngModel)]="draftEtin"
                 [class.is-invalid]="!!errors().eTin"
+                [attr.aria-invalid]="!!errors().eTin"
+                [attr.aria-describedby]="errors().eTin ? 'profile-etin-error' : 'profile-etin-hint'"
               />
             </er-form-field>
 

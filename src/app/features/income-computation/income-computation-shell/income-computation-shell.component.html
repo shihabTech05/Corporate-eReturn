@@ -75,31 +75,17 @@
 
   <div class="er-ic-body">
     <er-journey-guide [step]="activeSubTab() === 'computation' ? 9 : 10" />
-    <!-- White Rounded Pill Sub-Tab Strip -->
-    <nav class="d-flex justify-content-center mb-3 er-print-hide er-ic-tabs-wrap" aria-label="Income Computation sections">
-      <div class="er-ic-pill-strip" role="tablist" aria-label="Income Computation views">
-        <button
-          type="button"
-          role="tab"
-          class="er-ic-pill-tab"
-          [class.is-active]="activeSubTab() === 'computation'"
-          [attr.aria-selected]="activeSubTab() === 'computation'"
-          (click)="selectSubTab('computation')"
-        >
-          Income computation sheet
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="er-ic-pill-tab"
-          [class.is-active]="activeSubTab() === 'appendix-10'"
-          [attr.aria-selected]="activeSubTab() === 'appendix-10'"
-          (click)="selectSubTab('appendix-10')"
-        >
-          Appendix 10 certificate
-        </button>
-      </div>
-    </nav>
+    <!-- Shared Segmented Pill Sub-Tab Strip -->
+    <div class="d-flex justify-content-center mb-3 er-print-hide er-ic-tabs-wrap">
+      <er-tab-nav
+        [tabs]="icTabs"
+        [activeTabId]="activeSubTab()"
+        variant="segmented"
+        mobileSelectId="er-ic-mobile-tab"
+        ariaLabel="Income Computation sections"
+        (tabSelected)="onSubTabSelected($event)"
+      />
+    </div>
 
     <div class="er-ic-split-main">
       @if (activeSubTab() === 'computation') {

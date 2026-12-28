@@ -15,6 +15,7 @@ import {
   signal,
 } from '@angular/core';
 import { PanelStateService } from '../../../core/state/panel-state.service';
+import { handleFocusTrapKeydown } from '../../utils/focus-trap';
 import { AppButtonComponent } from '../app-button/app-button.component';
 
 @Component({
@@ -339,13 +340,19 @@ export class ConfirmDialogComponent implements OnChanges, OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event?: Event): void {
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
     if (!this.open || !this.panelState.isTop(this.overlayId)) {
       return;
     }
-    event?.stopPropagation();
-    this.onCancel();
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.onCancel();
+      return;
+    }
+    if (event.key === 'Tab' && this.isBlocking()) {
+      handleFocusTrapKeydown(event, this.dialogSurface?.nativeElement);
+    }
   }
 
   onCancel(): void {

@@ -84,6 +84,7 @@
             [class.is-invalid]="!!validationErrors.financialYearEnd"
             formControlName="financialYearEnd"
             [attr.aria-invalid]="!!validationErrors.financialYearEnd"
+            [attr.aria-describedby]="validationErrors.financialYearEnd ? 'er-biz-fy-end-error' : null"
           />
         </er-form-field>
       </div>

@@ -33,6 +33,7 @@ import { AssessmentFieldsetComponent } from '../assessment-fieldset/assessment-f
 import { AssessmentStepNavComponent } from '../assessment-step-nav/assessment-step-nav.component';
 import type { AssessmentStepNavItem } from '../assessment-step-nav/assessment-step-nav.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { DetailDrawerComponent } from '../detail-drawer/detail-drawer.component';
 import { HelpTipComponent } from '../help-tip/help-tip.component';
 import { ProgressModalComponent } from '../progress-modal/progress-modal.component';
 
@@ -46,6 +47,7 @@ import { ProgressModalComponent } from '../progress-modal/progress-modal.compone
     AssessmentFieldsetComponent,
     AssessmentStepNavComponent,
     ConfirmDialogComponent,
+    DetailDrawerComponent,
     HelpTipComponent,
     ProgressModalComponent,
   ],
@@ -58,7 +60,7 @@ export class TaxAssessmentComponent implements OnChanges {
   private readonly elRef = inject(ElementRef<HTMLElement>);
 
   @Input() open = false;
-  @Input() presentation: 'modal' | 'inline' = 'modal';
+  @Input() presentation: 'panel' | 'modal' | 'inline' = 'panel';
   @Input() showStepNav = false;
   @Input() businessId = '';
   @Input() assessmentYear = '2026-2027';

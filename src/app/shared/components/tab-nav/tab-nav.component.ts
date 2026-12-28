@@ -7,13 +7,20 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <nav class="er-tab-nav mb-3" [attr.aria-label]="ariaLabel">
-      <!-- Compact dropdown selector on very narrow screens (< 576px) for one-tap jumping -->
-      <div class="d-sm-none mb-2">
-        <label class="visually-hidden" for="er-mobile-tab-select">{{ ariaLabel }}</label>
+    <nav class="er-tab-nav" [class.mb-3]="variant === 'default'" [attr.aria-label]="ariaLabel">
+      <!-- Compact dropdown selector on narrow screens for one-tap jumping -->
+      <div
+        class="align-items-center gap-2"
+        [class.d-flex]="true"
+        [class.d-md-none]="variant === 'pill'"
+        [class.d-sm-none]="variant !== 'pill'"
+        [class.mb-2]="variant === 'default'"
+      >
+        <label class="visually-hidden" [attr.for]="mobileSelectId">{{ ariaLabel }}</label>
         <select
-          id="er-mobile-tab-select"
-          class="form-select er-mobile-tab-select"
+          [id]="mobileSelectId"
+          class="form-select er-mobile-tab-select flex-grow-1"
+          [class.er-ws-mobile-select]="variant === 'pill'"
           [value]="activeTabId"
           (change)="onMobileSelect($event)"
         >
@@ -27,15 +34,20 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
             </option>
           }
         </select>
+        <ng-content select="[tab-mobile-action]"></ng-content>
       </div>
 
-      <!-- Horizontal scrollable tab strip on tablet/desktop (and also accessible swipe strip) -->
-      <div class="er-tab-strip d-none d-sm-flex align-items-center gap-2" role="tablist">
+      <!-- Horizontal scrollable tab strip on tablet/desktop -->
+      <div
+        [class]="variant === 'pill' ? 'er-ws-pill-strip d-none d-md-flex align-items-center' : variant === 'segmented' ? 'er-ic-pill-strip d-none d-sm-inline-flex align-items-center' : 'er-tab-strip d-none d-sm-flex align-items-center gap-2'"
+        role="tablist"
+        [attr.aria-label]="ariaLabel"
+      >
         @for (tab of tabs; track tab.id) {
           <button
             type="button"
             role="tab"
-            class="er-tab-btn d-inline-flex align-items-center gap-2"
+            [class]="variant === 'pill' ? 'er-ws-pill-tab' : variant === 'segmented' ? 'er-ic-pill-tab' : 'er-tab-btn d-inline-flex align-items-center gap-2'"
             [class.is-active]="tab.id === activeTabId"
             [disabled]="tab.disabled"
             [attr.aria-selected]="tab.id === activeTabId"
@@ -44,7 +56,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
           >
             <span>{{ tab.label }}</span>
             @if (tab.badge) {
-              <span class="er-tab-badge">{{ tab.badge }}</span>
+              <span class="er-tab-badge ms-1">{{ tab.badge }}</span>
             }
           </button>
         }
@@ -113,6 +125,12 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
         border-color: var(--er-primary);
         font-weight: 500;
       }
+
+      .er-mobile-tab-select.er-ws-mobile-select {
+        border-color: var(--er-border);
+        border-radius: 14px;
+        font-weight: 600;
+      }
     `,
   ],
 })
@@ -120,6 +138,8 @@ export class TabNavComponent {
   @Input({ required: true }) tabs: readonly WorkspaceTabItem[] = [];
   @Input({ required: true }) activeTabId = '';
   @Input() ariaLabel = 'Audited accounts sections';
+  @Input() variant: 'default' | 'pill' | 'segmented' = 'default';
+  @Input() mobileSelectId = 'er-mobile-tab-select';
 
   @Output() tabSelected = new EventEmitter<string>();
 

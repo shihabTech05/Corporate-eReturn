@@ -116,12 +116,71 @@ export class DesignSystemShowcaseComponent {
   ] as const;
 
   protected readonly preservedServicePalettes = [
-    { name: 'eReturn', className: '.tp-service--blue', hex: '#145DA0', bg: '#EFF6FF', border: '#BFDBFE' },
-    { name: 'eTIN', className: '.tp-service--slate', hex: '#1E293B', bg: '#F8FAFC', border: '#CBD5E1' },
-    { name: 'ReturnVerify / PSR', className: '.tp-service--violet', hex: '#1D297D', bg: '#EEF2FF', border: '#C7D2FE' },
-    { name: 'TRMS', className: '.tp-service--gold', hex: '#714320', bg: '#FEF7EE', border: '#F6D8B4' },
-    { name: 'eTaxPayment (eTDS)', className: '.tp-service--teal', hex: '#154D57', bg: '#EFF9FA', border: '#BAE3E8' },
-    { name: 'eTaxService', className: '.tp-service--taupe', hex: '#383A41', bg: '#F8F9FA', border: '#DDE1E6' },
+    { name: 'eReturn', className: '.tp-service--blue', hex: '#1A5FB4', bg: '#F1F6FC', border: '#D3E1F2' },
+    { name: 'eTIN', className: '.tp-service--slate', hex: '#2B506E', bg: '#F2F5F8', border: '#D3DCE5' },
+    { name: 'ReturnVerify / PSR', className: '.tp-service--violet', hex: '#3B4296', bg: '#F4F4FA', border: '#DCDDEC' },
+    { name: 'TRMS', className: '.tp-service--gold', hex: '#8C5A16', bg: '#F9F6F0', border: '#E4DDD0' },
+    { name: 'eTaxPayment (eTDS)', className: '.tp-service--teal', hex: '#0D6472', bg: '#F1F7F8', border: '#D2E3E6' },
+    { name: 'eTaxService', className: '.tp-service--taupe', hex: '#5C5349', bg: '#F5F3F0', border: '#DDD8D1' },
+  ] as const;
+
+  protected readonly componentFamilies = [
+    {
+      family: 'Buttons & Actions',
+      components: 'er-button (.er-ws-action-btn, .er-ws-foot-btn)',
+      source: 'src/app/shared/components/app-button/',
+      consumers: 'All workspace headers, footers, forms, and overlays',
+      exceptions: 'Landing service card triggers keep custom artwork layout',
+    },
+    {
+      family: 'Forms & Inputs',
+      components: 'er-form-field, er-assessment-fieldset',
+      source: 'src/app/shared/components/form-field/',
+      consumers: 'Business form, Profile, Revised Return, Tax Assessment, Portal auth',
+      exceptions: 'Auth OTP/phone use shared UI font with tabular numerals',
+    },
+    {
+      family: 'Panels & Confirmations',
+      components: 'er-detail-drawer, er-confirm-dialog, er-progress-modal, er-tax-assessment',
+      source: 'src/app/shared/components/{detail-drawer,confirm-dialog,progress-modal,tax-assessment}/',
+      consumers: 'Regular eReturn assessment panel, Revised Return panel, Manage Business, Rev10 capital gain panel, Portal dialogs',
+      exceptions: 'Docked desktop side panels remain non-trapped so adjacent workspace stays interactive; blocking modals/sheets trap Tab/Shift+Tab',
+    },
+    {
+      family: 'Tables & Lists',
+      components: 'er-data-table, _statement-primitives.scss',
+      source: 'src/app/shared/components/data-table/, src/app/shared/styles/_statement-primitives.scss',
+      consumers: 'Showcase table demo, Audited Accounts statements, Notes, Tax Record, Business list',
+      exceptions: 'Editable financial statement grids retain _statement-primitives.scss for inline cell editing & reconciliation rules',
+    },
+    {
+      family: 'Navigation & Shell',
+      components: 'er-tab-nav, er-mobile-action-bar, er-page-header, er-journey-guide',
+      source: 'src/app/shared/components/{tab-nav,mobile-action-bar,page-header,journey-guide}/',
+      consumers: 'Audited Accounts shell (pill), Income Computation shell (segmented), Showcase (default)',
+      exceptions: 'Rev10 keeps standalone compact topbar (<= 80px) synced to er-shared-tokens.css',
+    },
+    {
+      family: 'Cards & Sections',
+      components: '.er-card, .er-section-bar, .er-modal-section-card',
+      source: 'src/app/shared/styles/_workspace-primitives.scss',
+      consumers: 'Dashboard, Tax Record, Profile, Notifications, Service Context, Tax Assessment',
+      exceptions: '6 landing service cards preserve bespoke --service-* palettes and SVG illustrations',
+    },
+    {
+      family: 'Feedback & Status',
+      components: 'er-status-badge, er-validation-message, ToastService, skeletons',
+      source: 'src/app/shared/components/{status-badge,validation-message}/',
+      consumers: 'Balance sheet warnings, Save draft feedback, Empty/loading/error views, Profile & Business forms',
+      exceptions: 'None — non-color-only icons + text required across all screens',
+    },
+    {
+      family: 'Supporting Controls',
+      components: 'er-help-tip, .er-icon-tile-btn, .er-linear-progress-track, focus-trap.ts',
+      source: 'src/app/shared/components/help-tip/, src/app/shared/utils/focus-trap.ts',
+      consumers: 'Tax Assessment steps, Drawers/Modals, Portal custom dialogs, Rev10 capital-gain panel',
+      exceptions: 'Auditor Report Editor keeps prose sizes (12px–24px) and custom document formatting',
+    },
   ] as const;
 
   protected readonly typeWeights = [

@@ -9,8 +9,10 @@ import {
   resolveEffectiveIncomePeriod,
   SliceWriteCheck,
 } from '../../../core/state/workspace-slice.rules';
+import { WorkspaceTabItem } from '../../../core/models/ui.models';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
+import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
@@ -33,6 +35,7 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
     DetailDrawerComponent,
     IncomeComputationViewComponent,
     JourneyGuideComponent,
+    TabNavComponent,
   ],
   templateUrl: './income-computation-shell.component.html',
   styleUrl: './income-computation-shell.component.scss',
@@ -46,6 +49,10 @@ export class IncomeComputationShellComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
 
+  protected readonly icTabs: readonly WorkspaceTabItem[] = [
+    { id: 'computation', label: 'Income computation sheet' },
+    { id: 'appendix-10', label: 'Appendix 10 certificate' },
+  ];
   protected readonly activeSubTab = signal<IncomeComputationSubTab>('computation');
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
@@ -73,6 +80,12 @@ export class IncomeComputationShellComponent {
         this.activeSubTab.set(requestedTab);
       }
     });
+  }
+
+  onSubTabSelected(tabId: string): void {
+    if (tabId === 'computation' || tabId === 'appendix-10') {
+      this.selectSubTab(tabId);
+    }
   }
 
   selectSubTab(tab: IncomeComputationSubTab): void {

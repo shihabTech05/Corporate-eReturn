@@ -158,6 +158,34 @@
             Landing service-card accents, SVG illustrations, hero landmarks, NBR/eReturn logos, and Auditor Report document prose sizes (12px, 14px, 16px, 18px, 24px) &amp; custom colours remain scoped and preserved.
           </p>
         </div>
+
+        <div>
+          <h3 class="er-subsection-title">Unified Component Library — 8 Families</h3>
+          <div class="table-responsive border rounded">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th scope="col">Family</th>
+                  <th scope="col">Shared Components / Primitives</th>
+                  <th scope="col">Source Location</th>
+                  <th scope="col">Active Consumers</th>
+                  <th scope="col">Allowed Exceptions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of componentFamilies; track item.family) {
+                  <tr>
+                    <td class="fw-semibold text-nowrap">{{ item.family }}</td>
+                    <td class="small">{{ item.components }}</td>
+                    <td class="small text-secondary">{{ item.source }}</td>
+                    <td class="small">{{ item.consumers }}</td>
+                    <td class="small text-secondary">{{ item.exceptions }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   }
@@ -259,7 +287,7 @@
                 (clicked)="openProgressModalDemo(1)"
               />
               <er-button
-                label="Tax Assessment Modal"
+                label="Tax Assessment Panel"
                 icon="bi-sliders"
                 variant="primary"
                 size="xl"

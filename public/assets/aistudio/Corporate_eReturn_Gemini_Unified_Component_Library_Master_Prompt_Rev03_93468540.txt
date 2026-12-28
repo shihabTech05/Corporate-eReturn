@@ -1,0 +1,176 @@
+CORPORATE ERETURN — UNIFIED COMPONENT LIBRARY
+Master implementation prompt for Gemini
+
+Implement the unified reusable UI library in the current Corporate eReturn project and finish the remaining work from the earlier design-system prompt. This is one complete implementation task: inspect the current project, update real application consumers, verify the result, fix regressions and report the evidence. Do not stop at an audit, showcase, design proposal or component skeleton.
+
+1. CURRENT BASELINE AND SCOPE
+
+The reference GitHub project is https://github.com/shihabTech05/Corporate-eReturn. The last audited main commit is 43438991999d2f9b6f920f2dae72e209caa6cd51. The current application is Angular 22 with standalone components, TypeScript, SCSS, Bootstrap 5 and Bootstrap Icons. A separate standalone Regular eReturn prototype is also active.
+
+Use the actual project currently open in Gemini. It may be newer than the audited commit: inspect it first, preserve newer valid changes and adapt the instructions to the current files. Do not reset, recreate the application or overwrite newer work. A project ZIP is not required to understand this prompt.
+
+The previous prompt has already established shared color and typography tokens, updated many screens, added a prototype CSS mapping and extended the design-system showcase. Preserve that work. The latest audited commit was deployed and its CI passed, but the audit found remaining inconsistencies; those findings are starting points to verify and fix, not reasons to revert the implementation.
+
+The scope is reusable visual components, their interaction and accessibility, adoption on real screens, and the missing visual-system work described below. Do not add tax requirements, change business rules, redesign existing journeys, create backend integrations, or introduce unrelated features. Protect working behavior and the approved design.
+
+2. INSPECT THE REAL PROJECT FIRST
+
+Inspect current components and consumers, including inline Angular templates and styles:
+
+- src/app/shared/styles/tokens.scss, bootstrap-overrides.scss, utilities.scss, _statement-primitives.scss, _workspace-primitives.scss and src/styles.scss.
+- src/app/shared/components, particularly app-button, form-field, data-table, status-badge, tab-nav, page-header, detail-drawer, confirm-dialog, progress-modal, assessment components, journey-guide, statement-toolbar, statement-footer, mobile-action-bar and toast/feedback components; inspect the panel state service and portal help drawer too.
+- src/app/features/entry/portal-entry, service-selection and service-context-view; keep portal-layout and hero-slider behavior.
+- Business, audited accounts, auditor report, balance sheet, income statement, cash flow, changes in equity, notes, income computation, Appendix 10, revised return, tax record, profile and notification screens.
+- src/app/features/design-system and its existing /design-system route.
+- public/corporate-ereturn-interactive-prototype-rev10.html and public/assets/er-shared-tokens.css.
+- angular.json, index.html, package.json, scripts/run-tests.mjs, scripts/browser-acceptance.mjs and the current tests.
+
+Find all actual consumers of controls, not only definitions in the showcase. Identify local duplicates and reuse the existing shared architecture wherever their behavior matches. Recheck any listed finding if the current project is newer.
+
+3. PROTECT WHAT ALREADY WORKS
+
+Keep all existing routes, navigation names and ordering, fields, labels, business and assessment selection, calculations, tax rules, data structures, storage keys, saved drafts, validation, row IDs, row and column ordering, user permissions, links, print, preview and Angular-to-standalone handoff. Do not clear browser storage or require users to recreate data.
+
+Maintain English and Bengali text, existing language controls, state and responsive layouts. Preserve current working mobile and desktop journeys. Do not silently replace working inputs, controls or actions with nonfunctional examples. Do not invent new backend behavior or change service contracts.
+
+Keep the public landing page's existing card colors, artwork, hover/selected/focus treatments, layouts, card order, logos, illustrations, SVG fills and strokes, backgrounds, hero imagery, gradients, flag colors and wordmarks. Preserve the bento, equal and stacked arrangements. These are special treatments, not reusable brand tokens. Do not run a global color replacement.
+
+Preserve the auditor report editor's user-selected 12, 14, 16, 18 and 24px document sizes, custom text and highlight colors, bold, italic, underline, alignment, lists, saved markup, preview and print. The UI typography minimum applies to the surrounding application controls, not to user-formatted report content.
+
+4. SHARED DESIGN FOUNDATIONS
+
+The single fixed primary brand color is #145DA0. Use it for generic primary actions, generic active/selected navigation, links, progress and appropriate focus indicators. Retain compatible --er-* token names or aliases so existing consumers keep working.
+
+Maintain a small semantic palette for normal application surfaces and states. The existing shared baseline includes main text #1E293B, muted text #606E80, page #F5F7FB, surface #FFFFFF, border #DFE5EE, success #166534, warning #92400E and error #B42318. Existing readable supporting text, state colors and primary-derived hover, focus, active and disabled colors may remain when needed. Keep success, warning and error distinguishable and communicate status with text or icons as well as color. Special landing-card and meaningful chart/artwork colors are exempt.
+
+Use Poppins for Latin UI and Noto Sans Bengali for Bengali UI, with reliable system fallbacks and Bootstrap Icons preserved. Use three UI weights: 400 regular, 500 medium and 600 semibold. Use a rem-based UI size scale of 14px supporting text, 16px body and controls, 20px section headings, 24px page headings and 32px major figures at the normal 16px root. Respect user font settings and zoom. Allow clear Bengali line height and wrapping; use tabular numerals for financial figures.
+
+Inspect actual selectors and computed styles, including portal phone-prefix and OTP inputs that used monospace at the audited commit. Apply the chosen UI fonts there while retaining digit spacing and readability. Map reusable UI text to the scale; icons, logos, artwork, document content and print content may have purpose-specific sizes and fonts. Avoid clipping, forced single lines and unintended 700/650/750 UI weights. Do not flatten user-authored report formatting.
+
+Reuse local Poppins packages and existing Noto loading or an equivalent reliable arrangement. Remove redundant requests only when safe; keep both languages usable with fallbacks if a font service fails. Do not remove the icon font or add a UI framework.
+
+Keep one clearly maintained source of shared decisions across Angular Sass and Rev10 CSS. If a generated CSS output is impractical, maintain an explicit equivalent mapping. Add a focused check that compares each actual token name to its own resolved value, including primary, semantic colors and type scale, rather than merely looking for a token name and a value somewhere in the file. Preserve a valid Sass build, including Bootstrap's Sass color functions, and retain old token aliases used by current code. Ensure assets resolve under both the normal app and /Corporate-eReturn/ Pages base path.
+
+5. ONE COMPONENT LIBRARY, EIGHT FAMILIES
+
+Organize and document the library around the following eight families. This is a functional classification, not a demand to replace every existing component with exactly eight Angular classes. Reuse or carefully extend current components, shared styles and public APIs. Do not create a second competing library. Each family must be visible in the showcase and used by suitable real application screens.
+
+5.1 Buttons and actions
+
+Provide two clear action hierarchy levels: primary and secondary. Retain quiet/text, icon-only, destructive, loading and disabled behavior as semantic variants within that hierarchy; destructive actions must remain unmistakable. Preserve links as links and existing event outputs and types. Standardize padding, height, icon alignment, focus, hover and loading treatment while allowing Bengali wrapping and usable mobile targets. Audit and migrate repeated native/button patterns in actual forms, workspaces and the prototype where they represent the same action.
+
+5.2 Forms and inputs
+
+Unify reusable labels, required/optional indicators, hints, errors, text and number inputs, selects, text areas, dates, checkboxes, radios, search, password/OTP and existing upload controls. Preserve each control's field order, validation, dependencies, values, input mode and behavior.
+
+Connect labels, hints and active errors to the correct control with stable IDs and appropriate accessible attributes, including projected controls. At the audited commit the business financial-year-end field has an invalid state but lacks the equivalent description association used by business name. Check that example and other actual consumers. Present required, invalid, disabled, read-only, selected, loading and focus states where relevant without hiding entered values. Preserve existing EN/BN wording; keep shared indicators language-aware where the current architecture supports it.
+
+Preserve the accessible name and status of calculated values, date/amount controls, attachments and file actions. Align existing control implementations through the shared field styles without changing their stored data or functional validation.
+
+5.3 Panels and confirmations
+
+Use the existing shared right-side panel shell for application data entry and destructive confirmations. On wide desktop the panel is docked beside the workspace, approximately 35–40% width, capped around 680px; the remaining workspace stays usable with independent scrolling. On tablet and mobile keep the panel right anchored; on phones use the available width. Do not replace it with a bottom sheet or centered data-entry modal. Preserve the current header, scrolling body, footer actions, safe-area access, dirty state, cancel, save, retry and focus restoration.
+
+At the audited commit the Angular tax-assessment component defaults to a centered modal in an active consumer. Convert this active data-entry path to the approved panel while preserving its three input steps, review, validation, draft, dirty-close behavior and continuation. The standalone Rev10 capital-gain editor also uses centered modal styling; give it the equivalent right-side-panel behavior without changing its data or calculations. Inspect other application data-entry and destructive-confirmation consumers and migrate equivalent patterns.
+
+Informational, registration-choice and other genuinely non-data-entry public dialogs may retain a separate appropriate dialog presentation. Make every blocking dialog or narrow-screen panel correctly manage initial focus, Tab and Shift+Tab containment, accessible name, Escape and focus restoration. Desktop docked nonblocking panels must allow focus into the adjacent workspace. Nested confirmation must receive focus and be the only layer that responds to Escape; closing it returns focus to the previous layer. Do not trap focus in a nonblocking desktop panel.
+
+The live audit reproduced two defects: opening the public eReturn registration-choice dialog left focus in the background and Tab reached the eTIN link; Shift+Tab from the showcase progress dialog reached a background button. Fix both and add behavior-based regression checks. Check the shared drawer, confirm-dialog, progress-modal, portal custom dialogs and Rev10 equivalent.
+
+5.4 Tables and lists
+
+Use one coherent visual foundation for table/list headers, rows, borders, spacing, totals, numeric alignment, action placement, empty/loading/error states and mobile overflow. Reuse the existing data-table and shared financial statement primitives where they fit. At the audited commit er-data-table was demonstrated in the showcase but not consumed by real application templates. Make the shared foundation real on appropriate application screens.
+
+Do not force every financial statement or document into one incompatible generic data model. Share the appropriate styles, templates or primitives while keeping each specialized screen's editable and computed fields, grouped rows, hierarchy, expand/collapse, notes, current and comparative periods, signed values and parentheses, stable IDs, row/column actions, totals, pagination or existing scrolling, print and mobile access. Preserve actual search/sort/filter behavior where present; do not fabricate controls or add unrelated features.
+
+Keep column headings and row relationships understandable to keyboard and assistive-technology users. Use native table semantics where appropriate, or preserve a correct accessible grid model for genuinely interactive grids. Unify existing business-list search/filters and specialized schedule table styling without changing their underlying lists or actions.
+
+5.5 Navigation and shell
+
+Unify the app shell, page headers, navigation links, sidebar, tabs, step navigation, progress controls and mobile action area using existing routing and component APIs. Keep the original navigation, active state, assessment progress, back/next actions and full-width financial workspace behavior. At the audited commit er-tab-nav and er-mobile-action-bar were used only in the showcase; adopt their reusable behavior on compatible real consumers or consolidate through shared primitives while retaining each screen's specific functionality.
+
+5.6 Cards and sections
+
+Standardize ordinary app cards, content sections, section headers and workspace surfaces through common spacing, border, radius, text and action rules. Keep each screen's existing content and structure. Treat the six public landing service cards and their artwork as intentional exceptions; never flatten them into the generic palette.
+
+5.7 Feedback and status
+
+Unify status badges, alerts, validation summaries, toasts, loading, empty, success, warning and error feedback. Preserve existing messages and triggers. Show text or icon along with color, keep text legible and expose dynamic feedback appropriately to assistive technology. Existing meaningful business statuses remain separate values even where they use shared visual treatment.
+
+Review existing skeleton/loading patterns and notification presentation as part of the same feedback family; keep their current data and event behavior.
+
+5.8 Supporting controls
+
+Unify existing icon buttons, disclosure controls, progress indicators, help text and tooltips where equivalent. Preserve icons, accessible names, keyboard interaction and existing functions. Do not introduce a new help system or decorative controls with no behavior.
+
+6. APPLY TO THE REAL APPLICATION
+
+Update shared tokens and components first, then replace or align duplicated implementations in their real consumers. Cover the landing/authentication controls surrounding the special card artwork; dashboard; business forms; assessment; audited accounts; auditor report UI; balance sheet, income statement, cash flow, equity and notes; income computation; Appendix 10; tax record; revised return; profile; notifications; and the standalone flow.
+
+Use a shared component where behavior and structure genuinely match; use shared style primitives when a specialized component has different data or behavior. Preserve the visual intent of each screen. Recheck fixed-height controls, sticky toolbars and footers, scrolling containers, overlapping controls and Bengali expansion.
+
+Keep language selection coherent across the portal, application and supported handoff where existing state allows it, including the document language where appropriate. Preserve existing translations, defaults and storage compatibility. This is not a request to translate missing product content or introduce a new localization system.
+
+7. STANDALONE REGULAR ERETURN
+
+Apply the same component families and semantic tokens to public/corporate-ereturn-interactive-prototype-rev10.html using a small equivalent implementation appropriate for standalone HTML. Do not convert it into an Angular route, rebuild it from scratch or edit historical Rev08/Rev09 files.
+
+Preserve its current URL and #/regular route, selected-business and assessment handoff, local-storage keys, draft restoration, seven-stage journey, fields, actions, validation, calculations, capital-gain entries, source-tax claims, summaries and navigation. Verify both direct entry and dashboard handoff when available. Make generic controls and panels consistent with the Angular application while retaining their actual behavior.
+
+8. FIX THE SHOWCASE AND DOCUMENT THE LIBRARY
+
+Extend the existing /design-system page, not a new competing page. Present the shared primary and semantic colors, both fonts and three weights, five text sizes, and representative components and interaction states for all eight families. Show real component usage and concise guidance on when each variant is appropriate. Keep existing interactive examples functional.
+
+Correct the preserved landing-card samples. At the audited commit the sample data in design-system-showcase.component.ts did not match the real --service-* properties in portal-entry.component.scss. Re-read the current source and show its actual accent, background and border values or use a reliable shared source; do not change the actual landing cards to match incorrect sample values. Add a meaningful comparison test for all six variants and preserve their special state colors and artwork.
+
+At the audited commit, the actual accent / background / border values were:
+- eReturn: #1A5FB4 / #F1F6FC / #D3E1F2
+- eTIN: #2B506E / #F2F5F8 / #D3DCE5
+- ReturnVerify / PSR: #3B4296 / #F4F4FA / #DCDDEC
+- TRMS: #8C5A16 / #F9F6F0 / #E4DDD0
+- eTaxPayment (eTDS): #0D6472 / #F1F7F8 / #D2E3E6
+- eTaxService: #5C5349 / #F5F3F0 / #DDD8D1
+
+These are audit references, not a request to overwrite newer approved card styling. The current authoritative card source decides the displayed samples.
+
+Document where the component and token sources live, how each of the eight families is used, allowed exceptions and which actual screens were migrated. This can be a concise maintained project document or the existing showcase documentation; it must reflect the real implementation.
+
+9. VERIFICATION AND ACCEPTANCE
+
+Use the existing project scripts and the current bun.lock when present. If an export omitted the lockfile and the matching repository revision is available, reuse that lockfile; otherwise complete feasible work with the available installation method and report that a locked install was not verified. Do not stop the task solely because an export omitted the lockfile.
+
+Run, where the environment supports them:
+
+- bun run lint
+- bun run test
+- bun run build
+- bun run build:gh-pages
+- After the Pages build, bun run test:browser with available Chrome/Chromium; set CHROME_PATH when needed.
+
+Add focused tests that exercise user-visible behavior and design decisions:
+
+- Per-token resolved Sass/CSS parity; primary #145DA0; font family/weight/size tokens; correct asset paths and Rev10 mapping. If font loading changes, update tests that assumed a particular old implementation while preserving meaningful coverage.
+- All six landing service-card variants retain their actual source palette and showcase samples match it. Check representative normal, hover/selected/focus presentation without modifying special artwork.
+- Blocking dialog and mobile-panel initial focus, Tab and Shift+Tab wrapping, nested confirmation, Escape on the top layer and focus restoration; nonblocking desktop panel permits adjacent-workspace access.
+- Representative shared forms link labels, hints and errors correctly and retain values and validation.
+- Financial table editing, grouped rows, current/prior values and navigation survive adoption of shared primitives. Check any affected calculations and saved-state restoration.
+- Assessment draft/review/continuation and Rev10 capital-gain panel preserve actions, values and handoff. Verify the seven-stage standalone flow to the extent supported.
+- Auditor report formatting: select a 12px size and custom formatting/colors, save, reload and inspect preview/print without the UI typography overrides changing the document.
+
+Use the real app to check landing cards in available layouts, public dialog and sign-in, dashboard, assessment, business form, auditor report, at least one financial statement and notes, a populated right panel, the showcase and standalone Regular eReturn. Exercise meaningful loading/empty/error/disabled states where they exist. Check approximately 320px, 390px, 768px and 1440px; check English and Bengali wrapping, keyboard use and up to 200% browser zoom where tooling permits. Financial tables may scroll horizontally within their own container; avoid page-wide overflow.
+
+Inspect computed styles for representative real controls, not only the showcase. Check text/control contrast and visible focus without claiming blanket accessibility certification from an example. Do not change or weaken tests to hide regressions, silently drop controls or substitute static examples for working journeys.
+
+Fix issues introduced by this work and rerun relevant checks. If a dependency, browser, font service or environment capability is unavailable, complete all independent work and explicitly report which check could not run. Do not claim an unrun check passed.
+
+10. DELIVERY
+
+Complete the code in the current Gemini project. Provide a concise result listing:
+
+- Shared component families implemented and real screens migrated.
+- Previous-prompt gaps fixed, including the showcase samples, focus behavior, panel presentations, form associations and token verification.
+- Special landing treatments and report formatting preserved.
+- Changed files and any intentional compatibility aliases.
+- Exact commands run and their pass/fail results, manual journeys checked, and anything still unverified.
+
+Do not deploy, merge or publish from this Gemini task. Do not claim production is updated. Preserve all current work for the later repository review and authorized release.

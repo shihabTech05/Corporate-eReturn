@@ -980,7 +980,8 @@
   border-right: 1px solid #dfe5ee;
   background: #f1f5f9;
   color: #1e293b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--er-font-sans, 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, sans-serif);
+  font-variant-numeric: tabular-nums;
   font-size: 0.875rem;
 }
 
@@ -1012,7 +1013,8 @@
 }
 
 .tp-otp-input {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--er-font-sans, 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, sans-serif);
+  font-variant-numeric: tabular-nums;
   font-size: 1rem !important;
   letter-spacing: 0.28em;
   text-align: center;

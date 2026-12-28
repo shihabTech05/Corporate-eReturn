@@ -13,6 +13,7 @@ import {
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { JourneyGuideComponent } from '../../../shared/components/journey-guide/journey-guide.component';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
@@ -54,6 +55,7 @@ import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-reg
     EmptyStateComponent,
     IncomeStatementViewComponent,
     NotesViewComponent,
+    TabNavComponent,
     ValidationMessageComponent,
     JourneyGuideComponent,
   ],

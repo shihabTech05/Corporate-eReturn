@@ -141,15 +141,17 @@
                     class="form-control"
                     [class.er-ap-readonly-field]="periodPreset() !== 'custom'"
                     [class.is-invalid]="!!errorMap()['incomeFromDate']"
+                    [attr.aria-invalid]="!!errorMap()['incomeFromDate']"
+                    [attr.aria-describedby]="errorMap()['incomeFromDate'] ? 'er-ap-from-error' : (periodPreset() !== 'custom' && incomeFromDate() ? 'er-ap-from-hint' : null)"
                     [readonly]="periodPreset() !== 'custom'"
                     [ngModel]="incomeFromDate()"
                     (ngModelChange)="incomeFromDate.set($event); clearError('incomeFromDate')"
                   />
                   @if (periodPreset() !== 'custom' && incomeFromDate()) {
-                    <div class="form-text">{{ formatDate(incomeFromDate()) }}</div>
+                    <div id="er-ap-from-hint" class="form-text">{{ formatDate(incomeFromDate()) }}</div>
                   }
                   @if (errorMap()['incomeFromDate']; as err) {
-                    <div class="invalid-feedback d-block">{{ err }}</div>
+                    <div id="er-ap-from-error" class="invalid-feedback d-block">{{ err }}</div>
                   }
                 </div>
 
@@ -163,15 +165,17 @@
                     class="form-control"
                     [class.er-ap-readonly-field]="periodPreset() !== 'custom'"
                     [class.is-invalid]="!!errorMap()['incomeToDate']"
+                    [attr.aria-invalid]="!!errorMap()['incomeToDate']"
+                    [attr.aria-describedby]="errorMap()['incomeToDate'] ? 'er-ap-to-error' : (periodPreset() !== 'custom' && incomeToDate() ? 'er-ap-to-hint' : null)"
                     [readonly]="periodPreset() !== 'custom'"
                     [ngModel]="incomeToDate()"
                     (ngModelChange)="incomeToDate.set($event); clearError('incomeToDate')"
                   />
                   @if (periodPreset() !== 'custom' && incomeToDate()) {
-                    <div class="form-text">{{ formatDate(incomeToDate()) }}</div>
+                    <div id="er-ap-to-hint" class="form-text">{{ formatDate(incomeToDate()) }}</div>
                   }
                   @if (errorMap()['incomeToDate']; as err) {
-                    <div class="invalid-feedback d-block">{{ err }}</div>
+                    <div id="er-ap-to-error" class="invalid-feedback d-block">{{ err }}</div>
                   }
                 </div>
               </div>
@@ -196,6 +200,8 @@
               id="er-ap-status"
               class="form-select"
               [class.is-invalid]="!!errorMap()['assesseeStatus']"
+              [attr.aria-invalid]="!!errorMap()['assesseeStatus']"
+              [attr.aria-describedby]="errorMap()['assesseeStatus'] ? 'er-ap-status-error' : null"
               [ngModel]="assesseeStatus()"
               (ngModelChange)="onStatusChange($event)"
             >
@@ -205,7 +211,7 @@
               }
             </select>
             @if (errorMap()['assesseeStatus']; as err) {
-              <div class="invalid-feedback d-block">{{ err }}</div>
+              <div id="er-ap-status-error" class="invalid-feedback d-block">{{ err }}</div>
             }
           </div>
 
@@ -538,7 +544,57 @@
   </div>
 </ng-template>
 
-@if (presentation === 'modal') {
+@if (presentation === 'panel') {
+  <er-detail-drawer
+    [open]="open"
+    [title]="stepMeta().title"
+    [stepLabel]="'Corporate tax assessment · Step ' + currentStep() + ' of 3'"
+    [progressPercent]="stepMeta().progressPercent"
+    size="xl"
+    presentation="panel"
+    [showBack]="true"
+    [backAriaLabel]="currentStep() === 1 || returnToReview ? 'Close tax assessment' : 'Previous step'"
+    closeAriaLabel="Close tax assessment panel"
+    [closeOnEscape]="!discardConfirmOpen()"
+    (backClicked)="onBackAction()"
+    (closed)="requestClose()"
+  >
+    <p class="small text-dark mb-3">Complete the information below to continue.</p>
+    <ng-container *ngTemplateOutlet="assessmentStepsBody"></ng-container>
+
+    <ng-container drawer-footer>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+        <div class="d-flex align-items-center gap-2">
+          <span class="small" [class.text-warning-emphasis]="isDirty()" [class.text-secondary]="!isDirty()">
+            {{ footerStatusText() }}
+          </span>
+          <er-button
+            label="Save draft"
+            variant="secondary"
+            size="md"
+            (clicked)="saveDraftOnly()"
+          />
+        </div>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <er-button
+            label="Cancel"
+            variant="quiet"
+            size="md"
+            (clicked)="requestClose()"
+          />
+          <er-button
+            [label]="primaryActionLabel()"
+            icon="bi-arrow-right"
+            iconPosition="end"
+            variant="primary"
+            size="xl"
+            (clicked)="onPrimaryAction()"
+          />
+        </div>
+      </div>
+    </ng-container>
+  </er-detail-drawer>
+} @else if (presentation === 'modal') {
   <er-progress-modal
     [open]="open"
     [title]="stepMeta().title"

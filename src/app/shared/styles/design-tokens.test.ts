@@ -1,7 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+function parseScssResolvedTokens(scss: string): Map<string, string> {
+  const vars = new Map<string, string>();
+  for (const match of scss.matchAll(/^\s*(\$er-[a-z0-9-]+)\s*:\s*([^;]+);/gim)) {
+    vars.set(match[1].toLowerCase(), match[2].trim().toLowerCase());
+  }
+
+  const rootMatch = scss.match(/:root\s*\{([\s\S]*?)\r?\n\}/i);
+  const resolved = new Map<string, string>();
+  if (!rootMatch) {
+    return resolved;
+  }
+
+  for (const match of rootMatch[1].matchAll(/(--er-[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+    const token = match[1].toLowerCase();
+    let value = match[2].trim().toLowerCase();
+    const interp = value.match(/^#\{(\$er-[a-z0-9-]+)\}$/i);
+    if (interp && vars.has(interp[1].toLowerCase())) {
+      value = vars.get(interp[1].toLowerCase())!;
+    }
+    resolved.set(token, value);
+  }
+  return resolved;
+}
+
+function parseCssCustomProps(css: string): Map<string, string> {
+  const resolved = new Map<string, string>();
+  for (const match of css.matchAll(/(--er-[a-z0-9-]+)\s*:\s*([^;}]+)/gi)) {
+    resolved.set(match[1].toLowerCase(), match[2].trim().toLowerCase());
+  }
+  return resolved;
+}
 
 function readText(relativePath: string): string {
   return readFileSync(relativePath, 'utf8');
@@ -50,10 +82,20 @@ test('shared tokens CSS and Sass tokens define identical canonical colors and ty
     ['--er-fw-semibold', '600'],
   ];
 
+  const sharedTokens = parseCssCustomProps(sharedCss);
+  const scssTokens = parseScssResolvedTokens(tokensScss);
+
   for (const [token, value] of requiredPairs) {
-    assert.equal(sharedCss.includes(`${token}: ${value}`), true, `er-shared-tokens.css missing ${token}: ${value}`);
-    assert.equal(tokensScss.includes(`${token}:`), true, `tokens.scss missing CSS custom property ${token}`);
-    assert.equal(tokensScss.includes(value), true, `tokens.scss missing canonical value ${value}`);
+    assert.equal(
+      sharedTokens.get(token),
+      value,
+      `er-shared-tokens.css mismatch for ${token}: expected ${value}, got ${sharedTokens.get(token)}`,
+    );
+    assert.equal(
+      scssTokens.get(token),
+      value,
+      `tokens.scss resolved mismatch for ${token}: expected ${value}, got ${scssTokens.get(token)}`,
+    );
   }
 
   for (const source of [sharedCss, tokensScss]) {
@@ -105,6 +147,7 @@ test('Rev10 prototype stays aligned to canonical shared tokens without legacy br
 
 test('intentionally preserved special treatments remain intact', () => {
   const portalScss = readText('src/app/features/entry/portal-entry/portal-entry.component.scss');
+  const showcaseTs = readText('src/app/features/design-system/design-system-showcase.component.ts');
   for (const variant of [
     '.tp-service--blue',
     '.tp-service--violet',
@@ -113,8 +156,39 @@ test('intentionally preserved special treatments remain intact', () => {
     '.tp-service--teal',
     '.tp-service--taupe',
   ]) {
-    assert.equal(portalScss.includes(variant), true, `Missing preserved landing card variant ${variant}`);
+    const escaped = variant.replace('.', '\\.');
+    const blockMatch = portalScss.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'i'));
+    assert.ok(blockMatch, `Missing preserved landing card variant ${variant}`);
+    const block = blockMatch[1].toLowerCase();
+    const bg = block.match(/--service-bg:\s*(#[0-9a-f]{6})/i)?.[1];
+    const border = block.match(/--service-border:\s*(#[0-9a-f]{6})/i)?.[1];
+    const accent = block.match(/--service-accent:\s*(#[0-9a-f]{6})/i)?.[1];
+    assert.ok(bg && border && accent, `Missing --service-* hex tokens in ${variant}`);
+
+    const showcaseLine = showcaseTs
+      .split('\n')
+      .find((line) => line.includes(`className: '${variant}'`))
+      ?.toLowerCase();
+    assert.ok(showcaseLine, `Showcase missing swatch entry for ${variant}`);
+    assert.equal(showcaseLine.includes(`hex: '${accent}'`), true, `Showcase accent mismatch for ${variant}: expected ${accent}`);
+    assert.equal(showcaseLine.includes(`bg: '${bg}'`), true, `Showcase bg mismatch for ${variant}: expected ${bg}`);
+    assert.equal(showcaseLine.includes(`border: '${border}'`), true, `Showcase border mismatch for ${variant}: expected ${border}`);
   }
+
+  // Verify shared portal assets resolve on disk
+  for (const assetPath of [
+    'public/assets/er-shared-tokens.css',
+    'src/assets/images/nbr-logo.svg',
+    'public/assets/aistudio/eReturn_logo_png_3233d580.png',
+  ]) {
+    assert.equal(existsSync(assetPath), true, `Missing referenced asset: ${assetPath}`);
+  }
+
+  // Verify portal phone prefix and OTP inputs no longer force monospace font
+  const phoneSpanBlock = portalScss.match(/\.tp-phone-input span\s*\{([\s\S]*?)\}/i)?.[1] ?? '';
+  const otpBlock = portalScss.match(/\.tp-otp-input\s*\{([\s\S]*?)\}/i)?.[1] ?? '';
+  assert.equal(phoneSpanBlock.includes('monospace'), false, '.tp-phone-input span should use shared UI font');
+  assert.equal(otpBlock.includes('monospace'), false, '.tp-otp-input should use shared UI font');
 
   const editorTs = readText(
     'src/app/features/auditor-report/auditor-report-editor/auditor-report-editor-modal.component.ts'

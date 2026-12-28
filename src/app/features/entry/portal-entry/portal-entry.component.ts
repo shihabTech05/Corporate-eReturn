@@ -1,6 +1,8 @@
-import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { LanguageService } from '../../../core/state/language.service';
+import { handleFocusTrapKeydown } from '../../../shared/utils/focus-trap';
 import {
   getMaskedRegisteredPhone,
   isValidBdLocalMobile,
@@ -63,6 +65,12 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly languageService = inject(LanguageService);
+
+  @ViewChild('authChoiceDialog') private authChoiceDialog?: ElementRef<HTMLElement>;
+  @ViewChild('biometricNoticeDialog') private biometricNoticeDialog?: ElementRef<HTMLElement>;
+  @ViewChild('helpDrawer') private helpDrawer?: ElementRef<HTMLElement>;
+  private lastDialogTrigger: HTMLElement | null = null;
 
   readonly services: PortalService[] = [
     {
@@ -333,6 +341,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   toggleLanguage(): void {
     this.language = this.language === 'en' ? 'bn' : 'en';
     this.gridLayout = this.language === 'bn' ? 'equal' : 'bento';
+    this.languageService.setLanguage(this.language);
   }
 
   activateStackedLayout(): void {
@@ -343,18 +352,22 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     event?.preventDefault();
     this.language = 'en';
     this.gridLayout = 'bento';
+    this.languageService.setLanguage('en');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   activateService(event: MouseEvent, service: PortalService): void {
     if (service.id === 'ereturn') {
       event.preventDefault();
+      this.rememberTrigger();
       this.authChoiceOpen = true;
+      this.focusOverlay(() => this.authChoiceDialog?.nativeElement);
     }
   }
 
   chooseAuth(view: AuthView): void {
     this.authChoiceOpen = false;
+    this.lastDialogTrigger = null;
     this.openAuth(view);
   }
 
@@ -366,7 +379,9 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.nrbSubmitted = false;
     if (view === 'signup') {
       this.signupStep = 'form';
+      this.rememberTrigger();
       this.biometricNoticeOpen = true;
+      this.focusOverlay(() => this.biometricNoticeDialog?.nativeElement);
     }
     if (view === 'change-mobile') this.changeStep = 'form';
     if (view === 'forgot-password') this.forgotStep = 1;
@@ -379,21 +394,32 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.authChoiceOpen = false;
     this.biometricNoticeOpen = false;
     this.helpOpen = false;
+    this.lastDialogTrigger = null;
     if (window.location.hash) window.location.hash = '#/';
+  }
+
+  openBiometricNotice(): void {
+    this.rememberTrigger();
+    this.biometricNoticeOpen = true;
+    this.focusOverlay(() => this.biometricNoticeDialog?.nativeElement);
   }
 
   closeNotice(): void {
     this.biometricNoticeOpen = false;
+    this.restoreTriggerFocus();
   }
 
   closeHelp(): void {
     this.helpOpen = false;
+    this.restoreTriggerFocus();
   }
 
   openHelp(): void {
+    this.rememberTrigger();
     this.helpSearch = '';
     this.helpOpenSection = this.authView === 'signup' ? 'videos' : 'workflow';
     this.helpOpen = true;
+    this.focusOverlay(() => this.helpDrawer?.nativeElement);
   }
 
   helpLabel(entry: HelpEntry): string {
@@ -452,6 +478,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
 
   closeAuthChoice(): void {
     this.authChoiceOpen = false;
+    this.restoreTriggerFocus();
   }
 
   clearError(field: string): void {
@@ -583,10 +610,46 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   }
 
   closeOnEscape(event: KeyboardEvent): void {
+    const activeDialog = this.getActiveOverlayElement();
+    if (!activeDialog) return;
+
+    if (event.key === 'Tab') {
+      handleFocusTrapKeydown(event, activeDialog);
+      return;
+    }
+
     if (event.key !== 'Escape') return;
-    if (this.helpOpen) this.helpOpen = false;
-    else if (this.biometricNoticeOpen) this.biometricNoticeOpen = false;
-    else if (this.authChoiceOpen) this.authChoiceOpen = false;
+    event.stopPropagation();
+    if (this.helpOpen) this.closeHelp();
+    else if (this.biometricNoticeOpen) this.closeNotice();
+    else if (this.authChoiceOpen) this.closeAuthChoice();
+  }
+
+  private getActiveOverlayElement(): HTMLElement | null {
+    if (this.helpOpen) return this.helpDrawer?.nativeElement ?? null;
+    if (this.biometricNoticeOpen) return this.biometricNoticeDialog?.nativeElement ?? null;
+    if (this.authChoiceOpen) return this.authChoiceDialog?.nativeElement ?? null;
+    return null;
+  }
+
+  private rememberTrigger(): void {
+    this.lastDialogTrigger =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+
+  private focusOverlay(getEl: () => HTMLElement | undefined): void {
+    window.setTimeout(() => {
+      this.cdr.detectChanges();
+      getEl()?.focus();
+    }, 0);
+  }
+
+  private restoreTriggerFocus(): void {
+    const target = this.lastDialogTrigger;
+    this.lastDialogTrigger = null;
+    if (target?.isConnected) {
+      window.setTimeout(() => target.focus(), 0);
+    }
   }
 
   private localizeErrors(errors: Record<string, string>): Record<string, string> {

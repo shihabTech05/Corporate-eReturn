@@ -68,37 +68,18 @@
 
   <div class="er-workspace-body">
     <er-journey-guide [step]="journeyStep()" />
-    <!-- White Rounded Pill Tab Strip -->
+    <!-- Shared Pill Tab Strip & Mobile Section Picker -->
     <div class="er-workspace-tabs er-shell-print-hide">
-      <div class="er-ws-pill-strip d-none d-md-flex" role="tablist" aria-label="Audited accounts sections">
-        @for (tab of tabs; track tab.id) {
-          <button
-            type="button"
-            role="tab"
-            class="er-ws-pill-tab"
-            [class.is-active]="activeTabId() === tab.id"
-            [attr.aria-selected]="activeTabId() === tab.id"
-            (click)="selectTab(tab.id)"
-          >
-            {{ tab.label }}
-          </button>
-        }
-      </div>
-
-      <!-- Mobile Section Picker (<= 767px) -->
-      <div class="d-md-none d-flex align-items-center gap-2">
-        <label for="er-ws-mobile-tab" class="visually-hidden">Audited accounts section</label>
-        <select
-          id="er-ws-mobile-tab"
-          class="form-select er-ws-mobile-select"
-          [value]="activeTabId()"
-          (change)="onMobileTabChange($event)"
-        >
-          @for (tab of tabs; track tab.id) {
-            <option [value]="tab.id" [selected]="activeTabId() === tab.id">{{ tab.label }}</option>
-          }
-        </select>
+      <er-tab-nav
+        [tabs]="tabs"
+        [activeTabId]="activeTabId()"
+        variant="pill"
+        mobileSelectId="er-ws-mobile-tab"
+        ariaLabel="Audited accounts sections"
+        (tabSelected)="selectTab($event)"
+      >
         <button
+          tab-mobile-action
           type="button"
           class="er-ws-action-btn flex-shrink-0"
           aria-label="Manage business"
@@ -106,7 +87,7 @@
         >
           <i class="bi bi-building-gear" aria-hidden="true"></i>
         </button>
-      </div>
+      </er-tab-nav>
     </div>
 
     <!-- Active Statement / Report Content -->

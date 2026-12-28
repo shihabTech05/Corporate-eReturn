@@ -14,6 +14,7 @@ import {
   inject,
 } from '@angular/core';
 import { PanelStateService } from '../../../core/state/panel-state.service';
+import { handleFocusTrapKeydown } from '../../utils/focus-trap';
 import { AppButtonComponent } from '../app-button/app-button.component';
 import {
   ProgressModalBackdropMode,
@@ -118,13 +119,19 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event?: Event): void {
-    if (!this.open || !this.closeOnEscape || !this.panelState.isTop(this.overlayId)) {
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.open || !this.panelState.isTop(this.overlayId)) {
       return;
     }
-    event?.stopPropagation();
-    this.requestClose();
+    if (event.key === 'Escape' && this.closeOnEscape) {
+      event.stopPropagation();
+      this.requestClose();
+      return;
+    }
+    if (event.key === 'Tab') {
+      handleFocusTrapKeydown(event, this.dialogSurface?.nativeElement);
+    }
   }
 
   protected resolvedProgress(): number {

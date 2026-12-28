@@ -14,6 +14,7 @@ import {
   inject,
 } from '@angular/core';
 import { PanelStateService } from '../../../core/state/panel-state.service';
+import { handleFocusTrapKeydown } from '../../utils/focus-trap';
 
 @Component({
   selector: 'er-detail-drawer',
@@ -44,18 +45,30 @@ import { PanelStateService } from '../../../core/state/panel-state.service';
         tabindex="-1"
       >
         <div class="er-drawer-header d-flex align-items-start justify-content-between gap-3">
-          <div class="min-w-0">
-            @if (stepLabel) {
-              <div class="er-drawer-step-label">
-                {{ stepLabel }}
-              </div>
+          <div class="d-flex align-items-start gap-2 min-w-0">
+            @if (showBack) {
+              <button
+                type="button"
+                class="er-icon-tile-btn flex-shrink-0"
+                [attr.aria-label]="backAriaLabel"
+                (click)="backClicked.emit()"
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+              </button>
             }
-            <h2 [id]="titleId" class="er-drawer-title mb-0">{{ title }}</h2>
-            @if (subtitle && !stepLabel) {
-              <div class="er-drawer-subtitle">
-                {{ subtitle }}
-              </div>
-            }
+            <div class="min-w-0">
+              @if (stepLabel) {
+                <div class="er-drawer-step-label">
+                  {{ stepLabel }}
+                </div>
+              }
+              <h2 [id]="titleId" class="er-drawer-title mb-0">{{ title }}</h2>
+              @if (subtitle && !stepLabel) {
+                <div class="er-drawer-subtitle">
+                  {{ subtitle }}
+                </div>
+              }
+            </div>
           </div>
           <button
             type="button"
@@ -235,8 +248,11 @@ export class DetailDrawerComponent implements OnChanges, OnDestroy {
   @Input() presentation: 'drawer' | 'modal' | 'panel' = 'panel';
   @Input() closeOnEscape = true;
   @Input() closeAriaLabel = 'Close panel';
+  @Input() showBack = false;
+  @Input() backAriaLabel = 'Go back';
 
   @Output() closed = new EventEmitter<void>();
+  @Output() backClicked = new EventEmitter<void>();
 
   @ViewChild('drawerPanel') private drawerPanel?: ElementRef<HTMLElement>;
 
@@ -286,16 +302,19 @@ export class DetailDrawerComponent implements OnChanges, OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event?: Event): void {
-    if (!this.open || !this.closeOnEscape) {
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.open || !this.panelState.isTop(this.overlayId)) {
       return;
     }
-    if (!this.panelState.isTop(this.overlayId)) {
+    if (event.key === 'Escape' && this.closeOnEscape) {
+      event.stopPropagation();
+      this.requestClose();
       return;
     }
-    event?.stopPropagation();
-    this.requestClose();
+    if (event.key === 'Tab' && this.isBlocking()) {
+      handleFocusTrapKeydown(event, this.drawerPanel?.nativeElement);
+    }
   }
 
   onBackdropClick(): void {

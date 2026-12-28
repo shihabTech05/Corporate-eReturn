@@ -215,6 +215,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     formControlName="originalReturnRef"
                     placeholder="e.g. NBR-CORP-2026-00419"
                     [attr.aria-invalid]="!!origRefError()"
+                    [attr.aria-describedby]="origRefError() ? 'er-rev-orig-ref-error' : null"
                   />
                 </er-form-field>
 
@@ -232,6 +233,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     formControlName="reason"
                     placeholder="State grounds for filing a revised corporate return under Section 180(2)..."
                     [attr.aria-invalid]="!!reasonError()"
+                    [attr.aria-describedby]="reasonError() ? 'er-rev-reason-error' : null"
                   ></textarea>
                 </er-form-field>
               </form>
@@ -594,7 +596,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
       }
 
       @if (mode === 'regular-return' && businessState.selectedBusiness(); as biz) {
-        <!-- Reusable 3-Step Centered Tax Assessment Modal with Progress Bar -->
+        <!-- Reusable 3-Step Right-Side Tax Assessment Panel with Progress Bar -->
         <er-tax-assessment
           [open]="assessmentPanelOpen()"
           [businessId]="biz.id"
