@@ -9,9 +9,9 @@ import {
   validateSignIn,
   validateSignUp,
   validateTinOnly,
-} from './authValidation';
+} from './portal-auth.validation';
 
-test('normalizeBdLocalMobile strips +880 or leading zero cleanly', () => {
+test('normalizeBdLocalMobile strips +880 or a leading zero cleanly', () => {
   assert.equal(normalizeBdLocalMobile('+880 1712-345678'), '1712345678');
   assert.equal(normalizeBdLocalMobile('01812345678'), '1812345678');
   assert.equal(normalizeBdLocalMobile('1912345678'), '1912345678');
@@ -24,34 +24,23 @@ test('validateSignIn enforces 12-digit TIN and password length', () => {
   assert.equal(bad.valid, false);
   assert.ok(bad.errors.tin);
   assert.ok(bad.errors.password);
-
-  const ok = validateSignIn('4829-1038-4756', 'secret123');
-  assert.equal(ok.valid, true);
+  assert.equal(validateSignIn('4829-1038-4756', 'secret123').valid, true);
 });
 
 test('validateSignUp handles individual and company account types', () => {
-  const indBad = validateSignUp({
-    accountType: 'individual',
-    tin: '99',
-    companyTin: '',
-    directorTin: '',
-    mobile: '1100',
+  const individual = validateSignUp({
+    accountType: 'individual', tin: '99', companyTin: '', directorTin: '', mobile: '1100',
   });
-  assert.equal(indBad.valid, false);
-  assert.ok(indBad.errors.tin);
-  assert.ok(indBad.errors.mobile);
-
-  const compOk = validateSignUp({
-    accountType: 'company',
-    tin: '',
-    companyTin: '123456789012',
-    directorTin: '987654321098',
-    mobile: '1711223344',
-  });
-  assert.equal(compOk.valid, true);
+  assert.equal(individual.valid, false);
+  assert.ok(individual.errors.tin);
+  assert.ok(individual.errors.mobile);
+  assert.equal(validateSignUp({
+    accountType: 'company', tin: '', companyTin: '123456789012',
+    directorTin: '987654321098', mobile: '1711223344',
+  }).valid, true);
 });
 
-test('recovery, mobile change, masked phone, and OTP validators work', () => {
+test('recovery, mobile change, masked phone, and OTP validation remain supported', () => {
   assert.equal(validateTinOnly('482910384756').valid, true);
   assert.equal(validateTinOnly('123').valid, false);
   assert.equal(validateMobileChange('482910384756', '1812345678').valid, true);

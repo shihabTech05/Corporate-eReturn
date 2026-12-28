@@ -1,60 +1,592 @@
-import { Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import {
+  getMaskedRegisteredPhone,
+  isValidBdLocalMobile,
+  validateMobileChange,
+  validateOtpCode,
+  validateSignIn,
+  validateSignUp,
+  validateTinOnly,
+  type AccountType,
+  type AuthView,
+} from './portal-auth.validation';
+
+type PortalLanguage = 'en' | 'bn';
+type EntryPage = 'landing' | 'auth';
+type DemoStep = 'form' | 'otp' | 'done';
+type ServiceId = 'ereturn' | 'psr' | 'etin' | 'trms' | 'etds' | 'etaxservice';
+
+interface PortalService {
+  id: ServiceId;
+  title: string;
+  bnTitle: string;
+  subtitle: string;
+  bnSubtitle: string;
+  href: string;
+  tone: string;
+  art: string;
+}
+
+interface PortalSlide {
+  image: string;
+  title: string;
+  bnTitle: string;
+  subtitle: string;
+  bnSubtitle: string;
+}
+
+interface HelpEntry {
+  en: string;
+  bn: string;
+  descriptionEn?: string;
+  descriptionBn?: string;
+  href?: string;
+}
 
 @Component({
   selector: 'er-portal-entry',
   standalone: true,
-  template: `
-    <iframe
-      class="er-portal-frame"
-      #portalFrame
-      src="portal/index.html"
-      title="National Board of Revenue taxpayer services and eReturn access"
-      sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-    ></iframe>
-  `,
-  styles: [
-    `
-      :host {
-        display: block;
-        width: 100%;
-        min-height: 100vh;
-        min-height: 100dvh;
-        background: #f9fbfa;
-      }
-
-      .er-portal-frame {
-        display: block;
-        width: 100%;
-        height: 100vh;
-        height: 100dvh;
-        border: 0;
-        background: #f9fbfa;
-      }
-    `,
-  ],
+  imports: [FormsModule],
+  templateUrl: './portal-entry.component.html',
+  styleUrl: './portal-entry.component.scss',
 })
-export class PortalEntryComponent implements OnDestroy {
-  @ViewChild('portalFrame') private portalFrame?: ElementRef<HTMLIFrameElement>;
+export class PortalEntryComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
-  private readonly onPortalMessage = (event: MessageEvent): void => {
-    if (
-      event.source !== this.portalFrame?.nativeElement.contentWindow ||
-      event.origin !== window.location.origin ||
-      event.data?.type !== 'corporate-ereturn-entry-complete'
-    ) {
-      return;
-    }
 
-    void this.router.navigateByUrl('/home');
+  readonly services: PortalService[] = [
+    {
+      id: 'ereturn', title: 'eReturn', bnTitle: 'ই-রিটার্ন',
+      subtitle: 'File your tax return', bnSubtitle: 'আয়কর রিটার্ন দাখিল করুন',
+      href: '#', tone: 'blue', art: 'service-ereturn.svg',
+    },
+    {
+      id: 'psr', title: 'ReturnVerify / PSR', bnTitle: 'রিটার্ন যাচাই / পিএসআর',
+      subtitle: 'Verify your return', bnSubtitle: 'রিটার্ন যাচাই করুন',
+      href: 'https://etaxnbr.gov.bd/#/submission-verification',
+      tone: 'violet', art: 'service-psr.svg',
+    },
+    {
+      id: 'etin', title: 'eTIN', bnTitle: 'ই-টিআইএন',
+      subtitle: 'Register as a taxpayer', bnSubtitle: 'করদাতা নিবন্ধন করুন',
+      href: 'https://incometax.gov.bd/', tone: 'green', art: 'service-etin.svg',
+    },
+    {
+      id: 'trms', title: 'TRMS', bnTitle: 'টিআরএমএস',
+      subtitle: 'Tax representatives', bnSubtitle: 'কর প্রতিনিধি ব্যবস্থাপনা',
+      href: 'https://trms.nbr.gov.bd/', tone: 'gold', art: 'service-trms.svg',
+    },
+    {
+      id: 'etds', title: 'eTaxPayment (eTDS)', bnTitle: 'ই-ট্যাক্স পেমেন্ট (ই-টিডিএস)',
+      subtitle: 'Manage source tax', bnSubtitle: 'উৎস কর পরিচালনা করুন',
+      href: 'https://etds.gov.bd/login', tone: 'teal', art: 'service-etds.svg',
+    },
+    {
+      id: 'etaxservice', title: 'eTaxService', bnTitle: 'ই-ট্যাক্স সার্ভিস',
+      subtitle: 'Tax support team', bnSubtitle: 'কর সহায়তা দল',
+      href: 'https://ticket.etaxnbr.gov.bd/', tone: 'rose', art: 'service-support.svg',
+    },
+  ];
+
+  readonly slides: PortalSlide[] = [
+    {
+      image: 'assets/taxpayer-services/auth_slide_filing_1798398227720.jpg',
+      title: 'File Returns Online', bnTitle: 'অনলাইনে রিটার্ন দাখিল করুন',
+      subtitle: 'Review and prepare your income tax return from one unified portal.',
+      bnSubtitle: 'একটি পোর্টাল থেকেই আপনার আয়কর রিটার্ন প্রস্তুত ও পর্যালোচনা করুন।',
+    },
+    {
+      image: 'assets/taxpayer-services/auth_slide_certificate_1798398228973.jpg',
+      title: 'Instant Tax Certificate', bnTitle: 'তাৎক্ষণিক কর সনদপত্র',
+      subtitle: 'Access acknowledgements and proof of submission after filing.',
+      bnSubtitle: 'রিটার্ন দাখিলের পর প্রাপ্তি স্বীকার ও দাখিলের প্রমাণ দেখুন।',
+    },
+    {
+      image: 'assets/taxpayer-services/auth_slide_otp_1798398230428.jpg',
+      title: 'Verified Mobile Security', bnTitle: 'যাচাইকৃত মোবাইল নিরাপত্তা',
+      subtitle: 'Use a registered mobile number for taxpayer account access.',
+      bnSubtitle: 'করদাতা অ্যাকাউন্ট ব্যবহারে নিবন্ধিত মোবাইল নম্বর ব্যবহার করুন।',
+    },
+  ];
+
+  readonly helpResources: HelpEntry[] = [
+    { en: 'FAQ', bn: 'প্রশ্নোত্তর (FAQ)', descriptionEn: 'Common questions and answers', descriptionBn: 'সাধারণ প্রশ্ন ও সমাধান', href: 'https://etaxnbr.gov.bd/#/faq' },
+    { en: 'User Manual', bn: 'ইউজার ম্যানুয়াল', descriptionEn: 'Complete eReturn portal guide', descriptionBn: 'ই-রিটার্ন ব্যবহার নির্দেশিকা', href: 'https://etaxnbr.gov.bd/#/user-manual' },
+    { en: 'Tax Certificate Manual', bn: 'কর সনদ ম্যানুয়াল', descriptionEn: 'Download verified certificates', descriptionBn: 'সনদ ডাউনলোড নিয়মাবলী', href: 'https://etaxnbr.gov.bd/#/tax-certificate-manual' },
+    { en: 'Contact Us', bn: 'যোগাযোগ ও সহায়তা', descriptionEn: 'Support desk and helpline 16555', descriptionBn: 'সহায়তা ডেস্ক ও হেল্পলাইন ১৬৫৫৫', href: 'https://etaxnbr.gov.bd/#/auth/contact-us' },
+    { en: 'NRB Registration Instructions', bn: 'এনআরবি বিশেষ নিবন্ধন নির্দেশিকা', descriptionEn: 'Email registration for NRBs', descriptionBn: 'প্রবাসীদের ইমেইল নিবন্ধন', href: 'https://etaxnbr.gov.bd/#/special-registration/instructions' },
+    { en: 'NRB Password Reset Guide', bn: 'এনআরবি পাসওয়ার্ড রিসেট', descriptionEn: 'Recover access from abroad', descriptionBn: 'বিদেশ থেকে পাসওয়ার্ড উদ্ধার', href: 'https://etaxnbr.gov.bd/#/special-registration/password-reset-instructions' },
+  ];
+
+  readonly helpVideos: HelpEntry[] = [
+    { en: 'How to Register', bn: 'কিভাবে নিবন্ধন করবেন', href: 'https://youtu.be/QlnXZugFAsw?si=0M6toLuJs8zs_BR2' },
+    { en: 'How to File Tax Return', bn: 'রিটার্ন দাখিলের নিয়ম', href: 'https://youtu.be/y5k3bTqSCLo' },
+    { en: 'How to Get Tax Certificate Online', bn: 'অনলাইনে কর সনদ সংগ্রহ', href: 'https://youtu.be/qw7lsDIklDM?si=B2Ri1hN_YBeq5QRr' },
+  ];
+
+  readonly helpFaqs = [
+    { qEn: 'How do I check if my SIM is biometric verified?', aEn: 'Dial *16001# from your registered Bangladesh mobile number and follow the prompt to verify ownership against your NID.', qBn: 'আমার সিম বায়োমেট্রিক নিবন্ধিত কিনা কিভাবে জানব?', aBn: 'আপনার ফোন থেকে *16001# ডায়াল করে এনআইডির শেষ চারটি সংখ্যা দিয়ে যাচাই করুন।' },
+    { qEn: 'Can I register without a Bangladesh mobile number?', aEn: 'Yes. Non-Resident Bangladeshis living abroad can apply via email using Special Registration for NRB.', qBn: 'বাংলাদেশি মোবাইল নম্বর ছাড়া কি নিবন্ধন করা যাবে?', aBn: 'হ্যাঁ, বিদেশে অবস্থানরত করদাতারা এনআরবি বিশেষ নিবন্ধনের মাধ্যমে ইমেইলে আবেদন করতে পারবেন।' },
+    { qEn: 'What TIN format is accepted?', aEn: 'Enter your 12-digit eTIN number without spaces or hyphens.', qBn: 'কোন ফরম্যাটে টিআইএন নম্বর লিখতে হবে?', aBn: 'স্পেস বা হাইফেন ছাড়া আপনার ১২ ডিজিটের টিআইএন নম্বর লিখুন।' },
+    { qEn: 'Who can I contact for technical support?', aEn: 'Call NBR Helpline 16555 or submit a request through eTaxService.', qBn: 'কারিগরি সহায়তার জন্য কোথায় যোগাযোগ করব?', aBn: 'এনবিআর হেল্পলাইন ১৬৫৫৫ নম্বরে কল করুন অথবা ই-ট্যাক্স সার্ভিসে অনুরোধ পাঠান।' },
+  ];
+
+  private readonly translations: Record<string, { en: string; bn: string }> = {
+    taxpayerServices: { en: 'Taxpayer Services', bn: 'করদাতা সেবাসমূহ' },
+    serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর করদাতা সেবা পোর্টালসমূহ' },
+    taxSupport: { en: 'Contact tax support', bn: 'কর সহায়তায় যোগাযোগ করুন' },
+    helpLine: { en: 'Helpline 16555', bn: 'হেল্পলাইন ১৬৫৫৫' },
+    footerNotice: {
+      en: 'Interactive prototype: formats and sample inputs are checked in this browser only; no information is sent or saved. Use the official NBR links for live services.',
+      bn: 'ইন্টারঅ্যাকটিভ প্রোটোটাইপ: নমুনা তথ্য শুধু এই ব্রাউজারে যাচাই হয়; কোনো তথ্য পাঠানো বা সংরক্ষণ করা হয় না। লাইভ সেবার জন্য সরকারি এনবিআর লিংক ব্যবহার করুন।',
+    },
+    registeredPrompt: { en: 'Are you registered in eReturn System?', bn: 'আপনি কি ই-রিটার্ন সিস্টেমে নিবন্ধিত?' },
+    choosePath: { en: 'Please select an option below to proceed.', bn: 'এগিয়ে যেতে নিচের একটি বিকল্প নির্বাচন করুন।' },
+    alreadyRegistered: { en: 'I am already registered', bn: 'আমি ইতিমধ্যে নিবন্ধিত' },
+    notRegistered: { en: 'I am not yet registered', bn: 'আমি এখনো নিবন্ধিত নই' },
+    close: { en: 'Close dialog', bn: 'ডায়ালগ বন্ধ করুন' },
+    backPortal: { en: 'Back to Taxpayer Services', bn: 'করদাতা সেবায় ফিরে যান' },
+    signIn: { en: 'Sign in', bn: 'সাইন ইন করুন' },
+    signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন করুন' },
+    signInSub: { en: 'Sign in with your 12-digit TIN and password.', bn: 'আপনার ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।' },
+    tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'করদাতা সনাক্তকরণ নম্বর (TIN)' },
+    tinPlaceholder: { en: 'e.g. 160583923490', bn: '১২ ডিজিটের টিআইএন' },
+    password: { en: 'Password', bn: 'পাসওয়ার্ড' },
+    remember: { en: 'Remember me', bn: 'মনে রাখুন' },
+    forgotPassword: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
+    showPassword: { en: 'Show password', bn: 'পাসওয়ার্ড দেখুন' },
+    hidePassword: { en: 'Hide password', bn: 'পাসওয়ার্ড লুকান' },
+    noAccount: { en: "Don't have an account?", bn: 'অ্যাকাউন্ট নেই?' },
+    register: { en: 'Register', bn: 'নিবন্ধন করুন' },
+    changeMobile: { en: 'Change mobile number', bn: 'মোবাইল নম্বর পরিবর্তন করুন' },
+    signInPrototype: { en: 'Prototype only: this checks input formats.', bn: 'শুধু প্রোটোটাইপ: এখানে ইনপুটের ফরম্যাট যাচাই হয়।' },
+    authDisclaimer: {
+      en: 'This prototype does not verify identity or send your credentials. Your inputs stay in this browser and are not saved.',
+      bn: 'এই প্রোটোটাইপ পরিচয় যাচাই বা তথ্য পাঠায় না। আপনার ইনপুট এই ব্রাউজারেই থাকে এবং সংরক্ষণ করা হয় না।',
+    },
+    helpGuide: { en: 'Help & Guide', bn: 'সহায়তা ও নির্দেশিকা' },
+    helpTitle: { en: 'Help & User Guide', bn: 'সহায়তা ও ব্যবহার নির্দেশিকা' },
+    helpDescription: { en: 'Official tutorials and taxpayer assistance resources.', bn: 'সরকারি টিউটোরিয়াল ও করদাতা সহায়তার লিংক।' },
+    helpRegister: { en: 'How to Register (Video)', bn: 'কীভাবে নিবন্ধন করবেন (ভিডিও)' },
+    helpReturn: { en: 'How to File Tax Return (Video)', bn: 'কীভাবে আয়কর রিটার্ন দাখিল করবেন (ভিডিও)' },
+    helpCertificate: { en: 'How to Get Tax Certificate Online (Video)', bn: 'অনলাইনে কর সনদ কীভাবে পাবেন (ভিডিও)' },
+    helpNrb: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
+    helpSupport: { en: 'FAQ & Contact Tax Support (16555)', bn: 'প্রশ্নোত্তর ও কর সহায়তা (১৬৫৫৫)' },
+    forgotTitle: { en: 'Reset Password', bn: 'পাসওয়ার্ড রিসেট' },
+    forgotTinDescription: { en: 'Enter your TIN to locate your registered phone.', bn: 'নিবন্ধিত ফোন খুঁজতে আপনার টিআইএন লিখুন।' },
+    forgotMobileDescription: { en: 'Confirm your registered mobile number to send OTP.', bn: 'ওটিপি পাঠাতে নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।' },
+    forgotOtpDescription: { en: 'Enter the 6-digit OTP code sent to your phone.', bn: 'ফোনে পাঠানো ৬ ডিজিটের ওটিপি কোড লিখুন।' },
+    resetNrb: { en: 'Reset Password for NRB', bn: 'প্রবাসীদের পাসওয়ার্ড রিসেট' },
+    registeredMobile: { en: 'Registered Mobile Number', bn: 'নিবন্ধিত মোবাইল নম্বর' },
+    sendOtp: { en: 'Send OTP', bn: 'ওটিপি পাঠান' },
+    verifyOtp: { en: 'Verify OTP', bn: 'ওটিপি যাচাই করুন' },
+    backSignIn: { en: 'Back to Sign in', bn: 'সাইন ইনে ফিরে যান' },
+    signUpTitle: { en: 'Create an eReturn account', bn: 'ই-রিটার্ন অ্যাকাউন্ট তৈরি করুন' },
+    signUpDescription: { en: 'Enter your TIN and biometric-verified mobile number.', bn: 'আপনার টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিন।' },
+    accountType: { en: 'Account type', bn: 'অ্যাকাউন্টের ধরন' },
+    individual: { en: 'Individual', bn: 'ব্যক্তিগত' },
+    company: { en: 'Company', bn: 'কোম্পানি' },
+    companyTin: { en: 'Company TIN', bn: 'কোম্পানি টিআইএন' },
+    directorTin: { en: "Director's TIN", bn: 'পরিচালকের টিআইএন' },
+    mobileNumber: { en: 'Mobile Number', bn: 'মোবাইল নম্বর' },
+    registeredMobilePlaceholder: { en: 'Enter your registered mobile no', bn: 'বায়োমেট্রিক নিবন্ধিত নম্বর' },
+    verify: { en: 'Verify', bn: 'যাচাই করুন' },
+    prototypeOtp: { en: 'Prototype only: no OTP was sent. Enter any 6 digits to continue.', bn: 'শুধু প্রোটোটাইপ: কোনো ওটিপি পাঠানো হয়নি। এগোতে যেকোনো ৬টি সংখ্যা লিখুন।' },
+    confirmRegistration: { en: 'Confirm Registration', bn: 'নিবন্ধন নিশ্চিত করুন' },
+    registrationDone: { en: 'Prototype steps complete', bn: 'প্রোটোটাইপ ধাপ সম্পন্ন' },
+    noAccountCreated: { en: 'This preview did not create an account. Continue to the existing eReturn dashboard prototype.', bn: 'এই প্রিভিউ কোনো অ্যাকাউন্ট তৈরি করেনি। বিদ্যমান ই-রিটার্ন ড্যাশবোর্ড প্রোটোটাইপে যেতে পারেন।' },
+    continueDashboard: { en: 'Continue to dashboard prototype', bn: 'ড্যাশবোর্ড প্রোটোটাইপে যান' },
+    alreadyAccount: { en: 'Already registered?', bn: 'ইতিমধ্যে নিবন্ধিত?' },
+    changeTitle: { en: 'Change Mobile Number', bn: 'মোবাইল নম্বর পরিবর্তন' },
+    changeDescription: { en: 'Update your account with a new registered mobile number.', bn: 'নতুন নিবন্ধিত মোবাইল নম্বর দিয়ে আপনার অ্যাকাউন্ট আপডেট করুন।' },
+    newMobile: { en: 'New Mobile Number', bn: 'নতুন মোবাইল নম্বর' },
+    confirmNewMobile: { en: 'Confirm New Number', bn: 'নতুন নম্বর নিশ্চিত করুন' },
+    noAccountChanged: { en: 'No account information was changed or saved.', bn: 'কোনো অ্যাকাউন্ট তথ্য পরিবর্তন বা সংরক্ষণ করা হয়নি।' },
+    nrbTitle: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
+    nrbDescription: { en: 'For Non-Resident Bangladeshis without a local biometric SIM card.', bn: 'বাংলাদেশি বায়োমেট্রিক সিম ব্যবহার করতে অক্ষম প্রবাসী করদাতাদের জন্য।' },
+    email: { en: 'Email Address', bn: 'ইমেইল ঠিকানা' },
+    continueEmail: { en: 'Continue with Email Verification', bn: 'ইমেইল যাচাই চালিয়ে যান' },
+    nrbReady: { en: 'Ready for Official NRB Application', bn: 'সরকারি প্রবাসী আবেদনের জন্য প্রস্তুত' },
+    openOfficial: { en: 'Open Official NRB Portal', bn: 'সরকারি প্রবাসী পোর্টাল খুলুন' },
+    officialInstructions: { en: 'Official instructions', bn: 'সরকারি নির্দেশিকা' },
+    nrbCallout: { en: 'Apply using your email if you live abroad and cannot use a Bangladesh-registered mobile number.', bn: 'বিদেশে থাকলে এবং বাংলাদেশি নিবন্ধিত মোবাইল নম্বর ব্যবহার করতে না পারলে ইমেইলের মাধ্যমে আবেদন করুন।' },
+    nrbButton: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
+    noticeTitle: { en: 'Prototype notice: no biometric verification is performed here', bn: 'প্রোটোটাইপ নোটিশ: এখানে বায়োমেট্রিক যাচাই হয় না' },
+    noticeIntro: { en: 'Before registration, check that your mobile number is biometrically verified.', bn: 'নিবন্ধনের আগে মোবাইল নম্বরটি বায়োমেট্রিকভাবে যাচাইকৃত কিনা পরীক্ষা করুন।' },
+    noticeBody: { en: 'This prototype does not verify identity or biometrics and does not save your information.', bn: 'এই প্রোটোটাইপ পরিচয় বা বায়োমেট্রিক যাচাই করে না এবং তথ্য সংরক্ষণ করে না।' },
+    noticeDial: { en: 'Dial *16001# from your phone to check the biometric registration status.', bn: 'বায়োমেট্রিক নিবন্ধনের অবস্থা জানতে ফোন থেকে *১৬০০১# ডায়াল করুন।' },
+    faq: { en: 'FAQ & Support', bn: 'প্রশ্নোত্তর ও সহায়তা' },
+    ok: { en: 'OK', bn: 'ঠিক আছে' },
+    errorTin: { en: 'Enter a valid 12-digit TIN.', bn: 'সঠিক ১২ ডিজিটের টিআইএন লিখুন।' },
+    errorPassword: { en: 'Enter a password with at least 6 characters.', bn: 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড লিখুন।' },
+    errorMobile: { en: 'Enter a valid Bangladeshi mobile number (e.g. 1712345678).', bn: 'সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন 1712345678)।' },
+    errorOtp: { en: 'Enter the 6-digit verification code.', bn: '৬ ডিজিটের যাচাইকরণ কোড লিখুন।' },
+    errorEmail: { en: 'Enter a valid email address.', bn: 'সঠিক ইমেইল ঠিকানা লিখুন।' },
   };
 
-  constructor() {
-    window.addEventListener('message', this.onPortalMessage);
+  page: EntryPage = 'landing';
+  language: PortalLanguage = 'en';
+  authView: AuthView = 'signin';
+  authChoiceOpen = false;
+  biometricNoticeOpen = false;
+  helpOpen = false;
+  showPassword = false;
+  rememberMe = true;
+  accountType: AccountType = 'individual';
+  signupStep: DemoStep = 'form';
+  changeStep: DemoStep = 'form';
+  forgotStep: 1 | 2 | 3 = 1;
+  carouselIndex = 0;
+  carouselPlaying = true;
+  nrbSubmitted = false;
+  helpSearch = '';
+  helpOpenSection = 'workflow';
+
+  signInTin = '';
+  signInPassword = '';
+  signUpTin = '';
+  companyTinValue = '';
+  directorTinValue = '';
+  signUpMobile = '';
+  forgotTin = '';
+  forgotMobile = '';
+  changeTin = '';
+  changeMobileValue = '';
+  nrbTin = '';
+  nrbEmail = '';
+  otpInput = '';
+  errors: Record<string, string> = {};
+
+  private carouselTimer?: number;
+  private readonly onHashChange = (): void => this.syncFromHash();
+
+  ngOnInit(): void {
+    this.syncFromHash();
+    this.startCarousel();
+    window.addEventListener('hashchange', this.onHashChange);
   }
 
   ngOnDestroy(): void {
-    window.removeEventListener('message', this.onPortalMessage);
+    window.removeEventListener('hashchange', this.onHashChange);
+    if (this.carouselTimer !== undefined) window.clearInterval(this.carouselTimer);
   }
 
+  t(key: string): string {
+    const item = this.translations[key];
+    return item?.[this.language] ?? key;
+  }
+
+  serviceTitle(service: PortalService): string {
+    return this.language === 'bn' ? service.bnTitle : service.title;
+  }
+
+  serviceSubtitle(service: PortalService): string {
+    return this.language === 'bn' ? service.bnSubtitle : service.subtitle;
+  }
+
+  slideTitle(): string {
+    const slide = this.slides[this.carouselIndex];
+    return this.language === 'bn' ? slide.bnTitle : slide.title;
+  }
+
+  slideSubtitle(): string {
+    const slide = this.slides[this.carouselIndex];
+    return this.language === 'bn' ? slide.bnSubtitle : slide.subtitle;
+  }
+
+  toggleLanguage(): void {
+    this.language = this.language === 'en' ? 'bn' : 'en';
+  }
+
+  activateService(event: MouseEvent, service: PortalService): void {
+    if (service.id === 'ereturn') {
+      event.preventDefault();
+      this.authChoiceOpen = true;
+    }
+  }
+
+  chooseAuth(view: AuthView): void {
+    this.authChoiceOpen = false;
+    this.openAuth(view);
+  }
+
+  openAuth(view: AuthView): void {
+    this.authView = view;
+    this.page = 'auth';
+    this.errors = {};
+    this.otpInput = '';
+    this.nrbSubmitted = false;
+    if (view === 'signup') {
+      this.signupStep = 'form';
+      this.biometricNoticeOpen = true;
+    }
+    if (view === 'change-mobile') this.changeStep = 'form';
+    if (view === 'forgot-password') this.forgotStep = 1;
+    this.writeHash(view);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  backToPortal(): void {
+    this.page = 'landing';
+    this.authChoiceOpen = false;
+    this.biometricNoticeOpen = false;
+    this.helpOpen = false;
+    if (window.location.hash) window.location.hash = '#/';
+  }
+
+  closeNotice(): void {
+    this.biometricNoticeOpen = false;
+  }
+
+  closeHelp(): void {
+    this.helpOpen = false;
+  }
+
+  openHelp(): void {
+    this.helpSearch = '';
+    this.helpOpenSection = this.authView === 'signup' ? 'videos' : 'workflow';
+    this.helpOpen = true;
+  }
+
+  helpLabel(entry: HelpEntry): string {
+    return this.language === 'bn' ? entry.bn : entry.en;
+  }
+
+  filteredHelp(entries: HelpEntry[]): HelpEntry[] {
+    const query = this.helpSearch.trim().toLocaleLowerCase();
+    if (!query) return entries;
+    return entries.filter((entry) =>
+      [entry.en, entry.bn, entry.descriptionEn ?? '', entry.descriptionBn ?? '']
+        .some((value) => value.toLocaleLowerCase().includes(query)),
+    );
+  }
+
+  filteredHelpFaqs(): typeof this.helpFaqs {
+    const query = this.helpSearch.trim().toLocaleLowerCase();
+    if (!query) return this.helpFaqs;
+    return this.helpFaqs.filter((item) =>
+      [item.qEn, item.aEn, item.qBn, item.aBn].some((value) => value.toLocaleLowerCase().includes(query)),
+    );
+  }
+
+  helpPageLabel(): string {
+    const labels: Record<AuthView, { en: string; bn: string }> = {
+      signin: { en: 'Sign In', bn: 'সাইন ইন' },
+      signup: { en: 'Sign Up', bn: 'নিবন্ধন' },
+      'forgot-password': { en: 'Password Reset', bn: 'পাসওয়ার্ড রিসেট' },
+      'change-mobile': { en: 'Change Mobile', bn: 'মোবাইল পরিবর্তন' },
+      nrb: { en: 'NRB Access', bn: 'এনআরবি নিবন্ধন' },
+    };
+    return labels[this.authView][this.language];
+  }
+
+  helpSummary(): string {
+    const guide: Record<AuthView, { en: string; bn: string }> = {
+      signin: { en: 'Sign in with your 12-digit TIN and password to continue to the eReturn dashboard.', bn: 'ড্যাশবোর্ডে যেতে ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।' },
+      signup: { en: 'Register as an individual or company with the required TIN and a biometric-verified mobile number.', bn: 'প্রয়োজনীয় টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিয়ে ব্যক্তি বা কোম্পানি হিসেবে নিবন্ধন করুন।' },
+      'forgot-password': { en: 'Verify your TIN and registered mobile number, then enter the OTP to return to Sign in.', bn: 'টিআইএন ও নিবন্ধিত মোবাইল নম্বর যাচাই করে ওটিপি দিন, তারপর সাইন ইনে ফিরুন।' },
+      'change-mobile': { en: 'Enter your TIN and new biometric-verified mobile number, then confirm the OTP.', bn: 'টিআইএন ও নতুন বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর লিখে ওটিপি নিশ্চিত করুন।' },
+      nrb: { en: 'Non-Resident Bangladeshis can use email and the official NRB instructions to continue.', bn: 'প্রবাসী বাংলাদেশিরা ইমেইল ও সরকারি এনআরবি নির্দেশিকা ব্যবহার করে এগোতে পারেন।' },
+    };
+    return guide[this.authView][this.language];
+  }
+
+  helpSteps(): string[] {
+    const guides: Record<AuthView, { en: string[]; bn: string[] }> = {
+      signin: { en: ['Enter your 12-digit TIN and password.', 'Use Forgot password or Change mobile if you need account recovery.', 'Submit to continue to the existing eReturn dashboard.'], bn: ['১২ ডিজিটের টিআইএন ও পাসওয়ার্ড লিখুন।', 'অ্যাকাউন্ট পুনরুদ্ধারে পাসওয়ার্ড ভুলে গেলে বা মোবাইল পরিবর্তন বেছে নিন।', 'বিদ্যমান ই-রিটার্ন ড্যাশবোর্ডে যেতে জমা দিন।'] },
+      signup: { en: ['Choose Individual or Company.', 'Enter the applicable TIN details and a registered mobile number.', 'Complete the verification steps shown on screen.'], bn: ['ব্যক্তিগত বা কোম্পানি নির্বাচন করুন।', 'প্রযোজ্য টিআইএন তথ্য ও নিবন্ধিত মোবাইল নম্বর লিখুন।', 'পর্দায় দেখানো যাচাই ধাপগুলো সম্পন্ন করুন।'] },
+      'forgot-password': { en: ['Enter your TIN to locate the registered number.', 'Confirm the registered mobile number.', 'Enter the six-digit OTP and return to Sign in.'], bn: ['নিবন্ধিত নম্বর খুঁজতে টিআইএন লিখুন।', 'নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।', 'ছয় ডিজিটের ওটিপি দিয়ে সাইন ইনে ফিরুন।'] },
+      'change-mobile': { en: ['Check that the new SIM is biometric verified.', 'Enter your TIN and new mobile number.', 'Confirm the OTP for the new number.'], bn: ['নতুন সিম বায়োমেট্রিক যাচাইকৃত কিনা দেখুন।', 'টিআইএন ও নতুন মোবাইল নম্বর লিখুন।', 'নতুন নম্বরের ওটিপি নিশ্চিত করুন।'] },
+      nrb: { en: ['Provide a valid TIN and active email address.', 'Continue to the official NRB registration instructions.', 'Follow the instructions on the official portal.'], bn: ['সঠিক টিআইএন ও সক্রিয় ইমেইল ঠিকানা দিন।', 'সরকারি এনআরবি নিবন্ধন নির্দেশিকায় এগিয়ে যান।', 'সরকারি পোর্টালের নির্দেশনা অনুসরণ করুন।'] },
+    };
+    return guides[this.authView][this.language];
+  }
+
+  closeAuthChoice(): void {
+    this.authChoiceOpen = false;
+  }
+
+  clearError(field: string): void {
+    if (this.errors[field]) {
+      const next = { ...this.errors };
+      delete next[field];
+      this.errors = next;
+    }
+  }
+
+  submitSignIn(): void {
+    const result = validateSignIn(this.signInTin, this.signInPassword);
+    if (!result.valid) {
+      this.errors = this.localizeErrors(result.errors);
+      return;
+    }
+    this.errors = {};
+    void this.router.navigateByUrl('/home');
+  }
+
+  continueToDashboard(): void {
+    void this.router.navigateByUrl('/home');
+  }
+
+  submitSignUp(): void {
+    if (this.signupStep === 'form') {
+      const result = validateSignUp({
+        accountType: this.accountType,
+        tin: this.signUpTin,
+        companyTin: this.companyTinValue,
+        directorTin: this.directorTinValue,
+        mobile: this.signUpMobile,
+      });
+      if (!result.valid) {
+        this.errors = this.localizeErrors(result.errors);
+        return;
+      }
+      this.errors = {};
+      this.otpInput = '';
+      this.signupStep = 'otp';
+      return;
+    }
+    if (this.signupStep === 'otp') {
+      const result = validateOtpCode(this.otpInput);
+      if (!result.valid) {
+        this.errors = this.localizeErrors(result.errors);
+        return;
+      }
+      this.errors = {};
+      this.signupStep = 'done';
+    }
+  }
+
+  submitForgotPassword(): void {
+    if (this.forgotStep === 1) {
+      const result = validateTinOnly(this.forgotTin);
+      if (!result.valid) {
+        this.errors = this.localizeErrors(result.errors);
+        return;
+      }
+      this.errors = {};
+      this.forgotStep = 2;
+      return;
+    }
+    if (this.forgotStep === 2) {
+      if (!isValidBdLocalMobile(this.forgotMobile)) {
+        this.errors = { mobile: this.t('errorMobile') };
+        return;
+      }
+      this.errors = {};
+      this.otpInput = '';
+      this.forgotStep = 3;
+      return;
+    }
+    const result = validateOtpCode(this.otpInput);
+    if (!result.valid) {
+      this.errors = this.localizeErrors(result.errors);
+      return;
+    }
+    this.errors = {};
+    this.openAuth('signin');
+  }
+
+  submitChangeMobile(): void {
+    if (this.changeStep === 'form') {
+      const result = validateMobileChange(this.changeTin, this.changeMobileValue);
+      if (!result.valid) {
+        this.errors = this.localizeErrors(result.errors);
+        return;
+      }
+      this.errors = {};
+      this.otpInput = '';
+      this.changeStep = 'otp';
+      return;
+    }
+    if (this.changeStep === 'otp') {
+      const result = validateOtpCode(this.otpInput);
+      if (!result.valid) {
+        this.errors = this.localizeErrors(result.errors);
+        return;
+      }
+      this.errors = {};
+      this.changeStep = 'done';
+    }
+  }
+
+  submitNrb(): void {
+    const nextErrors: Record<string, string> = {};
+    if (!validateTinOnly(this.nrbTin).valid) nextErrors['tin'] = this.t('errorTin');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.nrbEmail.trim())) {
+      nextErrors['email'] = this.t('errorEmail');
+    }
+    this.errors = nextErrors;
+    if (Object.keys(nextErrors).length === 0) this.nrbSubmitted = true;
+  }
+
+  maskedPhone(): string {
+    return getMaskedRegisteredPhone(this.forgotTin);
+  }
+
+  setAccountType(type: AccountType): void {
+    this.accountType = type;
+    this.errors = {};
+  }
+
+  advanceSlide(direction: number): void {
+    this.carouselIndex = (this.carouselIndex + direction + this.slides.length) % this.slides.length;
+  }
+
+  toggleCarousel(): void {
+    this.carouselPlaying = !this.carouselPlaying;
+    if (this.carouselPlaying) this.startCarousel();
+    else if (this.carouselTimer !== undefined) window.clearInterval(this.carouselTimer);
+  }
+
+  closeOnEscape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    if (this.helpOpen) this.helpOpen = false;
+    else if (this.biometricNoticeOpen) this.biometricNoticeOpen = false;
+    else if (this.authChoiceOpen) this.authChoiceOpen = false;
+  }
+
+  private localizeErrors(errors: Record<string, string>): Record<string, string> {
+    if (this.language === 'en') return errors;
+    const translated: Record<string, string> = {};
+    for (const key of Object.keys(errors)) {
+      translated[key] = key === 'password' ? this.t('errorPassword')
+        : key === 'mobile' ? this.t('errorMobile')
+          : key === 'otp' ? this.t('errorOtp')
+            : key === 'email' ? this.t('errorEmail') : this.t('errorTin');
+    }
+    return translated;
+  }
+
+  private startCarousel(): void {
+    if (this.carouselTimer !== undefined) window.clearInterval(this.carouselTimer);
+    this.carouselTimer = window.setInterval(() => {
+      if (this.carouselPlaying) this.advanceSlide(1);
+    }, 5500);
+  }
+
+  private writeHash(view: AuthView): void {
+    const route: Record<AuthView, string> = {
+      signin: 'sign-in', signup: 'sign-up', 'forgot-password': 'forgot-password',
+      'change-mobile': 'change-mobile', nrb: 'nrb',
+    };
+    if (window.location.hash !== '#/' + route[view]) window.location.hash = '#/' + route[view];
+  }
+
+  private syncFromHash(): void {
+    const route: Record<string, AuthView> = {
+      '#/sign-in': 'signin', '#/sign-up': 'signup', '#/forgot-password': 'forgot-password',
+      '#/change-mobile': 'change-mobile', '#/nrb': 'nrb',
+    };
+    const view = route[window.location.hash];
+    if (view) {
+      this.page = 'auth';
+      this.authView = view;
+      this.authChoiceOpen = false;
+      if (view === 'signup') this.biometricNoticeOpen = true;
+    } else {
+      this.page = 'landing';
+    }
+  }
 }

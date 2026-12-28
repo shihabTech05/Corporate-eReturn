@@ -1,45 +1,33 @@
-# Corporate eReturn — Interactive UI Prototype
+# Corporate eReturn — Unified Interactive UI Prototype
 
-An interactive Angular and Bootstrap 5 frontend prototype for **Corporate eReturn** covering two distinct user journeys:
+An Angular 22 and Bootstrap 5 frontend prototype for the National Board of Revenue taxpayer entry experience and Corporate eReturn.
 
-1. **Corporate Audited Accounts & Tax Computation**: Three-step corporate assessment setup, review summary, empty/supplied Auditor's Report, Balance Sheet, Income Statement, Cash Flow Statement, Changes in Equity, nested Notes (calculation → note → second-level → third-level breakdowns), Auditor's Report Full View, Income Computation Sheet, and Appendix 10 Certificate.
-2. **Regular Income Tax eReturn (Standalone Prototype)**: Launched via the dashboard **Regular eReturn** CTA with business and assessment-year context handoff (`corporate-ereturn-interactive-prototype-rev10.html#/regular`), covering all 7 stages (Assessment, Income including 13 Capital Gain categories and inline source-tax claims, Rebate, Expenditure, Asset & Liabilities, Tax & Payment, and Return View).
+## User journeys
 
-## Entry Flow & Persistence Boundary
+- **Public entry**: Taxpayer services landing page → eReturn access choice → sign in or individual/company registration → existing eReturn dashboard.
+- **Corporate audited accounts**: Three-step corporate assessment setup, review, supplied auditor's report, financial statements, nested notes (calculation → note → second-level → third-level), auditor's report full view, income computation sheet, and Appendix 10 certificate.
+- **Regular income tax eReturn**: Dashboard CTA → assessment → all seven stages (Assessment, Income including 13 Capital Gain categories and inline source-tax claims, Rebate, Expenditure, Assets & Liabilities, Tax & Payment, and Return View).
 
-- **Entry route**: `/` serves the uploaded National Board of Revenue taxpayer services portal. Its React/Vite source is in `portal/`; the GitHub Pages build emits its compiled assets into `public/portal/` before Angular builds the full site.
-- **Journey**: Landing page → eReturn sign-in or individual/company registration → existing Corporate eReturn dashboard at `/home`. The dashboard and every existing route remain inside the existing Angular application shell.
-- **Prototype boundary**: The portal validates input formats locally and hands off a fixed, non-personal message to Angular. It does not authenticate a taxpayer, send an OTP, perform biometric/identity checks, create an account, or send/save entered data. The dashboard keeps its existing browser-local prototype behavior.
-- **Frontend-only prototype**: Existing system built with Angular (`22.x`), TypeScript, Bootstrap (`5.3.9`), Bootstrap Icons, and SCSS. The entry portal preserves the uploaded React 19, Vite 8, Tailwind 4, and Lucide UI.
-- **Browser-local storage**: All drafts and edits persist in `localStorage` only, scoped by `businessId::assessmentYear`. There is **no** backend API, database, authentication, payment gateway, filing submission, or AI/Gemini SDK integration in this application.
-- **Reference assets**: `public/assets/aistudio/**` holds screenshots, audits, and historical prototype exports and is excluded from production builds in `angular.json`.
-- **Metadata capability note**: `metadata.json` retains AI Studio's platform capability descriptor; do not treat it as an application runtime requirement.
+## Unified frontend and prototype boundary
 
-## Development & Verification (Bun)
+- The landing, sign-in, individual and company registration, and eReturn application now use one Angular 22 application, Bootstrap 5.3.9, Bootstrap Icons, TypeScript, and SCSS. There is no separate React/Vite/Tailwind runtime or build.
+- Existing Angular routes and the corporate eReturn dashboard remain in the same application. The public entry route is `/`; successful format checks and the registration preview continue to `/home`.
+- Sign-in, registration, OTP, biometric, password recovery, mobile change, and NRB flows are frontend prototypes. They validate formats only; they do not verify identity, transmit credentials, send OTPs, create accounts, or persist portal form inputs. The existing eReturn workflow keeps its established browser-local draft behavior.
+- Links for other NBR services and support open the published official services.
+- Reference material under `public/assets/aistudio/**` is excluded from production builds.
 
-Prerequisites: [Bun](https://bun.sh/) (`1.4+` / `1.5.0` in CI) and Node.js (`22.x`).
+## Development and verification
+
+Prerequisites: Node.js 22 and Bun 1.5.0.
 
 ```bash
-# Install locked dependencies
 bun install --frozen-lockfile
-npm ci --prefix portal
-
-# Start local dev server on http://localhost:3000 (HMR disabled)
 bun run dev
-
-# Type check
 bun run lint
-
-# Run unit tests (node:test via tsx)
 bun run test
-npm test --prefix portal
-npm run lint --prefix portal
-
-# Build production bundle (standard or GitHub Pages base-href)
-npm run build --prefix portal
 bun run build
 bun run build:gh-pages
-
-# Run headless Chromium acceptance suite against dist/
 CHROME_PATH=/path/to/chromium bun run test:browser
 ```
+
+The GitHub Pages workflow runs type checking, unit tests, a production Angular build, and browser acceptance before publishing `dist/`.

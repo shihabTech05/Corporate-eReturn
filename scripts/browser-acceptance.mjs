@@ -51,34 +51,15 @@ try {
     }
   });
   await entryPage.goto(base);
-  const entryFrame = entryPage.frameLocator('iframe[title="National Board of Revenue taxpayer services and eReturn access"]');
-  try {
-    await entryFrame.getByRole('heading', { name: /Taxpayer Services/ }).waitFor();
-  } catch (error) {
-    const diagnostics = await entryPage.evaluate(() => ({
-      pageUrl: location.href,
-      bodyText: document.body.innerText.slice(0, 1200),
-      iframe: Array.from(document.querySelectorAll('iframe')).map((frame) => ({
-        title: frame.title,
-        src: frame.getAttribute('src'),
-        resolvedSrc: frame.src,
-      })),
-    }));
-    console.error('Portal entry browser diagnostics:', JSON.stringify({
-      ...diagnostics,
-      frames: entryPage.frames().map((frame) => frame.url()),
-      errors: entryErrors,
-    }));
-    throw error;
-  }
+  await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   assert.equal(await entryPage.locator('er-app-shell').count(), 0);
-  await entryFrame.getByRole('button', { name: /^eReturn/ }).click();
-  await entryFrame.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
-  await entryFrame.getByRole('button', { name: 'I am already registered' }).click();
-  await entryFrame.getByText('Prototype only: this checks input formats.', { exact: false }).waitFor();
-  await entryFrame.locator('#signin-tin').fill('123456789012');
-  await entryFrame.locator('#signin-password').fill('preview-pass');
-  await entryFrame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await entryPage.locator('.tp-service--lead').click();
+  await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
+  await entryPage.getByRole('button', { name: 'I am already registered' }).click();
+  await entryPage.getByText('Prototype only: this checks input formats.', { exact: false }).waitFor();
+  await entryPage.locator('#signin-tin').fill('123456789012');
+  await entryPage.locator('#signin-password').fill('preview-pass');
+  await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('er-app-shell').waitFor();
   await entryPage.locator('.er-dashboard').waitFor();
@@ -88,17 +69,16 @@ try {
   assert.deepEqual(entryErrors, []);
 
   await entryPage.goto(base);
-  const registrationFrame = entryPage.frameLocator('iframe[title="National Board of Revenue taxpayer services and eReturn access"]');
-  await registrationFrame.getByRole('button', { name: /^eReturn/ }).click();
-  await registrationFrame.getByRole('button', { name: 'I am not yet registered' }).click();
-  await registrationFrame.getByRole('dialog', { name: 'Prototype notice: no biometric verification is performed here' }).getByRole('button', { name: 'Close notice' }).click();
-  await registrationFrame.locator('#signup-tin').fill('123456789012');
-  await registrationFrame.locator('#signup-mobile').fill('1712345678');
-  await registrationFrame.getByRole('button', { name: 'Verify', exact: true }).click();
-  await registrationFrame.getByText('Prototype only: no OTP was sent.', { exact: false }).waitFor();
-  await registrationFrame.getByPlaceholder('••••••').fill('123456');
-  await registrationFrame.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
-  await registrationFrame.getByRole('button', { name: 'Continue to dashboard prototype', exact: true }).click();
+  await entryPage.locator('.tp-service--lead').click();
+  await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
+  await entryPage.getByRole('dialog', { name: 'Prototype notice: no biometric verification is performed here' }).getByRole('button', { name: 'Close notice' }).click();
+  await entryPage.locator('#signup-tin').fill('123456789012');
+  await entryPage.locator('#signup-mobile').fill('1712345678');
+  await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  await entryPage.getByText('Prototype only: no OTP was sent.', { exact: false }).waitFor();
+  await entryPage.getByPlaceholder('••••••').fill('123456');
+  await entryPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
+  await entryPage.getByRole('button', { name: 'Continue to dashboard prototype', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('.er-dashboard').waitFor();
   const registrationStorage = await entryPage.evaluate(() => Object.values(localStorage).join('\n'));
@@ -108,23 +88,22 @@ try {
 
   await entryPage.setViewportSize({ width: 390, height: 844 });
   await entryPage.goto(base);
-  const mobileFrame = entryPage.frameLocator('iframe[title="National Board of Revenue taxpayer services and eReturn access"]');
-  await mobileFrame.getByRole('heading', { name: /Taxpayer Services/ }).waitFor();
+  await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   assert.equal(
-    await mobileFrame.locator('body').evaluate((body) => body.scrollWidth <= window.innerWidth),
+    await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth),
     true,
   );
-  await mobileFrame.getByRole('button', { name: /^eReturn/ }).click();
-  await mobileFrame.getByRole('button', { name: 'I am not yet registered' }).click();
-  await mobileFrame.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
-  await mobileFrame.getByRole('tab', { name: 'Company' }).click();
-  await mobileFrame.locator('#signup-company-tin').fill('123456789012');
-  await mobileFrame.locator('#signup-director-tin').fill('210987654321');
-  await mobileFrame.locator('#signup-mobile').fill('1812345678');
-  await mobileFrame.getByRole('button', { name: 'Verify', exact: true }).click();
-  await mobileFrame.getByPlaceholder('••••••').fill('654321');
-  await mobileFrame.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
-  await mobileFrame.getByRole('button', { name: 'Continue to dashboard prototype', exact: true }).click();
+  await entryPage.locator('.tp-service--lead').click();
+  await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
+  await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
+  await entryPage.getByRole('tab', { name: 'Company' }).click();
+  await entryPage.locator('#signup-company-tin').fill('123456789012');
+  await entryPage.locator('#signup-director-tin').fill('210987654321');
+  await entryPage.locator('#signup-mobile').fill('1812345678');
+  await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  await entryPage.getByPlaceholder('••••••').fill('654321');
+  await entryPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
+  await entryPage.getByRole('button', { name: 'Continue to dashboard prototype', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('.er-dashboard').waitFor();
   const companyRegistrationStorage = await entryPage.evaluate(() => Object.values(localStorage).join('\n'));

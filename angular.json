@@ -54,6 +54,11 @@
                 "ignore": [
                   "assets/aistudio/**"
                 ]
+              },
+              {
+                "glob": "**/*",
+                "input": "src/assets/taxpayer-services",
+                "output": "/assets/taxpayer-services/"
               }
             ]
           },
