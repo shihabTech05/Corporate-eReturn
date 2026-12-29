@@ -570,6 +570,7 @@
                       <input
                         type="text"
                         class="form-control form-control-sm mt-1"
+                        [attr.aria-label]="'Row ' + (i + 1) + ' Custom Bank Name'"
                         placeholder="Enter bank name *"
                         [ngModel]="item.customBankName"
                         (ngModelChange)="updateBankLoanField(item.id, 'customBankName', $event)"
@@ -617,6 +618,7 @@
                         type="text"
                         inputmode="numeric"
                         class="form-control text-end er-tabular"
+                        [attr.aria-label]="'Row ' + (i + 1) + ' ' + currentPeriodLabel + ' amount'"
                         [class.text-danger]="item.currentSign === '-'"
                         [value]="item.currentMagnitude | bdCurrency"
                         (change)="updateBankLoanAmount(item.id, 'current', $any($event.target).value)"
@@ -638,6 +640,7 @@
                         type="text"
                         inputmode="numeric"
                         class="form-control text-end er-tabular"
+                        [attr.aria-label]="'Row ' + (i + 1) + ' ' + priorPeriodLabel + ' amount'"
                         [class.text-danger]="item.priorSign === '-'"
                         [value]="item.priorMagnitude | bdCurrency"
                         (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target).value)"
@@ -747,12 +750,19 @@
               </div>
               <div class="row g-2">
                 <div class="col-12">
-                  <label class="form-label small fw-medium mb-1">{{ currentPeriodLabel }}</label>
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-bl-cur-' + item.id">{{ currentPeriodLabel }}</label>
                   <div class="input-group er-signed-group">
-                    <button type="button" class="btn er-sign-btn" [class.is-neg]="item.currentSign === '-'" (click)="toggleBankLoanSign(item.id, 'current')">
+                    <button
+                      type="button"
+                      class="btn er-sign-btn"
+                      [class.is-neg]="item.currentSign === '-'"
+                      [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + currentPeriodLabel"
+                      (click)="toggleBankLoanSign(item.id, 'current')"
+                    >
                       {{ item.currentSign }}
                     </button>
                     <input
+                      [id]="'mob-bl-cur-' + item.id"
                       type="text"
                       inputmode="numeric"
                       class="form-control text-end er-tabular"
@@ -762,12 +772,19 @@
                   </div>
                 </div>
                 <div class="col-12">
-                  <label class="form-label small fw-medium mb-1">{{ priorPeriodLabel }}</label>
+                  <label class="form-label small fw-medium mb-1" [attr.for]="'mob-bl-pri-' + item.id">{{ priorPeriodLabel }}</label>
                   <div class="input-group er-signed-group">
-                    <button type="button" class="btn er-sign-btn" [class.is-neg]="item.priorSign === '-'" (click)="toggleBankLoanSign(item.id, 'prior')">
+                    <button
+                      type="button"
+                      class="btn er-sign-btn"
+                      [class.is-neg]="item.priorSign === '-'"
+                      [attr.aria-label]="'Toggle sign for row ' + (i + 1) + ' ' + priorPeriodLabel"
+                      (click)="toggleBankLoanSign(item.id, 'prior')"
+                    >
                       {{ item.priorSign }}
                     </button>
                     <input
+                      [id]="'mob-bl-pri-' + item.id"
                       type="text"
                       inputmode="numeric"
                       class="form-control text-end er-tabular"
@@ -870,8 +887,9 @@
             <div class="fw-semibold text-dark small mb-2">Authorized Capital</div>
             <div class="row g-2">
               <div class="col-6">
-                <label class="form-label small text-secondary mb-1">{{ currentPeriodLabel }} Shares</label>
+                <label class="form-label small text-secondary mb-1" for="mob-auth-cur-shares">{{ currentPeriodLabel }} Shares</label>
                 <input
+                  id="mob-auth-cur-shares"
                   type="text"
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
@@ -880,8 +898,9 @@
                 />
               </div>
               <div class="col-6">
-                <label class="form-label small text-secondary mb-1">{{ currentPeriodLabel }} Value</label>
+                <label class="form-label small text-secondary mb-1" for="mob-auth-cur-val">{{ currentPeriodLabel }} Value</label>
                 <input
+                  id="mob-auth-cur-val"
                   type="text"
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
@@ -890,8 +909,9 @@
                 />
               </div>
               <div class="col-6">
-                <label class="form-label small text-secondary mb-1">{{ priorPeriodLabel }} Shares</label>
+                <label class="form-label small text-secondary mb-1" for="mob-auth-pri-shares">{{ priorPeriodLabel }} Shares</label>
                 <input
+                  id="mob-auth-pri-shares"
                   type="text"
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
@@ -900,8 +920,9 @@
                 />
               </div>
               <div class="col-6">
-                <label class="form-label small text-secondary mb-1">{{ priorPeriodLabel }} Value</label>
+                <label class="form-label small text-secondary mb-1" for="mob-auth-pri-val">{{ priorPeriodLabel }} Value</label>
                 <input
+                  id="mob-auth-pri-val"
                   type="text"
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
@@ -969,6 +990,7 @@
                       maxlength="12"
                       inputmode="numeric"
                       class="form-control form-control-sm er-tabular"
+                      [attr.aria-label]="'Shareholder row ' + (i + 1) + ' TIN'"
                       [disabled]="!item.havingTin"
                       [class.is-invalid]="!!getShareholderRowError(item.id).tin"
                       [placeholder]="item.havingTin ? '12-digit TIN' : '—'"
@@ -983,6 +1005,7 @@
                     <input
                       type="text"
                       class="form-control form-control-sm"
+                      [attr.aria-label]="'Shareholder row ' + (i + 1) + ' Name'"
                       [class.is-invalid]="!!getShareholderRowError(item.id).name"
                       placeholder="Shareholder name *"
                       [ngModel]="item.name"
@@ -997,6 +1020,7 @@
                       type="text"
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular"
+                      [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + currentPeriodLabel + ' No. of Shares'"
                       [value]="item.currentShares | bdCurrency"
                       (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target).value)"
                     />
@@ -1006,6 +1030,7 @@
                       type="text"
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular"
+                      [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + currentPeriodLabel + ' Value'"
                       [value]="item.currentValue | bdCurrency"
                       (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target).value)"
                     />
@@ -1015,6 +1040,7 @@
                       type="text"
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular"
+                      [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + priorPeriodLabel + ' No. of Shares'"
                       [value]="item.priorShares | bdCurrency"
                       (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target).value)"
                     />
@@ -1024,6 +1050,7 @@
                       type="text"
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular"
+                      [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + priorPeriodLabel + ' Value'"
                       [value]="item.priorValue | bdCurrency"
                       (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target).value)"
                     />
@@ -1124,8 +1151,9 @@
               </er-form-field>
               <div class="row g-2">
                 <div class="col-6">
-                  <label class="form-label small mb-1">{{ currentPeriodLabel }} Shares</label>
+                  <label class="form-label small mb-1" [attr.for]="'mob-sh-cur-shares-' + item.id">{{ currentPeriodLabel }} Shares</label>
                   <input
+                    [id]="'mob-sh-cur-shares-' + item.id"
                     type="text"
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
@@ -1134,8 +1162,9 @@
                   />
                 </div>
                 <div class="col-6">
-                  <label class="form-label small mb-1">{{ currentPeriodLabel }} Value</label>
+                  <label class="form-label small mb-1" [attr.for]="'mob-sh-cur-val-' + item.id">{{ currentPeriodLabel }} Value</label>
                   <input
+                    [id]="'mob-sh-cur-val-' + item.id"
                     type="text"
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
@@ -1144,8 +1173,9 @@
                   />
                 </div>
                 <div class="col-6">
-                  <label class="form-label small mb-1">{{ priorPeriodLabel }} Shares</label>
+                  <label class="form-label small mb-1" [attr.for]="'mob-sh-pri-shares-' + item.id">{{ priorPeriodLabel }} Shares</label>
                   <input
+                    [id]="'mob-sh-pri-shares-' + item.id"
                     type="text"
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
@@ -1154,8 +1184,9 @@
                   />
                 </div>
                 <div class="col-6">
-                  <label class="form-label small mb-1">{{ priorPeriodLabel }} Value</label>
+                  <label class="form-label small mb-1" [attr.for]="'mob-sh-pri-val-' + item.id">{{ priorPeriodLabel }} Value</label>
                   <input
+                    [id]="'mob-sh-pri-val-' + item.id"
                     type="text"
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
