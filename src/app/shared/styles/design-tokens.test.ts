@@ -215,8 +215,11 @@ test('intentionally preserved special treatments remain intact', () => {
   }
 
   // Verify portal phone prefix and OTP inputs no longer force monospace font
-  const phoneSpanBlock = portalScss.match(/\.tp-phone-input span\s*\{([\s\S]*?)\}/i)?.[1] ?? '';
-  const otpBlock = portalScss.match(/\.tp-otp-input\s*\{([\s\S]*?)\}/i)?.[1] ?? '';
+  const portalAuthScss = readText('src/app/features/entry/portal-entry/portal-auth-view.component.scss');
+  const phoneSpanBlock = portalAuthScss.match(/\.tp-phone-input span\s*\{([\s\S]*?)\}/i)?.[1] ?? '';
+  const otpBlock = portalAuthScss.match(/\.tp-otp-input\s*\{([\s\S]*?)\}/i)?.[1] ?? '';
+  assert.ok(phoneSpanBlock.length > 0, '.tp-phone-input span rule must exist in portal-auth-view.component.scss');
+  assert.ok(otpBlock.length > 0, '.tp-otp-input rule must exist in portal-auth-view.component.scss');
   assert.equal(phoneSpanBlock.includes('monospace'), false, '.tp-phone-input span should use shared UI font');
   assert.equal(otpBlock.includes('monospace'), false, '.tp-otp-input should use shared UI font');
 

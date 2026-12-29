@@ -1,16 +1,6 @@
 import { Routes } from '@angular/router';
-import { AppShellLayoutComponent } from './shared/components/app-shell-layout.component';
-import { AuditedAccountsShellComponent } from './features/audited-accounts/audited-accounts-shell/audited-accounts-shell.component';
-import { BusinessListComponent } from './features/business/business-list/business-list.component';
-import { DesignSystemShowcaseComponent } from './features/design-system/design-system-showcase.component';
 import { PortalEntryComponent } from './features/entry/portal-entry/portal-entry.component';
-import { ServiceContextViewComponent } from './features/entry/service-selection/service-context-view.component';
-import { ServiceSelectionComponent } from './features/entry/service-selection/service-selection.component';
-import { IncomeComputationShellComponent } from './features/income-computation/income-computation-shell/income-computation-shell.component';
-import { NotificationsViewComponent } from './features/notifications/notifications-view.component';
-import { ProfileViewComponent } from './features/profile/profile-view.component';
 import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
-import { IndividualRevisedReturnComponent } from './features/individual-return/individual-revised-return.component';
 
 export const APP_ROUTES: Routes = [
   {
@@ -21,60 +11,93 @@ export const APP_ROUTES: Routes = [
   },
   {
     path: 'revised-return',
-    component: IndividualRevisedReturnComponent,
+    loadComponent: () =>
+      import('./features/individual-return/individual-revised-return.component').then(
+        (m) => m.IndividualRevisedReturnComponent,
+      ),
     title: 'Individual Revised Return U/S-180(2) — eReturn',
   },
   {
     path: '',
-    component: AppShellLayoutComponent,
+    loadComponent: () =>
+      import('./shared/components/app-shell-layout.component').then(
+        (m) => m.AppShellLayoutComponent,
+      ),
     children: [
       {
         path: 'home',
-        component: ServiceSelectionComponent,
+        loadComponent: () =>
+          import('./features/entry/service-selection/service-selection.component').then(
+            (m) => m.ServiceSelectionComponent,
+          ),
         title: 'Dashboard & Service Selection — Corporate eReturn',
       },
       {
         path: 'businesses',
-        component: BusinessListComponent,
+        loadComponent: () =>
+          import('./features/business/business-list/business-list.component').then(
+            (m) => m.BusinessListComponent,
+          ),
         title: 'Manage Business — Corporate eReturn',
       },
       {
         path: 'audited-accounts',
-        component: AuditedAccountsShellComponent,
+        loadComponent: () =>
+          import('./features/audited-accounts/audited-accounts-shell/audited-accounts-shell.component').then(
+            (m) => m.AuditedAccountsShellComponent,
+          ),
         canActivate: [assessmentRequiredGuard],
         title: 'Audited Accounts — Corporate eReturn',
       },
       {
         path: 'income-computation',
-        component: IncomeComputationShellComponent,
+        loadComponent: () =>
+          import('./features/income-computation/income-computation-shell/income-computation-shell.component').then(
+            (m) => m.IncomeComputationShellComponent,
+          ),
         canActivate: [assessmentRequiredGuard],
         title: 'Income Computation Sheet — Corporate eReturn',
       },
       {
         path: 'regular-return',
-        component: ServiceContextViewComponent,
+        loadComponent: () =>
+          import('./features/entry/service-selection/service-context-view.component').then(
+            (m) => m.ServiceContextViewComponent,
+          ),
         data: { mode: 'regular-return' },
         title: 'Regular eReturn — Corporate eReturn',
       },
       {
         path: 'tax-record',
-        component: ServiceContextViewComponent,
+        loadComponent: () =>
+          import('./features/entry/service-selection/service-context-view.component').then(
+            (m) => m.ServiceContextViewComponent,
+          ),
         data: { mode: 'tax-record' },
         title: 'Tax Record — Corporate eReturn',
       },
       {
         path: 'notifications',
-        component: NotificationsViewComponent,
+        loadComponent: () =>
+          import('./features/notifications/notifications-view.component').then(
+            (m) => m.NotificationsViewComponent,
+          ),
         title: 'Notifications — Corporate eReturn',
       },
       {
         path: 'profile',
-        component: ProfileViewComponent,
+        loadComponent: () =>
+          import('./features/profile/profile-view.component').then(
+            (m) => m.ProfileViewComponent,
+          ),
         title: 'Profile — Corporate eReturn',
       },
       {
         path: 'design-system',
-        component: DesignSystemShowcaseComponent,
+        loadComponent: () =>
+          import('./features/design-system/design-system-showcase.component').then(
+            (m) => m.DesignSystemShowcaseComponent,
+          ),
         title: 'Design System Showcase — Corporate eReturn',
       },
     ],

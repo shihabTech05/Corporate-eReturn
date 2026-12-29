@@ -1219,7 +1219,8 @@ try {
   await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
   await dsPage.getByRole('button', { name: 'Review assessment', exact: true }).click();
   await dsPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
-  await dsPage.goto(base + 'audited-accounts?tab=balance-sheet');
+  await dsPage.waitForURL(/audited-accounts/);
+  await dsPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await dsPage.getByText('Step 3 of 10', { exact: true }).waitFor();
   await dsPage.getByRole('button', { name: 'Manage Fields' }).first().click();
   const createToggle = dsPage.locator('.er-mf-create-toggle').first();
@@ -1371,7 +1372,7 @@ try {
   for (const vp of overflowViewports) {
     await dsPage.setViewportSize(vp);
     for (const url of overflowRoutes) {
-      await dsPage.goto(url);
+      await dsPage.goto(url, { waitUntil: 'networkidle' });
       await dsPage.waitForTimeout(120);
       const overflow = await dsPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert.equal(overflow <= 1, true, `overflow ${overflow}px at ${vp.width}x${vp.height} on ${url}`);
@@ -1523,9 +1524,51 @@ try {
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('.r-rebate-list').count(), 1, 'valid Income allows advancing to Rebate');
 
-  // Advance to Payment and enter negative payment to prove gating + Return View readiness check
-  await indRegPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  // Stage 3 (Rebate): enable first rebate category, verify negative investment blocks advancing, then enter valid 50,000
+  const firstRebateCheck = indRegPage.locator('input[data-rrebate]').first();
+  const firstRebateName = await firstRebateCheck.getAttribute('data-rrebate');
+  await firstRebateCheck.check();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('[data-act="r-add-rebate"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  const firstRebateNumInput = indRegPage.locator('.r-rebate-entry input[type="number"]').first();
+  await firstRebateNumInput.fill('-500');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').count(), 0, 'negative rebate amount blocks advancing to Expenditure');
+  await firstRebateNumInput.fill('50000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').waitFor();
+
+  // Stage 4 (Expenditure): verify negative expense blocks advancing, then enter valid 120,000
+  await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').fill('-200');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="previousNetWealth"]').count(), 0, 'negative expenditure blocks advancing to Assets & liabilities');
+  await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').fill('120000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="previousNetWealth"]').waitFor();
+
+  // Stage 5 (Asset & liabilities): open Cash section, add record, verify negative amount blocks advancing, then fix + set previous net wealth
+  const cashDetails = indRegPage.locator('details.r-rebate', { hasText: 'Cash' }).first();
+  await cashDetails.locator('summary').click();
+  await cashDetails.locator('[data-act="r-add-asset"][data-id="cash"]').click();
+  await indRegPage.waitForTimeout(60);
+  const cashOpenDetails = indRegPage.locator('details.r-rebate', { hasText: 'Cash' }).first();
+  await cashOpenDetails.locator('summary').click();
+  await indRegPage.locator('input[data-rbind="assets.cash.0.cashInHand"]').fill('-1000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="payment.taxRegular"]').count(), 0, 'negative asset value blocks advancing to Payment');
+  await indRegPage.locator('input[data-rbind="assets.cash.0.cashInHand"]').fill('250000');
+  await indRegPage.locator('input[data-rbind="previousNetWealth"]').fill('900000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="payment.taxRegular"]').waitFor();
+
+  // Stage 6 (Payment): enter negative payment to prove gating, fix to 12,000, and advance to Stage 7 (Return View)
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('-500');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
@@ -1534,12 +1577,16 @@ try {
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(100);
 
-  // Return View readiness panel must show 6 / 6 passed, reflect IT-10B selection and TIN, and allow Confirm local review
+  // Stage 7 (Return View): readiness panel shows 6 / 6 passed, reflects all stages (IT-10B, TIN, Rebate, Expenditure, Assets), and allows Confirm local review
   await indRegPage.locator('.r-readiness-card').waitFor();
   assert.match(await indRegPage.locator('.r-readiness-card').innerText(), /6\s*\/\s*6\s*passed/i, 'all 6 stages pass in readiness panel');
   const returnGridText = await indRegPage.locator('.r-return-grid').innerText();
   assert.match(returnGridText, /IT-10B prompts selected[\s\S]*Motor car/i, 'Return View reflects selected IT-10B prompt');
   assert.match(returnGridText, /Taxpayer TIN[\s\S]*123456789012/, 'Return View reflects entered individual TIN');
+  assert.ok(firstRebateName && returnGridText.includes(firstRebateName), 'Return View reflects selected rebate category');
+  assert.match(returnGridText, /Total expenditure entered[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered expenditure total');
+  assert.match(returnGridText, /Records entered[\s\S]*1/, 'Return View reflects entered asset record count');
+  assert.match(returnGridText, /Previous-year net wealth[\s\S]*(900,000|9,00,000|900000)/, 'Return View reflects previous-year net wealth');
   await indRegPage.locator('[data-act="r-confirm-local"]').click();
   await indRegPage.waitForTimeout(80);
   assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local review confirmed');
@@ -1574,7 +1621,7 @@ try {
   assert.deepEqual(indRegErrors, []);
   await indRegContext.close();
 
-  // 15. Journey B — Corporate nested note (Level 1 IS row -> Level 2 -> Level 3 signed) -> IS -> Income Computation -> Auditor Report Full View
+  // 15. Journey B — Corporate nested Level 3 notes (BS Note 11 + IS Note 17) -> BS / IS / Cash Flow D & G -> Auditor Report Full View -> Income Computation
   const chainContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await chainContext.addInitScript(() => {
     if (localStorage.getItem('er_v13_shell')) return;
@@ -1604,7 +1651,7 @@ try {
   await chainPage.goto(base + 'audited-accounts?tab=income-statement');
   await chainPage.getByRole('tab', { name: 'Income statement', exact: true }).click();
   await chainPage.locator('er-income-statement-view').waitFor();
-  // Seed nested standalone Level 2 (with stale scalar) + Level 3 (+125000 / -25000, prior +95000 / -15000) under Padma's IS Revenue (id: is-revenue, note 17)
+  // Seed nested standalone Level 2 (with stale scalar) + Level 3 under both IS Revenue (id: is-revenue, note 17) and BS Inventories (id: ca-inventories, note 11)
   await chainPage.evaluate(() => {
     const key = 'er_v13_notes::biz-padma::2025-2026';
     const existingEnvelope = JSON.parse(localStorage.getItem(key) || 'null');
@@ -1614,11 +1661,16 @@ try {
       priorPeriodLabel: '01 JUL 2025',
       notes: [],
     };
-    const filtered = (existingData.notes || []).filter((n) => !String(n.id).startsWith('e2e-n-17'));
+    const filtered = (existingData.notes || []).filter(
+      (n) => !String(n.id).startsWith('e2e-n-17') && !String(n.id).startsWith('e2e-n-11'),
+    );
     filtered.push(
       { id: 'e2e-n-17-1', noteNumber: '17.1', title: 'Gross Sales Group', parentId: 'is-revenue', description: 'Parent with stale scalar to verify zero double counting.', currentAmount: 999999, priorAmount: 888888, generalRows: [] },
       { id: 'e2e-n-17-1-1', noteNumber: '17.1.1', title: 'Domestic Sales', parentId: 'e2e-n-17-1', description: '', currentAmount: 125000, priorAmount: 95000, generalRows: [] },
       { id: 'e2e-n-17-1-2', noteNumber: '17.1.2', title: 'Sales Returns', parentId: 'e2e-n-17-1', description: '', currentAmount: -25000, priorAmount: -15000, generalRows: [] },
+      { id: 'e2e-n-11-1', noteNumber: '11.1', title: 'Stock Valuation Group', parentId: 'ca-inventories', description: 'Parent with stale scalar to verify zero BS double counting.', currentAmount: 777777, priorAmount: 666666, generalRows: [] },
+      { id: 'e2e-n-11-1-1', noteNumber: '11.1.1', title: 'Raw Cotton Stock', parentId: 'e2e-n-11-1', description: '', currentAmount: 350000, priorAmount: 240000, generalRows: [] },
+      { id: 'e2e-n-11-1-2', noteNumber: '11.1.2', title: 'Obsolescence Provision', parentId: 'e2e-n-11-1', description: '', currentAmount: -50000, priorAmount: -40000, generalRows: [] },
     );
     localStorage.setItem(key, JSON.stringify({
       version: 1,
@@ -1627,8 +1679,16 @@ try {
     }));
   });
 
-  // Verify Income Statement reflects rolled-up net 100,000 / 80,000 after reload
+  // Verify Balance Sheet reflects rolled-up Inventories net 300,000 / 200,000 without stale scalar 777,777
   await chainPage.reload();
+  await chainPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await chainPage.locator('er-balance-sheet-view').waitFor();
+  const bsText = await chainPage.locator('er-balance-sheet-view').innerText();
+  assert.match(bsText, /300,000|3,00,000/, 'Balance Sheet Inventories row rolls up signed nested Level 3 total (300,000)');
+  assert.match(bsText, /200,000|2,00,000/, 'Balance Sheet Inventories row rolls up prior nested Level 3 total (200,000)');
+  assert.equal(/777,777|7,77,777/.test(bsText), false, 'stale BS parent scalar 777,777 is never double-counted in Balance Sheet');
+
+  // Verify Income Statement reflects rolled-up net 100,000 / 80,000
   await chainPage.getByRole('tab', { name: 'Income statement', exact: true }).click();
   await chainPage.locator('er-income-statement-view').waitFor();
   const isText = await chainPage.locator('er-income-statement-view').innerText();
@@ -1636,9 +1696,20 @@ try {
   assert.match(isText, /80,000/, 'Income Statement Revenue row rolls up prior nested Level 3 total (80,000)');
   assert.equal(/999,999|9,99,999/.test(isText), false, 'stale parent scalar 999,999 is never double-counted in Income Statement');
 
-  // Verify Auditor's Report Full View reflects exact 100,000 / 80,000 in both IS table and Note 17 summary table
+  // Verify Cash Flow Statement live D = A + B + C and G = D + E + F arithmetic & BS cash reconciliation
+  await chainPage.getByRole('tab', { name: 'Cash flow statement', exact: true }).click();
+  await chainPage.locator('er-cash-flow-view').waitFor();
+  const cfText = await chainPage.locator('er-cash-flow-view').innerText();
+  assert.match(cfText, /D\. Net increase\/\(decrease\) in cash \(A\+B\+C\)[\s\S]*(10,00,000|1,000,000)/, 'Cash Flow computes D = A + B + C = 1,000,000');
+  assert.match(cfText, /G\. Closing cash and cash equivalents \(D\+E\+F\)[\s\S]*(50,00,000|5,000,000)/, 'Cash Flow computes G = D + E + F = 5,000,000');
+  assert.match(cfText, /Cash reconciled with Balance Sheet/i, 'Cash Flow Closing Cash (G) reconciles with Balance Sheet cash');
+
+  // Verify Auditor's Report Full View reflects exact BS Note 11 + IS Note 17 rolled-up totals
   await chainPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
   await chainPage.locator('er-auditor-report-full-view').waitFor();
+  const fullViewBsText = await chainPage.locator('#section-balance-sheet').innerText();
+  assert.match(fullViewBsText, /300,000|3,00,000/, 'Full Report BS section shows rolled-up Inventories 300,000');
+  assert.equal(/777,777|7,77,777/.test(fullViewBsText), false, 'Full Report BS section excludes stale parent scalar');
   const fullViewIsText = await chainPage.locator('#section-income-statement').innerText();
   assert.match(fullViewIsText, /100,000|1,00,000/, 'Full Report IS section shows rolled-up 100,000');
   assert.match(fullViewIsText, /80,000/, 'Full Report IS section shows rolled-up 80,000');
@@ -1656,7 +1727,7 @@ try {
   assert.deepEqual(chainErrors, []);
   await chainContext.close();
 
-  // 16. Journey C — Individual Revised Return (/revised-return) standalone lifecycle, isolation, EN/BN, mobile
+  // 16. Journey C — Individual Revised Return (/revised-return) standalone lifecycle, isolation, legacy corporate preservation, print media, EN/BN, mobile
   const revContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const revPage = await revContext.newPage();
   const revErrors = [];
@@ -1664,7 +1735,21 @@ try {
 
   await revPage.goto(base + 'home');
   await revPage.locator('.er-dashboard').waitFor();
-  const corpShellBefore = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
+  // Seed legacy corporate revisionDrafts inside er_v13_shell to prove zero exposure AND byte-identical preservation
+  const corpShellBefore = await revPage.evaluate(() => {
+    const raw = localStorage.getItem('er_v13_shell');
+    const parsed = raw ? JSON.parse(raw) : { version: 1, savedAt: new Date().toISOString(), data: {} };
+    parsed.data = parsed.data || {};
+    parsed.data.revisionDrafts = {
+      'biz-padma::2026-2027': {
+        id: 'legacy-corp-rev-01',
+        reason: 'Legacy corporate draft sentinel must stay hidden and untouched',
+      },
+    };
+    const serialized = JSON.stringify(parsed);
+    localStorage.setItem('er_v13_shell', serialized);
+    return serialized;
+  });
 
   // Seed local individual regular draft alongside a corporate draft to verify reconciled prefill & strict corporate exclusion
   await revPage.evaluate(() => {
@@ -1689,8 +1774,11 @@ try {
   });
   await revPage.goto(base + 'revised-return');
   await revPage.getByRole('heading', { name: /Individual Revised Return/i }).waitFor();
-  // Outside corporate shell
+  // Outside corporate shell & zero legacy corporate revision exposure
   assert.equal(await revPage.locator('.er-v13-sidebar').count(), 0, 'revised-return renders outside corporate sidebar shell');
+  const revInitialBodyText = await revPage.locator('main').innerText();
+  assert.equal(/Legacy corporate draft sentinel/i.test(revInitialBodyText), false, 'legacy corporate revisionDrafts must never render on /revised-return');
+  assert.equal(/Padma Corporate/i.test(revInitialBodyText), false, 'corporate regular draft must never render on /revised-return');
 
   // Only the individual local draft is offered for prefill (never Padma corporate)
   const prefillSection = revPage.locator('section[aria-labelledby="ind-local-regular-heading"]');
@@ -1763,7 +1851,7 @@ try {
   await revPage.getByRole('button', { name: /Discard Changes/i }).click();
   await revPage.locator('#ind-saved-drafts-heading').waitFor();
 
-  // Verify Review Before / After -> Confirm Local Review -> reload -> View persistence
+  // Verify Review Before / After -> Confirm Local Review -> reload -> View persistence + print media formatting
   await revPage.getByRole('button', { name: /Resume/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
@@ -1775,6 +1863,18 @@ try {
   assert.match(await revPage.locator('main').innerText(), /Review confirmed \(local\)/i, 'local confirmation badge persists across reload');
   await revPage.getByRole('button', { name: /^View$/i }).click();
   await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+
+  // Verify print media hides chrome/steps/boundary banner while keeping summary visible
+  await revPage.emulateMedia({ media: 'print' });
+  const revPrintCheck = await revPage.evaluate(() => ({
+    topbar: getComputedStyle(document.querySelector('.er-ind-rev-topbar')).display,
+    steps: getComputedStyle(document.querySelector('.er-ind-steps')).display,
+    summaryVisible: Boolean(document.querySelector('main table')),
+  }));
+  assert.equal(revPrintCheck.topbar, 'none', 'print media hides top navigation bar on /revised-return');
+  assert.equal(revPrintCheck.steps, 'none', 'print media hides step indicator on /revised-return');
+  assert.equal(revPrintCheck.summaryVisible, true, 'print media keeps Before/After summary table visible');
+  await revPage.emulateMedia({ media: 'screen' });
 
   // Verify re-editing a confirmed draft resets status to draft upon review
   await revPage.getByRole('button', { name: /Edit Draft/i }).click();
@@ -1807,9 +1907,9 @@ try {
   await revPage.waitForTimeout(80);
   assert.match(await revPage.locator('h1').innerText(), /ব্যক্তিগত সংশোধিত রিটার্ন/, 'Bangla translation renders on revised-return');
 
-  // Strict corporate storage isolation
+  // Strict corporate storage isolation including byte-identical preservation of legacy corporate revisionDrafts
   const corpShellAfter = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
-  assert.equal(corpShellAfter, corpShellBefore, 'revised-return never modifies corporate er_v13_shell storage');
+  assert.equal(corpShellAfter, corpShellBefore, 'revised-return preserves corporate er_v13_shell and legacy revisionDrafts byte-for-byte');
 
   // Mobile 390x844 and 320x740 overflow checks
   for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
