@@ -294,6 +294,68 @@ describe('individual-revised-return.rules', () => {
     assert.equal(rec.expenditureTotal, 300000);
   });
 
+  it('reconciles Rev10 Agriculture Cultivation, Tea/Rubber 60% split, Special Sale of Capital Asset, and excludes U/S 41(6) liability from income & TDS credit', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027': {
+            assessment: { year: '2026-2027', taxpayerName: 'Kamal Hossain', tin: '555566667777' },
+            entries: {
+              agriculture: [
+                // Cultivation, books No: otherAllowableDeduction ignored -> 1000 - 400 = 600
+                {
+                  type: 'Cultivation',
+                  maintainBooks: 'No',
+                  salesProceed: 1000,
+                  costOfProduction: 400,
+                  otherAllowableDeduction: 100,
+                  tds: 20,
+                },
+                // Cultivation, books Yes: 1000 - 400 - 100 = 500
+                {
+                  type: 'Cultivation',
+                  maintainBooks: 'Yes',
+                  salesProceed: 1000,
+                  costOfProduction: 400,
+                  otherAllowableDeduction: 100,
+                },
+                // Tea/Rubber: net 600 -> 60% agricultural income = 360
+                {
+                  type: 'Production of Tea or Rubber',
+                  maintainBooks: 'No',
+                  salesProceed: 1000,
+                  costOfProduction: 400,
+                },
+                // Special Sale of Capital Asset: min(1000, 600) - 400 = 200
+                {
+                  type: 'Special Agricultural Income',
+                  specialType: 'Sale of Capital Asset',
+                  salesProceed: 1000,
+                  costOfAcquisition: 600,
+                  writtenDownValue: 400,
+                },
+                // Special U/S 41(6) failure of deduction: liability, NOT income and NOT TDS credit
+                {
+                  type: 'Special Agricultural Income',
+                  specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]',
+                  expenseHead: 'AUDIT SECTION 41 TEST',
+                  expenseAmount: 1000,
+                  tdsApplicableAmount: 101,
+                  tds: 999,
+                },
+              ],
+            },
+          },
+        },
+      }),
+    });
+
+    const [rec] = loadLocalIndividualRegularRecords(storage);
+    assert.equal(rec.heads.agriculture, 600 + 500 + 360 + 200);
+    assert.equal(rec.tds, 20);
+  });
+
   it('never leaks non-individual keys injected into storage', () => {
     const storage = createMemoryStorage({
       [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: JSON.stringify({

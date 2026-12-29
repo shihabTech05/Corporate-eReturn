@@ -479,6 +479,59 @@ function computeRev10CapitalGainDraftAmount(item: Record<string, unknown>): numb
   return safeNum(fallback);
 }
 
+const AGRI_U41_TYPE = 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]';
+
+export function isRev10AgricultureU41Liability(item: Record<string, unknown>): boolean {
+  return item['type'] === 'Special Agricultural Income' && item['specialType'] === AGRI_U41_TYPE;
+}
+
+/**
+ * Mirrors Rev10 Agriculture displayed draft calculations (evidenced in eReturn audit v119):
+ * - Special Agricultural Income U/S 41(6) is a source-tax failure liability (not income -> 0).
+ * - Special Sale of Capital Asset / Insurance: max(0, min(proceeds, cost) - WDV) when inputs exist.
+ * - Production of Tea or Rubber: 60% of net income (Math.round(net * 0.6)) when sales/cost exist.
+ * - Cultivation / Farming / Other: sales - cost - (maintainBooks === 'Yes' ? otherAllowableDeduction : 0).
+ */
+export function computeRev10AgricultureDraftAmount(item: Record<string, unknown>): number {
+  if (isRev10AgricultureU41Liability(item)) {
+    return 0;
+  }
+  const type = typeof item['type'] === 'string' ? item['type'] : '';
+  const specialType = typeof item['specialType'] === 'string' ? item['specialType'] : '';
+  if (
+    type === 'Special Agricultural Income' &&
+    (specialType === 'Sale of Capital Asset' || specialType === 'Insurance/Salvage/Compensation Receipt')
+  ) {
+    if (
+      hasNonEmptyInput(item['salesProceed']) ||
+      hasNonEmptyInput(item['costOfAcquisition']) ||
+      hasNonEmptyInput(item['writtenDownValue'])
+    ) {
+      return Math.max(
+        0,
+        Math.min(safeNum(item['salesProceed']), safeNum(item['costOfAcquisition'])) -
+          safeNum(item['writtenDownValue']),
+      );
+    }
+    return safeNum(item['agriculturalIncome']);
+  }
+  const hasInputs = hasNonEmptyInput(item['salesProceed']) || hasNonEmptyInput(item['costOfProduction']);
+  if (hasInputs) {
+    const net =
+      safeNum(item['salesProceed']) -
+      safeNum(item['costOfProduction']) -
+      (item['maintainBooks'] === 'Yes' ? safeNum(item['otherAllowableDeduction']) : 0);
+    if (type === 'Production of Tea or Rubber') {
+      return Math.round(net * 0.6);
+    }
+    return net;
+  }
+  if (type === 'Production of Tea or Rubber') {
+    return safeNum(item['agriculturalIncome'] || item['netIncome'] || item['amount']);
+  }
+  return safeNum(item['netIncome'] || item['agriculturalIncome'] || item['salesProceed'] || item['amount']);
+}
+
 export interface LocalIndividualRegularSummary {
   readonly contextKey: string;
   readonly assessmentYear: string;
@@ -561,8 +614,7 @@ export function loadLocalIndividualRegularRecords(
             const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
             entryTotal = Math.max(0, safeNum(first));
           } else if (def.key === 'agriculture') {
-            const first = item['netIncome'] || item['agriculturalIncome'] || item['salesProceed'] || item['amount'];
-            entryTotal = Math.max(0, safeNum(first));
+            entryTotal = Math.max(0, computeRev10AgricultureDraftAmount(item));
           } else if (def.key === 'business') {
             const first = item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount'];
             entryTotal = Math.max(0, safeNum(first));
@@ -588,6 +640,9 @@ export function loadLocalIndividualRegularRecords(
           }
           if (entryTotal > 0) {
             headTotal += entryTotal;
+          }
+          if (def.key === 'agriculture' && isRev10AgricultureU41Liability(item)) {
+            continue;
           }
           const claim = item?.['claim'] as { claimedAmount?: unknown } | undefined;
           const tdsVal = sanitizeAmount(

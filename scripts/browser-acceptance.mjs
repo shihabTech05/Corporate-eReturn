@@ -57,7 +57,14 @@ try {
   await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   assert.equal(await entryPage.locator('er-app-shell').count(), 0);
   await entryPage.locator('.tp-service--lead').click();
-  await entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' }).waitFor();
+  const regChoiceDialog = entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' });
+  await regChoiceDialog.waitFor();
+  // Verify Tab focus stays trapped inside the registration-choice dialog
+  for (let t = 0; t < 6; t++) {
+    await entryPage.keyboard.press('Tab');
+    const insideDialog = await regChoiceDialog.evaluate((dialog) => dialog.contains(document.activeElement));
+    assert.equal(insideDialog, true, 'Tab key focus must remain trapped inside registration-choice dialog');
+  }
   await entryPage.getByRole('button', { name: 'I am already registered' }).click();
   await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
 
@@ -1483,7 +1490,7 @@ try {
   await indRegPage.locator('input[data-rbool="firm"]').check();
   await indRegPage.locator('input[data-rbool="it10bMotorCar"]').check();
   await indRegPage.locator('input[data-rbind="assessment.csr"][value="No"]').check();
-  await indRegPage.locator('input[data-rbind="assessment.donation6"][value="No"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.donation6"][value="Yes"]').check();
   await indRegPage.locator('input[data-rbind="assessment.sit"][value="No"]').check();
   await indRegPage.locator('input[data-rbind="assessment.exempt"][value="No"]').check();
   await indRegPage.locator('[data-act="r-next"]').first().click();
@@ -1509,8 +1516,81 @@ try {
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'direct jump to Return View blocked while Income invalid');
 
-  // Fix vehicleMonths to 6, then verify Partner of a Firm share > 100% blocks advancing until corrected
+  // Fix vehicleMonths to 6, then verify Rent Other Property description vs area & soleOwner reset + validation (ER5 F033-F041)
   await indRegPage.locator('input[data-rbind="entries.employment.0.vehicleMonths"]').fill('6');
+  await indRegPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="rent"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('select[data-rbind="entries.rent.0.propertyType"]').selectOption('Other Property');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.personalArea"]').count(), 0, 'Other Property hides personalArea');
+  await indRegPage.locator('select[data-rbind="entries.rent.0.propertyCategory"]').selectOption('Machineries');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.propertyDescription"]').count(), 1, 'Machineries reveals Property description');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.totalArea"]').count(), 0, 'Machineries hides totalArea');
+  await indRegPage.locator('input[data-rbind="entries.rent.0.soleOwner"][value="No"]').check();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').fill('120');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Rent ownershipShare > 100 blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.rent.0.soleOwner"][value="Yes"]').check();
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').count(), 0, 'soleOwner = Yes hides and resets ownershipShare');
+
+  // Verify Agriculture conditional fields & observed staging calculations (ER5 F042-F051)
+  await indRegPage.locator('[data-act="r-income"][data-id="agriculture"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="agriculture"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.agriculture.0.otherAllowableDeduction"]').getAttribute('readonly'), '', 'Cultivation otherAllowableDeduction is readonly when maintainBooks != Yes');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.salesProceed"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.costOfProduction"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-0-netIncome').inputValue(), '600', 'Cultivation books No computes net 600');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.maintainBooks"][value="Yes"]').check();
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.agriculture.0.otherAllowableDeduction"]').getAttribute('readonly'), null, 'maintainBooks = Yes unlocks otherAllowableDeduction');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.otherAllowableDeduction"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-0-netIncome').inputValue(), '500', 'Cultivation books Yes deducts 100 -> net 500');
+
+  // Tea/Rubber 60% / 40% split (1000 - 400 = 600 -> 360 agri / 240 biz)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="agriculture"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.1.type"]').selectOption('Production of Tea or Rubber');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.agriculture.1.salesProceed"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.1.costOfProduction"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-1-netIncome').inputValue(), '600', 'Tea/Rubber net = 600');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-1-agriculturalIncome').inputValue(), '360', 'Tea/Rubber 60% agricultural income = 360');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-1-businessIncome').inputValue(), '240', 'Tea/Rubber 40% business income = 240');
+
+  // Special Agricultural Income: Sale of Capital Asset (1000 / 600 / 400 -> 200 agri / 400 cap gain)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="agriculture"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.2.type"]').selectOption('Special Agricultural Income');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.2.specialType"]').selectOption('Sale of Capital Asset');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.salesProceed"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.costOfAcquisition"]').fill('600');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.writtenDownValue"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-2-agriculturalIncome').inputValue(), '200', 'Special Sale agricultural income = 200');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-2-capitalGain').inputValue(), '400', 'Special Sale capital gain = 400');
+
+  // Special Agricultural Income: U/S 41(6) rounding (TDS 101 -> 50% = 51, Total Payable = 152, NOT a source-tax credit)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="agriculture"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.3.type"]').selectOption('Special Agricultural Income');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.3.specialType"]').selectOption('Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.agriculture.3.expenseHead"]').fill('AUDIT SECTION 41 TEST');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.3.expenseAmount"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.3.tdsApplicableAmount"]').fill('101');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-3-halfTds').inputValue(), '51', 'U/S 41(6) 50% of 101 rounds to 51');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-3-totalPayable').inputValue(), '152', 'U/S 41(6) total payable = 152');
+  assert.equal(await indRegPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '0', 'U/S 41(6) failure liability is never counted as a source-tax credit');
+
+  // Verify Partner of a Firm share > 100% blocks advancing until corrected
   await indRegPage.locator('[data-act="r-income"][data-id="firm"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="firm"]').first().click();
   await indRegPage.waitForTimeout(80);
@@ -1524,7 +1604,7 @@ try {
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('.r-rebate-list').count(), 1, 'valid Income allows advancing to Rebate');
 
-  // Stage 3 (Rebate): enable first rebate category, verify negative investment blocks advancing, then enter valid 50,000
+  // Stage 3 (Rebate & Donation): enable first rebate category, verify negative investment blocks advancing, then enter valid 50,000 + test Sixth Schedule Part 2 Donation (As-Sunnah lock/clear + live total)
   const firstRebateCheck = indRegPage.locator('input[data-rrebate]').first();
   const firstRebateName = await firstRebateCheck.getAttribute('data-rrebate');
   await firstRebateCheck.check();
@@ -1537,6 +1617,27 @@ try {
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').count(), 0, 'negative rebate amount blocks advancing to Expenditure');
   await firstRebateNumInput.fill('50000');
+
+  // Donation Sixth Schedule Part 2: As-Sunnah auto-populate & lock -> switch away clears & unlocks -> live sum
+  await indRegPage.locator('[data-act="r-add-donation"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="donations.0.category"]').selectOption('As-Sunnah Foundation');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').inputValue(), 'As-Sunnah Foundation', 'As-Sunnah Foundation auto-populates institute');
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').getAttribute('readonly'), '', 'As-Sunnah Foundation locks institute input readonly');
+  await indRegPage.locator('select[data-rbind="donations.0.category"]').selectOption('Girls’ school/college');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').inputValue(), '', 'switching away from As-Sunnah Foundation clears auto-populated institute');
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').getAttribute('readonly'), null, 'switching away unlocks institute input');
+  await indRegPage.locator('input[data-rbind="donations.0.institute"]').fill('Demo Girls College');
+  await indRegPage.locator('input[data-rbind="donations.0.amount"]').fill('100');
+  await indRegPage.locator('[data-act="r-add-donation"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="donations.1.category"]').selectOption('As-Sunnah Foundation');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="donations.1.amount"]').fill('200');
+  assert.equal(await indRegPage.locator('[data-r-donation-total]').innerText(), '300', 'live donation total equals 100 + 200 = 300');
+
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
   await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').waitFor();
@@ -1568,7 +1669,8 @@ try {
   await indRegPage.waitForTimeout(80);
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').waitFor();
 
-  // Stage 6 (Payment): enter negative payment to prove gating, fix to 12,000, and advance to Stage 7 (Return View)
+  // Stage 6 (Payment): verify U/S 41(6) liability draft reference = 152, enter negative payment to prove gating, fix to 12,000, and advance to Stage 7 (Return View)
+  assert.equal(await indRegPage.locator('#r-agri-u41-liability').inputValue(), '152', 'Payment displays U/S 41(6) failure-of-deduction draft reference (152)');
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('-500');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
