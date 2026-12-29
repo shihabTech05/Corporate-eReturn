@@ -163,6 +163,7 @@
                         type="text"
                         inputmode="numeric"
                         class="form-control text-end er-tabular"
+                        [attr.aria-label]="'Current period amount for ' + (item.particulars || ('row ' + ($index + 1)))"
                         [value]="item.currentMagnitude | bdCurrency"
                         (change)="updateGeneralAmount(item.id, 'current', $any($event.target).value)"
                       />
@@ -183,6 +184,7 @@
                         type="text"
                         inputmode="numeric"
                         class="form-control text-end er-tabular"
+                        [attr.aria-label]="'Prior period amount for ' + (item.particulars || ('row ' + ($index + 1)))"
                         [value]="item.priorMagnitude | bdCurrency"
                         (change)="updateGeneralAmount(item.id, 'prior', $any($event.target).value)"
                       />
