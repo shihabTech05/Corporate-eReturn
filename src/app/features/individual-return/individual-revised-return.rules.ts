@@ -566,29 +566,17 @@ export function computeRev10BusinessDraftAmount(item: Record<string, unknown>): 
     : base;
 }
 
-/**
- * Mirrors Rev10 Income from Rent calculation (evidenced in eReturn audit lines 821, 946, 1234, 1971):
- * House Property supports simultaneous Residential and Commercial rental blocks:
- * netTotalRent = (residentialRentReceived + residentialChargePaidByTenant)
- *              + (commercialRentReceived + commercialChargePaidByTenant).
- * Falls back to netTotalRent / netIncome / annualRent / amount for legacy House Property and Other Property entries.
- */
+/** Reconcile the two house-property uses while preserving saved legacy totals. */
 export function computeRev10RentDraftAmount(item: Record<string, unknown>): number {
   const isOtherProperty = String(item['propertyType'] ?? 'House Property') === 'Other Property';
-  if (!isOtherProperty) {
-    const mixedRentKeys = [
-      'residentialRentReceived',
-      'residentialChargePaidByTenant',
-      'commercialRentReceived',
-      'commercialChargePaidByTenant',
-    ];
-    if (mixedRentKeys.some((k) => hasNonEmptyInput(item[k]))) {
-      return (
-        safeNum(item['residentialRentReceived']) +
-        safeNum(item['residentialChargePaidByTenant']) +
-        safeNum(item['commercialRentReceived']) +
-        safeNum(item['commercialChargePaidByTenant'])
-      );
+  if (!isOtherProperty && item['rentLegacyRetainTotal'] !== true) {
+    const fields = ['AnnualRent', 'RentReceived', 'ChargePaidByTenant', 'VacancyAllowance'];
+    const keys = ['residential', 'commercial'].flatMap((side) => fields.map((field) => side + field));
+    if (keys.some((key) => hasNonEmptyInput(item[key]))) {
+      const total = (side: string) =>
+        Math.max(safeNum(item[side + 'AnnualRent']), safeNum(item[side + 'RentReceived'])) +
+        safeNum(item[side + 'ChargePaidByTenant']) - safeNum(item[side + 'VacancyAllowance']);
+      return total('residential') + total('commercial');
     }
   }
   const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
