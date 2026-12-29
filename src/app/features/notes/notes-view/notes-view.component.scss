@@ -125,3 +125,146 @@
   color: var(--er-primary) !important;
   text-decoration: underline !important;
 }
+
+.er-notes-mobile-back {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--er-border-strong);
+  border-radius: 10px;
+  background: var(--er-bg-surface);
+  color: var(--er-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    background: var(--er-primary-soft);
+  }
+}
+
+@media (max-width: 760px) {
+  .er-notes-workspace:not(.is-mobile-detail) .er-notes-pane-detail {
+    display: none;
+  }
+
+  .er-notes-workspace.is-mobile-detail .er-notes-pane-list {
+    display: none;
+  }
+
+  .er-notes-pane-header {
+    padding: 10px 12px;
+    flex-wrap: nowrap !important;
+  }
+
+  .er-notes-tree {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+    gap: 4px;
+  }
+
+  .er-tree-row {
+    min-height: 46px;
+    padding: 2px 6px;
+    border: 1px solid var(--er-border);
+    border-radius: 10px;
+    background: var(--er-bg-surface);
+
+    &.is-active {
+      border-color: var(--er-info-border);
+      border-left: 3px solid var(--er-primary);
+    }
+  }
+
+  .er-tree-select-btn {
+    min-height: 44px;
+    padding: 0.45rem 0.4rem;
+    font-size: 0.875rem;
+  }
+
+  .er-tree-source-tag {
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  .er-notes-detail-card {
+    .d-flex.flex-wrap.align-items-center.gap-2.flex-shrink-0 {
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px !important;
+
+      ::ng-deep er-button {
+        width: 100%;
+      }
+
+      ::ng-deep er-button button {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+        justify-content: center;
+      }
+
+      ::ng-deep er-button:first-child:nth-last-child(3) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .er-note-summary-table:not(.er-note-schedule-table) {
+    font-size: 0.7rem;
+    table-layout: fixed;
+    width: 100%;
+
+    th,
+    td {
+      padding: 0.45rem 0.35rem;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+
+    .er-col-w-90 {
+      width: 48px;
+      min-width: 48px;
+      white-space: nowrap;
+    }
+
+    .er-col-mw-150,
+    .er-col-mw-160 {
+      width: 88px;
+      min-width: 0;
+    }
+
+    .er-tabular {
+      white-space: nowrap;
+      font-size: 0.6875rem;
+    }
+  }
+
+  .er-note-schedule-table {
+    font-size: 0.75rem;
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+
+    th,
+    td {
+      padding: 0.5rem 0.65rem;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      white-space: normal;
+      min-width: 145px;
+      max-width: 180px;
+    }
+  }
+}

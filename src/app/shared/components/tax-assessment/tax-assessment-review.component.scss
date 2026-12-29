@@ -43,6 +43,64 @@
 }
 
 @media (max-width: 760px) {
+  .er-review-page {
+    .h1 {
+      font-size: 1.3rem;
+      line-height: 1.25;
+    }
+
+    .er-card {
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    > .d-flex.flex-wrap {
+      gap: 10px !important;
+
+      > .d-flex {
+        width: 100%;
+        justify-content: flex-end !important;
+
+        ::ng-deep er-button {
+          flex: 0 0 auto;
+        }
+
+        ::ng-deep er-button button {
+          min-height: 40px;
+          padding: 0 14px;
+          border-radius: 10px;
+          font-size: 0.8125rem;
+          justify-content: center;
+        }
+      }
+    }
+
+    .er-icon-tile-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+    }
+
+    article.er-card ::ng-deep er-button button {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 0.8125rem;
+    }
+
+    > .er-card:last-child ::ng-deep er-button {
+      width: 100%;
+
+      button {
+        width: 100%;
+        min-height: 46px;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        justify-content: center;
+      }
+    }
+  }
+
   .er-rev-row {
     grid-template-columns: 1fr;
     gap: 0.2rem;

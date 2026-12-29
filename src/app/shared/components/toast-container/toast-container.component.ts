@@ -69,6 +69,19 @@ import { ToastService } from '../../../core/state/toast.service';
         box-shadow: var(--er-shadow-md);
       }
 
+      @media (max-width: 760px) {
+        .er-toast-stack {
+          bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+          width: calc(100vw - 24px);
+          max-width: 380px;
+        }
+
+        .er-toast {
+          border-radius: 12px;
+          padding: 0.65rem 0.8rem;
+        }
+      }
+
       .er-toast-detail {
         font-size: var(--er-fs-sm);
         color: var(--er-ink-muted);

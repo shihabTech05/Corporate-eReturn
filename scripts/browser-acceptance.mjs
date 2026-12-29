@@ -448,7 +448,7 @@ try {
   const mobilePage = await mobile.newPage();
   await mobilePage.goto(base + 'audited-accounts?tab=notes');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
-  await mobilePage.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await mobilePage.getByRole('button', { name: 'Close tax assessment panel', exact: true }).click();
   await mobilePage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   const mobileRev10HeadHeight = await mobilePage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);

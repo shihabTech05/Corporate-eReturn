@@ -1,5 +1,5 @@
 @if (businessState.selectedBusiness(); as biz) {
-  <div class="er-notes-workspace">
+  <div class="er-notes-workspace" [class.is-mobile-detail]="mobilePane() === 'detail'">
     @if (!biz.hasSuppliedFinancialDataset && noteRegistry.unifiedNoteTree().length === 0) {
       <div class="mb-3">
         <er-validation-message
@@ -16,7 +16,7 @@
     <!-- Two-Pane Layout matching "8. Notes.png" -->
     <div class="row g-3 align-items-start">
       <!-- LEFT PANE: Notes Index -->
-      <div class="col-12 col-lg-4 col-xl-3">
+      <div class="col-12 col-lg-4 col-xl-3 er-notes-pane-list">
         <section class="er-card overflow-hidden er-notes-index-card" aria-labelledby="er-notes-index-title">
           <div class="er-notes-pane-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 id="er-notes-index-title" class="h6 fw-semibold mb-0 text-dark">Notes Index</h2>
@@ -69,10 +69,21 @@
       </div>
 
       <!-- RIGHT PANE: Notes Description -->
-      <div class="col-12 col-lg-8 col-xl-9">
+      <div class="col-12 col-lg-8 col-xl-9 er-notes-pane-detail">
         <section class="er-card overflow-hidden er-notes-detail-card" aria-labelledby="er-notes-desc-title">
           <div class="er-notes-pane-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <h2 id="er-notes-desc-title" class="h6 fw-semibold mb-0 text-dark">Notes Description</h2>
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <button
+                type="button"
+                class="er-notes-mobile-back d-md-none"
+                aria-label="Back to all notes"
+                (click)="backToNotesList()"
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>All Notes</span>
+              </button>
+              <h2 id="er-notes-desc-title" class="h6 fw-semibold mb-0 text-dark d-none d-md-block">Notes Description</h2>
+            </div>
             @if (selectedNote(); as note) {
               <er-status-badge
                 [label]="note.sourceLabel"
@@ -291,7 +302,7 @@
                 @if (note.breakdownKind === 'ppe' && note.ppeRows.length > 0 && selectedPpeTotals(); as ppeTotals) {
                   <h4 class="h6 fw-semibold text-dark mb-2">Property, Plant &amp; Equipment Schedule</h4>
                   <div class="table-responsive">
-                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table er-note-schedule-table">
                       <thead>
                         <tr class="er-note-table-head">
                           <th scope="col">Property Type &amp; Description</th>
@@ -338,7 +349,7 @@
                 @if ((note.breakdownKind === 'bank' || note.breakdownKind === 'loan') && (note.bankLoanRows?.length ?? 0) > 0) {
                   <h4 class="h6 fw-semibold text-dark mb-2">{{ note.title }} Breakdown</h4>
                   <div class="table-responsive mb-3">
-                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table er-note-schedule-table">
                       <thead>
                         <tr class="er-note-table-head">
                           <th scope="col">Bank Name</th>
@@ -389,7 +400,7 @@
                     </div>
                   }
                   <div class="table-responsive mb-3">
-                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table">
+                    <table class="table table-bordered align-middle mb-0 small er-note-summary-table er-note-schedule-table">
                       <thead>
                         <tr class="er-note-table-head">
                           <th scope="col">Shareholder</th>

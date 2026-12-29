@@ -106,22 +106,32 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
               </div>
 
               <div class="er-notif-content min-w-0 flex-grow-1">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                <div class="er-notif-head d-flex flex-wrap align-items-start justify-content-between gap-2 mb-1">
                   <div class="d-flex align-items-center gap-2 min-w-0">
                     @if (!item.read) {
                       <span class="er-notif-unread-dot" [attr.aria-label]="i18n.t('notif.unreadCount')"></span>
                     }
                     <h2 class="er-notif-card-title mb-0">{{ titleOf(item) }}</h2>
                   </div>
-                  <span class="er-notif-time">{{ timestampOf(item) }}</span>
+                  <div class="er-notif-head-meta d-flex align-items-center gap-2 flex-shrink-0">
+                    <span class="er-notif-time">{{ timestampOf(item) }}</span>
+                    <button
+                      type="button"
+                      class="er-notif-dismiss-mobile"
+                      [attr.aria-label]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
+                      (click)="dismiss(item.id)"
+                    >
+                      <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 </div>
 
                 <p class="er-notif-card-body mb-2">{{ messageOf(item) }}</p>
 
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="er-notif-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
                   <span class="er-notif-category">{{ categoryLabel(item.category) }}</span>
 
-                  <div class="d-flex flex-wrap align-items-center gap-2">
+                  <div class="er-notif-actions d-flex flex-wrap align-items-center gap-2">
                     @if (item.route) {
                       <er-button
                         [label]="i18n.t('notif.open')"
@@ -140,6 +150,7 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
                       (clicked)="toggleRead(item.id)"
                     />
                     <er-button
+                      class="er-notif-dismiss-desktop"
                       [label]="i18n.t('notif.dismiss')"
                       variant="quiet"
                       size="md"
@@ -405,18 +416,174 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
         max-width: 46ch;
       }
 
-      @media (max-width: 760px) {
-        .er-page-header {
-          padding: 18px 16px;
-        }
+      .er-notif-dismiss-mobile {
+        display: none;
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--er-ink-muted);
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
 
-        .er-notif-card {
-          padding: 16px;
+        &:active {
+          background: var(--er-bg-subtle);
+          color: var(--er-ink);
+        }
+      }
+
+      @media (max-width: 760px) {
+        .er-page-shell {
           gap: 12px;
         }
 
+        .er-page-header {
+          padding: 14px 14px 12px;
+          border-radius: 16px;
+          gap: 10px !important;
+
+          .er-page-title {
+            font-size: 1.25rem;
+          }
+
+          .er-page-subtitle {
+            font-size: 0.8125rem;
+            line-height: 1.35;
+          }
+
+          > .d-flex {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px !important;
+
+            ::ng-deep er-button {
+              width: 100%;
+            }
+
+            ::ng-deep er-button button {
+              width: 100%;
+              min-height: 40px;
+              padding: 0 10px;
+              border-radius: 10px;
+              font-size: 0.8125rem;
+              justify-content: center;
+            }
+          }
+        }
+
+        .er-notif-toolbar {
+          gap: 8px !important;
+        }
+
+        .er-notif-segmented {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          border-radius: 12px;
+        }
+
         .er-notif-tab {
-          min-height: 44px;
+          min-height: 40px;
+          justify-content: center;
+          border-radius: 9px;
+          font-size: 0.8125rem;
+        }
+
+        .er-notif-summary {
+          display: none;
+        }
+
+        .er-notif-list {
+          gap: 10px;
+        }
+
+        .er-notif-card {
+          padding: 13px 12px;
+          gap: 10px;
+          border-radius: 14px;
+        }
+
+        .er-notif-icon-tile {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          font-size: 0.95rem;
+        }
+
+        .er-notif-head {
+          flex-wrap: nowrap !important;
+          align-items: flex-start !important;
+          gap: 6px !important;
+
+          > .d-flex:first-child {
+            align-items: flex-start !important;
+          }
+        }
+
+        .er-notif-unread-dot {
+          margin-top: 6px;
+          flex-shrink: 0;
+        }
+
+        .er-notif-card-title {
+          font-size: 0.9rem;
+          line-height: 1.3;
+        }
+
+        .er-notif-time {
+          font-size: 0.72rem;
+          display: none;
+        }
+
+        .er-notif-dismiss-mobile {
+          display: inline-flex;
+          margin: -6px -6px 0 0;
+        }
+
+        .er-notif-dismiss-desktop {
+          display: none;
+        }
+
+        .er-notif-card-body {
+          font-size: 0.8125rem;
+          line-height: 1.4;
+          margin-bottom: 8px !important;
+        }
+
+        .er-notif-footer {
+          flex-wrap: nowrap !important;
+          gap: 6px !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+        }
+
+        .er-notif-category {
+          font-size: 0.6875rem;
+          padding: 2px 7px;
+          border-radius: 6px;
+          white-space: nowrap;
+          flex-shrink: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .er-notif-actions {
+          flex-wrap: nowrap !important;
+          flex-shrink: 0;
+          gap: 6px !important;
+
+          ::ng-deep er-button button {
+            min-height: 34px;
+            padding: 0 9px;
+            border-radius: 9px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+          }
         }
       }
     `,

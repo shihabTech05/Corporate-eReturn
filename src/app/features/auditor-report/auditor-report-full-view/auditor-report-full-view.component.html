@@ -4,6 +4,7 @@
       <!-- Top Action Bar matching "10. Auditors Report Full View.png" -->
       <div class="er-full-view-actions d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-print-hide">
         <er-button
+          class="d-none d-md-inline-flex"
           label="Back to Auditor's Report"
           icon="bi-arrow-left"
           variant="quiet"
@@ -11,7 +12,7 @@
           (clicked)="backToOverviewRequested.emit()"
         />
 
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="er-full-view-btn-row d-flex flex-wrap align-items-center gap-2">
           <er-button
             [label]="report.hasReport ? 'Edit Report' : 'Add Audit Report'"
             icon="bi-pencil"

@@ -1,7 +1,7 @@
 <er-detail-drawer
   [open]="open"
   [title]="modalTitle"
-  subtitle="Select or create account heads for this Balance Sheet group"
+  subtitle="Select or create account heads"
   size="md"
   presentation="panel"
   closeAriaLabel="Close Manage Fields dialog"
@@ -50,7 +50,7 @@
             type="text"
             class="form-control flex-grow-1 min-w-0"
             [class.is-invalid]="!!customFieldError()"
-            placeholder="Custom account head name"
+            placeholder="New account head name"
             [ngModel]="customFieldName()"
             (ngModelChange)="customFieldName.set($event); customFieldError.set(null)"
             (keydown.enter)="$event.preventDefault(); createCustomField()"
@@ -125,20 +125,18 @@
   </p>
 
   <ng-container drawer-footer>
-    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 w-100">
-      <er-button
-        label="Cancel"
-        variant="secondary"
-        size="md"
-        (clicked)="requestClose()"
-      />
-      <er-button
-        label="Save & Add Field"
-        variant="primary"
-        size="xl"
-        (clicked)="requestSave()"
-      />
-    </div>
+    <er-button
+      label="Cancel"
+      variant="secondary"
+      size="md"
+      (clicked)="requestClose()"
+    />
+    <er-button
+      label="Save & Add Field"
+      variant="primary"
+      size="xl"
+      (clicked)="requestSave()"
+    />
   </ng-container>
 </er-detail-drawer>
 

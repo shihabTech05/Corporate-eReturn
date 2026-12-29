@@ -57,3 +57,27 @@
   border: 1px solid var(--er-info-border);
   border-left: 4px solid var(--er-primary);
 }
+
+@media (max-width: 760px) {
+  .er-ic-main-title {
+    font-size: 1.15rem;
+    line-height: 1.3;
+    text-align: left !important;
+    margin-bottom: 10px !important;
+  }
+
+  .er-ic-row {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .er-ic-linked-value {
+    min-height: 42px;
+    border-radius: 10px;
+    font-size: 0.9375rem;
+  }
+
+  .er-ic-cumulative-bar {
+    border-radius: 12px;
+  }
+}

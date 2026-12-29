@@ -178,26 +178,37 @@
   }
 
   .er-pm-header {
-    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.9rem 0.75rem;
+    min-height: 56px;
+    padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.85rem 0.55rem;
     gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .er-pm-header-left {
-    gap: 0.6rem;
+    gap: 0.55rem;
   }
 
   .er-pm-title {
-    font-size: var(--er-fs-lg);
-    overflow-wrap: break-word;
+    font-size: 1.05rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .er-pm-subtitle {
-    font-size: var(--er-fs-sm);
-    line-height: 1.3;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .er-pm-body {
-    padding: 1rem 0.95rem 1.35rem;
+    padding: 0.9rem 0.95rem 1.4rem;
+    background-color: var(--er-bg-page);
     overscroll-behavior: contain;
 
     ::ng-deep .form-control,
@@ -205,36 +216,57 @@
     ::ng-deep textarea {
       font-size: 1rem;
       min-height: 46px;
+      border-radius: 10px;
     }
   }
 
   .er-pm-footer {
-    padding: 0.8rem 0.95rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
-    background-color: var(--er-bg-surface);
-    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+    padding: 0.6rem 0.85rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
   }
 
   .er-pm-footer-inner {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 0.55rem;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
   .er-pm-footer-left {
-    justify-content: space-between;
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .er-pm-status-text {
+    display: none;
   }
 
   .er-pm-footer-right {
     margin-left: 0;
-    width: 100%;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.6rem;
+    flex: 1 1 auto;
+    width: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
   }
 
   .er-pm-footer ::ng-deep .er-btn,
   .er-pm-footer ::ng-deep button {
-    min-height: 48px;
+    min-height: 46px;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .er-pm-primary-cta {
+    flex: 1 1 auto;
   }
 
   .er-pm-primary-cta ::ng-deep button {

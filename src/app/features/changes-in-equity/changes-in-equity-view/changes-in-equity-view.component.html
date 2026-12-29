@@ -46,12 +46,14 @@
         <section class="er-card overflow-hidden mb-3" aria-labelledby="er-eq-heading">
           <!-- Unified Section Header (same #eef1f5 tint as BS / IS / CF) -->
           <div class="er-stmt-head-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
               <h2 id="er-eq-heading" class="h6 fw-semibold mb-0 text-dark">Changes in Equity</h2>
               <er-status-badge
+                class="d-none d-md-inline-flex"
                 [label]="data.columns.length + ' Columns'"
                 variant="neutral"
               />
+              <span class="d-md-none small text-muted">{{ data.columns.length }} cols</span>
             </div>
 
             @if (currentYearExpanded()) {

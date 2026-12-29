@@ -563,9 +563,9 @@
     <ng-container *ngTemplateOutlet="assessmentStepsBody"></ng-container>
 
     <ng-container drawer-footer>
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
-        <div class="d-flex align-items-center gap-2">
-          <span class="small" [class.text-warning-emphasis]="isDirty()" [class.text-secondary]="!isDirty()">
+      <div class="er-assess-drawer-footer d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+        <div class="er-assess-footer-meta d-flex align-items-center gap-2">
+          <span class="er-assess-footer-status small" [class.text-warning-emphasis]="isDirty()" [class.text-secondary]="!isDirty()">
             {{ footerStatusText() }}
           </span>
           <er-button
@@ -575,8 +575,9 @@
             (clicked)="saveDraftOnly()"
           />
         </div>
-        <div class="d-flex align-items-center gap-2 ms-auto">
+        <div class="er-assess-footer-actions d-flex align-items-center gap-2 ms-auto">
           <er-button
+            class="er-assess-footer-cancel"
             label="Cancel"
             variant="quiet"
             size="md"

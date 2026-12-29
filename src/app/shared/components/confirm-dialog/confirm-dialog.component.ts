@@ -248,22 +248,30 @@ import { AppButtonComponent } from '../app-button/app-button.component';
 
       @media (max-width: 760px) {
         .er-confirm-header {
-          min-height: 58px;
-          padding: calc(0.8rem + env(safe-area-inset-top, 0px)) 0.95rem 0.75rem;
+          min-height: 56px;
+          padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 0.9rem 0.6rem;
+          align-items: center !important;
         }
 
         .er-confirm-body {
-          padding: 1.15rem 1rem;
+          padding: 1rem 0.95rem;
+          background-color: var(--er-bg-page);
           overscroll-behavior: contain;
         }
 
+        .er-confirm-callout {
+          border-radius: 14px;
+        }
+
         .er-confirm-footer {
-          padding: 0.85rem 1rem calc(0.95rem + env(safe-area-inset-bottom, 0px));
+          padding: 0.7rem 0.9rem calc(0.8rem + env(safe-area-inset-bottom, 0px));
           flex-direction: column-reverse;
           align-items: stretch !important;
-          gap: 0.6rem !important;
-          background-color: var(--er-bg-surface);
-          box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+          gap: 0.5rem !important;
+          background: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
 
           ::ng-deep er-button {
             width: 100%;
@@ -272,6 +280,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
           ::ng-deep er-button button {
             width: 100%;
             min-height: 48px;
+            border-radius: 12px;
+            font-size: 0.9375rem;
             justify-content: center;
           }
         }

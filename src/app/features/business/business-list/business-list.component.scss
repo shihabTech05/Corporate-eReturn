@@ -42,23 +42,116 @@
 }
 
 @media (max-width: 767.98px) {
+  .er-manage-business {
+    ::ng-deep er-page-header .er-page-header {
+      gap: 10px !important;
+      margin-bottom: 12px !important;
+    }
+
+    ::ng-deep er-page-header .er-page-title {
+      font-size: 1.3rem;
+      line-height: 1.25;
+    }
+
+    ::ng-deep er-page-header .er-page-subtitle {
+      font-size: 0.8125rem;
+    }
+
+    ::ng-deep er-page-header .er-page-actions,
+    ::ng-deep er-page-header [page-actions] {
+      width: 100%;
+    }
+
+    ::ng-deep er-page-header [page-actions] er-button {
+      width: 100%;
+    }
+
+    ::ng-deep er-page-header [page-actions] button {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      justify-content: center;
+    }
+
+    .er-card {
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+  }
+
+  .er-biz-toolbar {
+    padding: 12px !important;
+    gap: 8px !important;
+
+    .form-control,
+    .form-select,
+    .input-group-text {
+      min-height: 42px;
+      font-size: 0.9375rem;
+    }
+
+    .input-group-text {
+      border-top-left-radius: 10px;
+      border-bottom-left-radius: 10px;
+    }
+
+    .er-search-group .form-control {
+      border-top-right-radius: 10px;
+      border-bottom-right-radius: 10px;
+    }
+
+    .er-cat-select {
+      border-radius: 10px;
+    }
+
+    ::ng-deep er-button {
+      width: 100%;
+    }
+
+    ::ng-deep er-button button {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      justify-content: center;
+    }
+  }
+
   .er-search-group,
   .er-cat-select {
     max-width: 100%;
     width: 100%;
   }
 
+  .er-biz-card {
+    border-radius: 14px;
+    padding: 14px !important;
+  }
+
+  .er-biz-meta {
+    gap: 10px !important;
+    font-size: 0.8rem;
+  }
+
   .er-biz-actions {
     width: 100%;
     padding-top: 0.65rem;
     border-top: 1px solid var(--er-border);
+    gap: 8px !important;
   }
 
   .er-biz-actions ::ng-deep er-button {
     flex: 1 1 0;
+    min-width: 0;
   }
 
   .er-biz-actions ::ng-deep er-button button {
     width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+    justify-content: center;
   }
 }

@@ -55,6 +55,7 @@ export class NotesViewComponent {
 
   protected readonly searchQuery = signal<string>('');
   protected readonly selectedNoteId = signal<string | null>('note-1');
+  protected readonly mobilePane = signal<'list' | 'detail'>('list');
   protected readonly expandedIds = signal<ReadonlySet<string>>(
     new Set<string>(['note-1', 'note-1-3']),
   );
@@ -133,12 +134,23 @@ export class NotesViewComponent {
 
   selectNote(node: UnifiedNoteNode): void {
     this.selectedNoteId.set(node.id);
+    this.mobilePane.set('detail');
+    if (typeof window !== 'undefined' && window.innerWidth <= 760) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (node.children.length > 0 && !this.expandedIds().has(node.id)) {
       this.expandedIds.update((set) => {
         const next = new Set(set);
         next.add(node.id);
         return next;
       });
+    }
+  }
+
+  backToNotesList(): void {
+    this.mobilePane.set('list');
+    if (typeof window !== 'undefined' && window.innerWidth <= 760) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
@@ -167,6 +179,7 @@ export class NotesViewComponent {
     this.editorOpen.set(false);
     if (savedId) {
       this.selectedNoteId.set(savedId);
+      this.mobilePane.set('detail');
       if (payload.parentId) {
         this.expandedIds.update((set) => {
           const next = new Set(set);

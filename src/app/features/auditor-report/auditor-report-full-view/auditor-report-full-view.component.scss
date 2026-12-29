@@ -128,6 +128,85 @@
   }
 }
 
+@media (max-width: 760px) {
+  .er-full-view-btn-row {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+
+    ::ng-deep er-button {
+      width: 100%;
+    }
+
+    ::ng-deep er-button button {
+      width: 100%;
+      min-height: 42px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 0.8125rem;
+      justify-content: center;
+    }
+  }
+
+  .er-mobile-index-select {
+    border-radius: 12px;
+    min-height: 42px;
+    font-size: 0.9rem;
+  }
+
+  .er-document-sheet {
+    border-radius: 14px;
+    padding: 14px 10px !important;
+  }
+
+  .er-doc-heading {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .er-full-stmt-table {
+    font-size: 0.72rem;
+    table-layout: fixed;
+    width: 100%;
+
+    th,
+    td {
+      padding: 0.4rem 0.28rem !important;
+      line-height: 1.25;
+      vertical-align: middle;
+    }
+
+    th:first-child,
+    td:first-child {
+      width: 40%;
+      word-break: break-word;
+    }
+
+    .er-col-w-72 {
+      width: 12% !important;
+      min-width: 0 !important;
+    }
+
+    .er-col-w-170 {
+      width: 24% !important;
+      min-width: 0 !important;
+    }
+
+    td.er-tabular {
+      white-space: nowrap;
+      font-size: 0.7rem;
+      letter-spacing: -0.02em;
+    }
+
+    .er-full-table-head th {
+      font-size: 0.68rem;
+      line-height: 1.2;
+      white-space: normal;
+    }
+  }
+}
+
 @media print {
   .er-full-view-actions,
   .er-print-hide {

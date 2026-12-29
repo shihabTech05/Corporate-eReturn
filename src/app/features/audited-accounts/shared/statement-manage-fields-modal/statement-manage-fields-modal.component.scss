@@ -64,3 +64,16 @@
     color: var(--er-ink-inverse);
   }
 }
+
+@media (max-width: 760px) {
+  .er-mf-list {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .er-mf-item {
+    border-radius: 10px;
+    padding: 0.65rem 0.75rem;
+  }
+}

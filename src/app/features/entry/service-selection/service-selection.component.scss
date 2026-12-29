@@ -295,31 +295,32 @@
 
   .er-banner-accent {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: -12px;
+    right: -12px;
     width: 176px;
     height: 176px;
     color: var(--er-primary);
+    opacity: 0.35;
     pointer-events: none;
   }
 
   .er-banner-content {
     position: relative;
     z-index: 1;
-    padding: 18px 16px 16px;
+    padding: 16px 15px 15px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   .er-banner-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-size: var(--er-fs-sm);
+    gap: 6px;
+    font-size: 0.75rem;
     font-weight: var(--er-fw-semibold);
     color: var(--er-ink-muted);
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   .er-banner-flag {
@@ -336,26 +337,26 @@
   }
 
   .er-banner-title {
-    font-size: var(--er-fs-xl);
+    font-size: 1.3rem;
     font-weight: var(--er-fw-semibold);
     color: var(--er-ink);
-    line-height: var(--er-lh-heading);
+    line-height: 1.22;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   .er-banner-subtitle {
-    font-size: var(--er-fs-sm);
+    font-size: 0.8125rem;
     font-weight: var(--er-fw-regular);
     color: var(--er-ink-muted);
-    line-height: 1.45;
+    line-height: 1.4;
   }
 
   .er-banner-actions {
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding-top: 2px;
+    padding-top: 4px;
   }
 
   .er-tray-btn {
@@ -364,14 +365,20 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    border-radius: var(--er-radius-pill);
-    min-height: var(--er-btn-primary-h);
-    padding: 0 14px;
-    font-size: var(--er-btn-secondary-fs);
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+
+    &:active {
+      transform: scale(0.98);
+    }
   }
 
   .er-tray-btn--secondary {
@@ -389,7 +396,7 @@
     background: var(--er-primary);
     color: var(--er-ink-inverse);
     border: 1px solid var(--er-primary);
-    font-size: var(--er-btn-primary-fs);
+    font-size: 0.8125rem;
 
     &:hover {
       background: var(--er-primary-dark);
@@ -397,21 +404,22 @@
     }
   }
 
-  @media (max-width: 360px) {
+  @media (max-width: 359.98px) {
     .er-banner-actions {
       grid-template-columns: 1fr;
     }
   }
 
-  // Mobile white draft card (V13: business name + amber Draft badge + pale-blue Continue row)
+  // Mobile white active-entity card (compact, native, balanced action row)
   .er-hero-card {
     background: var(--er-bg-surface);
     border: 1px solid var(--er-border);
-    border-radius: 18px;
-    padding: 16px;
+    border-radius: 16px;
+    padding: 14px;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   }
 
   .er-hero-graphic,
@@ -424,37 +432,46 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .er-mobile-draft-biz {
-    font-size: var(--er-fs-lg);
+    font-size: 1rem;
     font-weight: var(--er-fw-semibold);
     color: var(--er-ink);
-    line-height: var(--er-lh-heading);
+    line-height: 1.3;
   }
 
   .er-mobile-draft-meta {
-    font-size: var(--er-fs-sm);
+    font-size: 0.78rem;
     color: var(--er-ink-muted);
+    line-height: 1.35;
+  }
+
+  .er-status-amber {
+    padding: 3px 9px;
+    font-size: 0.72rem;
+    border-radius: 8px;
   }
 
   .er-hero-actions {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     align-items: stretch;
     gap: 8px;
   }
 
   .er-hero-continue-btn {
-    justify-content: space-between;
+    justify-content: center;
     background: var(--er-primary-soft);
-    color: var(--er-primary);
+    color: var(--er-primary-dark);
     border: 1px solid var(--er-info-border);
-    border-radius: var(--er-radius-pill);
+    border-radius: 12px;
     box-shadow: none;
-    padding: 0 18px;
-    min-height: var(--er-btn-primary-h);
-    font-size: var(--er-btn-primary-fs);
+    padding: 0 12px;
+    min-height: 44px;
+    font-size: 0.8125rem;
+    white-space: nowrap;
 
     &:hover {
       background: var(--er-primary-tint);
@@ -464,20 +481,62 @@
 
   .er-hero-secondary-btn {
     min-height: 44px;
-    border-radius: var(--er-radius-pill);
+    padding: 0 10px;
+    border-radius: 12px;
     border-color: var(--er-border);
     color: var(--er-ink-secondary);
     text-align: center;
-    font-size: var(--er-btn-secondary-fs);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .er-quick-card {
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   }
 
   .er-quick-head {
-    padding: 16px 18px 12px;
+    padding: 12px 14px 8px;
+
+    .small.text-secondary {
+      display: none;
+    }
+  }
+
+  .er-quick-title {
+    font-size: 0.875rem;
+    color: var(--er-ink-secondary);
   }
 
   .er-quick-row {
-    padding: 14px 18px;
-    min-height: 62px;
+    padding: 12px 14px;
+    gap: 12px;
+    min-height: 58px;
+
+    &:active {
+      background-color: var(--er-primary-soft);
+    }
+  }
+
+  .er-quick-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+  }
+
+  .er-quick-row-title {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .er-quick-row-desc {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 
@@ -575,12 +634,13 @@
 
     ::ng-deep er-button button {
       width: 100%;
-      min-height: 44px;
+      min-height: 42px;
       padding-inline: 10px;
+      border-radius: 10px;
       font-size: 0.8125rem;
       justify-content: center;
       white-space: normal;
-      line-height: 1.25;
+      line-height: 1.2;
       text-align: center;
     }
 
@@ -591,10 +651,10 @@
   }
 
   .er-recent-row {
-    padding: 14px 16px;
+    padding: 13px 14px;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 10px;
   }
 
   .er-recent-info {
@@ -614,9 +674,10 @@
 
     ::ng-deep er-button button {
       width: 100%;
-      min-height: 44px;
+      min-height: 42px;
       padding-inline: 10px;
-      font-size: 0.875rem;
+      border-radius: 10px;
+      font-size: 0.8125rem;
       justify-content: center;
     }
 
@@ -624,7 +685,8 @@
       grid-column: 1 / -1;
 
       button {
-        min-height: 46px;
+        min-height: 44px;
+        border-radius: 12px;
         background-color: var(--er-primary-soft);
         border-color: var(--er-info-border);
         color: var(--er-primary-dark);

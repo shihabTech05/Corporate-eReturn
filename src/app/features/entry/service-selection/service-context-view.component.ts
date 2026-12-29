@@ -41,7 +41,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
   ],
   template: `
     <div class="er-service-context">
-      <div class="mb-2">
+      <div class="mb-2 d-none d-md-block">
         <er-button
           label="Return to Dashboard"
           icon="bi-arrow-left"
@@ -79,14 +79,17 @@ type RegularPageView = 'start' | 'review' | 'summary';
         </er-page-header>
 
         @if (businessState.selectedBusiness(); as biz) {
-          <section class="er-card p-3 mb-3">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div>
-                <div class="small text-secondary">Active Entity</div>
-                <div class="fw-semibold text-dark">{{ biz.name }}</div>
+          <section class="er-card er-entity-card p-3 mb-3">
+            <div class="er-entity-row d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="small text-secondary">Active Entity</span>
+                  <er-status-badge class="er-entity-badge-mobile" [label]="'AY ' + shell.selectedAssessmentYear()" variant="info" />
+                </div>
+                <div class="fw-semibold text-dark text-truncate">{{ biz.name }}</div>
               </div>
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                <er-status-badge [label]="'AY ' + shell.selectedAssessmentYear()" variant="info" />
+              <div class="er-entity-actions d-flex flex-wrap align-items-center gap-2">
+                <er-status-badge class="er-entity-badge-desktop" [label]="'AY ' + shell.selectedAssessmentYear()" variant="info" />
                 <er-button
                   label="Manage Business"
                   icon="bi-gear"
@@ -562,6 +565,228 @@ type RegularPageView = 'start' | 'review' | 'summary';
       }
     </div>
   `,
+  styles: [
+    `
+      .er-entity-badge-mobile {
+        display: none;
+      }
+
+      @media (max-width: 760px) {
+        .er-entity-badge-mobile {
+          display: inline-flex;
+        }
+
+        .er-entity-badge-desktop {
+          display: none;
+        }
+
+        .er-entity-card {
+          padding: 12px 14px !important;
+        }
+
+        .er-entity-row {
+          flex-direction: column;
+          align-items: stretch !important;
+          gap: 10px !important;
+
+          > .min-w-0 > .d-flex {
+            justify-content: space-between;
+            width: 100%;
+          }
+
+          > .min-w-0 .small {
+            white-space: nowrap;
+          }
+        }
+
+        .er-entity-actions {
+          width: 100%;
+
+          ::ng-deep er-button {
+            width: 100%;
+          }
+
+          ::ng-deep er-button button {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 0.8125rem;
+            justify-content: center;
+          }
+        }
+
+        .er-service-context {
+          ::ng-deep er-page-header .er-page-header {
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+
+          ::ng-deep er-page-header .er-page-title {
+            font-size: 1.3rem;
+            line-height: 1.25;
+          }
+
+          ::ng-deep er-page-header .er-page-subtitle {
+            font-size: 0.8125rem;
+          }
+
+          ::ng-deep er-page-header .er-page-actions,
+          ::ng-deep er-page-header [page-actions] {
+            width: 100%;
+          }
+
+          ::ng-deep er-page-header [page-actions] er-button {
+            width: 100%;
+          }
+
+          ::ng-deep er-page-header [page-actions] button {
+            width: 100%;
+            min-height: 44px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            justify-content: center;
+          }
+
+          ::ng-deep .mb-2 > er-button button {
+            min-height: 36px;
+            padding: 0 8px 0 0;
+            font-size: 0.8125rem;
+          }
+
+          .er-card {
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          }
+
+          .er-section-bar {
+            padding: 12px 14px;
+            gap: 10px !important;
+
+            .h6 {
+              font-size: 0.9375rem;
+            }
+
+            > .d-flex:last-child {
+              width: 100%;
+              display: grid !important;
+              grid-template-columns: 1fr;
+              gap: 8px !important;
+
+              ::ng-deep er-button {
+                width: 100%;
+                min-width: 0;
+              }
+
+              ::ng-deep er-button button {
+                width: 100%;
+                min-height: 44px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 0.85rem;
+                line-height: 1.2;
+                justify-content: center;
+                white-space: nowrap;
+                text-align: center;
+              }
+            }
+          }
+
+          .list-group-item {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+
+            > .d-flex {
+              width: 100%;
+              display: grid !important;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 6px !important;
+
+              ::ng-deep er-button {
+                width: 100%;
+              }
+
+              ::ng-deep er-button button {
+                width: 100%;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                font-size: 0.8rem;
+              }
+
+              ::ng-deep er-button:first-child {
+                grid-column: 1 / -1;
+              }
+            }
+
+            > er-button {
+              width: 100%;
+
+              ::ng-deep button {
+                width: 100%;
+                min-height: 40px;
+                border-radius: 10px;
+                font-size: 0.8125rem;
+              }
+            }
+          }
+
+          ::ng-deep er-empty-state .er-empty-state {
+            padding: 20px 14px !important;
+          }
+
+          ::ng-deep er-empty-state .er-empty-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 1.1rem;
+            margin-bottom: 8px !important;
+          }
+
+          ::ng-deep er-empty-state button {
+            width: 100%;
+            min-height: 44px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+          }
+
+          section[aria-labelledby='er-start-assess-title'] {
+            padding: 24px 16px !important;
+
+            ::ng-deep er-button {
+              width: 100%;
+            }
+
+            ::ng-deep er-button button {
+              width: 100%;
+              min-height: 46px;
+              border-radius: 12px;
+              font-size: 0.9rem;
+              justify-content: center;
+            }
+          }
+
+          section[aria-label='Company overview links'] {
+            .d-flex.flex-wrap.gap-2 {
+              width: 100%;
+              flex-direction: column;
+            }
+
+            ::ng-deep er-button {
+              width: 100%;
+            }
+
+            ::ng-deep er-button button {
+              width: 100%;
+              min-height: 42px;
+              border-radius: 10px;
+              font-size: 0.85rem;
+              justify-content: center;
+            }
+          }
+        }
+      }
+    `,
+  ],
 })
 export class ServiceContextViewComponent {
   private readonly route = inject(ActivatedRoute);

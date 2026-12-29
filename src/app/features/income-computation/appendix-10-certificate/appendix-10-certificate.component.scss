@@ -62,6 +62,44 @@
   }
 }
 
+@media (max-width: 760px) {
+  .er-cert-toolbar {
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+
+    > .d-flex {
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px !important;
+
+      ::ng-deep er-button {
+        width: 100%;
+      }
+
+      ::ng-deep er-button button {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-size: 0.8125rem;
+        justify-content: center;
+      }
+    }
+  }
+
+  .er-cert-paper {
+    padding: 16px 14px !important;
+    border-radius: 14px;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .er-cert-blank {
+    min-width: 110px;
+  }
+}
+
 @media print {
   .er-print-hide {
     display: none !important;

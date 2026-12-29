@@ -451,17 +451,99 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       }
 
       @media (max-width: 760px) {
+        .er-page-shell {
+          gap: 14px;
+        }
+
         .er-profile-hero,
         .er-profile-card {
-          padding: 18px 16px;
+          padding: 15px 14px;
+          border-radius: 16px;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .er-profile-hero .d-flex.flex-wrap {
+          flex-direction: column;
+          align-items: stretch !important;
+          gap: 12px !important;
+        }
+
+        .er-profile-avatar {
+          width: 48px;
+          height: 48px;
+          border-radius: 14px;
+          font-size: 1rem;
+        }
+
+        .er-page-title {
+          font-size: 1.15rem;
+          line-height: 1.25;
+        }
+
+        .er-profile-meta,
+        .er-profile-company {
+          font-size: 0.78rem;
+          line-height: 1.35;
+        }
+
+        .er-profile-hero ::ng-deep er-button button {
+          width: 100%;
+          border-radius: 12px;
+          min-height: 44px;
+          font-size: 0.875rem;
+        }
+
+        .er-card-header {
+          margin-bottom: 12px;
+        }
+
+        .er-card-title {
+          font-size: 1.05rem;
+        }
+
+        .er-card-subtitle {
+          font-size: 0.8125rem;
         }
 
         .er-form-grid {
           grid-template-columns: 1fr;
+          gap: 2px;
+        }
+
+        .er-card-footer {
+          flex-direction: column;
+          align-items: stretch !important;
+          gap: 10px !important;
+
+          > .d-flex {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: 0.85fr 1.15fr;
+            gap: 8px;
+
+            ::ng-deep er-button {
+              width: 100%;
+            }
+
+            ::ng-deep er-button button {
+              width: 100%;
+              border-radius: 12px;
+              min-height: 46px;
+              font-size: 0.875rem;
+              padding: 0 12px;
+            }
+          }
         }
 
         .er-lang-option {
-          min-height: 44px;
+          min-height: 40px;
+          padding: 0 14px;
+        }
+
+        .er-profile-card ::ng-deep .btn-er-destructive-outline {
+          width: 100%;
+          border-radius: 12px;
+          min-height: 46px;
         }
       }
     `,

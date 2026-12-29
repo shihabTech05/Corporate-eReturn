@@ -45,7 +45,7 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
         tabindex="-1"
       >
         <div class="er-drawer-header d-flex align-items-start justify-content-between gap-3">
-          <div class="d-flex align-items-start gap-2 min-w-0">
+          <div class="d-flex align-items-start gap-2 min-w-0 flex-grow-1">
             @if (showBack) {
               <button
                 type="button"
@@ -56,7 +56,7 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
               </button>
             }
-            <div class="min-w-0">
+            <div class="min-w-0 flex-grow-1">
               @if (stepLabel) {
                 <div class="er-drawer-step-label">
                   {{ stepLabel }}
@@ -72,7 +72,7 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
           </div>
           <button
             type="button"
-            class="er-icon-tile-btn"
+            class="er-icon-tile-btn flex-shrink-0"
             [attr.aria-label]="closeAriaLabel"
             (click)="requestClose()"
           >
@@ -215,44 +215,143 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
 
       @media (max-width: 760px) {
         .er-drawer-header {
-          min-height: 58px;
-          padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.95rem 0.75rem;
+          width: 100%;
+          max-width: 100%;
+          overflow: hidden;
+          min-height: 56px;
+          padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.85rem 0.55rem;
+          align-items: center !important;
+          gap: 0.5rem !important;
           position: sticky;
           top: 0;
           z-index: 2;
+          background: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+        }
+
+        .er-drawer-header > div:first-child {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow: hidden;
+        }
+
+        .er-drawer-header > div:first-child > div {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow: hidden;
+        }
+
+        .er-drawer-header .er-icon-tile-btn {
+          width: 40px;
+          height: 40px;
+          min-width: 40px;
+          min-height: 40px;
+          border-radius: 12px;
+        }
+
+        .er-drawer-step-label {
+          font-size: 0.75rem;
+          line-height: 1.2;
+          margin-bottom: 1px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .er-drawer-title {
+          font-size: 1.05rem;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .er-drawer-subtitle {
+          font-size: 0.75rem;
+          line-height: 1.25;
+          margin-top: 1px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .er-drawer-body {
-          padding: 1rem 0.95rem 1.35rem;
+          padding: 0.9rem 0.95rem 1.5rem;
           overscroll-behavior: contain;
+          background-color: var(--er-bg-page);
 
           ::ng-deep .form-control,
           ::ng-deep .form-select,
           ::ng-deep textarea {
             font-size: 1rem;
             min-height: 46px;
+            border-radius: 10px;
           }
         }
 
         .er-drawer-footer {
-          padding: 0.75rem 0.95rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+          padding: 0.6rem 0.85rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
           display: flex;
-          flex-wrap: wrap;
-          align-items: stretch;
-          gap: 0.6rem;
-          background-color: var(--er-bg-surface);
-          box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+          flex-wrap: nowrap;
+          align-items: center;
+          gap: 0.5rem;
+          background: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+
+          ::ng-deep .er-assess-drawer-footer {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+          }
+
+          ::ng-deep .er-assess-footer-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+          }
+
+          ::ng-deep .er-assess-footer-status {
+            display: none;
+          }
+
+          ::ng-deep .er-assess-footer-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1 1 auto;
+            justify-content: flex-end;
+            margin-left: 0 !important;
+          }
+
+          ::ng-deep .er-assess-footer-cancel {
+            display: none;
+          }
+
+          ::ng-deep .er-assess-footer-actions er-button {
+            flex: 1 1 auto;
+          }
 
           ::ng-deep > er-button,
           ::ng-deep > button {
-            flex: 1 1 120px;
+            flex: 1 1 0;
           }
 
           ::ng-deep er-button button,
           ::ng-deep > button {
             width: 100%;
             min-height: 46px;
+            padding: 0 14px;
+            border-radius: 12px;
+            font-size: 0.875rem;
             justify-content: center;
+            white-space: nowrap;
           }
         }
       }

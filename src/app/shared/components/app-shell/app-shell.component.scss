@@ -486,6 +486,13 @@
   }
 }
 
+.er-mobile-drawer-cta {
+  min-height: 46px;
+  border-radius: 12px !important;
+  font-size: 0.9rem;
+  font-weight: var(--er-fw-semibold);
+}
+
 // Tablet adjustment (761px - 1023px)
 @media (max-width: 1023.98px) and (min-width: 761px) {
   .er-v13-container {
@@ -561,43 +568,45 @@
 
   .er-v13-container {
     display: block;
-    padding: var(--er-layout-gutter) var(--er-layout-gutter) calc(96px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 14px calc(100px + env(safe-area-inset-bottom, 0px));
   }
 
   .er-v13-sidebar {
     display: none;
   }
 
-  // Full-bleed native mobile bottom app tab bar
+  // Restored floating dual-island bottom capsule dock (V13 signature mobile nav)
   .er-mobile-dock {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
     z-index: var(--er-z-sticky-bar);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--er-border);
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    pointer-events: none;
   }
 
   .er-dock-capsule {
+    pointer-events: auto;
     flex: 1 1 auto;
     min-width: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--er-border);
+    border-radius: 18px;
+    padding: 4px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    box-shadow: none;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
   }
 
   .er-dock-item {
@@ -606,21 +615,21 @@
     background: transparent;
     color: var(--er-ink-muted);
     min-height: 48px;
-    padding: 4px 2px;
-    border-radius: 12px;
+    padding: 5px 4px;
+    border-radius: 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: var(--er-fw-medium);
     line-height: 1.15;
     cursor: pointer;
     transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
 
     .bi {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       line-height: 1;
     }
 
@@ -638,8 +647,13 @@
     }
 
     &:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
+  }
+
+  .er-return-trigger-wrap--dock {
+    pointer-events: auto;
+    flex-shrink: 0;
   }
 
   .er-dock-return-btn {
@@ -647,16 +661,16 @@
     border: 0;
     background: var(--er-primary);
     color: var(--er-ink-inverse);
-    min-height: 48px;
-    padding: 0 14px;
-    border-radius: 12px;
+    min-height: 58px;
+    padding: 0 16px;
+    border-radius: 18px;
     font-size: var(--er-fs-sm);
     font-weight: var(--er-fw-semibold);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    box-shadow: 0 4px 12px rgba(20, 93, 160, 0.24);
+    gap: 6px;
+    box-shadow: 0 8px 22px rgba(20, 93, 160, 0.34), 0 2px 6px rgba(20, 93, 160, 0.18);
     white-space: nowrap;
     cursor: pointer;
     flex-shrink: 0;
@@ -668,21 +682,22 @@
     }
 
     &:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
   }
 
   .er-return-menu--dock {
     bottom: calc(100% + 12px);
     right: 0;
-    width: min(300px, calc(100vw - 20px));
-    border-radius: 16px;
+    width: min(296px, calc(100vw - 24px));
+    border-radius: 18px;
     padding: 8px;
     box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
 
     .er-return-menu-item {
       min-height: 54px;
-      padding: 0.7rem 0.85rem;
+      padding: 0.68rem 0.85rem;
+      border-radius: 12px;
     }
   }
 }

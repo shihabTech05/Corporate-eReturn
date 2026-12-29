@@ -50,6 +50,7 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
       @media (max-width: 760px) {
         .er-btn {
           min-height: 44px;
+          border-radius: 12px;
           white-space: normal;
           text-align: center;
         }
@@ -58,6 +59,7 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
           min-width: 44px;
           height: 44px;
           min-height: 44px;
+          border-radius: 10px;
         }
       }
     `,

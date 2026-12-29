@@ -112,14 +112,15 @@ import { StatusVariant } from '../../../core/models/ui.models';
 
       @media (max-width: 760px) {
         .er-callout {
-          padding: 0.7rem 0.85rem;
-          gap: 0.6rem !important;
+          padding: 0.62rem 0.8rem;
+          gap: 0.55rem !important;
           border-radius: 12px;
         }
 
         .er-callout > button {
           width: 100%;
-          min-height: 42px;
+          min-height: 38px;
+          font-size: 0.8125rem;
           border-radius: 10px;
         }
       }
