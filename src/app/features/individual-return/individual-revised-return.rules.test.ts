@@ -356,6 +356,74 @@ describe('individual-revised-return.rules', () => {
     assert.equal(rec.tds, 20);
   });
 
+  it('reconciles Rev10 Business P&L net profit and Financial Assets / Other Sources reduced-rate taxable amounts', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027': {
+            assessment: { year: '2026-2027', taxpayerName: 'Sadia Islam', tin: '888877776666' },
+            entries: {
+              business: [
+                // Audit v119: sales 1000, cost 400 -> gross 600; dep 150 + amort 50 -> net 400
+                {
+                  turnover: 1000,
+                  costOfGoodsSold: 400,
+                  depreciation: 150,
+                  amortization: 50,
+                },
+                // Audit v119 Contract/Supply u/s 89: sales 1000, cost 400, TDS 75 -> net 600, tds 75
+                {
+                  turnover: 1000,
+                  costOfGoodsSold: 400,
+                  tds: 75,
+                },
+              ],
+              financialAssets: [
+                // Audit v119 Bank/FI: gross 1000, fees 150, tds 100 -> net 850
+                {
+                  type: 'Interest/Profit (Bank/FI)',
+                  grossInterest: 1000,
+                  relatedFeesCharges: 150,
+                  tds: 100,
+                },
+                // Audit v119 Reduced-rate: gross 1000, expenses 150, exempt 100 -> taxable 750
+                {
+                  type: 'Income Subject to Reduced Tax Rate',
+                  grossAmountReceived: 1000,
+                  relatedExpenses: 150,
+                  exemptIncome: 100,
+                },
+              ],
+              otherSources: [
+                // Audit v119 Royalty: gross 1000, relatedExpenses 150, tds 100 -> net 850
+                {
+                  type: 'Royalty',
+                  grossAmountReceived: 1000,
+                  relatedExpenses: 150,
+                  tds: 100,
+                },
+                // Reduced-rate Other Sources: gross 1000, expenses 150, exempt 100 -> taxable 750
+                {
+                  type: 'Income Subject to Reduced Tax Rate',
+                  grossAmountReceived: 1000,
+                  relatedExpenses: 150,
+                  exemptIncome: 100,
+                },
+              ],
+            },
+          },
+        },
+      }),
+    });
+
+    const [rec] = loadLocalIndividualRegularRecords(storage);
+    assert.equal(rec.heads.business, 400 + 600);
+    assert.equal(rec.heads.financialAssets, 850 + 750);
+    assert.equal(rec.heads.otherSources, 850 + 750);
+    assert.equal(rec.tds, 75 + 100 + 100);
+  });
+
   it('never leaks non-individual keys injected into storage', () => {
     const storage = createMemoryStorage({
       [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: JSON.stringify({

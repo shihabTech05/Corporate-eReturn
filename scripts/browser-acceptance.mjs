@@ -1487,6 +1487,9 @@ try {
   await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('12345');
   await indRegPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
   await indRegPage.locator('input[data-rhead="employment"]').check();
+  await indRegPage.locator('input[data-rhead="business"]').check();
+  await indRegPage.locator('input[data-rhead="financialAssets"]').check();
+  await indRegPage.locator('input[data-rhead="otherSources"]').check();
   await indRegPage.locator('input[data-rbool="firm"]').check();
   await indRegPage.locator('input[data-rbool="it10bMotorCar"]').check();
   await indRegPage.locator('input[data-rbind="assessment.csr"][value="No"]').check();
@@ -1590,6 +1593,47 @@ try {
   assert.equal(await indRegPage.locator('#r-entries-agriculture-3-totalPayable').inputValue(), '152', 'U/S 41(6) total payable = 152');
   assert.equal(await indRegPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '0', 'U/S 41(6) failure liability is never counted as a source-tax credit');
 
+  // Verify Business live Gross Profit & Net Profit calculations (Audit v119)
+  await indRegPage.locator('[data-act="r-income"][data-id="business"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="business"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="entries.business.0.turnover"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.business.0.costOfGoodsSold"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-grossProfit').inputValue(), '600', 'Business gross profit = 1000 - 400 = 600');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '600', 'Business net profit before expenses = 600');
+  await indRegPage.locator('input[data-rbind="entries.business.0.depreciation"]').fill('150');
+  await indRegPage.locator('input[data-rbind="entries.business.0.amortization"]').fill('50');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '400', 'Business net profit after dep 150 + amort 50 = 400');
+  await indRegPage.locator('input[data-rbind="entries.business.0.tds"]').fill('75');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '400', 'Business TDS 75 preserves net profit 400');
+
+  // Verify Financial Assets Bank/FI net & Reduced-Rate net/taxable calculations (Audit v119)
+  await indRegPage.locator('[data-act="r-income"][data-id="financialAssets"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="financialAssets"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('select[data-rbind="entries.financialAssets.0.type"]').selectOption('Interest/Profit (Bank/FI)');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.0.grossInterest"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.0.relatedFeesCharges"]').fill('150');
+  assert.equal(await indRegPage.locator('.r-entry .r-inline-total strong').first().innerText(), '850', 'Bank/FI gross 1000 - fees 150 = 850');
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="financialAssets"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.financialAssets.1.type"]').selectOption('Income Subject to Reduced Tax Rate');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.grossAmountReceived"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.relatedExpenses"]').fill('150');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.exemptIncome"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-netIncome').inputValue(), '850', 'Reduced-rate Financial Asset net = 850');
+  assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-taxableIncome').inputValue(), '750', 'Reduced-rate Financial Asset taxable = 750');
+
+  // Verify Other Sources Royalty live net calculation (Audit v119)
+  await indRegPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="entries.otherSources.0.grossAmountReceived"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.otherSources.0.relatedExpenses"]').fill('150');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.otherSources.0.netIncome"]').inputValue(), '850', 'Royalty gross 1000 - expense 150 auto-computes net 850');
+
   // Verify Partner of a Firm share > 100% blocks advancing until corrected
   await indRegPage.locator('[data-act="r-income"][data-id="firm"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="firm"]').first().click();
@@ -1638,6 +1682,12 @@ try {
   await indRegPage.locator('input[data-rbind="donations.1.amount"]').fill('200');
   assert.equal(await indRegPage.locator('[data-r-donation-total]').innerText(), '300', 'live donation total equals 100 + 200 = 300');
 
+  // Donation account-number validation (Audit v119: 6-digit rejected, 13-digit accepted)
+  await indRegPage.locator('input[data-rbind="donations.0.assesseeAccount"]').fill('123456');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').count(), 0, '6-digit donation account number blocks advancing to Expenditure');
+  await indRegPage.locator('input[data-rbind="donations.0.assesseeAccount"]').fill('1234567890123');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
   await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').waitFor();
@@ -1716,10 +1766,12 @@ try {
   });
   assert.equal(indStorageCheck.contextKeys.some((k) => k.startsWith('individual|')), true, `expected individual|* context key in corporate-ereturn-regular-v2, got ${indStorageCheck.contextKeys.join(',')}`);
   assert.equal(indStorageCheck.shellAfter, indCorpShellBefore, 'individual flow does not mutate corporate er_v13_shell state');
-  await indRegPage.setViewportSize({ width: 390, height: 844 });
-  await indRegPage.waitForTimeout(100);
-  const indRegOverflow = await indRegPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  assert.equal(indRegOverflow <= 1, true, `Individual Return View mobile overflow ${indRegOverflow}px`);
+  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
+    await indRegPage.setViewportSize(vp);
+    await indRegPage.waitForTimeout(100);
+    const indRegOverflow = await indRegPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(indRegOverflow <= 1, true, `Individual Return View ${vp.width}x${vp.height} overflow ${indRegOverflow}px`);
+  }
   assert.deepEqual(indRegErrors, []);
   await indRegContext.close();
 

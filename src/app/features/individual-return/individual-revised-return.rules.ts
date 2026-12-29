@@ -532,6 +532,36 @@ export function computeRev10AgricultureDraftAmount(item: Record<string, unknown>
   return safeNum(item['netIncome'] || item['agriculturalIncome'] || item['salesProceed'] || item['amount']);
 }
 
+/**
+ * Mirrors Rev10 Business live calculation (evidenced in eReturn audit v119):
+ * turnover - costOfGoodsSold - (admin + selling + other + financial + depreciation + amortization).
+ */
+export function computeRev10BusinessDraftAmount(item: Record<string, unknown>): number {
+  const inputKeys = [
+    'turnover',
+    'costOfGoodsSold',
+    'administrativeExpenses',
+    'sellingExpenses',
+    'otherExpenses',
+    'financialExpenses',
+    'depreciation',
+    'amortization',
+  ];
+  if (inputKeys.some((k) => hasNonEmptyInput(item[k]))) {
+    const gross = safeNum(item['turnover']) - safeNum(item['costOfGoodsSold']);
+    const expenses =
+      safeNum(item['administrativeExpenses']) +
+      safeNum(item['sellingExpenses']) +
+      safeNum(item['otherExpenses']) +
+      safeNum(item['financialExpenses']) +
+      safeNum(item['depreciation']) +
+      safeNum(item['amortization']);
+    return gross - expenses;
+  }
+  return safeNum(item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount']);
+}
+
+
 export interface LocalIndividualRegularSummary {
   readonly contextKey: string;
   readonly assessmentYear: string;
@@ -616,27 +646,56 @@ export function loadLocalIndividualRegularRecords(
           } else if (def.key === 'agriculture') {
             entryTotal = Math.max(0, computeRev10AgricultureDraftAmount(item));
           } else if (def.key === 'business') {
-            const first = item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount'];
-            entryTotal = Math.max(0, safeNum(first));
+            entryTotal = Math.max(0, computeRev10BusinessDraftAmount(item));
           } else if (def.key === 'capitalGain') {
             entryTotal = Math.max(0, computeRev10CapitalGainDraftAmount(item));
-          } else {
-            const netRaw = item['netIncome'];
-            if (hasNonEmptyInput(netRaw)) {
-              entryTotal = Math.max(0, safeNum(netRaw));
+          } else if (def.key === 'financialAssets') {
+            const type = String(item['type'] ?? '');
+            if (
+              type === 'Securities Subject to Reduced Tax Rate' ||
+              type === 'Income Subject to Reduced Tax Rate'
+            ) {
+              const grossKey = type === 'Securities Subject to Reduced Tax Rate' ? 'grossInterest' : 'grossAmountReceived';
+              if ([grossKey, 'relatedExpenses', 'exemptIncome'].some((k) => hasNonEmptyInput(item[k]))) {
+                entryTotal = Math.max(
+                  0,
+                  safeNum(item[grossKey]) - safeNum(item['relatedExpenses']) - safeNum(item['exemptIncome']),
+                );
+              } else {
+                entryTotal = Math.max(
+                  0,
+                  safeNum(item['taxableIncome'] || item['interestIncome'] || item['netIncome']),
+                );
+              }
             } else {
-              const grossRaw =
-                item['grossInterest'] ??
-                item['grossDividendAmount'] ??
-                item['grossAmountReceived'] ??
-                item['grossAmount'] ??
-                item['amount'];
-              const expRaw =
-                item['relatedFeesCharges'] ??
-                item['relatedExpenses'] ??
-                item['relatedExpense'];
-              entryTotal = Math.max(0, safeNum(grossRaw) - safeNum(expRaw));
+              const netRaw = item['netIncome'];
+              if (hasNonEmptyInput(netRaw)) {
+                entryTotal = Math.max(0, safeNum(netRaw));
+              } else {
+                const grossRaw =
+                  item['grossInterest'] ??
+                  item['grossDividendAmount'] ??
+                  item['grossAmountReceived'] ??
+                  item['grossAmount'] ??
+                  item['amount'];
+                const expRaw =
+                  item['relatedFeesCharges'] ??
+                  item['relatedExpenses'] ??
+                  item['relatedExpense'];
+                entryTotal = Math.max(0, safeNum(grossRaw) - safeNum(expRaw));
+              }
             }
+          } else {
+            const type = String(item['type'] ?? '');
+            const netRaw = item['netIncome'];
+            const netVal = hasNonEmptyInput(netRaw)
+              ? safeNum(netRaw)
+              : safeNum(item['grossAmountReceived'] ?? item['grossAmount'] ?? item['amount']) -
+                safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
+            entryTotal = Math.max(
+              0,
+              type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal,
+            );
           }
           if (entryTotal > 0) {
             headTotal += entryTotal;
