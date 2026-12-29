@@ -55,6 +55,9 @@ try {
   });
   await entryPage.goto(base);
   await entryPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
+  // Let the initial favicon and other assets finish before the journey moves
+  // between routes, so a navigation cannot abort an in-flight asset request.
+  await entryPage.waitForLoadState('networkidle');
   assert.equal(await entryPage.locator('er-app-shell').count(), 0);
   await entryPage.locator('.tp-service--lead').click();
   const regChoiceDialog = entryPage.getByRole('dialog', { name: 'Are you registered in eReturn System?' });
@@ -139,6 +142,7 @@ try {
   assert.deepEqual(entryErrors, []);
 
   await entryPage.goto(base);
+  await entryPage.waitForLoadState('networkidle');
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
