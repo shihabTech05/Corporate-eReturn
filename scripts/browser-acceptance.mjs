@@ -21,6 +21,9 @@ const server = createServer((req, res) => {
     file = join(root, 'index.html');
   }
   res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
+  if (extname(file) && extname(file) !== '.html') {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+  }
   res.end(readFileSync(file));
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -1037,6 +1040,13 @@ try {
 
   // 1. All 6 landing cards preserve exact computed --service-* palettes
   await dsPage.goto(base);
+  const dsFaviconCheck = await dsPage.evaluate(async (url) => {
+    const res = await fetch(url);
+    return { status: res.status, contentType: res.headers.get('content-type') ?? '', body: await res.text() };
+  }, base + 'favicon.svg');
+  assert.equal(dsFaviconCheck.status, 200, 'favicon.svg serves HTTP 200');
+  assert.match(dsFaviconCheck.contentType, /image\/svg\+xml/i, 'favicon.svg serves image/svg+xml');
+  assert.match(dsFaviconCheck.body, /<svg\b/i, 'favicon.svg returns valid SVG markup');
   await dsPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   const expectedCardPalettes = [
     { cls: '.tp-service--blue', name: 'eReturn', bg: '#f1f6fc', border: '#d3e1f2', accent: '#1a5fb4' },
@@ -1392,18 +1402,27 @@ try {
   offlinePage.on('pageerror', (error) => offlineAppErrors.push(error.message));
   offlinePage.on('requestfailed', (request) => {
     if (request.url().startsWith(base)) {
-      offlineAppErrors.push(`app request failed: ${request.url()}`);
+      offlineAppErrors.push(`app request failed: ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
     }
   });
   await offlinePage.goto(base);
+  const offlineFaviconCheck = await offlinePage.evaluate(async (url) => {
+    const res = await fetch(url);
+    return { status: res.status, contentType: res.headers.get('content-type') ?? '', body: await res.text() };
+  }, base + 'favicon.svg');
+  assert.equal(offlineFaviconCheck.status, 200, 'favicon.svg serves HTTP 200 offline');
+  assert.match(offlineFaviconCheck.contentType, /image\/svg\+xml/i, 'favicon.svg serves image/svg+xml offline');
+  assert.match(offlineFaviconCheck.body, /<svg\b/i, 'favicon.svg returns valid SVG markup offline');
   await offlinePage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
   const offlineFont = await offlinePage.evaluate(async () => {
     await document.fonts.ready;
     return getComputedStyle(document.querySelector('.tp-app') || document.body).fontFamily;
   });
   assert.match(offlineFont, /Poppins/i, 'bundled Poppins remains active with external fonts blocked');
+  await offlinePage.waitForLoadState('networkidle');
   await offlinePage.goto(base + 'home');
   await offlinePage.locator('.er-dashboard').waitFor();
+  await offlinePage.waitForLoadState('networkidle');
   assert.deepEqual(offlineAppErrors, []);
   await offlineContext.close();
 

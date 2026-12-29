@@ -105,7 +105,7 @@ export class AuditedAccountsNoteRegistryService {
         for (const row of group.rows) {
           const num = row.noteNumber.trim();
           if (!num) continue;
-          const amounts = getEffectiveRowAmounts(row);
+          const amounts = getEffectiveRowAmounts(row, this.bsState.nestedNoteTotals());
           items.push({
             id: row.id,
             noteNumber: num,
@@ -135,7 +135,7 @@ export class AuditedAccountsNoteRegistryService {
         for (const row of block.rows) {
           const num = row.noteNumber.trim();
           if (!num) continue;
-          const amounts = getEffectiveIncomeRowAmounts(row);
+          const amounts = getEffectiveIncomeRowAmounts(row, this.isState.nestedNoteTotals());
           items.push({
             id: row.id,
             noteNumber: num,
@@ -162,7 +162,7 @@ export class AuditedAccountsNoteRegistryService {
         for (const row of group.rows) {
           const num = row.noteNumber.trim();
           if (!num) continue;
-          const amounts = getEffectiveCashFlowRowAmounts(row);
+          const amounts = getEffectiveCashFlowRowAmounts(row, this.cfState.nestedNoteTotals());
           items.push({
             id: row.id,
             noteNumber: num,

@@ -310,25 +310,72 @@
                 <label class="form-label small fw-medium" for="ind-orig-tds">
                   {{ txt('Source Tax / TDS Claimed', 'উৎস কর / টিডিএস দাবি') }}
                 </label>
-                <input id="ind-orig-tds" type="number" min="0" step="any" class="form-control text-end er-tabular" name="origTds" [(ngModel)]="origTds">
+                <input
+                  id="ind-orig-tds"
+                  type="number"
+                  min="0"
+                  step="any"
+                  class="form-control text-end er-tabular"
+                  [class.is-invalid]="!!errors()['orig_sourceTaxTds']"
+                  name="origTds"
+                  [(ngModel)]="origTds"
+                >
+                @if (errors()['orig_sourceTaxTds']) {
+                  <div class="invalid-feedback">{{ errors()['orig_sourceTaxTds'] }}</div>
+                }
               </div>
               <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label small fw-medium" for="ind-orig-rebate">
                   {{ txt('Rebate / Investment Base', 'কর রেয়াত / বিনিয়োগ ভিত্তি') }}
                 </label>
-                <input id="ind-orig-rebate" type="number" min="0" step="any" class="form-control text-end er-tabular" name="origRebate" [(ngModel)]="origRebate">
+                <input
+                  id="ind-orig-rebate"
+                  type="number"
+                  min="0"
+                  step="any"
+                  class="form-control text-end er-tabular"
+                  [class.is-invalid]="!!errors()['orig_investmentRebateBase']"
+                  name="origRebate"
+                  [(ngModel)]="origRebate"
+                >
+                @if (errors()['orig_investmentRebateBase']) {
+                  <div class="invalid-feedback">{{ errors()['orig_investmentRebateBase'] }}</div>
+                }
               </div>
               <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label small fw-medium" for="ind-orig-exp">
                   {{ txt('Declared Expenditure', 'ঘোষিত মোট ব্যয়') }}
                 </label>
-                <input id="ind-orig-exp" type="number" min="0" step="any" class="form-control text-end er-tabular" name="origExpenditure" [(ngModel)]="origExpenditure">
+                <input
+                  id="ind-orig-exp"
+                  type="number"
+                  min="0"
+                  step="any"
+                  class="form-control text-end er-tabular"
+                  [class.is-invalid]="!!errors()['orig_expenditureTotal']"
+                  name="origExpenditure"
+                  [(ngModel)]="origExpenditure"
+                >
+                @if (errors()['orig_expenditureTotal']) {
+                  <div class="invalid-feedback">{{ errors()['orig_expenditureTotal'] }}</div>
+                }
               </div>
               <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label small fw-medium" for="ind-orig-assets">
                   {{ txt('Net Assets / Wealth', 'নিট পরিসম্পদ') }}
                 </label>
-                <input id="ind-orig-assets" type="number" step="any" class="form-control text-end er-tabular" name="origNetAssets" [(ngModel)]="origNetAssets">
+                <input
+                  id="ind-orig-assets"
+                  type="number"
+                  step="any"
+                  class="form-control text-end er-tabular"
+                  [class.is-invalid]="!!errors()['orig_netAssetsTotal']"
+                  name="origNetAssets"
+                  [(ngModel)]="origNetAssets"
+                >
+                @if (errors()['orig_netAssetsTotal']) {
+                  <div class="invalid-feedback">{{ errors()['orig_netAssetsTotal'] }}</div>
+                }
               </div>
             </div>
 
@@ -413,6 +460,9 @@
                         [(ngModel)]="amendedHeads[head.key]"
                         (ngModelChange)="markFormChanged()"
                       >
+                      @if (errors()['amended_' + head.key]) {
+                        <div class="invalid-feedback text-start">{{ errors()['amended_' + head.key] }}</div>
+                      }
                     </td>
                     <td class="text-end er-tabular fw-medium" [class.text-success]="deltaVal > 0" [class.text-danger]="deltaVal < 0">
                       {{ deltaVal > 0 ? '+' : '' }}{{ deltaVal | bdCurrency }}
@@ -439,25 +489,72 @@
               <label class="form-label small fw-medium" for="ind-am-tds">
                 {{ txt('Source Tax / TDS Claimed', 'উৎস কর / টিডিএস দাবি') }}
               </label>
-              <input id="ind-am-tds" type="number" min="0" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedTds" (ngModelChange)="markFormChanged()">
+              <input
+                id="ind-am-tds"
+                type="number"
+                min="0"
+                step="any"
+                class="form-control text-end er-tabular"
+                [class.is-invalid]="!!errors()['amended_sourceTaxTds']"
+                [(ngModel)]="amendedTds"
+                (ngModelChange)="markFormChanged()"
+              >
+              @if (errors()['amended_sourceTaxTds']) {
+                <div class="invalid-feedback">{{ errors()['amended_sourceTaxTds'] }}</div>
+              }
             </div>
             <div class="col-12 col-sm-6 col-lg-3">
               <label class="form-label small fw-medium" for="ind-am-rebate">
                 {{ txt('Rebate / Investment Base', 'কর রেয়াত / বিনিয়োগ ভিত্তি') }}
               </label>
-              <input id="ind-am-rebate" type="number" min="0" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedRebate" (ngModelChange)="markFormChanged()">
+              <input
+                id="ind-am-rebate"
+                type="number"
+                min="0"
+                step="any"
+                class="form-control text-end er-tabular"
+                [class.is-invalid]="!!errors()['amended_investmentRebateBase']"
+                [(ngModel)]="amendedRebate"
+                (ngModelChange)="markFormChanged()"
+              >
+              @if (errors()['amended_investmentRebateBase']) {
+                <div class="invalid-feedback">{{ errors()['amended_investmentRebateBase'] }}</div>
+              }
             </div>
             <div class="col-12 col-sm-6 col-lg-3">
               <label class="form-label small fw-medium" for="ind-am-exp">
                 {{ txt('Declared Expenditure', 'ঘোষিত মোট ব্যয়') }}
               </label>
-              <input id="ind-am-exp" type="number" min="0" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedExpenditure" (ngModelChange)="markFormChanged()">
+              <input
+                id="ind-am-exp"
+                type="number"
+                min="0"
+                step="any"
+                class="form-control text-end er-tabular"
+                [class.is-invalid]="!!errors()['amended_expenditureTotal']"
+                [(ngModel)]="amendedExpenditure"
+                (ngModelChange)="markFormChanged()"
+              >
+              @if (errors()['amended_expenditureTotal']) {
+                <div class="invalid-feedback">{{ errors()['amended_expenditureTotal'] }}</div>
+              }
             </div>
             <div class="col-12 col-sm-6 col-lg-3">
               <label class="form-label small fw-medium" for="ind-am-assets">
                 {{ txt('Net Assets / Wealth', 'নিট পরিসম্পদ') }}
               </label>
-              <input id="ind-am-assets" type="number" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedNetAssets" (ngModelChange)="markFormChanged()">
+              <input
+                id="ind-am-assets"
+                type="number"
+                step="any"
+                class="form-control text-end er-tabular"
+                [class.is-invalid]="!!errors()['amended_netAssetsTotal']"
+                [(ngModel)]="amendedNetAssets"
+                (ngModelChange)="markFormChanged()"
+              >
+              @if (errors()['amended_netAssetsTotal']) {
+                <div class="invalid-feedback">{{ errors()['amended_netAssetsTotal'] }}</div>
+              }
             </div>
           </div>
 
@@ -517,7 +614,7 @@
 
           @if (diff) {
             <div class="table-responsive mb-4">
-              <table class="table table-bordered align-middle mb-0">
+              <table class="table table-bordered align-middle mb-0 er-ind-rev-table">
                 <thead class="table-light">
                   <tr>
                     <th scope="col">{{ txt('Field', 'বিবরণ') }}</th>
