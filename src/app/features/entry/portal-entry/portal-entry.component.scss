@@ -1328,6 +1328,18 @@
     gap: clamp(0.45rem, 1dvh, 0.9rem);
   }
 
+  .tp-service--square .tp-service-title,
+  .tp-service--psr:not(.tp-service--equal) .tp-service-title,
+  .tp-service--trms:not(.tp-service--equal) .tp-service-title,
+  .tp-service--equal .tp-service-title {
+    padding-right: 2.15rem;
+  }
+
+  .tp-service-grid--stacked .tp-service--psr:not(.tp-service--equal) .tp-service-title,
+  .tp-service-grid--stacked .tp-service--trms:not(.tp-service--equal) .tp-service-title {
+    padding-right: 0;
+  }
+
   .tp-service:not(.tp-service--ereturn) .tp-service-title {
     font-size: clamp(1.05rem, min(1.28vw, 2.1dvh), 1.45rem);
   }

@@ -2480,6 +2480,147 @@ try {
   assert.deepEqual(ind7eErrors, []);
   await ind7eContext.close();
 
+  // 17B. Individual Regular Return — Strict TIN prior-year import, legacy manual recovery, excess loss block, wealth completeness (blank vs explicit 0), motor vehicle capacity + CC/KW unit, and 320/390px overflow
+  const indParityContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const indParityPage = await indParityContext.newPage();
+  const indParityErrors = [];
+  indParityPage.on('pageerror', (error) => indParityErrors.push(error.message));
+
+  await indParityPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=d-parity-b&new=1#/regular');
+  await indParityPage.getByRole('heading', { name: /Assessment/i }).first().waitFor();
+  await indParityPage.locator('select[data-rbind="assessment.scheme"]').selectOption('Self');
+  await indParityPage.locator('select[data-rbind="assessment.period"]').selectOption('July-June');
+  await indParityPage.locator('select[data-rbind="assessment.resident"]').selectOption('Resident');
+  await indParityPage.locator('select[data-rbind="assessment.location"]').selectOption('Dhaka North City Corporation');
+  await indParityPage.locator('input[data-rbind="assessment.taxpayerName"]').fill('Sadia Rahman');
+  await indParityPage.locator('input[data-rbind="assessment.tin"]').fill('555566667777');
+  await indParityPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  await indParityPage.locator('input[data-rhead="business"]').check();
+  await indParityPage.locator('[data-act="r-next"]').first().click();
+  await indParityPage.locator('#r-loss-setoff-section').waitFor();
+
+  // Excess loss set-off with 0 current & 0 brought-forward loss blocks advancing and marks aria-invalid
+  await indParityPage.locator('input[data-rbind="lossSetOff.business.setOffCurrentYear"]').fill('100');
+  assert.equal(await indParityPage.locator('input[data-rbind="lossSetOff.business.setOffCurrentYear"]').getAttribute('aria-invalid'), 'true', 'excess loss set-off marks input aria-invalid');
+  assert.match(await indParityPage.locator('#r-loss-err-business').innerText(), /exceeds available loss/i, 'excess loss set-off displays inline error');
+  await indParityPage.locator('[data-act="r-next"]').first().click();
+  await indParityPage.waitForTimeout(60);
+  assert.equal(await indParityPage.locator('.r-rebate-list').count(), 0, 'excess loss set-off blocks advancing to Rebate');
+  await indParityPage.locator('input[data-rbind="lossSetOff.business.setOffCurrentYear"]').fill('');
+
+  // Seed prior-year mismatched TIN (must be excluded) + legacy missing-TIN draft (manual recovery only)
+  await indParityPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const env = JSON.parse(localStorage.getItem(key) || '{"version":2,"contexts":{}}');
+    env.contexts['individual|2025-2026|p-mismatch'] = {
+      updatedAt: '2026-12-01T10:00:00.000Z',
+      assessment: { year: '2025-2026', taxpayerName: 'Wrong Taxpayer', tin: '999988887777' },
+      assets: { cash: [{ cashInHand: 999999 }] },
+    };
+    env.contexts['individual|2025-2026|p-legacy'] = {
+      updatedAt: '2026-11-15T10:00:00.000Z',
+      assessment: { year: '2025-2026', taxpayerName: 'Legacy Draft User', tin: '' },
+      assets: { motorVehicle: [{ registrationNumber: 'DHK-999', engineCapacity: '1500 CC to 2000 CC', brandModel: 'Corolla', assetValue: 1800000 }] },
+    };
+    localStorage.setItem(key, JSON.stringify(env));
+  });
+
+  // Assets & liabilities: blank previousNetWealth shows incomplete banner & dashes; explicit 0 completes reconciliation
+  await indParityPage.locator('[data-act="r-step"][data-id="assets"]').click();
+  await indParityPage.locator('#r-wealth-reconciliation').waitFor();
+  assert.equal(await indParityPage.locator('#r-wealth-status-banner').isHidden(), false, 'missing previousNetWealth shows incomplete banner');
+  assert.equal(await indParityPage.locator('#r-wealth-totalOutflow').innerText(), '—', 'missing previousNetWealth shows dash for totalOutflow');
+  assert.equal(await indParityPage.locator('#r-wealth-reconciliationDiff').innerText(), '—', 'missing previousNetWealth shows dash for reconciliationDiff');
+
+  await indParityPage.locator('input[data-rbind="previousNetWealth"]').fill('0');
+  assert.equal(await indParityPage.locator('#r-wealth-status-banner').isHidden(), true, 'explicit 0 hides incomplete banner');
+  assert.notEqual(await indParityPage.locator('#r-wealth-totalOutflow').innerText(), '—', 'explicit 0 computes numeric totalOutflow');
+  assert.notEqual(await indParityPage.locator('#r-wealth-reconciliationDiff').innerText(), '—', 'explicit 0 computes numeric reconciliationDiff');
+
+  // Strict TIN import rejects mismatched TIN and does NOT open confirm dialog
+  await indParityPage.locator('[data-act="r-assets-import"]').click();
+  await indParityPage.waitForTimeout(60);
+  assert.equal(await indParityPage.locator('#r-confirm-modal-backdrop').count(), 0, 'strict import does not offer mismatched or blank-TIN drafts automatically');
+
+  // Manual legacy recovery button excludes Wrong Taxpayer (mismatched 12-digit TIN), disables confirm until user chooses, and migrates legacy motor vehicle losslessly
+  await indParityPage.locator('[data-act="r-assets-import-legacy"]').click();
+  await indParityPage.locator('#r-confirm-modal-backdrop').waitFor();
+  const legacyText = await indParityPage.locator('#r-confirm-modal-backdrop').innerText();
+  assert.match(legacyText, /Legacy Draft User/, 'legacy picker lists missing-TIN draft');
+  assert.doesNotMatch(legacyText, /Wrong Taxpayer/, 'legacy picker excludes mismatched 12-digit TIN draft');
+  assert.equal(await indParityPage.locator('#r-confirm-ok-btn').isDisabled(), true, 'legacy confirm disabled until user picks draft');
+  await indParityPage.locator('input[data-r-prior-choice]').first().check();
+  assert.equal(await indParityPage.locator('#r-confirm-ok-btn').isDisabled(), false, 'legacy confirm enabled after user selects draft');
+  await indParityPage.locator('#r-confirm-ok-btn').click();
+  await indParityPage.waitForTimeout(80);
+
+  // Open Motor Vehicle section -> verify numeric Engine Capacity + Unit (CC/KW) + preserved legacy hint
+  const mvDetails = indParityPage.locator('details.r-rebate', { hasText: 'Motor Vehicle' }).first();
+  await mvDetails.locator('summary').click();
+  assert.match(await mvDetails.innerText(), /1500 CC to 2000 CC/, 'legacy motor vehicle range preserved losslessly');
+  assert.equal(await indParityPage.locator('input[data-rbind="assets.motorVehicle.0.engineCapacityValue"]').inputValue(), '', 'range capacity does not fabricate exact numeric value');
+  await indParityPage.locator('input[data-rbind="assets.motorVehicle.0.engineCapacityValue"]').fill('1800');
+  await indParityPage.locator('select[data-rbind="assets.motorVehicle.0.engineCapacityUnit"]').selectOption('');
+  await indParityPage.locator('[data-act="r-next"]').first().click();
+  await indParityPage.waitForTimeout(60);
+  assert.equal(await indParityPage.locator('input[data-rbind="payment.taxRegular"]').count(), 0, 'missing CC/KW unit blocks advancing');
+  await indParityPage.locator('details.r-rebate', { hasText: 'Motor Vehicle' }).first().locator('summary').click();
+  await indParityPage.locator('select[data-rbind="assets.motorVehicle.0.engineCapacityUnit"]').selectOption('KW');
+
+  // Verify 320px and 390px mobile viewports have zero horizontal page overflow and unclipped header actions
+  for (const vp of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+    await indParityPage.setViewportSize(vp);
+    await indParityPage.waitForTimeout(80);
+    const overflow = await indParityPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(overflow <= 1, true, `Individual Regular Assets ${vp.width}x${vp.height} overflow ${overflow}px`);
+    const headCheck = await indParityPage.evaluate(() => {
+      const vw = window.innerWidth;
+      const head = document.querySelector('.r-workspace .work-head-inner');
+      const headRect = head ? head.getBoundingClientRect() : null;
+      const btns = Array.from(document.querySelectorAll('.r-workspace .r-head-draft-btn')).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom, sw: el.scrollWidth, cw: el.clientWidth };
+      });
+      const titleEl = document.querySelector('.r-workspace .company strong');
+      const tr = titleEl ? titleEl.getBoundingClientRect() : null;
+      return { vw, headBottom: headRect?.bottom ?? 0, btns, title: titleEl ? { left: tr.left, right: tr.right, bottom: tr.bottom, sw: titleEl.scrollWidth, cw: titleEl.clientWidth } : null };
+    });
+    assert.equal(headCheck.btns.length, 2, `Expected 2 header draft buttons at ${vp.width}x${vp.height}`);
+    for (const b of headCheck.btns) {
+      assert.equal(b.left >= 0 && b.right <= headCheck.vw + 1, true, `Header button "${b.text}" clipped horizontally at ${vp.width}px (${b.left}..${b.right})`);
+      assert.equal(b.sw <= b.cw + 1, true, `Header button "${b.text}" text overflowed at ${vp.width}px (${b.sw}>${b.cw})`);
+      if (headCheck.title) {
+        assert.equal(b.top >= headCheck.title.bottom - 1, true, `Header button "${b.text}" overlaps title vertically at ${vp.width}px`);
+      }
+    }
+    if (headCheck.title) {
+      assert.equal(headCheck.title.sw <= headCheck.title.cw + 1, true, `Header title truncated at ${vp.width}px (${headCheck.title.sw}>${headCheck.title.cw})`);
+    }
+    const priorAndFootCheck = await indParityPage.evaluate(() => {
+      const vw = window.innerWidth;
+      const priorBtns = Array.from(document.querySelectorAll('.r-prior-actions .btn')).map((el) => {
+        const r = el.getBoundingClientRect();
+        const card = el.closest('.r-card')?.getBoundingClientRect();
+        return { text: el.textContent.trim(), right: r.right, cardRight: card ? card.right : vw };
+      });
+      const footBtns = Array.from(document.querySelectorAll('.r-workspace .work-foot .btn')).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent.trim(), left: r.left, right: r.right, sw: el.scrollWidth, cw: el.clientWidth, vw };
+      });
+      return { priorBtns, footBtns };
+    });
+    for (const pb of priorAndFootCheck.priorBtns) {
+      assert.equal(pb.right <= pb.cardRight + 1, true, `Prior-year button "${pb.text}" overflows card at ${vp.width}px (${pb.right}>${pb.cardRight})`);
+    }
+    for (const fb of priorAndFootCheck.footBtns) {
+      assert.equal(fb.left >= 0 && fb.right <= fb.vw + 1, true, `Footer button "${fb.text}" clipped at ${vp.width}px (${fb.left}..${fb.right})`);
+      assert.equal(fb.sw <= fb.cw + 1, true, `Footer button "${fb.text}" text overflowed at ${vp.width}px (${fb.sw}>${fb.cw})`);
+    }
+  }
+
+  assert.deepEqual(indParityErrors, []);
+  await indParityContext.close();
+
   // 18. Section 7D — Scoped Recent Work, Start New, Delete Draft / Clear & Start New, Clear Recent List, Strict Isolation & Corrupt Storage Resilience
   const s7dContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const s7dPage = await s7dContext.newPage();

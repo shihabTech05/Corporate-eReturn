@@ -1,0 +1,184 @@
+# GEMINI MASTER PROMPT — COMPLETE INDIVIDUAL eRETURN JOURNEY
+
+COPY AND PASTE THIS ENTIRE PROMPT INTO THE EXISTING eRETURN PROJECT.
+
+IMPORTANT: You do not have access to the user’s ChatGPT Library. Use the reference files attached directly to this Gemini conversation or already present in the current project. Never assume that a link, staged session, Git account, filesystem, CLI, build system or deployment service is available to you. Start by identifying your actual access and attached files, then work within it. Do not ask the user to upload a project archive; work in the existing Gemini project. If Git, stage or release access is unavailable, implement and test what your environment supports and provide the exact changed source and handoff evidence for ChatGPT to complete release. Do not claim a merge, test, live deployment or Library update that you cannot perform.
+
+SINGLE ATTACHED REFERENCE PDF:
+The user will attach eReturn_Individual_Complete_Reference_Gemini.pdf. This one PDF replaces the 11 separate reference files. Do not request those files individually. Its cover gives the guide:
+- PDF pages 2–262: the original individual eReturn screenshots, original pages 1–261. Original screenshot page N is PDF page N+1. Inspect the screenshots visually; they are images, not searchable text.
+- PDF pages 263–292: source-tax ledger screenshots.
+- PDF pages 293–333: salary/employment ledger screenshots.
+- PDF pages 334–495: complete 168-row field registry, dated evidence-ledger snapshot and a previous copy of the master prompt.
+The field registry and ledger are rendered in the PDF; use those pages even if your environment cannot open the PDF's embedded original files. The pasted prompt you are reading now takes precedence over the older prompt copy inside the PDF. The current application project remains the source of code; the PDF does not replace it.
+
+You do not have access to the user’s ChatGPT Library. Do not assume the PDF grants access to the signed-in stage, GitHub, official documents, or a separate approved Capital Gain design. If a source is unavailable, identify the affected requirement as UNVERIFIED and continue independent work. The screenshots include the original Capital Gain screens; a separate approved design is available only if actually provided or accessible.
+
+
+## 1. Mission and priority
+
+Complete the existing individual Regular eReturn journey as one comprehensive assignment. Recreate the current Bangladesh eReturn system's fields, business behavior and calculations 1:1, using the supplied individual screenshots, the verified staging observations, applicable official source material, and the existing field evidence. Improve usability, responsiveness and clarity while preserving the approved product design and all working behavior. The target is complete evidence-backed parity, not an unsupported claim of 100%.
+
+Our two planned journeys are (1) individual Regular eReturn filing and (2) corporate Audited Accounts through the final auditor's report. THIS ASSIGNMENT implements and verifies journey 1 first. Preserve journey 2, its routes, company data, statements, calculations, report editor, tests and design. Do not redesign or replace it, or undertake a parallel corporate implementation during this work. Preserve the existing individual-only revised-return flow and its data; do not expand it into a separate workstream unless essential for regular-return compatibility. Never offer it as a corporate return.
+
+Work end to end, not merely as an audit or plan. Do not split the deliverable into batches requiring new instructions. Continue independent implementation whenever an individual requirement or source is unavailable; report that specific item UNVERIFIED instead of inventing behavior. Complete every source-backed requirement in this one assignment and explain precisely what evidence remains unavailable.
+
+## 2. Current baseline and source authority
+
+Repository: https://github.com/shihabTech05/Corporate-eReturn
+Live site: https://shihabtech05.github.io/Corporate-eReturn/
+Release marker: https://shihabtech05.github.io/Corporate-eReturn/release.json
+
+At this audit checkpoint on 29 December 2026, refreshed Main and the production marker both report b6ec2ec1c0bde67cd0f123ab5da778f89725f8ab. The supplied project contains 393 files that match that Main exactly, excluding .aistudio; no included source files differ or are extra. It omits eight Main files: .env.example, bun.lock, and src/assets/taxpayer-services/service-{ereturn,etds,etin,psr,support,trms}-hover.svg. Start from the latest COMPLETE Main, refresh its status and concurrent changes, and retain these files; do not replace the repository wholesale with an incomplete source. Treat this checkpoint as historical if Main changes. Preserve PRs and parallel work; do not change or merge separate paused PR #47 without evidence and authorization.
+
+The prior exact-head production workflow 52562350397 passed 142 regression tests, type check, build, desktop/mobile browser acceptance and deployment. The release marker matches that head. Passing checks verify the exercised behavior only. Refresh actual workflow, live marker, Main and PR status before changes; do not claim current production parity solely from the old checkpoint.
+
+Use sources in this order, resolving only actual conflicts:
+1. Latest user-identified project and refreshed Main, preserving newer legitimate work.
+2. Applicable official law, NBR forms and official guidance for tax/calculation/legal behavior, with assessment-year and version identified.
+3. User-supplied screenshots, observed staging behavior, approved Capital Gain reference and visual designs for the current user journey.
+4. Approved UX, business decisions, data contracts and existing accepted behavior.
+5. The attached PDF’s dated field-ledger snapshot and registry; then older project audits/prompts.
+
+Use the single attached PDF as the evidence package. Its screenshot sections, registry and ledger snapshot replace the previously listed individual files. The snapshot is a point-in-time copy of the canonical eReturn ledger, not a live connection. Check project assets/public/assets/aistudio for additional material. Do not ask for duplicate files that are already attached or present. Do not claim Library or staging access; check each available source. If a reference or signed-in context is inaccessible, record its exact affected requirements as UNVERIFIED and proceed with accessible work.
+
+The 168-row individual registry is an evidence inventory, not a completion score. Its historical snapshot had 124 rows not reconfirmed against current public 2026 evidence, and show/hide, enable/disable, conditional requiredness, conditional validation and some repeatability were not proven in the current session. Check the available ledger snapshot and identify any newer evidence actually accessible to you. Historical screenshots, visible labels and passing fixture tests alone do not prove current runtime behavior or applicable law.
+
+The prior staging session allowed partial, read-only checks of assessment, additional information, employment and house property. Some add-category controls were disabled and the accessible Regular Return View used a company taxpayer context. The supplied individual screenshots still provide important evidence but do not establish all current individual controls. Never submit a real return, pay tax, change a real taxpayer's data, or invent an official result to manufacture evidence. Observe or use synthetic isolated drafts only within the existing authorized environment.
+
+## 3. Scope boundaries and preserve existing work
+
+This is the existing Angular application plus the existing standalone Rev10 interactive page where the current architecture uses it. Trace and extend existing code and storage; do not create a second product, rewrite the runtime, turn the standalone #/regular route into a new Angular route, or change historical Rev08/Rev09 pages. The prototype's observed persistence is browser-local. No verified real NBR authentication/OTP, official submitted-return lookup, server persistence, payment or filing integration exists. Do not add new real APIs, SQL, authentication, authorization, security, payment or backend infrastructure. Do not claim that a local confirmation, simulated payment or generated view is an actual NBR filing, receipt or certificate. Clearly preserve real product boundaries without adding unsolicited demo banners or disclaimers to every screen.
+
+Preserve Main's landing/login/registration flow, routes, local draft contracts, profile, EN/BN support, existing design system, approved copy and all corporate and revised-return work. Use the existing Angular/Bootstrap versions and configured lockfile. Do not add unrelated features or unnecessary security/approval blockers. Preserve parallel work and existing tests. Existing mixed-use rent, foreign employer/tax fields, source-tax categories, exempt/voluntary fields, wealth and loss presentation, tax component integration, prior-year import, and recent-work/clear/start-new code exist in Main. Validate and correct specific evidence-backed gaps instead of treating them all as missing or re-implementing them blindly.
+
+Tax deductions/source tax are entered inline with the relevant income declaration according to the approved user experience; retain the evidence, reference and reconciliation behavior. Do not introduce a separate ledger module, duplicate claims or silently treat unverified claims as verified credits. Preserve eLedger reconciliation where the approved workflow actually requires it.
+
+## 4. Known issues to investigate and resolve
+
+A. Prior-year assets import identity: in the inspected source, rFindEligiblePriorDraft considers individual contexts and only rejects a prior TIN when both TINs have 12 digits and differ. A prior synthetic test selected a prior draft when the target or prior TIN was blank. A confirmation exists; no real import was proven. Ensure only a source-supported, unambiguously matched taxpayer context can be offered or imported; support an explicit safe recovery/selection path for legacy data, without inventing authentication or losing drafts. Verify matching, mismatching, missing and invalid identifiers, multiple taxpayers, years, new drafts, cancel, confirmation and reload.
+
+B. Loss consistency: a prior synthetic execution of the current rLossSetOffRows returned set-off 100 and zero carried loss even with zero current and brought-forward losses. Establish the correct source-supported behavior, input consistency, eligibility and effect on tax calculation. Distinguish numerical inconsistency from legal eligibility; do not invent inter-head ordering, loss periods or carry-forward rules. Test excess set-off, zero, negatives, allowable losses and downstream review.
+
+C. Wealth completeness: the current rWealthSummary uses zero when prior wealth/accretion is missing and still returns numeric outflow and difference. Check the source's blank/zero rules and prevent an incomplete calculation from masquerading as a complete reconciliation. Test missing, explicitly zero and entered prior values, linked expenditure, assets, liabilities, sources of funds and refresh.
+
+D. Motor vehicle assets: screenshot p.246 shows vehicle type, numeric engine capacity and CC/KW unit; the current schema uses a capacity selector labelled CC without a clearly represented numeric value and unit. Verify the approved reference and actual current code, reconcile input representation and migrate existing values without loss. Do not infer a tax effect.
+
+E. Tax/payment, mixed-use rent, foreign income, exempt income, voluntary disclosures, source tax, wealth, loss screens and prior-year import exist. Trace their values all the way to outputs, confirmations and editable drafts. Validate current statutory applicability, vacancy, ownership, deductions, foreign-credit handling, agricultural section 41(6), rebate, regular/section 163/SRO tax, surcharges, tax paid and refund, rounding and double-counting. Do not repeat obsolete findings that these components are entirely missing; do not assume their current formulas are correct merely because controls exist.
+
+F. Individual recent work and clean start: existing controls and per-draft work are present; compare them with the user's requested behavior and complete only missing pieces safely. Test and preserve corporate and revision data. Details are in section 8.
+
+## 5. Source-to-code requirements and evidence
+
+Before changing a rule, crosswalk the current UI and state to the actual individual source. Maintain one atomic row per screen, field, option, default, conditional visibility, enable/disable state, validation, calculation, data transition, action, save/recovery behavior and output. Include screenshot page/observed staging context, assessment year, official source/version where applicable, implementation path, test evidence and PASS / FAIL / UNVERIFIED. Treat UI parity, data flow, mathematical correctness and legal authority as related but distinct evidence. Reconcile historic registry rows and add newly observed behavior without duplicates. Never invent denominators, evidence, test results or a percentage; matching a label is not full behavior parity.
+
+Use these original individual screenshot page numbers as a starting map. In the single attached PDF, add 1 to each original page number; for example, original page 246 is PDF page 247. Check current staging when accessible:
+- Assessment and selections: pages 1–3.
+- Employment: 4–23; financial assets: 24–31; rent: 32–54.
+- Agriculture: 55–76; business/profession: 77–150.
+- Capital gains: 151–185; other sources: 186–198.
+- Firm/AoP: 199–204; foreign/spouse/minor: 205–208.
+- Exempted income: 209–230; voluntary disclosure: 231–233.
+- Rebate/investment: 234–239; expenditure: 240–241.
+- Assets/liabilities and wealth: 242–253; tax/payment and return view: 254–261.
+- Cross-cutting draft, navigation and runtime behavior: verify across the entire journey and current ledger, not just one screenshot.
+
+Check the assessment-year context of the reference and source law. Where screenshots and the running staging system differ, preserve the evidence and identify the applicable version rather than guessing. Verify individual taxpayer context independently from corporate values. For the commercial motor vehicle source-tax section, historical screenshots and source labels disagree on U/S 138 versus U/S 130; check exact context and the applicable authority before changing it.
+
+## 6. Complete individual journey: entry to return view
+
+Provide a genuinely individual taxpayer context and carry the right taxpayer, assessment year, income period, resident status and supported assessment selections through every stage. Do not tie the individual's data to a selected company. Reuse existing simulated identity and current navigation. Follow the source-supported sequence:
+
+1. Assessment.
+2. Income.
+3. Rebate.
+4. Expenditure.
+5. Assets and liabilities.
+6. Tax and payment.
+7. Return view, review and the source-supported completion/recovery path within existing prototype boundaries.
+
+For each stage implement or verify every source-backed label, control, option and order; required/optional state; default and dependent values; visibility, disablement, validation, exact response and recovery; repeated entries; add/edit/delete; calculated/read-only outputs; save, refresh, back/next, status and final review. Preserve deliberate zero values, negative/loss values where allowed, numeric precision, units and the difference between absent and zero. Prevent stale or hidden values from being incorrectly included while retaining values where source behavior requires retention. Do not add unjustified mandatory fields or authorization gates. Ensure no direct route or step jump bypasses source-backed required validation.
+
+Assessment: cover return scheme, assessment year, income year and supported fixed/custom periods, taxpayer residency, taxable/exempt status, seven income heads, supplementary-source choices, additional information and IT-10B applicability. Verify actual Yes/No and checkbox dependencies, default changes, reset/retain behavior, TIN and all source-supported fields. Preserve current responsive assessment and current test assertions.
+
+Income: implement and verify all seven heads and all applicable child types:
+- Employment, including source-backed employment types, cash/non-cash benefits, salary components, exemptions and inline source-tax details.
+- Rent, including house/other property, residential/commercial/mixed use, periods, area, tenant charges, vacancy, ownership, deductions and output. Preserve the previously tested synthetic mixed-use result and existing legacy value migration. Verify the exact applicability and formulas; a single fixture does not prove the entire rule.
+- Agriculture, including source-defined categories, related fields, inputs, deductions, source tax and any applicable section 41(6) treatment.
+- Business or Profession, including business details, repeatable categories, receipts, income/expenses and source-tax references; preserve already-present source-tax options and verify the exact statutory references.
+- Capital Gains, using the approved capital-gain UI and reusable entry patterns for similar flows while preserving category-specific source fields, dependencies, calculations and source tax. The reference identifies 13 categories: land; house/apartment; non-cash flat/apartment/floor space benefits; developer signing money/other benefits; acquisition compensation; listed company individual shares; listed company director/sponsor/placement shares; unlisted/private company shares; transfer of business/undertaking; personal effects such as gold/silver/gems/coins/ornaments; valuable assets such as paintings/antiques/club membership; other capital gain; and gains subject to a reduced rate. Verify exact current labels and each individual category instead of applying one generic form to all.
+- Financial Assets and Other Sources, with all source-backed categories, controls, repeatability, income amounts, exemptions and source-tax handling.
+- Supplementary firm/AoP, spouse/minor, foreign income, exempt income and voluntary-disclosure flows where selected and source-supported. Preserve foreign country/employer/tax-paid values including legacy aliases; do not automatically count foreign tax as domestic TDS or invent relief.
+
+Source tax: place deductions with the relevant income, capturing all source-required types, identity/reference, date, amounts, options, repeatable rows and validations. Prevent duplicate claims according to evidence. Reconcile inline details with income, return view and payment credit exactly once. Do not invent a credit, refund or eligible amount.
+
+Rebate: include all source-supported investment/donation categories, fields, limits, eligibility, repeatability, calculations and summary flow. Apply only verified assessment-year rules.
+
+Expenditure: reproduce actual household and other expenditure categories, values, totals, validations, saving and their correct linkage to the wealth/outflow statement. Preserve optionality and source ordering.
+
+Assets/liabilities: reconcile every source category and nested entry, including director shares and acquisition type, loans given, provident/other funds, other financial assets, motor vehicle, liabilities categories, prior/current values and supporting details. Preserve signed data, acquisition type, numeric capacity/unit, asset counts and correct downstream values. Provide source-backed gross wealth, liabilities, net wealth, prior-year wealth, wealth change, other outflow, total outflow, source of funds and difference; distinguish missing from zero. Prior-year import must use an eligible actual browser-local record with explicit source/target and confirmation before replacing values; never expose or copy a different taxpayer's data. Keep source drafts intact.
+
+Loss set-off: implement source-evidenced head rows, entered return amounts, tax-calculation amounts, unutilized losses, eligibility, validation, carry-forward and output mapping. The legal rules and ordering must come from applicable official evidence; keep unknown rules UNVERIFIED.
+
+Tax and payment: trace source income, exempt amounts, tax components, rebate, surcharges, minimum/turnover tax, agricultural liabilities, source-tax credits, advance tax, tax paid with return, refund/adjustment/carry-forward and final payable/refundable outputs as supported. Verify data flow, assessment-year applicability, calculation precedence, rounding, negative/zero handling and no double counting. Keep components already present and correct actual errors with evidence; do not invent tax rates, payment results or real external integration.
+
+Return View: present all source-supported declarations, head summaries, tax calculations, wealth, expenditure, rebate, losses, payment and supporting details in a coherent, accurate view. Provide edit links back to relevant stages, update the review after edits and invalidate stale local confirmation where appropriate. Verify source-supported print/export or final confirmation controls within the existing prototype boundary. Preserve the difference between a locally reviewed/confirmed draft and a real official submitted return.
+
+## 7. Draft, review and recovery journey
+
+Provide complete entry → action → visible response → next step → completion → recovery for every supported path. Cover empty/populated, loading where applicable, save success/failure, validation, retry, cancel/back, editing, deletion, repeatability, refresh/resume, browser storage unavailable and safe recovery. Preserve EN/BN and accessible error text. Ensure a refreshed or resumed draft reflects the last successfully saved state, not a stale view. Keep original return/revision data and corporate data isolated.
+
+Preserve the already-tested six-section rValidateAllStages() readiness gate and seven visible stages. Browser case 14 previously exercised the stage sequence, negative-value blocks, valid readiness, IT-10B/TIN and summaries, local confirmation/reload, edit invalidation, storage isolation and a 390px viewport. These assertions are bounded evidence; they do not prove all field behavior. Extend coverage for actual uncovered source-backed conditions without weakening tests.
+
+## 8. Recent work, clear and start new
+
+Preserve and verify the existing recent-work implementation. Complete the individual controls in the existing dashboard/Working Drafts and entry points, without changing approved corporate data or controls:
+- Show accurate recent individual drafts with available identity/context, assessment year, status and last-updated time. Never fabricate submitted records.
+- Start New opens a genuinely clean individual assessment as a separate draft without silently overwriting retained work. Support stable draft identity even for the same taxpayer/year where the existing design permits multiple drafts.
+- Delete Draft / Clear and Start New affects only the selected individual draft. One confirmation identifies the target and lets the user cancel; report failure honestly. Start a fresh draft only when requested.
+- Clear Recent, if offered, clears shortcuts/history only, not draft content. Users must retain a supported way to find existing work.
+- Never erase another taxpayer, another assessment year, corporate workspace, revision source, original/confirmed record, business profile, user preferences or language. Do not use localStorage.clear(), StorageService.clearAllPrototypeData(), or delete an entire shared storage envelope for a scoped action.
+- Trace the actual corporate-ereturn-regular-v2 context keys, individual draft identities, er_v13_shell and other shared state before editing. Support backwards-compatible migration and safe legacy fallback. Update current in-memory state, resume metadata and dependent data consistently; deleted drafts must not be recreated by seed data, stale tabs or legacy migration.
+- Handle storage errors, quota, corrupted data and cross-tab changes; avoid success messages if targeted writes fail and preserve or restore prior state. Test two taxpayers, two years, existing/legacy data, other journeys, cancel/confirm, start without deletion, clear-list-only, delete/start, reload, stale tabs, failure and keyboard/mobile/EN/BN behavior.
+
+## 9. UX, design system and accessibility
+
+Improve usability within the current approved UI; preserve existing structure, labels, routes, controls, branding, card treatments, colors, fonts, approved component behavior and user-formatted content. Reuse the existing shared components for inputs, buttons, panels, confirmations, lists, navigation and feedback rather than creating a competing UI library. Maintain the full-screen fluid workspace and consistent page gutters; do not impose a fixed-width outer container. Keep desktop, tablet and mobile layouts usable; tables may scroll in their own region without page-wide overflow.
+
+Use the project's existing tokens, including its primary #145DA0 where current Main specifies it, Poppins for Latin and Noto Sans Bengali for Bengali, without flattening the landing page's intentionally different card treatments. Respect existing spacing, typography and Bootstrap versions. Check 320, 390, 768 and 1440px, Bengali expansion, accessible labels/hints/errors, keyboard, focus order, visible focus, contrast, touch targets and zoom. Preserve actual translations; do not silently invent new legal text. Formatted reports and corporate layouts must remain unaffected.
+
+Use existing approved right-side panels where applicable. Preserve wide-screen docked workspace interaction and responsive phone panels, clear header/body/footer and safe scrolling. Blocking panels/confirmations need appropriate initial focus, keyboard navigation, Escape handling and restoration; nested confirmation returns focus to its parent. Keep current behavior for normal and destructive actions. Avoid unrelated redesign.
+
+## 10. Implementation and test plan
+
+Work as one complete individual-journey assignment:
+1. Refresh Main, production marker, active work, source ledger and all accessible individual references. Map actual routes, state, storage, fields and existing tests. Verify the exact supplied version rather than overwriting newer work.
+2. Build/update the atomic crosswalk and identify source-backed gaps and specific UNVERIFIED boundaries. Fix prior-year identity handling and data isolation, then source-backed loss/wealth/payment and field gaps. Preserve existing source-backed features and legacy drafts.
+3. Complete every individual stage, source-tax flow, state transition, validation, calculation, review, printing where supported, clean-start/delete/resume and error recovery. Trace every value to its output and provide a clear route back to edit it.
+4. Verify EN/BN, desktop/mobile and accessibility. Test at least two taxpayers and two years, empty/populated, required/optional, branch changes, repeatable entries, zero, invalid and legitimate negative/loss amounts, calculated values, reload and concurrent/storage-error recovery. Test source tax exactly once, mixed-use rent, foreign fields, assets, liabilities, reconciliation and eligible/ambiguous prior import.
+5. Protect the corporate Audited Accounts journey, individual revision, approved UI and current tests through appropriate affected regression tests. Do not expand corporate scope during this individual milestone.
+6. Fix failures and release tested independent safe slices through the authorized workflow only if your connected environment permits it; otherwise provide the exact handoff for release. Continue until the individual scope is complete or a specific genuinely external evidence/access constraint remains. Do not pretend the whole journey is complete because the build passes.
+
+Inspect current scripts first, then run the applicable repository checks including:
+- bun install --frozen-lockfile
+- bun run lint
+- bun run test
+- bun run build
+- bun run build:gh-pages
+- bun run test:browser using an available Chrome/Chromium and configured CHROME_PATH where required.
+
+Preserve meaningful existing assertions, including rendered EN/BN, favicon HTTP/content-type/SVG and browser cases 14–16 when applicable. Fix root causes; never remove or weaken tests to get a green result. Case 15 protects corporate notes, signed nested roll-ups, cash-flow reconciliation, report and computation; case 16 protects individual revision. Run real browser checks against the actual changed head and describe coverage precisely. If a check cannot run, name the reason and keep its requirements UNVERIFIED.
+
+Include source-backed synthetic scenarios for all seven income heads and 13 capital-gain categories; assessment branches, reset/retain and conditional requirements; inline source tax and duplicates; category switching; returns with and without losses; missing versus zero prior wealth; net payable/refund; previous-year asset identity and import; isolated draft start/delete; and save/reload/review/edit/confirmation. Do not treat fabricated fixtures as official-law evidence.
+
+## 11. Release, documentation and completion
+
+Before a release, independently back up the pre-release Git history and source outside GitHub, preferably to authorized Drive; verify checksum and restore. Preserve existing work and follow actual repository protection and approval gates. Merge only tested, compatible and safe slices through the authorized Main workflow. Verify production workflow, public URL, exact deployed SHA and the affected live prototype journey. No PR, local build or preview alone means LIVE. Do not bypass required security or approval gates.
+
+After each meaningful milestone, write a ready-to-save checkpoint in your response for ChatGPT to append to the canonical eReturn audit/execution ledger. You cannot access the user’s ChatGPT Library; do not claim to have updated it. Include date, source and repository/branch/SHA if actually available, affected fields, tests, evidence, limitations, backup and release workflow if actually performed, actual public URL/deployed SHA if verified, WHAT IS DONE and RESUME FROM HERE. Do not overwrite the supplied historical snapshot.
+
+Final handoff must show: available/missing sources; latest source and deployment; completed individual journey and preserved corporate/revision scope; atomic PASS/FAIL/UNVERIFIED crosswalk and actual evidence; exact test results; legal, staging and integration limitations; deployed URL/SHA if verified; remaining specific work and next action. Do not claim 100% complete while any in-scope requirement lacks implementation or evidence. Never claim real NBR filing, payment, official receipt or server persistence from browser-local simulation.
+
+## START
+
+Execute the complete individual Regular eReturn assignment now. Use refreshed complete Main when accessible and the single attached PDF plus staging evidence only when available. Finish source-backed entry through return view and supported local completion, with 1:1 business logic/calculations and better usable UI. Correct the verified draft-identity, loss/wealth and other evidenced issues; verify clear recent/delete/start new safely. Preserve the corporate audited-accounts journey for the next assignment and protect all existing work. Continue independently, test, release safe verified slices where authorized, provide the ready-to-save ledger checkpoint and report evidence honestly.
