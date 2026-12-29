@@ -1144,17 +1144,23 @@ try {
   await dsPage.goto(base);
   await dsPage.locator('.tp-language').click();
   await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  // The document language is updated synchronously; Angular may render the
+  // translated page on the following turn. Wait for user-visible content too.
+  await dsPage.getByRole('button', { name: /ই-রিটার্ন.*আয়কর রিটার্ন দাখিল করুন/ }).waitFor();
   assert.match(await dsPage.locator('body').innerText(), /অনলাইন কর সেবা/);
   await dsPage.reload();
   await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  await dsPage.getByRole('button', { name: /ই-রিটার্ন.*আয়কর রিটার্ন দাখিল করুন/ }).waitFor();
   assert.equal(await dsPage.locator('.tp-service-grid--equal').count(), 1, 'BN reload keeps equal layout');
   await dsPage.goto(base + 'home');
   await dsPage.locator('.er-dashboard').waitFor();
   assert.equal(await dsPage.evaluate(() => document.documentElement.lang), 'bn', '/home preserves BN language');
   await dsPage.goto(base);
   await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  await dsPage.getByRole('button', { name: /ই-রিটার্ন.*আয়কর রিটার্ন দাখিল করুন/ }).waitFor();
   await dsPage.locator('.tp-language').click();
   await dsPage.waitForFunction(() => document.documentElement.lang === 'en');
+  await dsPage.getByRole('button', { name: /eReturn.*File your tax return/ }).waitFor();
 
   // 6. Showcase swatch parity, ProgressModal focus trap, and TaxAssessment panel modes
   await dsPage.goto(base + 'design-system');
