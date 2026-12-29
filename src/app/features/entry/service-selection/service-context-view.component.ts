@@ -1,9 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { RecentDraftEntry } from '../../../core/state/recent-drafts.rules';
+import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -29,6 +32,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
   imports: [
     CommonModule,
     AppButtonComponent,
+    ConfirmDialogComponent,
     EmptyStateComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
@@ -96,6 +100,115 @@ type RegularPageView = 'start' | 'review' | 'summary';
         }
 
         @if (mode === 'tax-record') {
+          <section class="er-card overflow-hidden mb-3" aria-labelledby="er-saved-drafts-heading" data-er-tax-record-drafts>
+            <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <h2 id="er-saved-drafts-heading" class="h6 fw-semibold mb-0">Saved Working Drafts</h2>
+                <er-status-badge label="Local Prototype Session" variant="neutral" />
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <er-button
+                  label="Start new Individual"
+                  icon="bi-plus-lg"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
+                />
+                <er-button
+                  label="Start new Audited Accounts"
+                  icon="bi-plus-lg"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="requestStartNewCorporate()"
+                />
+                @if (recentWork.visibleDrafts().length > 0) {
+                  <er-button
+                    label="Clear recent list"
+                    icon="bi-eye-slash"
+                    variant="quiet"
+                    size="md"
+                    (clicked)="recentWork.clearRecentListOnly()"
+                  />
+                }
+                @if (recentWork.hiddenDraftCount() > 0) {
+                  <er-button
+                    [label]="'Show hidden (' + recentWork.hiddenDraftCount() + ')'"
+                    icon="bi-arrow-counterclockwise"
+                    variant="quiet"
+                    size="md"
+                    (clicked)="recentWork.restoreRecentList()"
+                  />
+                }
+              </div>
+            </div>
+
+            @if (recentWork.storageError(); as err) {
+              <div class="p-3 border-bottom" role="alert">
+                <div class="alert alert-warning mb-0 small">{{ err }}</div>
+              </div>
+            }
+
+            @if (recentWork.visibleDrafts().length > 0) {
+              <div class="list-group list-group-flush">
+                @for (draft of recentWork.visibleDrafts(); track draft.id) {
+                  <div class="list-group-item d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 py-3">
+                    <div class="min-w-0">
+                      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <er-status-badge
+                          [label]="draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts'"
+                          [variant]="draft.journey === 'individual-regular' ? 'info' : 'neutral'"
+                        />
+                        <er-status-badge [label]="'AY ' + draft.assessmentYear" variant="neutral" />
+                        <er-status-badge [label]="draft.statusLabel" [variant]="draft.statusVariant" />
+                      </div>
+                      <div class="fw-semibold text-dark">{{ draft.title }}</div>
+                      <div class="small text-secondary">{{ draft.subtitle }} · {{ draft.updatedAtLabel }}</div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <er-button
+                        label="Resume"
+                        icon="bi-arrow-right"
+                        iconPosition="end"
+                        variant="secondary"
+                        size="md"
+                        (clicked)="recentWork.resumeDraft(draft)"
+                      />
+                      <er-button
+                        label="Clear & start new"
+                        icon="bi-arrow-repeat"
+                        variant="quiet"
+                        size="md"
+                        (clicked)="requestDeleteDraft(draft, true)"
+                      />
+                      <er-button
+                        label="Delete draft"
+                        icon="bi-trash"
+                        variant="destructive"
+                        size="md"
+                        (clicked)="requestDeleteDraft(draft, false)"
+                      />
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else if (recentWork.hiddenDraftCount() > 0) {
+              <div class="p-3 small text-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span>Recent shortcuts are hidden ({{ recentWork.hiddenDraftCount() }} saved drafts retained in browser storage).</span>
+                <er-button
+                  label="Show saved drafts"
+                  icon="bi-arrow-counterclockwise"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="recentWork.restoreRecentList()"
+                />
+              </div>
+            } @else {
+              <div class="p-3 small text-secondary">
+                No saved working drafts yet in this browser session.
+              </div>
+            }
+          </section>
+
           <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
             <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
               <h2 id="er-working-drafts-heading" class="h6 fw-semibold mb-0">Working Drafts</h2>
@@ -241,13 +354,22 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   </div>
 
                   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
-                    <er-button
-                      label="Edit assessment"
-                      icon="bi-pencil"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="enterReviewView()"
-                    />
+                    <div class="d-flex flex-wrap gap-2">
+                      <er-button
+                        label="Edit assessment"
+                        icon="bi-pencil"
+                        variant="secondary"
+                        size="md"
+                        (clicked)="enterReviewView()"
+                      />
+                      <er-button
+                        label="Clear & start new"
+                        icon="bi-arrow-repeat"
+                        variant="destructive"
+                        size="md"
+                        (clicked)="requestClearActiveCorporate()"
+                      />
+                    </div>
                     <er-button
                       label="Continue to auditor’s report"
                       icon="bi-arrow-right"
@@ -310,24 +432,33 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     </div>
                   </div>
 
-                  <div class="d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
-                    @if (draft.reviewReady) {
-                      <er-button
-                        label="Open review"
-                        icon="bi-clipboard-check"
-                        variant="secondary"
-                        size="md"
-                        (clicked)="enterReviewView()"
-                      />
-                    }
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                     <er-button
-                      label="Resume tax assessment"
-                      icon="bi-arrow-right"
-                      iconPosition="end"
-                      variant="primary"
-                      size="xl"
-                      (clicked)="resumeAssessmentDraft(draft)"
+                      label="Clear & start new"
+                      icon="bi-arrow-repeat"
+                      variant="destructive"
+                      size="md"
+                      (clicked)="requestClearActiveCorporate()"
                     />
+                    <div class="d-flex flex-wrap gap-2">
+                      @if (draft.reviewReady) {
+                        <er-button
+                          label="Open review"
+                          icon="bi-clipboard-check"
+                          variant="secondary"
+                          size="md"
+                          (clicked)="enterReviewView()"
+                        />
+                      }
+                      <er-button
+                        label="Resume tax assessment"
+                        icon="bi-arrow-right"
+                        iconPosition="end"
+                        variant="primary"
+                        size="xl"
+                        (clicked)="resumeAssessmentDraft(draft)"
+                      />
+                    </div>
                   </div>
                 </div>
               </section>
@@ -416,6 +547,19 @@ type RegularPageView = 'start' | 'review' | 'summary';
           (reviewRequested)="onReviewRequested($event)"
         />
       }
+
+      @if (pendingDraftConfirm(); as pending) {
+        <er-confirm-dialog
+          [open]="true"
+          [title]="pending.title"
+          [message]="pending.message"
+          [confirmLabel]="pending.confirmLabel"
+          cancelLabel="Cancel"
+          variant="destructive"
+          (cancelled)="pendingDraftConfirm.set(null)"
+          (confirmed)="confirmPendingDraftAction()"
+        />
+      }
     </div>
   `,
 })
@@ -425,11 +569,18 @@ export class ServiceContextViewComponent {
   private readonly toast = inject(ToastService);
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
+  protected readonly recentWork = inject(RecentWorkService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
 
   protected readonly assessmentPanelOpen = signal<boolean>(false);
   protected readonly assessmentInitialStep = signal<1 | 2 | 3>(1);
   protected readonly editingFromReview = signal<boolean>(false);
+  protected readonly pendingDraftConfirm = signal<{
+    readonly title: string;
+    readonly message: string;
+    readonly confirmLabel: string;
+    readonly run: () => void;
+  } | null>(null);
   private readonly viewModeOverride = signal<RegularPageView | null>(null);
 
   protected readonly activeAssessmentDraft = computed(() =>
@@ -639,5 +790,72 @@ export class ServiceContextViewComponent {
     void this.router.navigate(['/income-computation'], {
       queryParams: { tab: 'appendix-10' },
     });
+  }
+
+  protected requestStartNewCorporate(): void {
+    const biz = this.businessState.selectedBusiness();
+    if (!biz) {
+      this.goBusinesses();
+      return;
+    }
+    const ay = this.shell.selectedAssessmentYear();
+    if (!this.recentWork.hasSavedCorporateDraft(biz.id, ay)) {
+      this.recentWork.startCleanCorporateWorkspace(biz.id, ay, biz.name);
+      return;
+    }
+    this.requestClearActiveCorporate();
+  }
+
+  protected requestClearActiveCorporate(): void {
+    const biz = this.businessState.selectedBusiness();
+    if (!biz) {
+      return;
+    }
+    const ay = this.shell.selectedAssessmentYear();
+    this.pendingDraftConfirm.set({
+      title: `Clear & start new · ${biz.name} (AY ${ay})`,
+      message: `Audited Accounts · ${biz.name} · AY ${ay}. Removes only this company's AY ${ay} assessment, financial statements, linked notes, computation, and auditor's report draft, and starts blank without reloading sample data. Other businesses, other assessment years, and individual drafts remain untouched.`,
+      confirmLabel: 'Clear & start new',
+      run: () => {
+        const res = this.recentWork.deleteCorporateDraft(biz.id, ay, biz.name, false);
+        if (res.ok) {
+          this.viewModeOverride.set('start');
+          this.openAssessmentStep(1, false);
+        }
+      },
+    });
+  }
+
+  protected requestDeleteDraft(draft: RecentDraftEntry, startNew: boolean): void {
+    const journeyLabel =
+      draft.journey === 'individual-regular' ? 'Individual Regular eReturn' : 'Audited Accounts';
+    this.pendingDraftConfirm.set({
+      title: startNew
+        ? `Clear & start new · ${draft.title} (AY ${draft.assessmentYear})`
+        : `Delete draft · ${draft.title} (AY ${draft.assessmentYear})`,
+      message:
+        draft.journey === 'individual-regular'
+          ? `${journeyLabel} · ${draft.title} · AY ${draft.assessmentYear}. Removes only this individual regular draft from browser storage without affecting other drafts or corporate workspaces.`
+          : `${journeyLabel} · ${draft.title} · AY ${draft.assessmentYear}. Removes only this company's AY ${draft.assessmentYear} working draft and starts blank without reloading sample data.`,
+      confirmLabel: startNew ? 'Clear & start new' : 'Delete draft',
+      run: () => {
+        if (draft.journey === 'individual-regular') {
+          this.recentWork.deleteIndividualDraft(draft, startNew);
+        } else if (draft.businessId) {
+          this.recentWork.deleteCorporateDraft(
+            draft.businessId,
+            draft.assessmentYear,
+            draft.title,
+            startNew,
+          );
+        }
+      },
+    });
+  }
+
+  protected confirmPendingDraftAction(): void {
+    const pending = this.pendingDraftConfirm();
+    this.pendingDraftConfirm.set(null);
+    pending?.run();
   }
 }

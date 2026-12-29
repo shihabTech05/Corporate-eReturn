@@ -30,6 +30,7 @@ export class IncomeComputationStateService {
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, IncomeComputationWorkspaceData>>>({});
+  private readonly syncRevision = signal<number>(0);
 
   private isValidWorkspaceShape(candidate: unknown): candidate is IncomeComputationWorkspaceData {
     if (!candidate || typeof candidate !== 'object') {
@@ -63,6 +64,7 @@ export class IncomeComputationStateService {
   });
 
   readonly activeData = computed<IncomeComputationWorkspaceData | null>(() => {
+    this.syncRevision();
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
@@ -119,6 +121,24 @@ export class IncomeComputationStateService {
       return { ok: true };
     }
     return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
+
+  evictWorkspace(businessId: string, assessmentYear: string): void {
+    const sliceKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+    this.store.update((map) => {
+      if (!(sliceKey in map)) {
+        return map;
+      }
+      const next = { ...map };
+      delete next[sliceKey];
+      return next;
+    });
+    this.syncRevision.update((v) => v + 1);
+  }
+
+  clearMemoryCache(): void {
+    this.store.set({});
+    this.syncRevision.update((v) => v + 1);
   }
 
   updateProfessional(patch: Partial<ComputationProfessionalInfo>): void {

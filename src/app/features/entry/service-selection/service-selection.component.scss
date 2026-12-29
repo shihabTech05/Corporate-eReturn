@@ -490,3 +490,89 @@
     padding: 24px 26px;
   }
 }
+
+// Scoped Recent Work & Start New
+.er-recent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.er-recent-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.er-recent-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.er-recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--er-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.er-recent-info {
+  flex: 1 1 260px;
+}
+
+.er-recent-title {
+  font-size: var(--er-fs-base);
+  font-weight: var(--er-fw-semibold);
+  color: var(--er-ink);
+}
+
+.er-recent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--er-fs-sm);
+  color: var(--er-ink-muted);
+  margin-top: 2px;
+}
+
+.er-recent-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.er-recent-empty {
+  padding: 18px 24px;
+}
+
+@media (max-width: 760px) {
+  .er-recent-row {
+    padding: 14px 16px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .er-recent-info {
+    flex: 1 1 auto;
+  }
+
+  .er-recent-row-actions {
+    justify-content: flex-start;
+  }
+
+  .er-recent-empty {
+    padding: 16px;
+  }
+}

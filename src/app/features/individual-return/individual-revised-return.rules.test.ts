@@ -534,4 +534,65 @@ describe('individual-revised-return.rules', () => {
     });
     assert.deepEqual(loadIndividualRevisionDrafts(storage), {});
   });
+
+  it('loads discriminated multi-draft individual keys and preserves legitimate business/agriculture/capital losses', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027|d-loss-case': {
+            assessment: { year: '2026-2027', taxpayerName: 'Tariq Mahmud', tin: '111122223333' },
+            entries: {
+              employment: [{ basicSalary: 600000 }],
+              business: [{ turnover: 200000, costOfGoodsSold: 350000 }], // -150,000 loss
+              agriculture: [{ type: 'Cultivation', maintainBooks: 'No', salesProceed: 50000, costOfProduction: 90000 }], // -40,000 loss
+              capitalGain: [{ type: 'Transfer of share of not-listed Company/Private Limited Company', saleProceeds: 100000, acquisitionCost: 180000, relatedExpenses: 10000 }], // -90,000 loss
+            },
+          },
+        },
+      }),
+    });
+
+    assert.equal(isIndividualRegularContextKey('individual|2026-2027|d-loss-case'), true);
+    const records = loadLocalIndividualRegularRecords(storage);
+    assert.equal(records.length, 1);
+    const [rec] = records;
+    assert.equal(rec.assessmentYear, '2026-2027');
+    assert.equal(rec.contextKey, 'individual|2026-2027|d-loss-case');
+    assert.equal(rec.heads.business, -150000);
+    assert.equal(rec.heads.agriculture, -40000);
+    assert.equal(rec.signedHeads.business, -150000);
+    assert.equal(rec.signedHeads.agriculture, -40000);
+    assert.equal(rec.signedHeads.capitalGain, -90000);
+    assert.equal(rec.headLosses.business, 150000);
+    assert.equal(rec.headLosses.agriculture, 40000);
+    assert.equal(rec.headLosses.capitalGain, 90000);
+
+    // Original record and revision draft allow legitimate losses on business, agriculture, and capitalGain
+    const lossOriginal = sampleOriginal({
+      heads: {
+        ...createZeroIndividualHeads(),
+        employment: 600000,
+        business: -150000,
+        agriculture: -40000,
+        capitalGain: -90000,
+      },
+    });
+    assert.equal(validateIndividualOriginalRecord(lossOriginal).valid, true);
+
+    const draft = {
+      ...createRevisionDraftFromOriginal(lossOriginal),
+      reason: 'Amended business loss after audited stock valuation.',
+      amendedHeads: {
+        ...lossOriginal.heads,
+        business: -120000,
+      },
+    };
+    assert.equal(validateIndividualRevisionDraft(draft).valid, true);
+    const diff = computeRevisionDiff(draft);
+    assert.equal(diff.totalIncomeBefore, 320000);
+    assert.equal(diff.totalIncomeAfter, 350000);
+    assert.equal(diff.totalIncomeDelta, 30000);
+  });
 });
+

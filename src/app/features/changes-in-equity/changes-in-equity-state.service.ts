@@ -30,6 +30,7 @@ export class ChangesInEquityStateService {
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, ChangesInEquityWorkspaceData>>>({});
+  private readonly syncRevision = signal<number>(0);
 
   private isValidWorkspaceShape(candidate: unknown): candidate is ChangesInEquityWorkspaceData {
     if (!candidate || typeof candidate !== 'object') {
@@ -48,6 +49,7 @@ export class ChangesInEquityStateService {
   }
 
   readonly activeData = computed<ChangesInEquityWorkspaceData | null>(() => {
+    this.syncRevision();
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
@@ -55,6 +57,7 @@ export class ChangesInEquityStateService {
     const ay = this.shell.selectedAssessmentYear();
     const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
     const storageKey = this.storage.makeKey('cie', biz.id, ay);
+    const cleared = this.shell.isWorkspaceCleared(biz.id, ay);
     const base = resolveWorkspaceSlice<ChangesInEquityWorkspaceData>({
       sliceKey,
       storageKey,
@@ -62,7 +65,7 @@ export class ChangesInEquityStateService {
       readStorage: (k) => this.storage.read<ChangesInEquityWorkspaceData>(k),
       isValidShape: (c): c is ChangesInEquityWorkspaceData => this.isValidWorkspaceShape(c),
       createDefault: () =>
-        biz.hasSuppliedFinancialDataset
+        biz.hasSuppliedFinancialDataset && !cleared
           ? createPadmaChangesInEquityData(biz.id)
           : createEmptyChangesInEquityData(biz.id),
     });
@@ -112,6 +115,24 @@ export class ChangesInEquityStateService {
       return { ok: true };
     }
     return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
+
+  evictWorkspace(businessId: string, assessmentYear: string): void {
+    const sliceKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+    this.store.update((map) => {
+      if (!(sliceKey in map)) {
+        return map;
+      }
+      const next = { ...map };
+      delete next[sliceKey];
+      return next;
+    });
+    this.syncRevision.update((v) => v + 1);
+  }
+
+  clearMemoryCache(): void {
+    this.store.set({});
+    this.syncRevision.update((v) => v + 1);
   }
 
   updateCellValue(rowId: string, colId: string, signedAmount: number): void {

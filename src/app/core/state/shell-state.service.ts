@@ -47,6 +47,7 @@ interface PersistedShellSnapshot {
   readonly journeyPositionByWorkspace?: Record<string, string>;
   readonly revisionDrafts: Record<string, RevisionDraft>;
   readonly assessmentDrafts: Record<string, AssessmentDraft>;
+  readonly clearedWorkspaces?: Record<string, boolean>;
   readonly lastDraftSavedAt: string | null;
 }
 
@@ -79,6 +80,7 @@ export class ShellStateService {
   readonly lastDraftSavedAt = signal<string | null>(null);
   readonly revisionDrafts = signal<Readonly<Record<string, RevisionDraft>>>({});
   readonly assessmentDrafts = signal<Readonly<Record<string, AssessmentDraft>>>({});
+  readonly clearedWorkspaces = signal<Readonly<Record<string, boolean>>>({});
 
   constructor() {
     this.hydrate();
@@ -87,26 +89,54 @@ export class ShellStateService {
   private hydrate(): void {
     const saved = this.storage.read<PersistedShellSnapshot>(this.storageKey);
     if (!saved) {
+      this.lastAuditedTabByBusiness.set({});
+      this.journeyPositionByWorkspace.set({});
+      this.revisionDrafts.set({});
+      this.assessmentDrafts.set({});
+      this.clearedWorkspaces.set({});
+      this.lastDraftSavedAt.set(null);
       return;
     }
     if (saved.selectedAssessmentYear) {
       this.selectedAssessmentYear.set(saved.selectedAssessmentYear);
     }
-    if (saved.lastAuditedTabByBusiness && typeof saved.lastAuditedTabByBusiness === 'object') {
-      this.lastAuditedTabByBusiness.set(saved.lastAuditedTabByBusiness);
+    this.lastAuditedTabByBusiness.set(
+      saved.lastAuditedTabByBusiness && typeof saved.lastAuditedTabByBusiness === 'object'
+        ? saved.lastAuditedTabByBusiness
+        : {},
+    );
+    this.journeyPositionByWorkspace.set(
+      saved.journeyPositionByWorkspace && typeof saved.journeyPositionByWorkspace === 'object'
+        ? saved.journeyPositionByWorkspace
+        : {},
+    );
+    this.revisionDrafts.set(
+      saved.revisionDrafts && typeof saved.revisionDrafts === 'object' ? saved.revisionDrafts : {},
+    );
+    this.assessmentDrafts.set(
+      saved.assessmentDrafts && typeof saved.assessmentDrafts === 'object'
+        ? saved.assessmentDrafts
+        : {},
+    );
+    this.clearedWorkspaces.set(
+      saved.clearedWorkspaces && typeof saved.clearedWorkspaces === 'object'
+        ? saved.clearedWorkspaces
+        : {},
+    );
+    this.lastDraftSavedAt.set(saved.lastDraftSavedAt ?? null);
+  }
+
+  /** Re-syncs shell signals directly from localStorage after atomic resets or cross-tab edits. */
+  syncFromStorage(): void {
+    this.hydrate();
+  }
+
+  isWorkspaceCleared(businessId: string | null | undefined, assessmentYear?: string): boolean {
+    if (!businessId) {
+      return false;
     }
-    if (saved.journeyPositionByWorkspace && typeof saved.journeyPositionByWorkspace === 'object') {
-      this.journeyPositionByWorkspace.set(saved.journeyPositionByWorkspace);
-    }
-    if (saved.revisionDrafts && typeof saved.revisionDrafts === 'object') {
-      this.revisionDrafts.set(saved.revisionDrafts);
-    }
-    if (saved.assessmentDrafts && typeof saved.assessmentDrafts === 'object') {
-      this.assessmentDrafts.set(saved.assessmentDrafts);
-    }
-    if (saved.lastDraftSavedAt) {
-      this.lastDraftSavedAt.set(saved.lastDraftSavedAt);
-    }
+    const ay = assessmentYear ?? this.selectedAssessmentYear();
+    return Boolean(this.clearedWorkspaces()[makeWorkspaceSliceKey(businessId, ay)]);
   }
 
   private persist(): StorageWriteResult {
@@ -116,6 +146,7 @@ export class ShellStateService {
       journeyPositionByWorkspace: { ...this.journeyPositionByWorkspace() },
       revisionDrafts: { ...this.revisionDrafts() },
       assessmentDrafts: { ...this.assessmentDrafts() },
+      clearedWorkspaces: { ...this.clearedWorkspaces() },
       lastDraftSavedAt: this.lastDraftSavedAt(),
     };
     return this.storage.write(this.storageKey, snapshot);

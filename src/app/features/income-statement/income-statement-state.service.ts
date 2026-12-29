@@ -41,6 +41,7 @@ export class IncomeStatementStateService {
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, IncomeStatementWorkspaceData>>>({});
+  private readonly syncRevision = signal<number>(0);
 
   readonly nestedNoteTotals = computed<NotePeriodTotalsMap>(() =>
     buildNestedStandaloneChildTotals(this.notesState.activeData()?.notes ?? []),
@@ -63,6 +64,7 @@ export class IncomeStatementStateService {
   }
 
   readonly activeData = computed<IncomeStatementWorkspaceData | null>(() => {
+    this.syncRevision();
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
@@ -71,6 +73,7 @@ export class IncomeStatementStateService {
     const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
     const storageKey = this.storage.makeKey('is', biz.id, ay);
     const isServiceOnly = biz.categories.length === 1 && biz.categories[0] === 'Service';
+    const cleared = this.shell.isWorkspaceCleared(biz.id, ay);
     const base = resolveWorkspaceSlice<IncomeStatementWorkspaceData>({
       sliceKey,
       storageKey,
@@ -78,9 +81,9 @@ export class IncomeStatementStateService {
       readStorage: (k) => this.storage.read<IncomeStatementWorkspaceData>(k),
       isValidShape: (c): c is IncomeStatementWorkspaceData => this.isValidWorkspaceShape(c),
       createDefault: () =>
-        biz.hasSuppliedFinancialDataset
+        biz.hasSuppliedFinancialDataset && !cleared
           ? createPadmaIncomeStatementData(biz.id)
-          : isServiceOnly
+          : isServiceOnly && !cleared
             ? createServiceIncomeStatementData(biz.id)
             : createEmptyIncomeStatementData(biz.id),
     });
@@ -138,6 +141,24 @@ export class IncomeStatementStateService {
       return { ok: true };
     }
     return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
+
+  evictWorkspace(businessId: string, assessmentYear: string): void {
+    const sliceKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+    this.store.update((map) => {
+      if (!(sliceKey in map)) {
+        return map;
+      }
+      const next = { ...map };
+      delete next[sliceKey];
+      return next;
+    });
+    this.syncRevision.update((v) => v + 1);
+  }
+
+  clearMemoryCache(): void {
+    this.store.set({});
+    this.syncRevision.update((v) => v + 1);
   }
 
   updateTerminology(terminology: IncomeStatementTerminology): void {

@@ -151,6 +151,8 @@ export function isValidAssessmentYear(value: string): boolean {
   return Number(value.slice(5)) === Number(value.slice(0, 4)) + 1;
 }
 
+const LOSS_CAPABLE_HEADS = new Set<IndividualIncomeHeadKey>(['agriculture', 'business', 'capitalGain']);
+
 export function validateIndividualOriginalRecord(
   record: OriginalIndividualReturnRecord,
 ): RevisionValidationResult {
@@ -172,8 +174,10 @@ export function validateIndividualOriginalRecord(
   }
   for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
     const val = record.heads[def.key];
-    if (!Number.isFinite(val) || val < 0) {
-      errors[`orig_${def.key}`] = `${def.labelEn} must be a non-negative number.`;
+    if (!Number.isFinite(val) || (!LOSS_CAPABLE_HEADS.has(def.key) && val < 0)) {
+      errors[`orig_${def.key}`] = LOSS_CAPABLE_HEADS.has(def.key)
+        ? `${def.labelEn} must be a valid number (negative values represent a loss).`
+        : `${def.labelEn} must be a non-negative number.`;
     }
   }
   if (!Number.isFinite(record.sourceTaxTds) || record.sourceTaxTds < 0) {
@@ -231,8 +235,10 @@ export function validateIndividualRevisionDraft(
   }
   for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
     const val = draft.amendedHeads[def.key];
-    if (!Number.isFinite(val) || val < 0) {
-      errors[`amended_${def.key}`] = `${def.labelEn} must be a non-negative number.`;
+    if (!Number.isFinite(val) || (!LOSS_CAPABLE_HEADS.has(def.key) && val < 0)) {
+      errors[`amended_${def.key}`] = LOSS_CAPABLE_HEADS.has(def.key)
+        ? `${def.labelEn} must be a valid number (negative values represent a loss).`
+        : `${def.labelEn} must be a non-negative number.`;
     }
   }
   if (!Number.isFinite(draft.amendedSourceTaxTds) || draft.amendedSourceTaxTds < 0) {
@@ -590,6 +596,10 @@ export interface LocalIndividualRegularSummary {
   readonly taxpayerName: string;
   readonly taxpayerTin: string;
   readonly heads: IndividualHeadAmounts;
+  /** Exact signed net head totals preserving legitimate negative losses across all heads. */
+  readonly signedHeads: IndividualHeadAmounts;
+  /** Positive loss magnitudes recorded per head (0 when no loss entry exists). */
+  readonly headLosses: IndividualHeadAmounts;
   readonly tds: number;
   readonly investmentRebateBase: number;
   readonly expenditureTotal: number;
@@ -624,22 +634,28 @@ export function loadLocalIndividualRegularRecords(
       if (!isIndividualRegularContextKey(contextKey) || !ctx || typeof ctx !== 'object') {
         continue;
       }
+      const keyParts = contextKey.split('|');
+      const fallbackAy = keyParts[1] ?? '';
       const ay = typeof ctx.assessment?.year === 'string' && isValidAssessmentYear(ctx.assessment.year)
         ? ctx.assessment.year
-        : contextKey.slice(INDIVIDUAL_REGULAR_CONTEXT_PREFIX.length);
+        : fallbackAy;
       const taxpayerName = typeof ctx.assessment?.taxpayerName === 'string' ? ctx.assessment.taxpayerName.trim() : '';
       const taxpayerTin = typeof ctx.assessment?.tin === 'string' ? ctx.assessment.tin.replace(/\D/g, '') : '';
       const heads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
+      const signedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
+      const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
       let tds = 0;
       const entries = ctx.entries ?? {};
       for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
         const list = Array.isArray(entries[def.key]) ? entries[def.key] : [];
         let headTotal = 0;
+        let signedTotal = 0;
+        let lossTotal = 0;
         for (const item of list) {
           if (!item || typeof item !== 'object') {
             continue;
           }
-          let entryTotal = 0;
+          let rawEntryTotal = 0;
           if (def.key === 'employment') {
             const allowanceRows = Array.isArray(item['addMoreAllowances']) ? item['addMoreAllowances'] : [];
             const allowanceTotal = allowanceRows.reduce(
@@ -661,15 +677,15 @@ export function loadLocalIndividualRegularRecords(
               safeNum(item['salaryParticularsAmount']) +
               allowanceTotal +
               nonCashTotal;
-            entryTotal = empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
+            rawEntryTotal = empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
           } else if (def.key === 'rent') {
-            entryTotal = Math.max(0, computeRev10RentDraftAmount(item));
+            rawEntryTotal = computeRev10RentDraftAmount(item);
           } else if (def.key === 'agriculture') {
-            entryTotal = Math.max(0, computeRev10AgricultureDraftAmount(item));
+            rawEntryTotal = computeRev10AgricultureDraftAmount(item);
           } else if (def.key === 'business') {
-            entryTotal = Math.max(0, computeRev10BusinessDraftAmount(item));
+            rawEntryTotal = computeRev10BusinessDraftAmount(item);
           } else if (def.key === 'capitalGain') {
-            entryTotal = Math.max(0, computeRev10CapitalGainDraftAmount(item));
+            rawEntryTotal = computeRev10CapitalGainDraftAmount(item);
           } else if (def.key === 'financialAssets') {
             const type = String(item['type'] ?? '');
             if (
@@ -678,20 +694,15 @@ export function loadLocalIndividualRegularRecords(
             ) {
               const grossKey = type === 'Securities Subject to Reduced Tax Rate' ? 'grossInterest' : 'grossAmountReceived';
               if ([grossKey, 'relatedExpenses', 'exemptIncome'].some((k) => hasNonEmptyInput(item[k]))) {
-                entryTotal = Math.max(
-                  0,
-                  safeNum(item[grossKey]) - safeNum(item['relatedExpenses']) - safeNum(item['exemptIncome']),
-                );
+                rawEntryTotal =
+                  safeNum(item[grossKey]) - safeNum(item['relatedExpenses']) - safeNum(item['exemptIncome']);
               } else {
-                entryTotal = Math.max(
-                  0,
-                  safeNum(item['taxableIncome'] || item['interestIncome'] || item['netIncome']),
-                );
+                rawEntryTotal = safeNum(item['taxableIncome'] || item['interestIncome'] || item['netIncome']);
               }
             } else {
               const netRaw = item['netIncome'];
               if (hasNonEmptyInput(netRaw)) {
-                entryTotal = Math.max(0, safeNum(netRaw));
+                rawEntryTotal = safeNum(netRaw);
               } else {
                 const grossRaw =
                   item['grossInterest'] ??
@@ -703,32 +714,39 @@ export function loadLocalIndividualRegularRecords(
                   item['relatedFeesCharges'] ??
                   item['relatedExpenses'] ??
                   item['relatedExpense'];
-                entryTotal = Math.max(0, safeNum(grossRaw) - safeNum(expRaw));
+                rawEntryTotal = safeNum(grossRaw) - safeNum(expRaw);
               }
             }
           } else {
             const type = String(item['type'] ?? '');
             if (type === 'Joint Venture/Profit Share') {
-              entryTotal = Math.max(0, safeNum(item['shareOfProfit']));
+              rawEntryTotal = safeNum(item['shareOfProfit']);
             } else if (
               type === 'Payment from WPPF' ||
               type === 'Lottery, Puzzle, Card Game/Online Game, or Similar'
             ) {
-              entryTotal = Math.max(0, safeNum(item['grossAmountReceived']));
+              rawEntryTotal = safeNum(item['grossAmountReceived']);
             } else {
               const netRaw = item['netIncome'];
               const netVal = hasNonEmptyInput(netRaw)
                 ? safeNum(netRaw)
                 : safeNum(item['grossAmountReceived'] ?? item['grossAmount'] ?? item['amount']) -
                   safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
-              entryTotal = Math.max(
-                0,
-                type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal,
-              );
+              rawEntryTotal =
+                type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal;
             }
           }
-          if (entryTotal > 0) {
-            headTotal += entryTotal;
+          if (Number.isFinite(rawEntryTotal)) {
+            signedTotal += rawEntryTotal;
+            if (rawEntryTotal < 0) {
+              lossTotal += Math.abs(rawEntryTotal);
+              // Preserve negative losses directly in business & agriculture head totals
+              if (def.key === 'business' || def.key === 'agriculture') {
+                headTotal += rawEntryTotal;
+              }
+            } else if (rawEntryTotal > 0) {
+              headTotal += rawEntryTotal;
+            }
           }
           if (def.key === 'agriculture' && isRev10AgricultureU41Liability(item)) {
             continue;
@@ -741,7 +759,9 @@ export function loadLocalIndividualRegularRecords(
             tds += tdsVal;
           }
         }
-        heads[def.key] = headTotal;
+        heads[def.key] = Object.is(headTotal, -0) ? 0 : headTotal;
+        signedHeads[def.key] = Object.is(signedTotal, -0) ? 0 : signedTotal;
+        headLosses[def.key] = Object.is(lossTotal, -0) ? 0 : lossTotal;
       }
 
       let investmentRebateBase = 0;
@@ -781,6 +801,8 @@ export function loadLocalIndividualRegularRecords(
         taxpayerName,
         taxpayerTin,
         heads,
+        signedHeads,
+        headLosses,
         tds,
         investmentRebateBase,
         expenditureTotal,

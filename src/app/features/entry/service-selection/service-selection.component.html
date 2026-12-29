@@ -231,6 +231,144 @@
       </button>
     </div>
   </section>
+
+  <!-- Scoped Recent Work & Start New (Individual Regular + Corporate Audited Accounts) -->
+  <section
+    class="er-card er-quick-card er-recent-card"
+    aria-labelledby="er-recent-work-heading"
+    data-er-recent-work
+  >
+    <div class="er-quick-head er-recent-head">
+      <div class="min-w-0">
+        <h2 id="er-recent-work-heading" class="er-quick-title mb-0">Recent work</h2>
+        <p class="small text-secondary mb-0 mt-1">
+          Local browser drafts across Individual Regular eReturn and Audited Accounts.
+        </p>
+      </div>
+      <div class="er-recent-head-actions">
+        <er-button
+          label="Start new Individual"
+          icon="bi-plus-lg"
+          variant="secondary"
+          size="md"
+          data-er-start-new-individual
+          (clicked)="startNewIndividualReturn()"
+        />
+        <er-button
+          label="Start new Audited Accounts"
+          icon="bi-plus-lg"
+          variant="secondary"
+          size="md"
+          data-er-start-new-audited
+          (clicked)="startNewAuditedAccounts()"
+        />
+        @if (recentWork.visibleDrafts().length > 0) {
+          <er-button
+            label="Clear recent list"
+            icon="bi-eye-slash"
+            variant="quiet"
+            size="md"
+            data-er-clear-recent-list
+            (clicked)="clearRecentListOnly()"
+          />
+        }
+        @if (recentWork.hiddenDraftCount() > 0) {
+          <er-button
+            [label]="'Show hidden (' + recentWork.hiddenDraftCount() + ')'"
+            icon="bi-arrow-counterclockwise"
+            variant="quiet"
+            size="md"
+            data-er-restore-recent-list
+            (clicked)="restoreRecentList()"
+          />
+        }
+      </div>
+    </div>
+
+    @if (recentWork.storageError(); as err) {
+      <div class="p-3 border-bottom" role="alert" data-er-recent-error>
+        <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
+          <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
+          <div>
+            <strong>Local storage warning:</strong> {{ err }}
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (recentWork.visibleDrafts().length > 0) {
+      <div class="er-recent-list" role="list">
+        @for (draft of recentWork.visibleDrafts(); track draft.id) {
+          <div class="er-recent-row" role="listitem" [attr.data-er-recent-item]="draft.id">
+            <div class="er-recent-info min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <er-status-badge
+                  [label]="draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts'"
+                  [variant]="draft.journey === 'individual-regular' ? 'info' : 'neutral'"
+                />
+                <er-status-badge [label]="'AY ' + draft.assessmentYear" variant="neutral" />
+                <er-status-badge [label]="draft.statusLabel" [variant]="draft.statusVariant" />
+              </div>
+              <div class="er-recent-title text-truncate">{{ draft.title }}</div>
+              <div class="er-recent-meta">
+                <span>{{ draft.subtitle }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ draft.updatedAtLabel }}</span>
+              </div>
+            </div>
+
+            <div class="er-recent-row-actions">
+              <er-button
+                label="Resume"
+                icon="bi-arrow-right"
+                iconPosition="end"
+                variant="secondary"
+                size="md"
+                [attr.data-er-recent-resume]="draft.id"
+                (clicked)="resumeRecentDraft(draft)"
+              />
+              <er-button
+                label="Clear & start new"
+                icon="bi-arrow-repeat"
+                variant="quiet"
+                size="md"
+                [attr.data-er-recent-clear-new]="draft.id"
+                (clicked)="requestDeleteDraft(draft, true)"
+              />
+              <er-button
+                label="Delete draft"
+                icon="bi-trash"
+                variant="destructive"
+                size="md"
+                [attr.data-er-recent-delete]="draft.id"
+                (clicked)="requestDeleteDraft(draft, false)"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (recentWork.hiddenDraftCount() > 0) {
+      <div class="er-recent-empty" data-er-recent-hidden-empty>
+        <p class="small text-secondary mb-2">
+          Recent shortcuts are hidden. {{ recentWork.hiddenDraftCount() }} saved draft{{ recentWork.hiddenDraftCount() === 1 ? '' : 's' }} remain stored in this browser.
+        </p>
+        <er-button
+          label="Show saved drafts"
+          icon="bi-arrow-counterclockwise"
+          variant="secondary"
+          size="md"
+          data-er-restore-recent-list-empty
+          (clicked)="restoreRecentList()"
+        />
+      </div>
+    } @else {
+      <div class="er-recent-empty" data-er-recent-empty>
+        <p class="small text-secondary mb-0">
+          No saved working drafts yet. Use <strong>Start new Individual</strong> or <strong>Start new Audited Accounts</strong> above to begin a clean draft.
+        </p>
+      </div>
+    }
+  </section>
 </div>
 
 <!-- Quick Manage Business Drawer -->
@@ -257,3 +395,37 @@
     />
   </ng-container>
 </er-detail-drawer>
+
+<!-- Scoped Draft Delete / Clear & Start New Confirmation -->
+@if (pendingAction(); as action) {
+  <er-confirm-dialog
+    [open]="true"
+    [title]="action.title"
+    [message]="action.message"
+    [confirmLabel]="action.confirmLabel"
+    cancelLabel="Cancel"
+    variant="destructive"
+    (cancelled)="cancelPendingAction()"
+    (confirmed)="confirmPendingAction()"
+  >
+    @if (action.kind === 'start-new-corporate-conflict' && action.alternateYears?.length) {
+      <div class="mt-3 p-3 rounded-3 border bg-light" data-er-alternate-years>
+        <div class="small fw-semibold text-dark mb-2">
+          Preserve AY {{ action.assessmentYear }} and start clean in another year:
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          @for (altYear of action.alternateYears; track altYear) {
+            <er-button
+              [label]="'Start clean AY ' + altYear"
+              icon="bi-calendar-plus"
+              variant="secondary"
+              size="md"
+              [attr.data-er-start-alt-year]="altYear"
+              (clicked)="startNewCorporateInAlternateYear(altYear)"
+            />
+          }
+        </div>
+      </div>
+    }
+  </er-confirm-dialog>
+}

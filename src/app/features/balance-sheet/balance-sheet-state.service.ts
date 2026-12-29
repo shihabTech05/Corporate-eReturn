@@ -37,6 +37,7 @@ export class BalanceSheetStateService {
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, BalanceSheetWorkspaceData>>>({});
+  private readonly syncRevision = signal<number>(0);
 
   readonly nestedNoteTotals = computed<NotePeriodTotalsMap>(() =>
     buildNestedStandaloneChildTotals(this.notesState.activeData()?.notes ?? []),
@@ -59,6 +60,7 @@ export class BalanceSheetStateService {
   }
 
   readonly activeData = computed<BalanceSheetWorkspaceData | null>(() => {
+    this.syncRevision();
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
@@ -66,6 +68,7 @@ export class BalanceSheetStateService {
     const ay = this.shell.selectedAssessmentYear();
     const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
     const storageKey = this.storage.makeKey('bs', biz.id, ay);
+    const cleared = this.shell.isWorkspaceCleared(biz.id, ay);
     const base = resolveWorkspaceSlice<BalanceSheetWorkspaceData>({
       sliceKey,
       storageKey,
@@ -73,7 +76,7 @@ export class BalanceSheetStateService {
       readStorage: (k) => this.storage.read<BalanceSheetWorkspaceData>(k),
       isValidShape: (c): c is BalanceSheetWorkspaceData => this.isValidWorkspaceShape(c),
       createDefault: () =>
-        biz.hasSuppliedFinancialDataset
+        biz.hasSuppliedFinancialDataset && !cleared
           ? createPadmaBalanceSheetData(biz.id)
           : createEmptyBalanceSheetData(biz.id),
     });
@@ -131,6 +134,24 @@ export class BalanceSheetStateService {
       return { ok: true };
     }
     return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
+
+  evictWorkspace(businessId: string, assessmentYear: string): void {
+    const sliceKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+    this.store.update((map) => {
+      if (!(sliceKey in map)) {
+        return map;
+      }
+      const next = { ...map };
+      delete next[sliceKey];
+      return next;
+    });
+    this.syncRevision.update((v) => v + 1);
+  }
+
+  clearMemoryCache(): void {
+    this.store.set({});
+    this.syncRevision.update((v) => v + 1);
   }
 
   updateRowAmount(

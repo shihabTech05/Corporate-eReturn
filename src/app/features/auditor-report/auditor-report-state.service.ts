@@ -29,6 +29,7 @@ export class AuditorReportStateService {
   private readonly toast = inject(ToastService);
 
   private readonly reportsMapSignal = signal<Readonly<Record<string, AuditorReportRecord>>>({});
+  private readonly syncRevision = signal<number>(0);
 
   readonly lastSavedNotice = signal<string | null>(null);
   readonly lastSavedNoticeVariant = signal<'success' | 'warning' | 'info'>('success');
@@ -70,6 +71,7 @@ export class AuditorReportStateService {
    * until the user creates a report or deliberately adopts the supplied report.
    */
   readonly activeReport = computed<AuditorReportRecord | null>(() => {
+    this.syncRevision();
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
@@ -112,6 +114,26 @@ export class AuditorReportStateService {
       return { ok: true };
     }
     return this.storage.write(this.storageKeyFor(biz.id), current);
+  }
+
+  evictWorkspace(businessId: string, assessmentYear: string): void {
+    const sliceKey = makeWorkspaceSliceKey(businessId, assessmentYear);
+    this.reportsMapSignal.update((map) => {
+      if (!(sliceKey in map)) {
+        return map;
+      }
+      const next = { ...map };
+      delete next[sliceKey];
+      return next;
+    });
+    this.lastSavedNotice.set(null);
+    this.syncRevision.update((v) => v + 1);
+  }
+
+  clearMemoryCache(): void {
+    this.reportsMapSignal.set({});
+    this.lastSavedNotice.set(null);
+    this.syncRevision.update((v) => v + 1);
   }
 
   adoptSuppliedReport(
