@@ -535,6 +535,22 @@ test('PDF pp.241-242, 248, 251, 253, 258, 262: Expenditure split totals, Preciou
   assert.ok(Array.from(sectionFields.outsideBusinessLiabilities).includes('purpose'));
   assert.ok(Array.from(sectionFields.nonInstitutionalLiabilities).includes('purpose'));
   assert.ok(Array.from(sectionFields.sourcesOfFund).includes('reference'));
+  assert.ok(Array.from(sectionFields.householdGoods).includes('acquisitionType'));
+  assert.ok(Array.from(sectionFields.householdGoods).includes('quantity'));
+  assert.ok(Array.from(sectionFields.otherSignificantAssets).includes('relatedDetails'));
+  assert.ok(Array.from(sectionFields.cash).includes('accountType'));
+  assert.ok(Array.from(sectionFields.giftDonationOutflow).includes('receiverTin'));
+
+  // otherSignificantAssets rolls into grossWealth & giftDonationOutflow rolls into otherOutflows
+  rt.run(`
+    regularState.previousNetWealth = 0;
+    regularState.assets.otherSignificantAssets = [{ particulars: 'Painting', acquisitionType: 'Purchase', relatedDetails: 'Art', assetValue: 50000 }];
+    regularState.assets.giftDonationOutflow = [{ particulars: 'Gift', receiverDescription: 'Charity', receiverTin: '123456789012', amount: 8000 }];
+  `);
+  const wr = rt.run<{ grossWealth: number; otherOutflows: number; isComplete: boolean }>(`rWealthSummary()`);
+  assert.equal(wr.grossWealth, 50000);
+  assert.equal(wr.otherOutflows, 8000);
+  assert.equal(wr.isComplete, true);
 
   // Negative preciousItems quantity blocked by rValidateAssets()
   rt.run(`regularState.assets.preciousItems = [{ particulars: 'Gold', acquisitionType: 'Purchase', quantity: -2, unit: 'Bhori', assetValue: 100000 }];`);
