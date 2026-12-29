@@ -502,3 +502,95 @@ test('Issue E: U/S 138 & U/S 130 preserved, 13 Capital Gains categories, foreign
   const stageKeys = rt.run<string[]>(`rValidateAllStages().stages.map(s => s.key)`);
   assert.deepEqual(Array.from(stageKeys), ['assessment', 'income', 'rebate', 'expenditure', 'assets', 'payment']);
 });
+
+test('PDF pp.241-242, 248, 251, 253, 258, 262: Expenditure split totals, Precious Items/Purpose/Reference fields, Tobacco Surcharge, 1st-quarter Incentive, Refundable & Net Payable', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-pdf-parity' });
+
+  // Expenditure: Lifestyle subtotal vs Tax/Charges/Interest/Env surcharge total
+  rt.run(`
+    regularState.expenditure = {
+      essentials: { 0: { amount: 8800, comment: 'Food' } },
+      accommodation: { 0: { amount: 9000 } },
+      special: { 0: { amount: 1000 }, 1: { amount: 2000 }, 2: { amount: 120 }, 3: { amount: 290 } },
+      anyOther: { 0: { amount: 430 } },
+      taxPaid: { 0: { amount: 1000 }, 1: { amount: 1000 } },
+      interestPersonalLoan: { 0: { amount: 5000 } },
+      environmentalSurcharge: { 0: { amount: 800 } },
+    };
+  `);
+  assert.equal(rt.run<number>(`rExpenditureLifestyleTotal()`), 21640);
+  assert.equal(rt.run<number>(`rExpenditureTotal()`), 29440);
+  assert.equal(rt.run<boolean>(`rValidateExpenditure().valid`), true);
+
+  // Asset / liability / source-of-fund schema additions match orig pp.247, 250, 252
+  const sectionFields = rt.run<Record<string, string[]>>(`(() => {
+    const out = {};
+    for (const s of regularAssetSections) out[s.key] = s.fields.map(f => f[1]);
+    return out;
+  })()`);
+  assert.ok(Array.from(sectionFields.preciousItems).includes('particulars'));
+  assert.ok(Array.from(sectionFields.preciousItems).includes('acquisitionType'));
+  assert.ok(Array.from(sectionFields.preciousItems).includes('quantity'));
+  assert.ok(Array.from(sectionFields.preciousItems).includes('unit'));
+  assert.ok(Array.from(sectionFields.outsideBusinessLiabilities).includes('purpose'));
+  assert.ok(Array.from(sectionFields.nonInstitutionalLiabilities).includes('purpose'));
+  assert.ok(Array.from(sectionFields.sourcesOfFund).includes('reference'));
+
+  // Negative preciousItems quantity blocked by rValidateAssets()
+  rt.run(`regularState.assets.preciousItems = [{ particulars: 'Gold', acquisitionType: 'Purchase', quantity: -2, unit: 'Bhori', assetValue: 100000 }];`);
+  assert.equal(rt.run<boolean>(`rValidateAssets().valid`), false);
+  rt.run(`regularState.assets.preciousItems[0].quantity = 2;`);
+  assert.equal(rt.run<boolean>(`rValidateAssets().valid`), true);
+
+  // Tax & Payment: tobaccoSurcharge, incentive, totalAfterIncentive, refundable & netPayable
+  rt.run(`
+    regularState.assessment.heads = ['employment'];
+    regularState.entries.employment = [];
+    regularState.payment = {
+      taxRegular: 10000,
+      tax163: 2000,
+      taxSro: 0,
+      investmentRebate: 1000,
+      surcharge: 500,
+      tobaccoSurcharge: 300,
+      environmentalSurcharge: 200,
+      delayPenaltyOther: 100,
+      incentive: 600,
+      advanceTax: 5000,
+    };
+  `);
+  const ptPay = rt.run<{
+    surchargeTotal: number;
+    totalPayable: number;
+    incentive: number;
+    totalAfterIncentive: number;
+    totalPayment: number;
+    refundable: number;
+    netPayable: number;
+    net: number;
+  }>(`rPaymentTotals()`);
+  assert.equal(ptPay.surchargeTotal, 1000); // 500 + 300 + 200
+  assert.equal(ptPay.totalPayable, 12100); // (12000 - 1000) + 1000 + 100
+  assert.equal(ptPay.incentive, 600);
+  assert.equal(ptPay.totalAfterIncentive, 11500);
+  assert.equal(ptPay.totalPayment, 5000);
+  assert.equal(ptPay.refundable, 0);
+  assert.equal(ptPay.netPayable, 6500);
+  assert.equal(ptPay.net, 6500);
+
+  // Excess payment scenario -> Refundable > 0, Net Payable = 0
+  rt.run(`regularState.payment.advanceTax = 14000;`);
+  const ptRef = rt.run<{ refundable: number; netPayable: number; net: number }>(`rPaymentTotals()`);
+  assert.equal(ptRef.refundable, 2500);
+  assert.equal(ptRef.netPayable, 0);
+  assert.equal(ptRef.net, -2500);
+
+  // Negative tobaccoSurcharge or incentive blocked by rValidatePayment()
+  rt.run(`regularState.payment.tobaccoSurcharge = -50;`);
+  assert.equal(rt.run<boolean>(`rValidatePayment().valid`), false);
+  rt.run(`regularState.payment.tobaccoSurcharge = 0; regularState.payment.incentive = -10;`);
+  assert.equal(rt.run<boolean>(`rValidatePayment().valid`), false);
+  rt.run(`regularState.payment.incentive = 600;`);
+  assert.equal(rt.run<boolean>(`rValidatePayment().valid`), true);
+});
+

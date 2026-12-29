@@ -1941,7 +1941,8 @@ try {
   assert.match(returnGridText, /IT-10B prompts selected[\s\S]*Motor car/i, 'Return View reflects selected IT-10B prompt');
   assert.match(returnGridText, /Taxpayer TIN[\s\S]*123456789012/, 'Return View reflects entered individual TIN');
   assert.ok(firstRebateName && returnGridText.includes(firstRebateName), 'Return View reflects selected rebate category');
-  assert.match(returnGridText, /Total expenditure entered[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered expenditure total');
+  assert.match(returnGridText, /Total expense relating to lifestyle[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered lifestyle expenditure total');
+  assert.match(returnGridText, /Total amount of expense and tax[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered total expense and tax');
   assert.match(returnGridText, /Records entered[\s\S]*1/, 'Return View reflects entered asset record count');
   assert.match(returnGridText, /Previous-year net wealth[\s\S]*(900,000|9,00,000|900000)/, 'Return View reflects previous-year net wealth');
   assert.match(returnGridText, /Tax-exempt income subtotal[\s\S]*850/, 'Return View distinguishes Tax-exempt income subtotal');
@@ -2617,6 +2618,26 @@ try {
       assert.equal(fb.sw <= fb.cw + 1, true, `Footer button "${fb.text}" text overflowed at ${vp.width}px (${fb.sw}>${fb.cw})`);
     }
   }
+
+  // Verify live Expenditure lifestyle vs total expense & tax, plus Tax & Payment tobacco surcharge + 1st-quarter incentive + refundable/netPayable
+  await indParityPage.setViewportSize({ width: 1440, height: 900 });
+  await indParityPage.locator('[data-act="r-step"][data-id="expenditure"]').click();
+  await indParityPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').fill('10000');
+  await indParityPage.locator('input[data-rbind="expenditure.taxPaid.0.amount"]').fill('2500');
+  assert.match(await indParityPage.locator('#r-exp-lifestyle').innerText(), /10,000/, 'live lifestyle expenditure total');
+  assert.match(await indParityPage.locator('#r-exp-total').innerText(), /12,500/, 'live total expense and tax');
+
+  await indParityPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await indParityPage.locator('input[data-rbind="payment.taxRegular"]').waitFor();
+  await indParityPage.locator('input[data-rbind="payment.taxRegular"]').fill('10000');
+  await indParityPage.locator('input[data-rbind="payment.tobaccoSurcharge"]').fill('500');
+  await indParityPage.locator('input[data-rbind="payment.incentive"]').fill('1000');
+  await indParityPage.locator('input[data-rbind="payment.advanceTax"]').fill('12000');
+  assert.match(await indParityPage.locator('#r-payment-surchargeTotal').innerText(), /500/, 'tobacco surcharge included in surchargeTotal');
+  assert.match(await indParityPage.locator('#r-payment-out-incentive').innerText(), /1,000/, 'incentive output updates live to 1,000');
+  assert.match(await indParityPage.locator('#r-payment-totalAfterIncentive').innerText(), /9,500/, 'totalAfterIncentive = 10,500 - 1,000');
+  assert.match(await indParityPage.locator('#r-payment-refundable').innerText(), /2,500/, 'refundable = 12,000 - 9,500');
+  assert.match(await indParityPage.locator('#r-payment-netPayable').innerText(), /0/, 'netPayable = 0 when refundable > 0');
 
   assert.deepEqual(indParityErrors, []);
   await indParityContext.close();
