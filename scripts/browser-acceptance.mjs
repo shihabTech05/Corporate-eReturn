@@ -1496,6 +1496,7 @@ try {
   await indRegPage.locator('input[data-rhead="business"]').check();
   await indRegPage.locator('input[data-rhead="financialAssets"]').check();
   await indRegPage.locator('input[data-rhead="otherSources"]').check();
+  await indRegPage.locator('input[data-rbool="foreign"]').check();
   await indRegPage.locator('input[data-rbool="firm"]').check();
   await indRegPage.locator('input[data-rbool="it10bMotorCar"]').check();
   await indRegPage.locator('input[data-rbind="assessment.csr"][value="No"]').check();
@@ -1508,6 +1509,22 @@ try {
   await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('123456789012');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(100);
+
+  // Foreign-income details persist without treating foreign tax paid as TDS.
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="foreign"]').first().click();
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.country"]').fill('Canada');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.source"]').fill('Consulting');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignEmployer"]').fill('Example Company');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('-1');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'negative foreign tax blocks advancing');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('45');
+  assert.equal(await indRegPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '0', 'foreign tax paid is not treated as a local TDS credit');
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignEmployer"]').inputValue(), 'Example Company', 'foreign employer survives reload');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').inputValue(), '45', 'foreign tax paid survives reload');
 
   // Add Employment entry, Add More allowance, Non-Cash Vehicle facility
   await indRegPage.locator('[data-act="r-income"][data-id="employment"]').click();
