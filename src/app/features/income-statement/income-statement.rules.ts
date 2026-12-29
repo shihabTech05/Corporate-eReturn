@@ -4,6 +4,7 @@ import {
   StatementManageFieldOption,
 } from '../audited-accounts/shared/statement-line.models';
 import { calculateGeneralBreakdownTotals } from '../balance-sheet/balance-sheet.rules';
+import type { NotePeriodTotalsMap } from '../notes/notes.rules';
 import {
   IncomeStatementBlock,
   IncomeStatementBlockId,
@@ -25,7 +26,12 @@ export function isIncomeRowComputedFromChildren(row: StatementAccountRow): boole
 
 export function getEffectiveIncomeRowAmounts(
   row: StatementAccountRow,
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): { current: number; prior: number } {
+  const nested = nestedChildTotals?.get(row.id);
+  if (nested) {
+    return { current: nested.current, prior: nested.prior };
+  }
   if (!isIncomeRowComputedFromChildren(row)) {
     return {
       current: row.currentAmount,
@@ -57,12 +63,15 @@ export function findRevenueRow(
  * Computes the effective current-period turnover from Income Statement blocks,
  * honoring calculated breakdown children when enabled on the Revenue row.
  */
-export function resolveLiveTurnover(blocks: readonly IncomeStatementBlock[]): number {
+export function resolveLiveTurnover(
+  blocks: readonly IncomeStatementBlock[],
+  nestedChildTotals?: NotePeriodTotalsMap,
+): number {
   const revRow = findRevenueRow(blocks);
   if (!revRow) {
     return 0;
   }
-  return getEffectiveIncomeRowAmounts(revRow).current;
+  return getEffectiveIncomeRowAmounts(revRow, nestedChildTotals).current;
 }
 
 /**
@@ -75,6 +84,7 @@ export function resolveLiveTurnover(blocks: readonly IncomeStatementBlock[]): nu
  */
 export function calculateIncomeStatementTotals(
   blocks: readonly IncomeStatementBlock[],
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): IncomeStatementTotalsSummary {
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const blockDeltas: Record<IncomeStatementBlockId, { current: number; prior: number }> = {
@@ -102,7 +112,7 @@ export function calculateIncomeStatementTotals(
 
     if (block) {
       for (const row of block.rows) {
-        const amounts = getEffectiveIncomeRowAmounts(row);
+        const amounts = getEffectiveIncomeRowAmounts(row, nestedChildTotals);
         deltaCur += amounts.current;
         deltaPri += amounts.prior;
       }

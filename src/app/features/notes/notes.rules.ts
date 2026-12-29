@@ -254,3 +254,87 @@ export function calculateChildSummaryTotals(
     prior: Object.is(prior, -0) ? 0 : prior,
   };
 }
+
+export type NotePeriodTotalsMap = ReadonlyMap<
+  string,
+  { readonly current: number; readonly prior: number }
+>;
+
+/**
+ * Computes recursive signed totals for every parentId referenced by standalone notes.
+ * Parents with children roll up strictly from their descendants (no double counting).
+ * Guarded against malformed cyclic parentId chains.
+ */
+export function buildNestedStandaloneChildTotals(
+  notes: readonly StandaloneNoteItem[],
+): NotePeriodTotalsMap {
+  if (notes.length === 0) {
+    return new Map();
+  }
+
+  const childrenByParentId = new Map<string, StandaloneNoteItem[]>();
+  for (const note of notes) {
+    if (!note.parentId) {
+      continue;
+    }
+    const list = childrenByParentId.get(note.parentId);
+    if (list) {
+      list.push(note);
+    } else {
+      childrenByParentId.set(note.parentId, [note]);
+    }
+  }
+
+  if (childrenByParentId.size === 0) {
+    return new Map();
+  }
+
+  const computeEffective = (
+    note: StandaloneNoteItem,
+    visiting: Set<string>,
+  ): { current: number; prior: number } => {
+    if (visiting.has(note.id)) {
+      return { current: 0, prior: 0 };
+    }
+    const kids = childrenByParentId.get(note.id);
+    if (!kids || kids.length === 0) {
+      return {
+        current: Number.isFinite(note.currentAmount) ? note.currentAmount : 0,
+        prior: Number.isFinite(note.priorAmount) ? note.priorAmount : 0,
+      };
+    }
+
+    visiting.add(note.id);
+    let current = 0;
+    let prior = 0;
+    for (const kid of kids) {
+      const amounts = computeEffective(kid, visiting);
+      current += amounts.current;
+      prior += amounts.prior;
+    }
+    visiting.delete(note.id);
+    return {
+      current: Object.is(current, -0) ? 0 : current,
+      prior: Object.is(prior, -0) ? 0 : prior,
+    };
+  };
+
+  const totals = new Map<string, { readonly current: number; readonly prior: number }>();
+  for (const [parentId, directChildren] of childrenByParentId.entries()) {
+    const visiting = new Set<string>([parentId]);
+    let current = 0;
+    let prior = 0;
+    for (const child of directChildren) {
+      const amounts = computeEffective(child, visiting);
+      current += amounts.current;
+      prior += amounts.prior;
+    }
+    totals.set(parentId, {
+      current: Object.is(current, -0) ? 0 : current,
+      prior: Object.is(prior, -0) ? 0 : prior,
+    });
+  }
+
+  return totals;
+}
+

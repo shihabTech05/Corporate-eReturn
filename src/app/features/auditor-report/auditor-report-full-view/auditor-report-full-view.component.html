@@ -626,10 +626,10 @@
                           </tbody>
                         </table>
                       </div>
-                    } @else if (entry.node.source !== 'standalone') {
+                    } @else if (entry.node.source !== 'standalone' || entry.node.currentAmount !== 0 || entry.node.priorAmount !== 0) {
                       <div class="small er-tabular text-secondary">
-                        Current Period: <strong class="text-dark">{{ entry.node.currentAmount | bdCurrency }}</strong>
-                        · Prior Period: <strong class="text-dark">{{ entry.node.priorAmount | bdCurrency }}</strong>
+                        Current Period: <strong [class.text-danger]="entry.node.currentAmount < 0" [class.text-dark]="entry.node.currentAmount >= 0">{{ entry.node.currentAmount | bdCurrency }}</strong>
+                        · Prior Period: <strong [class.text-danger]="entry.node.priorAmount < 0" [class.text-dark]="entry.node.priorAmount >= 0">{{ entry.node.priorAmount | bdCurrency }}</strong>
                       </div>
                     }
                   </article>

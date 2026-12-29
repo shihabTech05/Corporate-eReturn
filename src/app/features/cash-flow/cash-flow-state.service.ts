@@ -13,6 +13,8 @@ import {
   StatementManageFieldOption,
 } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
+import { NotesStateService } from '../notes/notes-state.service';
+import { buildNestedStandaloneChildTotals, NotePeriodTotalsMap } from '../notes/notes.rules';
 import { createEmptyCashFlowData, createPadmaCashFlowData } from './cash-flow.mock-data';
 import {
   CashFlowGroup,
@@ -25,11 +27,16 @@ import { calculateCashFlowTotals, isCashFlowRowComputed } from './cash-flow.rule
 @Injectable({ providedIn: 'root' })
 export class CashFlowStateService {
   private readonly businessState = inject(BusinessStateService);
+  private readonly notesState = inject(NotesStateService);
   private readonly shell = inject(ShellStateService);
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, CashFlowWorkspaceData>>>({});
+
+  readonly nestedNoteTotals = computed<NotePeriodTotalsMap>(() =>
+    buildNestedStandaloneChildTotals(this.notesState.activeData()?.notes ?? []),
+  );
 
   private isValidWorkspaceShape(candidate: unknown): candidate is CashFlowWorkspaceData {
     if (!candidate || typeof candidate !== 'object') {
@@ -83,7 +90,7 @@ export class CashFlowStateService {
 
   readonly totals = computed<CashFlowTotalsSummary | null>(() => {
     const data = this.activeData();
-    return data ? calculateCashFlowTotals(data.groups) : null;
+    return data ? calculateCashFlowTotals(data.groups, this.nestedNoteTotals()) : null;
   });
 
   readonly hasAnyLineItems = computed<boolean>(() => {
@@ -138,7 +145,11 @@ export class CashFlowStateService {
         return {
           ...group,
           rows: group.rows.map((row) => {
-            if (row.id !== rowId || isCashFlowRowComputed(row)) {
+            if (
+              row.id !== rowId ||
+              isCashFlowRowComputed(row) ||
+              this.nestedNoteTotals().has(row.id)
+            ) {
               return row;
             }
             return period === 'current'
@@ -161,7 +172,11 @@ export class CashFlowStateService {
         return {
           ...group,
           rows: group.rows.map((row) => {
-            if (row.id !== rowId || isCashFlowRowComputed(row)) {
+            if (
+              row.id !== rowId ||
+              isCashFlowRowComputed(row) ||
+              this.nestedNoteTotals().has(row.id)
+            ) {
               return row;
             }
             if (period === 'current') {

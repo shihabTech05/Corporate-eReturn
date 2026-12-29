@@ -93,7 +93,7 @@ export class CashFlowViewComponent {
     if (!bs || !cfTotals) {
       return null;
     }
-    const bsCash = getBalanceSheetCashTotal(bs.groups);
+    const bsCash = getBalanceSheetCashTotal(bs.groups, this.bsState.nestedNoteTotals());
     if (!bsCash.hasCashLine) {
       return null;
     }
@@ -194,11 +194,11 @@ export class CashFlowViewComponent {
   }
 
   isComputedRow(row: StatementAccountRow): boolean {
-    return isCashFlowRowComputed(row);
+    return isCashFlowRowComputed(row) || this.cfState.nestedNoteTotals().has(row.id);
   }
 
   getRowAmounts(row: StatementAccountRow): { current: number; prior: number } {
-    return getEffectiveCashFlowRowAmounts(row);
+    return getEffectiveCashFlowRowAmounts(row, this.cfState.nestedNoteTotals());
   }
 
   getDisplaySign(row: StatementAccountRow, period: 'current' | 'prior'): '+' | '-' {

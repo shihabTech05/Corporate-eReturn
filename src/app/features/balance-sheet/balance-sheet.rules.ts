@@ -7,6 +7,7 @@ import {
   validateDepreciationRate,
   validateUniqueNoteMapping,
 } from '../../core/utils/financial-rules';
+import type { NotePeriodTotalsMap } from '../notes/notes.rules';
 import {
   BalanceSheetAccountRow,
   BalanceSheetGroup,
@@ -207,11 +208,17 @@ export function validatePpeRows(
 
 /**
  * Returns the effective current and prior amounts for a single account row.
- * Child-driven parent rows automatically compute their net values.
+ * Nested standalone child notes take precedence over row scalars or breakdown rows (no double counting).
+ * Otherwise, child-driven parent rows automatically compute their net values.
  */
 export function getEffectiveRowAmounts(
   row: BalanceSheetAccountRow,
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): { current: number; prior: number } {
+  const nested = nestedChildTotals?.get(row.id);
+  if (nested) {
+    return { current: nested.current, prior: nested.prior };
+  }
   if (!isRowComputedFromChildren(row)) {
     return {
       current: row.currentAmount,
@@ -330,7 +337,10 @@ export function validateShareholderRows(
  * Computes totals for a single Balance Sheet group (either from its itemized rows
  * or from its aggregate summary figures if no rows are configured).
  */
-export function calculateGroupTotals(group: BalanceSheetGroup): { current: number; prior: number } {
+export function calculateGroupTotals(
+  group: BalanceSheetGroup,
+  nestedChildTotals?: NotePeriodTotalsMap,
+): { current: number; prior: number } {
   if (group.usesAggregateSummary && group.rows.length === 0) {
     return {
       current: group.aggregateCurrent,
@@ -341,7 +351,7 @@ export function calculateGroupTotals(group: BalanceSheetGroup): { current: numbe
   let current = 0;
   let prior = 0;
   for (const row of group.rows) {
-    const amounts = getEffectiveRowAmounts(row);
+    const amounts = getEffectiveRowAmounts(row, nestedChildTotals);
     current += amounts.current;
     prior += amounts.prior;
   }
@@ -358,6 +368,7 @@ export function calculateGroupTotals(group: BalanceSheetGroup): { current: numbe
  */
 export function calculateBalanceSheetTotals(
   groups: readonly BalanceSheetGroup[],
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): BalanceSheetTotalsSummary {
   const groupTotals: Record<BalanceSheetGroupId, { current: number; prior: number }> = {
     'non-current-asset': { current: 0, prior: 0 },
@@ -368,7 +379,7 @@ export function calculateBalanceSheetTotals(
   };
 
   for (const group of groups) {
-    groupTotals[group.id] = calculateGroupTotals(group);
+    groupTotals[group.id] = calculateGroupTotals(group, nestedChildTotals);
   }
 
   const totalAssetsCurrent =
@@ -508,6 +519,7 @@ export function findPopulatedRemovedFields(
  */
 export function getBalanceSheetCashTotal(
   groups: readonly BalanceSheetGroup[],
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): { current: number; prior: number; hasCashLine: boolean } {
   let current = 0;
   let prior = 0;
@@ -520,7 +532,7 @@ export function getBalanceSheetCashTotal(
         key === 'cash in hand' ||
         key === 'cash and cash equivalents'
       ) {
-        const eff = getEffectiveRowAmounts(row);
+        const eff = getEffectiveRowAmounts(row, nestedChildTotals);
         current += eff.current;
         prior += eff.prior;
         hasCashLine = true;

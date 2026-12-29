@@ -4,6 +4,7 @@ import {
   StatementManageFieldOption,
 } from '../audited-accounts/shared/statement-line.models';
 import { calculateGeneralBreakdownTotals } from '../balance-sheet/balance-sheet.rules';
+import type { NotePeriodTotalsMap } from '../notes/notes.rules';
 import { CashFlowGroup, CashFlowGroupId, CashFlowTotalsSummary } from './cash-flow.models';
 
 export function isCashFlowRowComputed(row: StatementAccountRow): boolean {
@@ -12,7 +13,12 @@ export function isCashFlowRowComputed(row: StatementAccountRow): boolean {
 
 export function getEffectiveCashFlowRowAmounts(
   row: StatementAccountRow,
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): { current: number; prior: number } {
+  const nested = nestedChildTotals?.get(row.id);
+  if (nested) {
+    return { current: nested.current, prior: nested.prior };
+  }
   if (!isCashFlowRowComputed(row)) {
     return {
       current: row.currentAmount,
@@ -22,7 +28,10 @@ export function getEffectiveCashFlowRowAmounts(
   return calculateGeneralBreakdownTotals(row.generalRows);
 }
 
-export function calculateCashFlowGroupTotal(group: CashFlowGroup): { current: number; prior: number } {
+export function calculateCashFlowGroupTotal(
+  group: CashFlowGroup,
+  nestedChildTotals?: NotePeriodTotalsMap,
+): { current: number; prior: number } {
   if (group.usesAggregateSummary && group.rows.length === 0) {
     return {
       current: group.aggregateCurrent,
@@ -33,7 +42,7 @@ export function calculateCashFlowGroupTotal(group: CashFlowGroup): { current: nu
   let current = 0;
   let prior = 0;
   for (const row of group.rows) {
-    const amounts = getEffectiveCashFlowRowAmounts(row);
+    const amounts = getEffectiveCashFlowRowAmounts(row, nestedChildTotals);
     current += amounts.current;
     prior += amounts.prior;
   }
@@ -53,6 +62,7 @@ export function calculateCashFlowGroupTotal(group: CashFlowGroup): { current: nu
  */
 export function calculateCashFlowTotals(
   groups: readonly CashFlowGroup[],
+  nestedChildTotals?: NotePeriodTotalsMap,
 ): CashFlowTotalsSummary {
   const groupTotals: Record<CashFlowGroupId, { current: number; prior: number }> = {
     operating: { current: 0, prior: 0 },
@@ -63,7 +73,7 @@ export function calculateCashFlowTotals(
   };
 
   for (const group of groups) {
-    groupTotals[group.id] = calculateCashFlowGroupTotal(group);
+    groupTotals[group.id] = calculateCashFlowGroupTotal(group, nestedChildTotals);
   }
 
   const dCur =

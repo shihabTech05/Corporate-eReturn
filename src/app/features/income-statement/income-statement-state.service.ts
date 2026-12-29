@@ -13,6 +13,8 @@ import {
   StatementManageFieldOption,
 } from '../audited-accounts/shared/statement-line.models';
 import { BusinessStateService } from '../business/business-state.service';
+import { NotesStateService } from '../notes/notes-state.service';
+import { buildNestedStandaloneChildTotals, NotePeriodTotalsMap } from '../notes/notes.rules';
 import {
   createEmptyIncomeStatementData,
   createPadmaIncomeStatementData,
@@ -33,11 +35,16 @@ import {
 @Injectable({ providedIn: 'root' })
 export class IncomeStatementStateService {
   private readonly businessState = inject(BusinessStateService);
+  private readonly notesState = inject(NotesStateService);
   private readonly shell = inject(ShellStateService);
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, IncomeStatementWorkspaceData>>>({});
+
+  readonly nestedNoteTotals = computed<NotePeriodTotalsMap>(() =>
+    buildNestedStandaloneChildTotals(this.notesState.activeData()?.notes ?? []),
+  );
 
   private isValidWorkspaceShape(candidate: unknown): candidate is IncomeStatementWorkspaceData {
     if (!candidate || typeof candidate !== 'object') {
@@ -94,7 +101,7 @@ export class IncomeStatementStateService {
 
   readonly totals = computed<IncomeStatementTotalsSummary | null>(() => {
     const data = this.activeData();
-    return data ? calculateIncomeStatementTotals(data.blocks) : null;
+    return data ? calculateIncomeStatementTotals(data.blocks, this.nestedNoteTotals()) : null;
   });
 
   readonly hasAnyNonZeroValues = computed<boolean>(() => {
@@ -217,7 +224,11 @@ export class IncomeStatementStateService {
         return {
           ...block,
           rows: block.rows.map((row) => {
-            if (row.id !== rowId || isIncomeRowComputedFromChildren(row)) {
+            if (
+              row.id !== rowId ||
+              isIncomeRowComputedFromChildren(row) ||
+              this.nestedNoteTotals().has(row.id)
+            ) {
               return row;
             }
             return period === 'current'
@@ -244,7 +255,11 @@ export class IncomeStatementStateService {
         return {
           ...block,
           rows: block.rows.map((row) => {
-            if (row.id !== rowId || isIncomeRowComputedFromChildren(row)) {
+            if (
+              row.id !== rowId ||
+              isIncomeRowComputedFromChildren(row) ||
+              this.nestedNoteTotals().has(row.id)
+            ) {
               return row;
             }
             if (period === 'current') {

@@ -154,7 +154,7 @@ export class AuditorReportFullViewComponent {
   }
 
   protected getBsRowAmounts(row: BalanceSheetAccountRow): { current: number; prior: number } {
-    return getEffectiveRowAmounts(row);
+    return getEffectiveRowAmounts(row, this.bsState.nestedNoteTotals());
   }
 
   protected getGeneralRowAmounts(row: GeneralBreakdownRow): { current: number; prior: number } {
@@ -183,7 +183,7 @@ export class AuditorReportFullViewComponent {
   }
 
   protected getIsRowAmounts(row: StatementAccountRow): { current: number; prior: number } {
-    return getEffectiveIncomeRowAmounts(row);
+    return getEffectiveIncomeRowAmounts(row, this.isState.nestedNoteTotals());
   }
 
   protected getIsCumulative(blockId: IncomeStatementBlockId): { current: number; prior: number } {
@@ -195,7 +195,7 @@ export class AuditorReportFullViewComponent {
   }
 
   protected getCfRowAmounts(row: StatementAccountRow): { current: number; prior: number } {
-    return getEffectiveCashFlowRowAmounts(row);
+    return getEffectiveCashFlowRowAmounts(row, this.cfState.nestedNoteTotals());
   }
 
   protected getEqCellValue(row: EquityMovementRow, colId: string): number {

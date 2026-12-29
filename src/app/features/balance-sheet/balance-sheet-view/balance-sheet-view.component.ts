@@ -156,11 +156,11 @@ export class BalanceSheetViewComponent {
   }
 
   isComputedRow(row: BalanceSheetAccountRow): boolean {
-    return isRowComputedFromChildren(row);
+    return isRowComputedFromChildren(row) || this.bsState.nestedNoteTotals().has(row.id);
   }
 
   getRowAmounts(row: BalanceSheetAccountRow): { current: number; prior: number } {
-    return getEffectiveRowAmounts(row);
+    return getEffectiveRowAmounts(row, this.bsState.nestedNoteTotals());
   }
 
   onDirectAmountChange(

@@ -57,7 +57,7 @@ export class IncomeComputationStateService {
       return { turnover: 0, netProfitBeforeTax: 0 };
     }
     return {
-      turnover: resolveLiveTurnover(isData.blocks),
+      turnover: resolveLiveTurnover(isData.blocks, this.incomeStatementState.nestedNoteTotals()),
       netProfitBeforeTax: isTotals.profitBeforeTax.current,
     };
   });
@@ -235,7 +235,10 @@ export class IncomeComputationStateService {
     if (!isData || !isTotals) {
       return;
     }
-    const turnover = resolveLiveTurnover(isData.blocks);
+    const turnover = resolveLiveTurnover(
+      isData.blocks,
+      this.incomeStatementState.nestedNoteTotals(),
+    );
     const netProfitBeforeTax = isTotals.profitBeforeTax.current;
 
     this.updateActiveWorkspace((data) => ({

@@ -176,11 +176,11 @@ export class IncomeStatementViewComponent {
   }
 
   isComputedRow(row: StatementAccountRow): boolean {
-    return isIncomeRowComputedFromChildren(row);
+    return isIncomeRowComputedFromChildren(row) || this.isState.nestedNoteTotals().has(row.id);
   }
 
   getRowAmounts(row: StatementAccountRow): { current: number; prior: number } {
-    return getEffectiveIncomeRowAmounts(row);
+    return getEffectiveIncomeRowAmounts(row, this.isState.nestedNoteTotals());
   }
 
   getDisplaySign(row: StatementAccountRow, period: 'current' | 'prior'): '+' | '-' {

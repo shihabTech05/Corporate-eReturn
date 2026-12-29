@@ -8,6 +8,8 @@ import {
   resolveWorkspaceSlice,
 } from '../../core/state/workspace-slice.rules';
 import { BusinessStateService } from '../business/business-state.service';
+import { NotesStateService } from '../notes/notes-state.service';
+import { buildNestedStandaloneChildTotals, NotePeriodTotalsMap } from '../notes/notes.rules';
 import {
   createEmptyBalanceSheetData,
   createPadmaBalanceSheetData,
@@ -29,11 +31,16 @@ import {
 @Injectable({ providedIn: 'root' })
 export class BalanceSheetStateService {
   private readonly businessState = inject(BusinessStateService);
+  private readonly notesState = inject(NotesStateService);
   private readonly shell = inject(ShellStateService);
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
   private readonly store = signal<Readonly<Record<string, BalanceSheetWorkspaceData>>>({});
+
+  readonly nestedNoteTotals = computed<NotePeriodTotalsMap>(() =>
+    buildNestedStandaloneChildTotals(this.notesState.activeData()?.notes ?? []),
+  );
 
   private isValidWorkspaceShape(candidate: unknown): candidate is BalanceSheetWorkspaceData {
     if (!candidate || typeof candidate !== 'object') {
@@ -87,7 +94,7 @@ export class BalanceSheetStateService {
 
   readonly totals = computed<BalanceSheetTotalsSummary | null>(() => {
     const data = this.activeData();
-    return data ? calculateBalanceSheetTotals(data.groups) : null;
+    return data ? calculateBalanceSheetTotals(data.groups, this.nestedNoteTotals()) : null;
   });
 
   readonly hasAnyLineItems = computed<boolean>(() => {
@@ -142,7 +149,11 @@ export class BalanceSheetStateService {
         return {
           ...group,
           rows: group.rows.map((row) => {
-            if (row.id !== rowId || isRowComputedFromChildren(row)) {
+            if (
+              row.id !== rowId ||
+              isRowComputedFromChildren(row) ||
+              this.nestedNoteTotals().has(row.id)
+            ) {
               return row;
             }
             return period === 'current'
@@ -169,7 +180,11 @@ export class BalanceSheetStateService {
         return {
           ...group,
           rows: group.rows.map((row) => {
-            if (row.id !== rowId || isRowComputedFromChildren(row)) {
+            if (
+              row.id !== rowId ||
+              isRowComputedFromChildren(row) ||
+              this.nestedNoteTotals().has(row.id)
+            ) {
               return row;
             }
             if (period === 'current') {
