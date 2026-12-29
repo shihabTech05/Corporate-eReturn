@@ -1564,6 +1564,53 @@ try {
   await indRegPage.waitForTimeout(60);
   assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').count(), 0, 'soleOwner = Yes hides and resets ownershipShare');
 
+  // A house can contain both residential and commercial rent in one draft.
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="rent"]').click();
+  await indRegPage.locator('select[data-rbind="entries.rent.1.propertyType"]').selectOption('House Property');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialAreaRentedOut"]').fill('120');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialAreaRentedOut"]').fill('80');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialTotalRent"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialTotalRent"]').fill('500');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.1.netTotalRent"]').inputValue(), '1500', 'mixed-use net total combines both entered rent totals');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialRentalMonths"]').fill('13');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'invalid commercial rental period blocks advancing');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialRentalMonths"]').fill('11');
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await indRegPage.locator('.r-form-group-button').filter({ hasText: 'House Property' }).click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.1.residentialAreaRentedOut"]').inputValue(), '120', 'residential area survives reload');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.1.commercialAreaRentedOut"]').inputValue(), '80', 'commercial area survives reload');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.1.netTotalRent"]').inputValue(), '1500', 'mixed-use total survives reload');
+
+  // Legacy single-use drafts migrate their existing values without replacing
+  // their previously saved aggregate; only a later edit recalculates it.
+  await indRegPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const contextKey = Object.keys(envelope.contexts).find((key) => key.startsWith('individual|'));
+    envelope.contexts[contextKey].entries.rent.push({
+      id: 'legacy-rent-check', propertyType: 'House Property', useType: 'Residential',
+      annualRent: '700', totalRent: '600', netTotalRent: '550',
+    });
+    envelope.contexts[contextKey].entries.rent.push({
+      id: 'legacy-rent-unassigned', propertyType: 'House Property', useType: '',
+      areaRentedOut: '25', netTotalRent: '30',
+    });
+    localStorage.setItem(key, JSON.stringify(envelope));
+  });
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await indRegPage.locator('.r-form-group-button').filter({ hasText: 'House Property' }).click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="rent|2"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.2.residentialAnnualRent"]').inputValue(), '700', 'legacy residential amount is retained');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.2.netTotalRent"]').inputValue(), '550', 'legacy aggregate is not silently recalculated');
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="rent|3"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.areaRentedOut"]').inputValue(), '25', 'unassigned legacy values remain visible');
+  await indRegPage.locator('select[data-rbind="entries.rent.3.useType"]').selectOption('Commercial');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.commercialAreaRentedOut"]').inputValue(), '25', 'user-assigned legacy values move to the selected use');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.netTotalRent"]').inputValue(), '30', 'unassigned legacy aggregate is preserved');
+
   // Verify Agriculture conditional fields & observed staging calculations (ER5 F042-F051)
   await indRegPage.locator('[data-act="r-income"][data-id="agriculture"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="agriculture"]').first().click();
