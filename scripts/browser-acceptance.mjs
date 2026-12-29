@@ -1142,6 +1142,7 @@ try {
 
   // 5. EN / BN language persistence across reload, /home, and return to portal
   await dsPage.goto(base);
+  await dsPage.locator('.tp-service-grid').waitFor();
   await dsPage.locator('.tp-language').click();
   await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
   // The document language is updated synchronously; Angular may render the
@@ -1498,11 +1499,13 @@ try {
   await indRegPage.locator('input[data-rhead="otherSources"]').check();
   await indRegPage.locator('input[data-rbool="foreign"]').check();
   await indRegPage.locator('input[data-rbool="firm"]').check();
+  await indRegPage.locator('input[data-rbool="foreign"]').check();
+  await indRegPage.locator('input[data-rbool="voluntary"]').check();
   await indRegPage.locator('input[data-rbool="it10bMotorCar"]').check();
   await indRegPage.locator('input[data-rbind="assessment.csr"][value="No"]').check();
   await indRegPage.locator('input[data-rbind="assessment.donation6"][value="Yes"]').check();
   await indRegPage.locator('input[data-rbind="assessment.sit"][value="No"]').check();
-  await indRegPage.locator('input[data-rbind="assessment.exempt"][value="No"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.exempt"][value="Yes"]').check();
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('[data-act="r-income"][data-id="employment"]').count(), 0, 'invalid 5-digit optional TIN blocks advancing from Assessment');
@@ -1564,6 +1567,28 @@ try {
   await indRegPage.waitForTimeout(60);
   assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').count(), 0, 'soleOwner = Yes hides and resets ownershipShare');
 
+  // Verify Mixed-Use House Property simultaneous Residential + Commercial calculation and 0..12 rental period gating (Rev 21)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="rent"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.rent.1.personalArea"]').fill('50');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialAreaRentedOut"]').fill('100');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialRentalMonths"]').fill('13');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Rent residentialRentalMonths > 12 blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialRentalMonths"]').fill('10');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialRentReceived"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialChargePaidByTenant"]').fill('100');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialAreaRentedOut"]').fill('200');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialRentalMonths"]').fill('10');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialRentReceived"]').fill('2000');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialChargePaidByTenant"]').fill('200');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-residentialTotalRent').inputValue(), '1100', 'House Property residential total rent = 1000 + 100 = 1100');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-commercialTotalRent').inputValue(), '2200', 'House Property commercial total rent = 2000 + 200 = 2200');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-totalArea').inputValue(), '350', 'House Property total area = 50 + 100 + 200 = 350');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-netTotalRent').inputValue(), '3300', 'House Property net total rent = 1100 + 2200 = 3300');
+  assert.equal(await indRegPage.locator('#r-sit-section').count(), 0, 'SIT section stays hidden while assessment.sit is No');
+
   // Verify Agriculture conditional fields & observed staging calculations (ER5 F042-F051)
   await indRegPage.locator('[data-act="r-income"][data-id="agriculture"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="agriculture"]').first().click();
@@ -1620,6 +1645,21 @@ try {
   await indRegPage.locator('[data-act="r-income"][data-id="business"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="business"]').first().click();
   await indRegPage.waitForTimeout(80);
+  const bizTdsOptions = await indRegPage
+    .locator('select[data-rbind="entries.business.0.tdsCategory"] option')
+    .evaluateAll((opts) => opts.map((o) => o.textContent?.trim()));
+  for (const expectedTds of [
+    'C & F Agency (TDS U/S 122)',
+    'Export (TDS U/S 123)',
+    'Foreign Income Agent Services (TDS U/S 124)',
+    'Real State or Land Development Business (TDS U/S 126)',
+    'Shipping Business (TDS U/S 132)',
+    'Any other Business / Service / Profession (with TDS)',
+    'Commercial Motor Vehicle U/S 130',
+    'Inland Shipping U/S 139',
+  ]) {
+    assert.ok(bizTdsOptions.includes(expectedTds), `Business TDS select includes "${expectedTds}"`);
+  }
   await indRegPage.locator('input[data-rbind="entries.business.0.turnover"]').fill('1000');
   await indRegPage.locator('input[data-rbind="entries.business.0.costOfGoodsSold"]').fill('400');
   assert.equal(await indRegPage.locator('#r-entries-business-0-grossProfit').inputValue(), '600', 'Business gross profit = 1000 - 400 = 600');
@@ -1629,6 +1669,19 @@ try {
   assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '400', 'Business net profit after dep 150 + amort 50 = 400');
   await indRegPage.locator('input[data-rbind="entries.business.0.tds"]').fill('75');
   assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '400', 'Business TDS 75 preserves net profit 400');
+
+  // Verify Business category-specific sub-fields (Agro sub-type & Reduced Tax Rate taxableIncome)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="business"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.business.1.businessCategory"]').selectOption('Certain Sources of Agro-Business Income');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('select[data-rbind="entries.business.1.agroSubType"]').count(), 1, 'Agro-Business category reveals agroSubType select');
+  await indRegPage.locator('select[data-rbind="entries.business.1.businessCategory"]').selectOption('Income Subject to Reduced Tax Rate');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.business.1.turnover"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.business.1.costOfGoodsSold"]').fill('400');
+  await indRegPage.locator('input[data-rbind="entries.business.1.exemptIncome"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-business-1-taxableIncome').inputValue(), '500', 'Reduced-rate Business taxableIncome = 600 - 100 = 500');
 
   // Verify Financial Assets Bank/FI net & Reduced-Rate net/taxable calculations (Audit v119)
   await indRegPage.locator('[data-act="r-income"][data-id="financialAssets"]').click();
@@ -1649,13 +1702,88 @@ try {
   assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-netIncome').inputValue(), '850', 'Reduced-rate Financial Asset net = 850');
   assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-taxableIncome').inputValue(), '750', 'Reduced-rate Financial Asset taxable = 750');
 
-  // Verify Other Sources Royalty live net calculation (Audit v119)
+  // Verify Other Sources Royalty live net calculation & Joint Venture/Profit Share (Audit v119)
   await indRegPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
   await indRegPage.waitForTimeout(80);
   await indRegPage.locator('input[data-rbind="entries.otherSources.0.grossAmountReceived"]').fill('1000');
   await indRegPage.locator('input[data-rbind="entries.otherSources.0.relatedExpenses"]').fill('150');
   assert.equal(await indRegPage.locator('input[data-rbind="entries.otherSources.0.netIncome"]').inputValue(), '850', 'Royalty gross 1000 - expense 150 auto-computes net 850');
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="otherSources"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.otherSources.1.type"]').selectOption('Joint Venture/Profit Share');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.otherSources.1.shareOfProfit"]').fill('420');
+  assert.equal(await indRegPage.locator('.r-entry .r-inline-total strong').first().innerText(), '420', 'Joint Venture shareOfProfit updates entry total to 420');
+
+  // Verify Tax-Exempt Income 11 branches (Universal Pension live net & 6th Schedule Paragraph 15 firm fields)
+  await indRegPage.locator('[data-act="r-income"][data-id="exempt"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="exempt"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.exempt.0.type"]').selectOption('Universal Pension Scheme');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.exempt.0.grossInterest"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.exempt.0.relatedExpenses"]').fill('150');
+  assert.equal(await indRegPage.locator('#r-entries-exempt-0-amount').inputValue(), '850', 'Universal Pension Scheme computes net 1000 - 150 = 850');
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="exempt"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.exempt.1.type"]').selectOption('Other Exemption under 6th Schedule Part 1');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.exempt.1.paragraph"]').selectOption('Paragraph 15');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmName"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm name field');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmTin"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm TIN field');
+
+  // Verify Foreign Income country select + readonly Foreign Income unaffected by foreignTaxPaid & Tax-Exempt subtotal distinction (Rev 21)
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="foreign"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.foreign.0.country"]').selectOption('United Kingdom');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.grossForeignIncome"]').fill('5000');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('500');
+  assert.equal(await indRegPage.locator('#r-entries-foreign-0-foreignIncome').inputValue(), '5000', 'Foreign Income readonly field mirrors grossForeignIncome = 5000');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('800');
+  assert.equal(await indRegPage.locator('#r-entries-foreign-0-foreignIncome').inputValue(), '5000', 'Foreign Income readonly field remains 5000 when foreignTaxPaid changes to 800');
+  assert.equal(await indRegPage.locator('[data-r-exempt-total]').innerText(), '850', 'Tax-exempt income subtotal displays 850 separately');
+  assert.notEqual(
+    await indRegPage.locator('[data-r-taxable-total]').innerText(),
+    await indRegPage.locator('[data-r-declared-total]').innerText(),
+    'Taxable income subtotal is distinguished from total declared income when tax-exempt income is present',
+  );
+  await indRegPage.locator('[data-act="r-income"][data-id="voluntary"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="voluntary"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.voluntary.0.sourceHead"]').selectOption('Business or Profession');
+  await indRegPage.locator('input[data-rbind="entries.voluntary.0.amountDisclosed"]').fill('10000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Voluntary Disclosure without lawfulDeclaration blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.voluntary.0.lawfulDeclaration"]').check();
+  await indRegPage.waitForTimeout(60);
+
+  // Verify destructive Assessment change confirmation guard preserves populated head on Cancel
+  await indRegPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rhead="business"]').click();
+  await indRegPage.locator('#r-confirm-modal-backdrop [role="dialog"][aria-modal="true"]').waitFor();
+  await indRegPage.locator('[data-act="r-confirm-cancel"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rhead="business"]').isChecked(), true, 'cancelling destructive uncheck keeps populated Business head checked');
+  // Enable Statement of International Transactions (SIT = Yes) and verify PART-I & PART-II calculations on Income
+  await indRegPage.locator('input[data-rbind="assessment.sit"][value="Yes"]').check();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await indRegPage.waitForTimeout(60);
+  assert.match(await indRegPage.locator('[data-act="r-income"][data-id="business"]').innerText(), /2/, 'cancelling destructive uncheck preserves both Business declarations');
+  await indRegPage.locator('#r-sit-section').waitFor();
+  await indRegPage.locator('input[data-rbind="sit.part1.tangible.expense"]').fill('120');
+  await indRegPage.locator('input[data-rbind="sit.part1.tangible.revenue"]').fill('450');
+  assert.equal(await indRegPage.locator('[data-r-sit-p1-expense]').innerText(), '120', 'SIT PART-I total expense updates live to 120');
+  assert.equal(await indRegPage.locator('[data-r-sit-p1-revenue]').innerText(), '450', 'SIT PART-I total revenue updates live to 450');
+  await indRegPage.locator('input[data-rbind="sit.part2.ibOwedBy.opening"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="sit.part2.ibOwedBy.increase"]').fill('200');
+  await indRegPage.locator('input[data-rbind="sit.part2.ibOwedBy.decrease"]').fill('50');
+  assert.equal(await indRegPage.locator('#r-sit-p2-ibOwedBy-closing').inputValue(), '1150', 'SIT PART-II closing balance = 1000 + 200 - 50 = 1150');
 
   // Verify Partner of a Firm share > 100% blocks advancing until corrected
   await indRegPage.locator('[data-act="r-income"][data-id="firm"]').click();
@@ -1762,6 +1890,9 @@ try {
   assert.match(returnGridText, /Total expenditure entered[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered expenditure total');
   assert.match(returnGridText, /Records entered[\s\S]*1/, 'Return View reflects entered asset record count');
   assert.match(returnGridText, /Previous-year net wealth[\s\S]*(900,000|9,00,000|900000)/, 'Return View reflects previous-year net wealth');
+  assert.match(returnGridText, /Tax-exempt income subtotal[\s\S]*850/, 'Return View distinguishes Tax-exempt income subtotal');
+  assert.match(returnGridText, /Statement of International Transactions/i, 'Return View includes SIT review summary card when SIT is Yes');
+  assert.match(returnGridText, /1,150|1150/, 'Return View SIT summary reflects PART-II closing balance');
   await indRegPage.locator('[data-act="r-confirm-local"]').click();
   await indRegPage.waitForTimeout(80);
   assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local review confirmed');

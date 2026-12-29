@@ -378,6 +378,13 @@ describe('individual-revised-return.rules', () => {
                   costOfGoodsSold: 400,
                   tds: 75,
                 },
+                // Reduced-rate Business: sales 1000, cost 400, exempt 100 -> taxable 500
+                {
+                  businessCategory: 'Income Subject to Reduced Tax Rate',
+                  turnover: 1000,
+                  costOfGoodsSold: 400,
+                  exemptIncome: 100,
+                },
               ],
               financialAssets: [
                 // Audit v119 Bank/FI: gross 1000, fees 150, tds 100 -> net 850
@@ -410,6 +417,19 @@ describe('individual-revised-return.rules', () => {
                   relatedExpenses: 150,
                   exemptIncome: 100,
                 },
+                // Joint Venture/Profit Share: shareOfProfit 420
+                {
+                  type: 'Joint Venture/Profit Share',
+                  ventureName: 'Padma JV',
+                  shareOfProfit: 420,
+                },
+                // WPPF: grossAmountReceived 300, tds 15
+                {
+                  type: 'Payment from WPPF',
+                  companyName: 'Alpha Ltd',
+                  grossAmountReceived: 300,
+                  tds: 15,
+                },
               ],
             },
           },
@@ -418,10 +438,70 @@ describe('individual-revised-return.rules', () => {
     });
 
     const [rec] = loadLocalIndividualRegularRecords(storage);
-    assert.equal(rec.heads.business, 400 + 600);
+    assert.equal(rec.heads.business, 400 + 600 + 500);
     assert.equal(rec.heads.financialAssets, 850 + 750);
-    assert.equal(rec.heads.otherSources, 850 + 750);
-    assert.equal(rec.tds, 75 + 100 + 100);
+    assert.equal(rec.heads.otherSources, 850 + 750 + 420 + 300);
+    assert.equal(rec.tds, 75 + 100 + 100 + 15);
+  });
+
+  it('reconciles Rev10 mixed-use House Property rent alongside single-use, zero, legacy, and Other Property entries', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027': {
+            assessment: { year: '2026-2027', taxpayerName: 'Rafiq Ahmed', tin: '222233334444' },
+            entries: {
+              rent: [
+                // Mixed-use House Property: (1000 + 100) + (2000 + 200) = 3300
+                {
+                  propertyType: 'House Property',
+                  personalArea: 50,
+                  residentialAreaRentedOut: 100,
+                  residentialRentReceived: 1000,
+                  residentialChargePaidByTenant: 100,
+                  commercialAreaRentedOut: 200,
+                  commercialRentReceived: 2000,
+                  commercialChargePaidByTenant: 200,
+                },
+                // Residential-only House Property: 1200 + 200 = 1400
+                {
+                  propertyType: 'House Property',
+                  residentialRentReceived: 1200,
+                  residentialChargePaidByTenant: 200,
+                },
+                // Commercial-only House Property: 2500
+                {
+                  propertyType: 'House Property',
+                  commercialRentReceived: 2500,
+                },
+                // Explicit zero values: 0 (does not fall back to stale netTotalRent)
+                {
+                  propertyType: 'House Property',
+                  residentialRentReceived: 0,
+                  commercialRentReceived: 0,
+                  netTotalRent: 9999,
+                },
+                // Legacy House Property entry without split fields: falls back to netTotalRent = 48000
+                {
+                  propertyType: 'House Property',
+                  netTotalRent: 48000,
+                },
+                // Other Property entry: uses netTotalRent = 15000
+                {
+                  propertyType: 'Other Property',
+                  propertyCategory: 'Machineries',
+                  netTotalRent: 15000,
+                },
+              ],
+            },
+          },
+        },
+      }),
+    });
+
+    const [rec] = loadLocalIndividualRegularRecords(storage);
+    assert.equal(rec.heads.rent, 3300 + 1400 + 2500 + 0 + 48000 + 15000);
   });
 
   it('never leaks non-individual keys injected into storage', () => {

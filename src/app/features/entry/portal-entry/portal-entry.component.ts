@@ -108,7 +108,12 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   readonly heroSlideIndex = signal(0);
 
   private heroSliderTimer?: number;
-  private readonly onHashChange = (): void => this.syncFromHash();
+  private readonly onHashChange = (): void => {
+    this.ngZone.run(() => {
+      this.syncFromHash();
+      this.cdr.detectChanges();
+    });
+  };
 
   ngOnInit(): void {
     this.language = this.languageService.lang();
@@ -172,6 +177,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.language = this.language === 'en' ? 'bn' : 'en';
     this.gridLayout = this.language === 'bn' ? 'equal' : 'bento';
     this.languageService.setLanguage(this.language);
+    this.cdr.detectChanges();
   }
 
   activateStackedLayout(): void {
@@ -183,6 +189,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.language = 'en';
     this.gridLayout = 'bento';
     this.languageService.setLanguage('en');
+    this.cdr.detectChanges();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 

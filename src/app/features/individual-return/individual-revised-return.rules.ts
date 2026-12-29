@@ -547,6 +547,7 @@ export function computeRev10BusinessDraftAmount(item: Record<string, unknown>): 
     'depreciation',
     'amortization',
   ];
+  let base: number;
   if (inputKeys.some((k) => hasNonEmptyInput(item[k]))) {
     const gross = safeNum(item['turnover']) - safeNum(item['costOfGoodsSold']);
     const expenses =
@@ -556,9 +557,42 @@ export function computeRev10BusinessDraftAmount(item: Record<string, unknown>): 
       safeNum(item['financialExpenses']) +
       safeNum(item['depreciation']) +
       safeNum(item['amortization']);
-    return gross - expenses;
+    base = gross - expenses;
+  } else {
+    base = safeNum(item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount']);
   }
-  return safeNum(item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount']);
+  return item['businessCategory'] === 'Income Subject to Reduced Tax Rate'
+    ? base - safeNum(item['exemptIncome'])
+    : base;
+}
+
+/**
+ * Mirrors Rev10 Income from Rent calculation (evidenced in eReturn audit lines 821, 946, 1234, 1971):
+ * House Property supports simultaneous Residential and Commercial rental blocks:
+ * netTotalRent = (residentialRentReceived + residentialChargePaidByTenant)
+ *              + (commercialRentReceived + commercialChargePaidByTenant).
+ * Falls back to netTotalRent / netIncome / annualRent / amount for legacy House Property and Other Property entries.
+ */
+export function computeRev10RentDraftAmount(item: Record<string, unknown>): number {
+  const isOtherProperty = String(item['propertyType'] ?? 'House Property') === 'Other Property';
+  if (!isOtherProperty) {
+    const mixedRentKeys = [
+      'residentialRentReceived',
+      'residentialChargePaidByTenant',
+      'commercialRentReceived',
+      'commercialChargePaidByTenant',
+    ];
+    if (mixedRentKeys.some((k) => hasNonEmptyInput(item[k]))) {
+      return (
+        safeNum(item['residentialRentReceived']) +
+        safeNum(item['residentialChargePaidByTenant']) +
+        safeNum(item['commercialRentReceived']) +
+        safeNum(item['commercialChargePaidByTenant'])
+      );
+    }
+  }
+  const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
+  return safeNum(first);
 }
 
 
@@ -641,8 +675,7 @@ export function loadLocalIndividualRegularRecords(
               nonCashTotal;
             entryTotal = empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
           } else if (def.key === 'rent') {
-            const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
-            entryTotal = Math.max(0, safeNum(first));
+            entryTotal = Math.max(0, computeRev10RentDraftAmount(item));
           } else if (def.key === 'agriculture') {
             entryTotal = Math.max(0, computeRev10AgricultureDraftAmount(item));
           } else if (def.key === 'business') {
@@ -687,15 +720,24 @@ export function loadLocalIndividualRegularRecords(
             }
           } else {
             const type = String(item['type'] ?? '');
-            const netRaw = item['netIncome'];
-            const netVal = hasNonEmptyInput(netRaw)
-              ? safeNum(netRaw)
-              : safeNum(item['grossAmountReceived'] ?? item['grossAmount'] ?? item['amount']) -
-                safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
-            entryTotal = Math.max(
-              0,
-              type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal,
-            );
+            if (type === 'Joint Venture/Profit Share') {
+              entryTotal = Math.max(0, safeNum(item['shareOfProfit']));
+            } else if (
+              type === 'Payment from WPPF' ||
+              type === 'Lottery, Puzzle, Card Game/Online Game, or Similar'
+            ) {
+              entryTotal = Math.max(0, safeNum(item['grossAmountReceived']));
+            } else {
+              const netRaw = item['netIncome'];
+              const netVal = hasNonEmptyInput(netRaw)
+                ? safeNum(netRaw)
+                : safeNum(item['grossAmountReceived'] ?? item['grossAmount'] ?? item['amount']) -
+                  safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
+              entryTotal = Math.max(
+                0,
+                type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal,
+              );
+            }
           }
           if (entryTotal > 0) {
             headTotal += entryTotal;
