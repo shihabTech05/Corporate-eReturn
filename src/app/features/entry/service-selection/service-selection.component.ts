@@ -144,6 +144,17 @@ export class ServiceSelectionComponent {
     void this.router.navigate([service.route]);
   }
 
+  openIndividualRegularReturn(): void {
+    const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
+    url.searchParams.set('context', 'individual');
+    url.hash = '/regular';
+    window.location.assign(url.toString());
+  }
+
+  openIndividualRevisedReturn(): void {
+    void this.router.navigate(['/revised-return']);
+  }
+
   onBusinessOpenedFromDrawer(): void {
     this.manageDrawerOpen.set(false);
     this.openAuditedAccounts();

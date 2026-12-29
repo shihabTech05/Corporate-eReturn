@@ -47,7 +47,6 @@ export class AppShellLayoutComponent {
     const routeMap: Record<string, string> = {
       home: '/home',
       'regular-return': '/regular-return',
-      'revised-return': '/revised-return',
       'tax-record': '/tax-record',
       'audited-accounts': '/audited-accounts',
       'income-computation': '/income-computation',
@@ -81,8 +80,6 @@ export class AppShellLayoutComponent {
 
     if (url.startsWith('/income-computation')) {
       this.shell.activeSidebarId.set('income-computation');
-    } else if (url.startsWith('/revised-return')) {
-      this.shell.activeSidebarId.set('revised-return');
     } else if (url.startsWith('/tax-record')) {
       this.shell.activeSidebarId.set('tax-record');
     } else if (url.startsWith('/notifications')) {

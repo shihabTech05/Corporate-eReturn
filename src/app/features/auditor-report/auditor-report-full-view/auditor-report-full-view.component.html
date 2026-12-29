@@ -490,8 +490,12 @@
                               <tr>
                                 <td>{{ child.title }}</td>
                                 <td class="text-center">{{ child.noteNumber }}</td>
-                                <td class="text-end er-tabular">{{ child.currentAmount | bdCurrency }}</td>
-                                <td class="text-end er-tabular">{{ child.priorAmount | bdCurrency }}</td>
+                                <td class="text-end er-tabular" [class.text-danger]="getEffectiveNoteAmounts(child).current < 0">
+                                  {{ getEffectiveNoteAmounts(child).current | bdCurrency }}
+                                </td>
+                                <td class="text-end er-tabular" [class.text-danger]="getEffectiveNoteAmounts(child).prior < 0">
+                                  {{ getEffectiveNoteAmounts(child).prior | bdCurrency }}
+                                </td>
                               </tr>
                             }
                             <tr class="er-full-subtotal-row fw-semibold">

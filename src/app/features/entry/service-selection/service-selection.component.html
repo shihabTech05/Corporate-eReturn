@@ -191,6 +191,46 @@
       }
     </div>
   </section>
+
+  <!-- Distinct Individual Taxpayer Journey (no company selection required) -->
+  <section class="er-card er-quick-card mt-3" aria-labelledby="er-individual-section-heading">
+    <div class="er-quick-head d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h2 id="er-individual-section-heading" class="er-quick-title mb-0">Individual eReturn</h2>
+      <span class="small text-secondary">Separate from corporate accounts</span>
+    </div>
+
+    <div class="er-quick-list">
+      <button
+        type="button"
+        class="er-quick-row"
+        (click)="openIndividualRegularReturn()"
+      >
+        <span class="er-quick-icon">
+          <i class="bi bi-person-vcard" aria-hidden="true"></i>
+        </span>
+        <span class="er-quick-body text-start">
+          <span class="er-quick-row-title d-block">Individual Regular eReturn</span>
+          <span class="er-quick-row-desc d-block">7-stage individual return including Employment income.</span>
+        </span>
+        <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="er-quick-row"
+        (click)="openIndividualRevisedReturn()"
+      >
+        <span class="er-quick-icon">
+          <i class="bi bi-file-earmark-diff" aria-hidden="true"></i>
+        </span>
+        <span class="er-quick-body text-start">
+          <span class="er-quick-row-title d-block">Individual Revised Return (U/S-180(2))</span>
+          <span class="er-quick-row-desc d-block">Revise a previously submitted individual return with before/after review.</span>
+        </span>
+        <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
 </div>
 
 <!-- Quick Manage Business Drawer -->

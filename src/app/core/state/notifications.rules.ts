@@ -76,20 +76,6 @@ export function defaultSeedNotifications(): readonly NotificationItem[] {
       route: '/home',
     },
     {
-      id: 'notif-revised-guidance',
-      category: 'document',
-      titleEn: 'Revised Return U/S-180(2) available',
-      titleBn: 'সংশোধিত রিটার্ন ধারা-১৮০(২) উপলব্ধ',
-      messageEn:
-        'If an already-submitted return needs adjustment, record the original return reference under Submission.',
-      messageBn:
-        'পূর্বে দাখিলকৃত রিটার্ন সংশোধনের প্রয়োজন হলে দাখিল মেনুতে মূল রিটার্নের রেফারেন্স সংরক্ষণ করুন।',
-      timestampEn: '5 days ago',
-      timestampBn: '৫ দিন আগে',
-      read: true,
-      route: '/revised-return',
-    },
-    {
       id: 'notif-tax-record',
       category: 'draft',
       titleEn: 'Prior-year tax records archived',

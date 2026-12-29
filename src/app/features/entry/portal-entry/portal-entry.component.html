@@ -148,7 +148,12 @@
   } @else {
     <main class="tp-auth-page tp-auth-page--signin" [class.tp-auth-page--subview]="authView !== 'signin'">
       <header class="tp-container tp-auth-header">
-        <button type="button" class="tp-back-link" (click)="backToPortal()">
+        <button
+          type="button"
+          class="tp-back-link"
+          (click)="backToPortal()"
+          [attr.aria-label]="language === 'bn' ? 'কর সেবা পোর্টালে ফিরে যান' : 'Back to Taxpayer Services'"
+        >
           <i class="bi bi-arrow-left" aria-hidden="true"></i><span>{{ t('backPortal') }}</span>
         </button>
         <button type="button" class="tp-language btn btn-outline-secondary" (click)="toggleLanguage()">

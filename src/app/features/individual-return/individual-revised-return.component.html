@@ -1,0 +1,635 @@
+<div class="er-ind-rev-shell min-vh-100" [attr.lang]="lang">
+  <header class="er-ind-rev-topbar">
+    <div class="er-ind-rev-topbar-inner">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <button
+          type="button"
+          class="er-ind-back-btn"
+          (click)="goBack()"
+          [attr.aria-label]="txt('Back to Dashboard', 'ড্যাশবোর্ডে ফিরে যান')"
+        >
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span>{{ txt('Back', 'ফিরে যান') }}</span>
+        </button>
+
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <img
+            class="er-ind-logo"
+            src="assets/aistudio/eReturn_logo_png_3233d580.png"
+            alt="eReturn"
+          >
+          <span class="er-ind-context-tag">
+            <i class="bi bi-person-check" aria-hidden="true"></i>
+            <span>{{ txt('Individual Taxpayer Only', 'শুধুমাত্র ব্যক্তিগত করদাতা') }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
+          class="er-ind-lang-btn"
+          (click)="toggleLanguage()"
+          [attr.aria-label]="lang === 'en' ? 'Switch language to Bangla' : 'Switch language to English'"
+        >
+          <i class="bi bi-globe2" aria-hidden="true"></i>
+          <span>{{ lang === 'en' ? 'বাংলা' : 'EN' }}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="er-ind-rev-main">
+    <div class="er-ind-rev-container">
+      <section class="er-ind-rev-hero mb-4">
+        <div>
+          <h1 class="er-ind-rev-title mb-1">
+            {{ txt('Individual Revised Return (U/S-180(2))', 'ব্যক্তিগত সংশোধিত রিটার্ন (ধারা-১৮০(২))') }}
+          </h1>
+          <p class="er-ind-rev-subtitle mb-0">
+            {{ txt(
+              'Identify a previously submitted individual income-tax return, edit a separate revision copy, and compare before/after figures.',
+              'পূর্বে দাখিলকৃত ব্যক্তিগত আয়কর রিটার্ন শনাক্ত করুন, আলাদা সংশোধনী কপি সম্পাদনা করুন এবং পূর্ববর্তী ও পরিবর্তিত তথ্য তুলনা করুন।'
+            ) }}
+          </p>
+        </div>
+
+        <ol class="er-ind-steps" [attr.aria-label]="txt('Revision steps', 'সংশোধনের ধাপসমূহ')">
+          <li [class.is-active]="step() === 'select'" [class.is-done]="step() !== 'select'">
+            <span class="er-ind-step-num" aria-hidden="true">
+              @if (step() !== 'select') { <i class="bi bi-check-lg"></i> } @else { 1 }
+            </span>
+            <span>{{ txt('Original Return', 'মূল রিটার্ন') }}</span>
+          </li>
+          <li [class.is-active]="step() === 'edit'" [class.is-done]="step() === 'review' || step() === 'confirmed'">
+            <span class="er-ind-step-num" aria-hidden="true">
+              @if (step() === 'review' || step() === 'confirmed') { <i class="bi bi-check-lg"></i> } @else { 2 }
+            </span>
+            <span>{{ txt('Revise Details', 'তথ্য সংশোধন') }}</span>
+          </li>
+          <li [class.is-active]="step() === 'review' || step() === 'confirmed'">
+            <span class="er-ind-step-num" aria-hidden="true">3</span>
+            <span>{{ txt('Before / After Review', 'পর্যালোচনা') }}</span>
+          </li>
+        </ol>
+      </section>
+
+      <div class="er-ind-boundary-note mb-4" role="note">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <span>
+          {{ txt(
+            'Local browser prototype only: revised returns apply exclusively to individual taxpayer contexts and are isolated from all corporate accounts. No return is filed or verified with NBR here.',
+            'স্থানীয় ব্রাউজার প্রোটোটাইপ: সংশোধিত রিটার্ন শুধুমাত্র ব্যক্তিগত করদাতার জন্য প্রযোজ্য এবং কর্পোরেট ডেটা থেকে সম্পূর্ণ আলাদা। এখানে এনবিআরে কোনো রিটার্ন জমা হয় না।'
+          ) }}
+        </span>
+      </div>
+
+      @if (step() === 'select') {
+        <!-- Saved Individual Revision Drafts -->
+        <section class="er-card p-3 p-md-4 mb-4" aria-labelledby="ind-saved-drafts-heading">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 id="ind-saved-drafts-heading" class="h6 fw-semibold mb-0">
+              {{ txt('Saved Individual Revision Drafts', 'সংরক্ষিত ব্যক্তিগত সংশোধনী খসড়া') }}
+            </h2>
+            <er-button
+              [label]="txt('Open Individual Regular eReturn', 'ব্যক্তিগত নিয়মিত ই-রিটার্ন খুলুন')"
+              icon="bi-box-arrow-up-right"
+              iconPosition="end"
+              variant="secondary"
+              size="md"
+              (clicked)="openIndividualRegularPrototype()"
+            />
+          </div>
+
+          @if (savedDraftList().length > 0) {
+            <div class="list-group list-group-flush">
+              @for (item of savedDraftList(); track item.key) {
+                <div class="list-group-item px-0 py-3 d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                  <div class="min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                      <span class="fw-semibold text-dark">{{ item.original.taxpayerName }}</span>
+                      <span class="small text-secondary er-tabular">TIN {{ item.original.taxpayerTin }}</span>
+                      <er-status-badge
+                        [label]="item.status === 'review-confirmed'
+                          ? txt('Review confirmed (local)', 'স্থানীয় পর্যালোচনা নিশ্চিত')
+                          : txt('Draft', 'খসড়া')"
+                        [variant]="item.status === 'review-confirmed' ? 'success' : 'warning'"
+                      />
+                    </div>
+                    <div class="small text-secondary">
+                      {{ txt('Ref:', 'রেফারেন্স:') }}
+                      <strong class="text-dark">{{ item.original.originalReturnRef }}</strong>
+                      · AY {{ item.assessmentYear }}
+                      · {{ item.updatedAtLabel }}
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                    <er-button
+                      [label]="item.status === 'review-confirmed' ? txt('View', 'দেখুন') : txt('Resume', 'চালিয়ে যান')"
+                      icon="bi-pencil-square"
+                      variant="primary"
+                      size="md"
+                      (clicked)="resumeDraft(item)"
+                    />
+                    <er-button
+                      [label]="txt('Delete', 'মুছুন')"
+                      icon="bi-trash"
+                      variant="quiet"
+                      size="md"
+                      (clicked)="requestDeleteDraft(item.key)"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <er-empty-state
+              [title]="txt('No individual revision drafts yet', 'এখনো কোনো ব্যক্তিগত সংশোধনী খসড়া নেই')"
+              [description]="txt(
+                'Enter your previously submitted individual return details below to begin a separate revision copy without overwriting the original record.',
+                'মূল রেকর্ড পরিবর্তন না করে আলাদা সংশোধনী কপি তৈরি করতে নিচে আপনার পূর্বে দাখিলকৃত ব্যক্তিগত রিটার্নের তথ্য লিখুন।'
+              )"
+              icon="bi-file-earmark-diff"
+            />
+          }
+        </section>
+
+        @if (localRegularRecords().length > 0) {
+          <section class="er-card p-3 p-md-4 mb-4" aria-labelledby="ind-local-regular-heading">
+            <h2 id="ind-local-regular-heading" class="h6 fw-semibold mb-2">
+              {{ txt('Prefill from Saved Individual Regular Return Draft', 'সংরক্ষিত ব্যক্তিগত নিয়মিত রিটার্ন থেকে তথ্য নিন') }}
+            </h2>
+            <p class="small text-secondary mb-3">
+              {{ txt(
+                'Only individual-context drafts are listed here. Corporate company drafts are strictly excluded.',
+                'এখানে শুধুমাত্র ব্যক্তিগত খসড়া দেখানো হচ্ছে। কোনো কর্পোরেট খসড়া অন্তর্ভুক্ত নয়।'
+              ) }}
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              @for (rec of localRegularRecords(); track rec.contextKey) {
+                <er-button
+                  [label]="'AY ' + rec.assessmentYear + ' · ' + txt('Load figures', 'তথ্য লোড করুন')"
+                  icon="bi-download"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="applyLocalIndividualDraft(rec.contextKey)"
+                />
+              }
+            </div>
+          </section>
+        }
+
+        <!-- Identify Original Submitted Individual Return -->
+        <section class="er-card p-3 p-md-4" aria-labelledby="ind-orig-heading">
+          <h2 id="ind-orig-heading" class="h5 fw-semibold mb-1">
+            {{ txt('1. Identify Previously Submitted Individual Return', '১. পূর্বে দাখিলকৃত ব্যক্তিগত রিটার্ন শনাক্ত করুন') }}
+          </h2>
+          <p class="small text-secondary mb-4">
+            {{ txt(
+              'Enter the taxpayer identity, original return reference, filing date, and submitted figures. No submitted record is fabricated.',
+              'করদাতার পরিচয়, মূল রিটার্নের রেফারেন্স, দাখিলের তারিখ এবং পূর্ববর্তী পরিমাণ লিখুন।'
+            ) }}
+          </p>
+
+          <form novalidate (ngSubmit)="startRevisionFromOriginal()">
+            <div class="row g-3 mb-4">
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-medium" for="ind-orig-ay">
+                  {{ txt('Assessment Year', 'করবর্ষ') }} <span class="text-danger">*</span>
+                </label>
+                <select
+                  id="ind-orig-ay"
+                  class="form-select"
+                  name="origAssessmentYear"
+                  [(ngModel)]="origAssessmentYear"
+                >
+                  @for (ay of assessmentYears; track ay) {
+                    <option [value]="ay">{{ ay }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-medium" for="ind-orig-name">
+                  {{ txt('Individual Taxpayer Name', 'ব্যক্তিগত করদাতার নাম') }} <span class="text-danger">*</span>
+                </label>
+                <input
+                  id="ind-orig-name"
+                  type="text"
+                  class="form-control"
+                  [class.is-invalid]="!!errors()['taxpayerName']"
+                  name="origTaxpayerName"
+                  [(ngModel)]="origTaxpayerName"
+                  [placeholder]="txt('Full legal name', 'পূর্ণ নাম')"
+                >
+                @if (errors()['taxpayerName']) {
+                  <div class="invalid-feedback">{{ errors()['taxpayerName'] }}</div>
+                }
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-medium" for="ind-orig-tin">
+                  {{ txt('12-digit Individual TIN', '১২ ডিজিটের ব্যক্তিগত টিআইএন') }} <span class="text-danger">*</span>
+                </label>
+                <input
+                  id="ind-orig-tin"
+                  type="text"
+                  inputmode="numeric"
+                  class="form-control er-tabular"
+                  [class.is-invalid]="!!errors()['taxpayerTin']"
+                  name="origTaxpayerTin"
+                  [(ngModel)]="origTaxpayerTin"
+                  placeholder="e.g. 123456789012"
+                >
+                @if (errors()['taxpayerTin']) {
+                  <div class="invalid-feedback">{{ errors()['taxpayerTin'] }}</div>
+                }
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-medium" for="ind-orig-ref">
+                  {{ txt('Original Return Reference / Acknowledgement No.', 'মূল রিটার্নের রেফারেন্স / প্রাপ্তিস্বীকার নম্বর') }} <span class="text-danger">*</span>
+                </label>
+                <input
+                  id="ind-orig-ref"
+                  type="text"
+                  class="form-control"
+                  [class.is-invalid]="!!errors()['originalReturnRef']"
+                  name="origReturnRef"
+                  [(ngModel)]="origReturnRef"
+                  placeholder="e.g. IND-RET-2026-00142"
+                >
+                @if (errors()['originalReturnRef']) {
+                  <div class="invalid-feedback">{{ errors()['originalReturnRef'] }}</div>
+                }
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-medium" for="ind-orig-date">
+                  {{ txt('Original Filing Date', 'মূল দাখিলের তারিখ') }} <span class="text-danger">*</span>
+                </label>
+                <input
+                  id="ind-orig-date"
+                  type="date"
+                  class="form-control"
+                  [class.is-invalid]="!!errors()['filedDate']"
+                  name="origFiledDate"
+                  [(ngModel)]="origFiledDate"
+                >
+                @if (errors()['filedDate']) {
+                  <div class="invalid-feedback">{{ errors()['filedDate'] }}</div>
+                }
+              </div>
+            </div>
+
+            <h3 class="h6 fw-semibold mb-3">
+              {{ txt('Originally Declared Income by Head (BDT)', 'খাতভিত্তিক মূল ঘোষিত আয় (টাকা)') }}
+            </h3>
+            <div class="row g-3 mb-4">
+              @for (head of headDefs; track head.key) {
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label class="form-label small fw-medium" [for]="'ind-orig-head-' + head.key">
+                    {{ headLabel(head.key) }}
+                  </label>
+                  <input
+                    [id]="'ind-orig-head-' + head.key"
+                    type="number"
+                    min="0"
+                    step="any"
+                    class="form-control text-end er-tabular"
+                    [class.is-invalid]="!!errors()['orig_' + head.key]"
+                    [name]="'origHead_' + head.key"
+                    [(ngModel)]="origHeads[head.key]"
+                    (ngModelChange)="markOriginalChanged()"
+                  >
+                  @if (errors()['orig_' + head.key]) {
+                    <div class="invalid-feedback">{{ errors()['orig_' + head.key] }}</div>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="row g-3 mb-4 pt-3 border-top">
+              <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label small fw-medium" for="ind-orig-tds">
+                  {{ txt('Source Tax / TDS Claimed', 'উৎস কর / টিডিএস দাবি') }}
+                </label>
+                <input id="ind-orig-tds" type="number" min="0" step="any" class="form-control text-end er-tabular" name="origTds" [(ngModel)]="origTds">
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label small fw-medium" for="ind-orig-rebate">
+                  {{ txt('Rebate / Investment Base', 'কর রেয়াত / বিনিয়োগ ভিত্তি') }}
+                </label>
+                <input id="ind-orig-rebate" type="number" min="0" step="any" class="form-control text-end er-tabular" name="origRebate" [(ngModel)]="origRebate">
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label small fw-medium" for="ind-orig-exp">
+                  {{ txt('Declared Expenditure', 'ঘোষিত মোট ব্যয়') }}
+                </label>
+                <input id="ind-orig-exp" type="number" min="0" step="any" class="form-control text-end er-tabular" name="origExpenditure" [(ngModel)]="origExpenditure">
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label small fw-medium" for="ind-orig-assets">
+                  {{ txt('Net Assets / Wealth', 'নিট পরিসম্পদ') }}
+                </label>
+                <input id="ind-orig-assets" type="number" step="any" class="form-control text-end er-tabular" name="origNetAssets" [(ngModel)]="origNetAssets">
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top">
+              <div class="small text-secondary">
+                {{ txt('Original declared income subtotal:', 'মূল ঘোষিত মোট আয়:') }}
+                <strong class="text-dark er-tabular ms-1">{{ totalOriginalFromForm() | bdCurrency }}</strong>
+              </div>
+              <er-button
+                [label]="txt('Start Revision Draft', 'সংশোধনী খসড়া শুরু করুন')"
+                icon="bi-arrow-right"
+                iconPosition="end"
+                variant="primary"
+                size="xl"
+                type="submit"
+              />
+            </div>
+          </form>
+        </section>
+      } @else if (step() === 'edit' && activeDraft(); as draft) {
+        <!-- Step 2: Immutable Original Snapshot + Separate Editable Revision Draft -->
+        <section class="er-card p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+            <div>
+              <div class="small text-secondary">{{ txt('Original Record (Read-Only Snapshot)', 'মূল রেকর্ড (অপরিবর্তনীয়)') }}</div>
+              <div class="fw-semibold text-dark">
+                {{ draft.original.taxpayerName }} ·
+                <span class="er-tabular">TIN {{ draft.original.taxpayerTin }}</span> ·
+                AY {{ draft.assessmentYear }}
+              </div>
+              <div class="small text-secondary">
+                {{ txt('Reference:', 'রেফারেন্স:') }} {{ draft.original.originalReturnRef }}
+                · {{ txt('Filed:', 'দাখিল:') }} {{ draft.original.filedDate }}
+              </div>
+            </div>
+            <er-status-badge [label]="txt('Separate Copy Active', 'আলাদা খসড়া কপি')" variant="info" />
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-medium" for="ind-rev-reason">
+              {{ txt('Reason for Revision (U/S-180(2))', 'সংশোধনের কারণ (ধারা-১৮০(২))') }} <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="ind-rev-reason"
+              rows="3"
+              class="form-control"
+              [class.is-invalid]="!!errors()['reason']"
+              [(ngModel)]="amendedReason"
+              (ngModelChange)="markFormChanged()"
+              [placeholder]="txt('Describe the omission or correction being made in this individual revised return...', 'এই ব্যক্তিগত সংশোধিত রিটার্নে কী সংশোধন করা হচ্ছে তা লিখুন...')"
+            ></textarea>
+            @if (errors()['reason']) {
+              <div class="invalid-feedback d-block">{{ errors()['reason'] }}</div>
+            }
+          </div>
+
+          <div class="table-responsive mb-4">
+            <table class="table table-bordered align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th scope="col">{{ txt('Income Head / Summary Item', 'আয়ের খাত / সারসংক্ষেপ') }}</th>
+                  <th scope="col" class="text-end">{{ txt('Original (BDT)', 'মূল (টাকা)') }}</th>
+                  <th scope="col" class="text-end er-ind-col-input">{{ txt('Revised (BDT)', 'সংশোধিত (টাকা)') }}</th>
+                  <th scope="col" class="text-end">{{ txt('Change', 'পার্থক্য') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (head of headDefs; track head.key) {
+                  @let beforeVal = draft.original.heads[head.key];
+                  @let deltaVal = (diffSummary()?.rows?.[$index]?.delta ?? 0);
+                  <tr [class.table-warning]="deltaVal !== 0">
+                    <td class="fw-medium">{{ headLabel(head.key) }}</td>
+                    <td class="text-end er-tabular text-secondary">{{ beforeVal | bdCurrency }}</td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        class="form-control form-control-sm text-end er-tabular"
+                        [class.is-invalid]="!!errors()['amended_' + head.key]"
+                        [attr.aria-label]="headLabel(head.key) + ' revised amount'"
+                        [(ngModel)]="amendedHeads[head.key]"
+                        (ngModelChange)="markFormChanged()"
+                      >
+                    </td>
+                    <td class="text-end er-tabular fw-medium" [class.text-success]="deltaVal > 0" [class.text-danger]="deltaVal < 0">
+                      {{ deltaVal > 0 ? '+' : '' }}{{ deltaVal | bdCurrency }}
+                    </td>
+                  </tr>
+                }
+                <tr class="table-light fw-semibold">
+                  <td>{{ txt('Total Declared Income (7 Heads)', 'মোট ঘোষিত আয় (৭টি খাত)') }}</td>
+                  <td class="text-end er-tabular">{{ (diffSummary()?.totalIncomeBefore ?? 0) | bdCurrency }}</td>
+                  <td class="text-end er-tabular">{{ (diffSummary()?.totalIncomeAfter ?? 0) | bdCurrency }}</td>
+                  <td class="text-end er-tabular" [class.text-success]="(diffSummary()?.totalIncomeDelta ?? 0) > 0" [class.text-danger]="(diffSummary()?.totalIncomeDelta ?? 0) < 0">
+                    {{ (diffSummary()?.totalIncomeDelta ?? 0) > 0 ? '+' : '' }}{{ (diffSummary()?.totalIncomeDelta ?? 0) | bdCurrency }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="h6 fw-semibold mb-3">
+            {{ txt('Amended Tax Credit, Rebate, Expenditure & Assets', 'সংশোধিত কর ক্রেডিট, রেয়াত, ব্যয় ও পরিসম্পদ') }}
+          </h3>
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="form-label small fw-medium" for="ind-am-tds">
+                {{ txt('Source Tax / TDS Claimed', 'উৎস কর / টিডিএস দাবি') }}
+              </label>
+              <input id="ind-am-tds" type="number" min="0" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedTds" (ngModelChange)="markFormChanged()">
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="form-label small fw-medium" for="ind-am-rebate">
+                {{ txt('Rebate / Investment Base', 'কর রেয়াত / বিনিয়োগ ভিত্তি') }}
+              </label>
+              <input id="ind-am-rebate" type="number" min="0" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedRebate" (ngModelChange)="markFormChanged()">
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="form-label small fw-medium" for="ind-am-exp">
+                {{ txt('Declared Expenditure', 'ঘোষিত মোট ব্যয়') }}
+              </label>
+              <input id="ind-am-exp" type="number" min="0" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedExpenditure" (ngModelChange)="markFormChanged()">
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="form-label small fw-medium" for="ind-am-assets">
+                {{ txt('Net Assets / Wealth', 'নিট পরিসম্পদ') }}
+              </label>
+              <input id="ind-am-assets" type="number" step="any" class="form-control text-end er-tabular" [(ngModel)]="amendedNetAssets" (ngModelChange)="markFormChanged()">
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
+            <er-button
+              [label]="txt('Cancel', 'বাতিল')"
+              variant="quiet"
+              size="md"
+              (clicked)="cancelEdit()"
+            />
+            <div class="d-flex flex-wrap gap-2">
+              <er-button
+                [label]="txt('Save Draft', 'খসড়া সংরক্ষণ')"
+                icon="bi-save"
+                variant="secondary"
+                size="md"
+                (clicked)="saveDraft(true)"
+              />
+              <er-button
+                [label]="txt('Review Before / After', 'পর্যালোচনা করুন')"
+                icon="bi-arrow-right"
+                iconPosition="end"
+                variant="primary"
+                size="xl"
+                (clicked)="goToReview()"
+              />
+            </div>
+          </div>
+        </section>
+      } @else if ((step() === 'review' || step() === 'confirmed') && activeDraft(); as draft) {
+        @let diff = diffSummary();
+        <section class="er-card p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+            <div>
+              <h2 class="h5 fw-semibold mb-1">
+                {{ step() === 'confirmed'
+                  ? txt('Local Revision Review Confirmed', 'স্থানীয় সংশোধনী পর্যালোচনা নিশ্চিত হয়েছে')
+                  : txt('Review Before / After Changes', 'পরিবর্তনের তুলনামূলক পর্যালোচনা') }}
+              </h2>
+              <p class="small text-secondary mb-0">
+                {{ draft.original.taxpayerName }} · TIN {{ draft.original.taxpayerTin }} · AY {{ draft.assessmentYear }}
+                · {{ txt('Original Ref:', 'মূল রেফারেন্স:') }} {{ draft.original.originalReturnRef }}
+              </p>
+            </div>
+            <er-status-badge
+              [label]="step() === 'confirmed'
+                ? txt('Saved Locally (Not Filed)', 'স্থানীয়ভাবে সংরক্ষিত (জমা নয়)')
+                : txt('{n} field(s) changed', '{n}টি ঘর পরিবর্তিত').replace('{n}', '' + (diff?.changedCount ?? 0))"
+              [variant]="step() === 'confirmed' ? 'success' : 'info'"
+            />
+          </div>
+
+          <div class="p-3 rounded-3 bg-light border mb-4">
+            <div class="small text-secondary mb-1">{{ txt('Reason for Revision', 'সংশোধনের কারণ') }}</div>
+            <div class="text-dark">{{ draft.reason }}</div>
+          </div>
+
+          @if (diff) {
+            <div class="table-responsive mb-4">
+              <table class="table table-bordered align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th scope="col">{{ txt('Field', 'বিবরণ') }}</th>
+                    <th scope="col" class="text-end">{{ txt('Before (Original)', 'পূর্বে (মূল)') }}</th>
+                    <th scope="col" class="text-end">{{ txt('After (Revised)', 'পরে (সংশোধিত)') }}</th>
+                    <th scope="col" class="text-end">{{ txt('Delta', 'পার্থক্য') }}</th>
+                    <th scope="col" class="text-center">{{ txt('Status', 'অবস্থা') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of diff.rows; track row.id) {
+                    <tr [class.table-warning]="row.changed">
+                      <td class="fw-medium">{{ lang === 'bn' ? row.labelBn : row.labelEn }}</td>
+                      <td class="text-end er-tabular">{{ row.before | bdCurrency }}</td>
+                      <td class="text-end er-tabular">{{ row.after | bdCurrency }}</td>
+                      <td class="text-end er-tabular fw-medium" [class.text-success]="row.delta > 0" [class.text-danger]="row.delta < 0">
+                        {{ row.delta > 0 ? '+' : '' }}{{ row.delta | bdCurrency }}
+                      </td>
+                      <td class="text-center">
+                        <er-status-badge
+                          [label]="row.changed ? txt('Changed', 'পরিবর্তিত') : txt('Unchanged', 'অপরিবর্তিত')"
+                          [variant]="row.changed ? 'warning' : 'neutral'"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <div class="er-ind-unverified-note mb-4">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span>
+              {{ txt(
+                'Tax-liability recomputation, statutory revision eligibility, and official NBR submission are UNVERIFIED in this local browser prototype. Verify payable tax under official Income Tax Act rules before filing on the live NBR portal.',
+                'চূড়ান্ত কর হিসাব, ধারা-১৮০(২) যোগ্যতা এবং এনবিআরে চূড়ান্ত দাখিল এই প্রোটোটাইপে যাচাইকৃত নয়।'
+              ) }}
+            </span>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
+            <div class="d-flex flex-wrap gap-2">
+              <er-button
+                [label]="txt('Edit Draft', 'খসড়া সম্পাদনা')"
+                icon="bi-pencil"
+                variant="secondary"
+                size="md"
+                (clicked)="step.set('edit')"
+              />
+              <er-button
+                [label]="txt('Print Summary', 'সারসংক্ষেপ প্রিন্ট')"
+                icon="bi-printer"
+                variant="secondary"
+                size="md"
+                (clicked)="printSummary()"
+              />
+            </div>
+
+            @if (step() === 'review') {
+              <div class="d-flex flex-wrap gap-2">
+                <er-button
+                  [label]="txt('Save Draft', 'খসড়া সংরক্ষণ')"
+                  icon="bi-save"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="saveDraft(true)"
+                />
+                <er-button
+                  [label]="txt('Confirm Local Review', 'স্থানীয় পর্যালোচনা নিশ্চিত করুন')"
+                  icon="bi-check2-circle"
+                  variant="primary"
+                  size="xl"
+                  (clicked)="confirmLocalReview()"
+                />
+              </div>
+            } @else {
+              <er-button
+                [label]="txt('Done — Back to List', 'সম্পন্ন — তালিকায় ফিরুন')"
+                icon="bi-arrow-left"
+                variant="primary"
+                size="xl"
+                (clicked)="step.set('select')"
+              />
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </main>
+</div>
+
+<er-confirm-dialog
+  [open]="discardDialogOpen()"
+  [title]="txt('Discard unsaved revision changes?', 'অসংরক্ষিত পরিবর্তন বাতিল করবেন?')"
+  [message]="txt('You have unsaved edits in your individual revised return draft. Leaving now will discard them.', 'আপনার ব্যক্তিগত সংশোধনী খসড়ায় অসংরক্ষিত পরিবর্তন রয়েছে।')"
+  [confirmLabel]="txt('Discard Changes', 'পরিবর্তন বাতিল')"
+  [cancelLabel]="txt('Keep Editing', 'সম্পাদনা চালিয়ে যান')"
+  variant="destructive"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="discardDialogOpen.set(false)"
+/>
+
+<er-confirm-dialog
+  [open]="!!deleteTargetKey()"
+  [title]="txt('Delete individual revision draft?', 'ব্যক্তিগত সংশোধনী খসড়া মুছে ফেলবেন?')"
+  [message]="txt('This removes only this local individual revision draft. Original records and corporate drafts are never affected.', 'এটি শুধুমাত্র এই স্থানীয় ব্যক্তিগত সংশোধনী খসড়াটি মুছে ফেলবে।')"
+  [confirmLabel]="txt('Delete Draft', 'খসড়া মুছুন')"
+  [cancelLabel]="txt('Cancel', 'বাতিল')"
+  variant="destructive"
+  (confirmed)="confirmDeleteDraft()"
+  (cancelled)="deleteTargetKey.set(null)"
+/>
+
+<er-toast-container />

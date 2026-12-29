@@ -10,6 +10,7 @@ import { IncomeComputationShellComponent } from './features/income-computation/i
 import { NotificationsViewComponent } from './features/notifications/notifications-view.component';
 import { ProfileViewComponent } from './features/profile/profile-view.component';
 import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
+import { IndividualRevisedReturnComponent } from './features/individual-return/individual-revised-return.component';
 
 export const APP_ROUTES: Routes = [
   {
@@ -17,6 +18,11 @@ export const APP_ROUTES: Routes = [
     pathMatch: 'full',
     component: PortalEntryComponent,
     title: 'Taxpayer Services — Corporate eReturn',
+  },
+  {
+    path: 'revised-return',
+    component: IndividualRevisedReturnComponent,
+    title: 'Individual Revised Return U/S-180(2) — eReturn',
   },
   {
     path: '',
@@ -49,12 +55,6 @@ export const APP_ROUTES: Routes = [
         component: ServiceContextViewComponent,
         data: { mode: 'regular-return' },
         title: 'Regular eReturn — Corporate eReturn',
-      },
-      {
-        path: 'revised-return',
-        component: ServiceContextViewComponent,
-        data: { mode: 'revised-return' },
-        title: 'Revised Return U/S-180(2) — Corporate eReturn',
       },
       {
         path: 'tax-record',

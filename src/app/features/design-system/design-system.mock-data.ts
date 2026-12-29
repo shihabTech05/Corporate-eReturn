@@ -12,18 +12,6 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     icon: 'bi-house-door',
   },
   {
-    id: 'submission',
-    label: 'Submission',
-    icon: 'bi-file-earmark-arrow-up',
-    children: [
-      {
-        id: 'revised-return',
-        label: 'Revised Return U/S-180(2)',
-        icon: 'bi-file-earmark-diff',
-      },
-    ],
-  },
-  {
     id: 'tax-record',
     label: 'Tax Record',
     icon: 'bi-folder2-open',

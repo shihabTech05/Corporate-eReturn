@@ -1,0 +1,466 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { LanguageService } from '../../core/state/language.service';
+import { ToastService } from '../../core/state/toast.service';
+import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
+import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
+import { buildRegularReturnPrototypeUrl } from '../entry/service-selection/regular-return-prototype-url.rules';
+import {
+  computeRevisionDiff,
+  createRevisionDraftFromOriginal,
+  createZeroIndividualHeads,
+  deleteIndividualRevisionDraft,
+  INDIVIDUAL_INCOME_HEAD_DEFS,
+  IndividualIncomeHeadKey,
+  IndividualRevisionDraft,
+  loadIndividualRevisionDrafts,
+  loadLocalIndividualRegularRecords,
+  OriginalIndividualReturnRecord,
+  sanitizeAmount,
+  saveIndividualRevisionDraft,
+  sumIndividualHeads,
+  validateIndividualOriginalRecord,
+  validateIndividualRevisionDraft,
+} from './individual-revised-return.rules';
+
+type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
+
+@Component({
+  selector: 'er-individual-revised-return',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    AppButtonComponent,
+    BdCurrencyPipe,
+    ConfirmDialogComponent,
+    EmptyStateComponent,
+    StatusBadgeComponent,
+    ToastContainerComponent,
+  ],
+  templateUrl: './individual-revised-return.component.html',
+  styleUrl: './individual-revised-return.component.scss',
+})
+export class IndividualRevisedReturnComponent {
+  private readonly router = inject(Router);
+  protected readonly i18n = inject(LanguageService);
+  private readonly toast = inject(ToastService);
+
+  protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
+  protected readonly headDefs = INDIVIDUAL_INCOME_HEAD_DEFS;
+
+  protected readonly step = signal<RevisionViewStep>('select');
+  protected readonly savedDrafts = signal<Readonly<Record<string, IndividualRevisionDraft>>>(
+    this.readSavedDrafts(),
+  );
+  protected readonly localRegularRecords = signal(this.readLocalRegularRecords());
+
+  protected readonly activeDraft = signal<IndividualRevisionDraft | null>(null);
+  protected readonly dirty = signal<boolean>(false);
+  protected readonly errors = signal<Readonly<Record<string, string>>>({});
+  protected readonly discardDialogOpen = signal<boolean>(false);
+  protected readonly deleteTargetKey = signal<string | null>(null);
+
+  // Original submitted individual return identification form fields (never auto-seeded with fake company data)
+  protected origAssessmentYear = '2026-2027';
+  protected origTaxpayerName = '';
+  protected origTaxpayerTin = '';
+  protected origReturnRef = '';
+  protected origFiledDate = '';
+  protected origSource: 'user-entered' | 'individual-local-draft' = 'user-entered';
+  protected origHeads: Record<IndividualIncomeHeadKey, string> = this.zeroHeadInputs();
+  protected origTds = '0';
+  protected origRebate = '0';
+  protected origExpenditure = '0';
+  protected origNetAssets = '0';
+
+  // Editable amended values (kept strictly separate from original snapshot)
+  protected amendedReason = '';
+  protected amendedHeads: Record<IndividualIncomeHeadKey, string> = this.zeroHeadInputs();
+  protected amendedTds = '0';
+  protected amendedRebate = '0';
+  protected amendedExpenditure = '0';
+  protected amendedNetAssets = '0';
+
+  protected readonly savedDraftList = computed(() =>
+    Object.values(this.savedDrafts()).sort((a, b) => b.savedAtIso.localeCompare(a.savedAtIso)),
+  );
+
+  protected readonly draftPreview = computed<IndividualRevisionDraft | null>(() => {
+    const base = this.activeDraft();
+    if (!base) {
+      return null;
+    }
+    const parsedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
+    for (const def of this.headDefs) {
+      parsedHeads[def.key] = sanitizeAmount(this.amendedHeads[def.key]);
+    }
+    return {
+      ...base,
+      reason: this.amendedReason,
+      amendedHeads: parsedHeads,
+      amendedSourceTaxTds: sanitizeAmount(this.amendedTds),
+      amendedInvestmentRebateBase: sanitizeAmount(this.amendedRebate),
+      amendedExpenditureTotal: sanitizeAmount(this.amendedExpenditure),
+      amendedNetAssetsTotal: sanitizeAmount(this.amendedNetAssets),
+    };
+  });
+
+  // Explicit signal tick so computed diff updates immediately on [(ngModel)] edits
+  private readonly formVersion = signal<number>(0);
+
+  protected readonly diffSummary = computed(() => {
+    this.formVersion();
+    const current = this.buildDraftFromForm();
+    return current ? computeRevisionDiff(current) : null;
+  });
+
+  protected readonly totalOriginalFromForm = computed(() => {
+    this.formVersion();
+    const heads = this.parseHeadInputs(this.origHeads);
+    return sumIndividualHeads(heads);
+  });
+
+  protected get lang(): 'en' | 'bn' {
+    return this.i18n.lang();
+  }
+
+  protected txt(en: string, bn: string): string {
+    return this.lang === 'bn' ? bn : en;
+  }
+
+  protected headLabel(key: IndividualIncomeHeadKey): string {
+    const def = this.headDefs.find((d) => d.key === key);
+    if (!def) {
+      return key;
+    }
+    return this.lang === 'bn' ? def.labelBn : def.labelEn;
+  }
+
+  protected toggleLanguage(): void {
+    this.i18n.toggle();
+  }
+
+  protected goBack(): void {
+    if (this.dirty()) {
+      this.discardDialogOpen.set(true);
+      return;
+    }
+    void this.router.navigate(['/home']);
+  }
+
+  protected openIndividualRegularPrototype(): void {
+    const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
+    url.searchParams.set('context', 'individual');
+    url.hash = '/regular';
+    window.location.assign(url.toString());
+  }
+
+  protected markFormChanged(): void {
+    this.dirty.set(true);
+    this.formVersion.update((v) => v + 1);
+  }
+
+  protected markOriginalChanged(): void {
+    this.formVersion.update((v) => v + 1);
+  }
+
+  protected applyLocalIndividualDraft(contextKey: string): void {
+    const record = this.localRegularRecords().find((r) => r.contextKey === contextKey);
+    if (!record) {
+      return;
+    }
+    this.origAssessmentYear = record.assessmentYear;
+    this.origSource = 'individual-local-draft';
+    for (const def of this.headDefs) {
+      this.origHeads[def.key] = String(record.heads[def.key] ?? 0);
+    }
+    this.origTds = String(record.tds ?? 0);
+    this.markOriginalChanged();
+    this.toast.show(
+      this.txt('Loaded individual local figures', 'স্থানীয় ব্যক্তিগত খসড়ার তথ্য যুক্ত হয়েছে'),
+      'info',
+      this.txt(
+        'Enter your original return reference, filing date, and taxpayer details to confirm before revising.',
+        'সংশোধন শুরু করার আগে মূল রিটার্নের রেফারেন্স, দাখিলের তারিখ এবং করদাতার তথ্য দিন।',
+      ),
+    );
+  }
+
+  protected startRevisionFromOriginal(): void {
+    const record: OriginalIndividualReturnRecord = {
+      id: `orig-${Date.now()}`,
+      assessmentYear: this.origAssessmentYear,
+      taxpayerName: this.origTaxpayerName,
+      taxpayerTin: this.origTaxpayerTin,
+      originalReturnRef: this.origReturnRef,
+      filedDate: this.origFiledDate,
+      source: this.origSource,
+      heads: this.parseHeadInputs(this.origHeads),
+      sourceTaxTds: sanitizeAmount(this.origTds),
+      investmentRebateBase: sanitizeAmount(this.origRebate),
+      expenditureTotal: sanitizeAmount(this.origExpenditure),
+      netAssetsTotal: sanitizeAmount(this.origNetAssets),
+    };
+    const check = validateIndividualOriginalRecord(record);
+    if (!check.valid) {
+      this.errors.set(check.errors);
+      this.toast.show(
+        this.txt('Complete original return details', 'মূল রিটার্নের তথ্য সম্পন্ন করুন'),
+        'warning',
+        this.txt(
+          'Fix the highlighted fields before creating a separate revision draft.',
+          'আলাদা সংশোধনী খসড়া তৈরি করার আগে চিহ্নিত ঘরগুলো ঠিক করুন।',
+        ),
+      );
+      return;
+    }
+    const draft = createRevisionDraftFromOriginal(record);
+    this.errors.set({});
+    this.loadDraftIntoEditor(draft, false);
+    this.step.set('edit');
+  }
+
+  protected resumeDraft(draft: IndividualRevisionDraft): void {
+    this.errors.set({});
+    this.loadDraftIntoEditor(draft, false);
+    this.step.set(draft.status === 'review-confirmed' ? 'confirmed' : 'edit');
+  }
+
+  protected goToReview(): void {
+    const draft = this.buildDraftFromForm();
+    if (!draft) {
+      return;
+    }
+    const check = validateIndividualRevisionDraft(draft);
+    if (!check.valid) {
+      this.errors.set(check.errors);
+      this.toast.show(
+        this.txt('Check revision details', 'সংশোধনের তথ্য যাচাই করুন'),
+        'warning',
+        this.txt(
+          'Provide a revision reason and valid non-negative amounts before reviewing.',
+          'পর্যালোচনার আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
+        ),
+      );
+      return;
+    }
+    this.errors.set({});
+    this.activeDraft.set(draft);
+    this.step.set('review');
+  }
+
+  protected saveDraft(keepEditing = true): void {
+    const draft = this.buildDraftFromForm();
+    if (!draft) {
+      return;
+    }
+    const check = validateIndividualRevisionDraft(draft);
+    if (!check.valid) {
+      this.errors.set(check.errors);
+      return;
+    }
+    const now = new Date();
+    const toSave: IndividualRevisionDraft = {
+      ...draft,
+      status: 'draft',
+      savedAtIso: now.toISOString(),
+      updatedAtLabel: `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+    };
+    const res = this.writeDraft(toSave);
+    if (!res.ok) {
+      this.toast.show(
+        this.txt('Storage warning', 'স্টোরেজ সতর্কতা'),
+        'warning',
+        res.error ?? this.txt('Could not save draft in browser storage.', 'ব্রাউজারে খসড়া সংরক্ষণ করা যায়নি।'),
+      );
+      return;
+    }
+    this.activeDraft.set(toSave);
+    this.savedDrafts.set(this.readSavedDrafts());
+    this.dirty.set(false);
+    this.errors.set({});
+    this.toast.show(
+      this.txt('Individual revision draft saved', 'ব্যক্তিগত সংশোধনী খসড়া সংরক্ষিত হয়েছে'),
+      'success',
+      this.txt(
+        'Saved separately from the original return and isolated from corporate data.',
+        'মূল রিটার্ন ও কর্পোরেট ডেটা থেকে আলাদাভাবে সংরক্ষিত হয়েছে।',
+      ),
+    );
+    if (!keepEditing) {
+      this.step.set('select');
+    }
+  }
+
+  protected confirmLocalReview(): void {
+    const draft = this.buildDraftFromForm();
+    if (!draft) {
+      return;
+    }
+    const check = validateIndividualRevisionDraft(draft);
+    if (!check.valid) {
+      this.errors.set(check.errors);
+      this.step.set('edit');
+      return;
+    }
+    const now = new Date();
+    const confirmed: IndividualRevisionDraft = {
+      ...draft,
+      status: 'review-confirmed',
+      savedAtIso: now.toISOString(),
+      updatedAtLabel: `Confirmed locally at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+    };
+    const res = this.writeDraft(confirmed);
+    if (!res.ok) {
+      this.toast.show(
+        this.txt('Storage warning', 'স্টোরেজ সতর্কতা'),
+        'warning',
+        res.error ?? this.txt('Could not persist confirmation.', 'নিশ্চিতকরণ সংরক্ষণ করা যায়নি।'),
+      );
+      return;
+    }
+    this.activeDraft.set(confirmed);
+    this.savedDrafts.set(this.readSavedDrafts());
+    this.dirty.set(false);
+    this.step.set('confirmed');
+    this.toast.show(
+      this.txt('Local revision review confirmed', 'স্থানীয় সংশোধনী পর্যালোচনা নিশ্চিত হয়েছে'),
+      'success',
+      this.txt(
+        'Stored locally for review only — no return was submitted to NBR.',
+        'শুধুমাত্র পর্যালোচনার জন্য স্থানীয়ভাবে সংরক্ষিত — এনবিআরে জমা দেওয়া হয়নি।',
+      ),
+    );
+  }
+
+  protected cancelEdit(): void {
+    if (this.dirty()) {
+      this.discardDialogOpen.set(true);
+      return;
+    }
+    this.step.set('select');
+  }
+
+  protected confirmDiscard(): void {
+    this.discardDialogOpen.set(false);
+    this.dirty.set(false);
+    this.errors.set({});
+    this.step.set('select');
+  }
+
+  protected requestDeleteDraft(key: string): void {
+    this.deleteTargetKey.set(key);
+  }
+
+  protected confirmDeleteDraft(): void {
+    const key = this.deleteTargetKey();
+    this.deleteTargetKey.set(null);
+    if (!key) {
+      return;
+    }
+    try {
+      const res = deleteIndividualRevisionDraft(window.localStorage, key);
+      if (!res.ok) {
+        this.toast.show(this.txt('Could not delete draft', 'খসড়া মুছে ফেলা যায়নি'), 'warning', res.error);
+        return;
+      }
+      this.savedDrafts.set(this.readSavedDrafts());
+      if (this.activeDraft()?.key === key) {
+        this.activeDraft.set(null);
+        this.dirty.set(false);
+        this.step.set('select');
+      }
+      this.toast.show(
+        this.txt('Revision draft deleted', 'সংশোধনী খসড়া মুছে ফেলা হয়েছে'),
+        'info',
+      );
+    } catch {
+      this.toast.show(this.txt('Storage error', 'স্টোরেজ ত্রুটি'), 'warning');
+    }
+  }
+
+  protected printSummary(): void {
+    window.print();
+  }
+
+  private loadDraftIntoEditor(draft: IndividualRevisionDraft, markDirty: boolean): void {
+    this.activeDraft.set(draft);
+    this.amendedReason = draft.reason;
+    for (const def of this.headDefs) {
+      this.amendedHeads[def.key] = String(draft.amendedHeads[def.key] ?? 0);
+    }
+    this.amendedTds = String(draft.amendedSourceTaxTds ?? 0);
+    this.amendedRebate = String(draft.amendedInvestmentRebateBase ?? 0);
+    this.amendedExpenditure = String(draft.amendedExpenditureTotal ?? 0);
+    this.amendedNetAssets = String(draft.amendedNetAssetsTotal ?? 0);
+    this.dirty.set(markDirty);
+    this.formVersion.update((v) => v + 1);
+  }
+
+  private buildDraftFromForm(): IndividualRevisionDraft | null {
+    const base = this.activeDraft();
+    if (!base) {
+      return null;
+    }
+    return {
+      ...base,
+      reason: this.amendedReason,
+      amendedHeads: this.parseHeadInputs(this.amendedHeads),
+      amendedSourceTaxTds: sanitizeAmount(this.amendedTds),
+      amendedInvestmentRebateBase: sanitizeAmount(this.amendedRebate),
+      amendedExpenditureTotal: sanitizeAmount(this.amendedExpenditure),
+      amendedNetAssetsTotal: sanitizeAmount(this.amendedNetAssets),
+    };
+  }
+
+  private parseHeadInputs(source: Record<IndividualIncomeHeadKey, string>): Record<IndividualIncomeHeadKey, number> {
+    const result = { ...createZeroIndividualHeads() };
+    for (const def of this.headDefs) {
+      result[def.key] = sanitizeAmount(source[def.key]);
+    }
+    return result;
+  }
+
+  private zeroHeadInputs(): Record<IndividualIncomeHeadKey, string> {
+    return {
+      employment: '0',
+      rent: '0',
+      agriculture: '0',
+      business: '0',
+      capitalGain: '0',
+      financialAssets: '0',
+      otherSources: '0',
+    };
+  }
+
+  private readSavedDrafts(): Readonly<Record<string, IndividualRevisionDraft>> {
+    try {
+      return loadIndividualRevisionDrafts(window.localStorage);
+    } catch {
+      return {};
+    }
+  }
+
+  private readLocalRegularRecords() {
+    try {
+      return loadLocalIndividualRegularRecords(window.localStorage);
+    } catch {
+      return [];
+    }
+  }
+
+  private writeDraft(draft: IndividualRevisionDraft): { ok: boolean; error?: string } {
+    try {
+      return saveIndividualRevisionDraft(window.localStorage, draft);
+    } catch {
+      return { ok: false, error: 'Browser storage is unavailable.' };
+    }
+  }
+}

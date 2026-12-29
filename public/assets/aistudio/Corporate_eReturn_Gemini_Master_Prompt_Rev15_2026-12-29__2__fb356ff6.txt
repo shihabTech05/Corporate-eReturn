@@ -1,0 +1,276 @@
+# CORPORATE eRETURN — GEMINI MASTER EXECUTION PROMPT
+## Complete individual return, corporate audited accounts, and individual revised return
+Checkpoint: 29 December 2026
+
+### 1. Task and source authority
+
+Execute the remaining complete user-flow and logic work in the existing Corporate eReturn project. Finish these three distinct journeys:
+
+A. Individual regular income-tax return: taxpayer entry and assessment through all seven stages, final review and source-supported completion/recovery.
+B. Corporate audited accounts: company entry and assessment through financial statements, linked notes, computation, auditor report and final report view.
+C. Individual revised return only: begin from an already-submitted individual return, revise the supported individual data, review the changes and finish the source-supported revision journey.
+
+A revised return belongs only to an individual taxpayer context. Do not offer it in corporate routes, navigation, company dashboard, corporate storage or corporate return screens. This explicit user requirement supersedes older Corporate-eReturn prompts and any corporate revision UI in the current code.
+
+Start from the latest verified GitHub Main and preserve all merged work. The attached source archive used for this audit was byte-compared with Main 35b2bd1275c867eff2588f52abf211fc016f6c52: all 348 tracked files present in the archive match Main; eight Main files were absent from the archive (.env.example, bun.lock, and the six service hover SVG files). Archive SHA-256: d1ff998467d476eb8948176b12f7ebdeb3c8ae963ea6283592459e29aa457679. Use Main's complete source and lockfile. Recheck Main before any implementation.
+
+Repository: https://github.com/shihabTech05/Corporate-eReturn
+Production URL: https://shihabtech05.github.io/Corporate-eReturn/
+Release marker: https://shihabtech05.github.io/Corporate-eReturn/release.json
+
+### 2. Current verified project checkpoint and audit findings
+
+- Current Main at this checkpoint is 35b2bd1275c867eff2588f52abf211fc016f6c52, after PR #48 aligned the sign-in UI. Main push workflow run 52359923262 completed successfully. Its configured workflow includes frozen Bun install, type check, regression tests, production Pages build, browser acceptance, release record and Pages deployment. Verify the live release.json against current Main before making any LIVE claim; this audit did not independently fetch the current public release marker.
+- PR #47 remains open, unmerged, and non-mergeable at the observed checkpoint. Its head is 8f7b6a7386c502a5bbb09daa225cd63095c0e276; its recorded base is older Main b87d6351e7b05e7985817270c804906fc0df4972. Preserve it as a separate paused candidate. Do not rebase, merge, deploy, close, overwrite or duplicate its landing/auth work without a new authorized instruction. Refresh its status at task start.
+- The archive has 480 files including reference and generated AI Studio media. Its 348 included tracked project files match Main exactly; it is missing the eight Main files listed above. The archive does not contain a Git history or Bun lockfile. Keep current Main's bun.lock and tracked assets.
+- The active implementation is Angular 22 + Bootstrap 5 under src/, with the standalone seven-stage regular-return page at public/corporate-ereturn-interactive-prototype-rev10.html. Rev08/Rev09 are historical reference pages. public/assets/aistudio/** contains source references and is excluded from the production runtime.
+- The latest Main automated workflow passed, and the repository already has 25 TypeScript test files plus browser acceptance coverage. That proves the configured checks passed for the recorded Main SHA, not every requirement or tax rule.
+- Current source inspection found these high-priority gaps to verify and fix:
+  1. The Angular dashboard and /regular-return route are company-scoped. The dashboard says “Manage your corporate return”; the regular context and standalone page use an active business and company assessment fields. This does not establish an individual taxpayer journey.
+  2. The standalone regular-return regularHeadMap and initial state contain six income heads and omit Employment. The individual-return field audit includes Employment as one of the required heads.
+  3. /revised-return and the revision editor require a selected corporate business, use corporate wording and persist by businessId::assessmentYear. The Rev10 corporate shell also exposes a revision draft. This is the wrong scope and is not a full individual revision journey.
+  4. The standalone regular-return flow renders seven stages, but its Continue handler validates only Assessment; later stages can be reached directly. Return View currently ends with Save draft, Print return view and Start audited accounts, and says finalising is outside the prototype. It has no complete source-supported individual revision or final completion path.
+  5. The corporate statements, computation and auditor-report UI are substantial and have automated coverage, but full legal calculation evidence and statement-row → nested-note → computation/report reconciliation remain open. A displayed value or parent-note link alone is not evidence of the complete audited-accounts logic.
+- The current canonical individual field audit records 168 registry items and identifies field-level current-runtime gaps: conditional show/hide, enable/disable, requiredness and validation are not proven for the registry rows; repeatable cardinality remains open for 118 rows. It distinguishes screenshot/history evidence from current 2026–27 runtime evidence. Keep those rows UNVERIFIED until inspected and exercised.
+- The existing UI is a local browser-state prototype. It does not connect to real tax APIs, SQL, payment services, OTP delivery or NBR filing. Complete the interactive UI logic and preserve its simulation boundary. Never claim a local draft, payment selection or button click filed a return or made a real payment.
+- No new overall requirement denominator has been certified. Do not claim 100% until the complete atomic matrix is all PASS and the three journeys plus regressions have evidence.
+
+Use the actual source, not this summary alone. Recheck each mutable fact against current Main and the latest field, design and legal sources before changing it.
+
+### 3. Sources Gemini must inspect
+
+Before coding, report the exact sources available in the connected project and inspect their current contents:
+
+- Current Main source, package scripts, bun.lock, workflow, PRs and production release marker.
+- public/assets/aistudio/Corporate_eReturn_Git_Design_Audit_20261228_Rev03_4de51506.md.
+- public/assets/aistudio/eReturn_Full_Field_Audit_2026-12-24_d781c6c4.md.
+- The latest project context and master prompt references under public/assets/aistudio/.
+- public/corporate-ereturn-interactive-prototype-rev10.html and relevant supplied screenshots/PDFs.
+- The current official Bangladesh Income Tax Act, applicable amendments, 2026–27 Paripatra and NBR return guidance for any rule or calculation being implemented.
+- The approved individual and corporate reference screens, including the current Capital Gain design reference where connected.
+
+Do not assume that a screenshot, generated prototype, old prompt or browser test covers every field or state. If a source is inaccessible, name it and affected rows; mark only those rows UNVERIFIED and continue independent work. Do not ask for duplicate uploads of files already accessible from Main. Do not treat AI Studio media/log exports as application code.
+
+### 4. Scope and execution constraints
+
+- Implement in the existing Angular application and the existing standalone Rev10 page where current architecture requires it. Do not create a parallel app, replace the runtime, or rewrite history files Rev08/Rev09.
+- Preserve current approved designs, labels, business rules, data structures, paths, working features, local-storage contracts, report formatting, workflows and user-visible content except where the user’s explicit three-journey scope requires correction.
+- Do not add real backend/API/SQL/authentication/OTP/payment/security infrastructure. Do not create fake filing, tax credit, payment, certificate or legal outcomes. Use only the existing browser-state simulation.
+- Complete the requested missing individual return and individual-only revision paths. Do not add unrelated features, change corporate tax logic to individual logic, or copy company fields into an individual assessment.
+- Keep historical corporate revision data safe: do not convert a company draft into an individual return and do not silently delete persisted values. Isolate legacy company revision data from all individual revised-return journeys and document the compatibility handling.
+- Use exact source-backed tax labels, options, dependencies, calculations, defaults, validations, periods and legal rules. If the current official source does not settle an item, record it as UNVERIFIED; do not invent a rule.
+- Continue independently when an input is missing. Do not stop after another audit or a proposed architecture.
+
+### 5. Source precedence and conflict handling
+
+Resolve conflicts in this order:
+
+1. Latest user-identified repository, archive or version after refreshing Main and preserving newer valid work.
+2. Applicable current official/legal requirements for tax treatment and filing rules.
+3. Current observed staging/live behavior, approved screenshots and Figma states for presentation and interaction.
+4. Explicit user-approved UI and contract decisions.
+5. Current canonical field audit, project specification and design audit.
+6. Older source exports and prompt versions.
+
+For tax rules, official law and current NBR guidance decide what can be implemented. For visual and interaction details, preserve approved UI and source evidence. A UI reference never authorizes a tax-law change. Keep audit/official/runtime evidence types distinct. Do not infer a successful filed return from prototype state.
+
+### 6. Existing project architecture and approved foundations
+
+Inspect the actual current code before changing it. Trace routes → screens → shared components → state/services/storage → calculations → review/report outputs. Inspect current project instructions, package scripts, tests and workflow. Confirm current Main’s bun.lock before frozen installation.
+
+Use and extend the existing Angular application under src/. Preserve the existing separate standalone page public/corporate-ereturn-interactive-prototype-rev10.html and its #/regular route; do not rebuild it as an Angular route or edit historical Rev08/Rev09 files.
+
+Inspect at least:
+- Shared styles/tokens, Bootstrap overrides, utilities, statement/workspace primitives and global styles.
+- Shared buttons, fields, tables, badges, tabs, headers, drawers, confirmations, progress/dialogs, assessment components, journey guide, statement toolbar/footer, mobile actions, toast/feedback and panel state.
+- Entry/landing, service selection/context, dashboard, business forms, assessments, audited accounts, auditor report, balance sheet, income statement, cash flow, changes in equity, notes, income computation, Appendix 10, revised return, tax record, profile and notifications.
+- Design-system showcase and its current route.
+- Rev10 standalone prototype, scripts, package/lock files, tests and deployment workflow.
+
+Preserve and verify existing accepted components/work:
+- AssessmentFieldsetComponent.
+- AssessmentStepNavComponent and matching rules/options in assessment-flow.rules.ts.
+- AssessmentPanelComponent as the current active assessment implementation where confirmed in Main.
+- AssessmentWizardComponent is a distinct legacy component; verify whether it is now used before changing/deleting it.
+- ShellStateService draft scope keyed by businessId::assessmentYear.
+- Existing assessment option lists/order, separate taxable-income ordering, exact wrappers/copy/dependencies/state.
+- Landing’s six card variants, card order, art, special colors, hover/selected/focus effects, SVG fills/strokes, hero art, logos, gradients and wordmarks. These are special treatments, not tokens to flatten.
+- Auditor report editor’s 12, 14, 16, 18 and 24px document-size options, custom formatting/colors, bold/italic/underline/alignment/lists, saved markup, preview and print. UI typography rules must not override user-formatted report content.
+
+Shared visual foundation:
+- Primary brand color #145DA0 for generic primary actions, active navigation, links, progress and focus where appropriate.
+- Semantic base values already present: main text #1E293B, muted #606E80, page #F5F7FB, surface #FFFFFF, border #DFE5EE, success #166534, warning #92400E and error #B42318. Keep readable hover/focus/active/disabled variants. Status needs text/icon as well as color.
+- Poppins for Latin UI and Noto Sans Bengali for Bengali UI with reliable system fallbacks and Bootstrap Icons. Three UI weights: 400, 500 and 600. Rem-based sizes: 14px supporting, 16px body/control, 20px section heading, 24px page heading and 32px major figure at 16px root. Preserve user zoom and allow Bengali wrapping. Use tabular numerals for financial values.
+- Retain compatible --er-* aliases used by existing code. Keep Sass and standalone CSS decisions aligned or explicitly mapped. Add focused tests that verify each actual token maps to its own expected value; checking that a token name and value merely appear somewhere is insufficient. Preserve Bootstrap Sass color functions and asset paths under both root and /Corporate-eReturn/ Pages base path.
+- Re-read actual landing card values from current Main before updating showcase samples. The previous audit’s reference values are: eReturn #1A5FB4 / #F1F6FC / #D3E1F2; eTIN #2B506E / #F2F5F8 / #D3DCE5; ReturnVerify/PSR #3B4296 / #F4F4FA / #DCDDEC; TRMS #8C5A16 / #F9F6F0 / #E4DDD0; eTaxPayment/eTDS #0D6472 / #F1F7F8 / #D2E3E6; eTaxService #5C5349 / #F5F3F0 / #DDD8D1. These are baseline evidence only; current Main decides.
+
+### 7. The three complete journeys
+
+#### A. Individual regular income-tax return and assessment
+
+Implement a genuine individual taxpayer context. The active flow must not be keyed to a selected company or display company assessment conditions. Reuse existing simulated taxpayer identity and UI foundations where possible, and create only the state separation needed to prevent individual and corporate data mixing.
+
+Start at the individual eReturn entry and support the source-confirmed seven-stage sequence:
+
+1. Assessment
+2. Income
+3. Rebate
+4. Expenditure
+5. Asset & liabilities
+6. Tax & payment
+7. Return view
+
+Map every source-defined assessment item, option, default, dependency, required condition, validation and error recovery from the current field audit and official source material. Include all seven individual income heads: Employment, Rent, Agriculture, Business or Profession, Capital Gains, Financial Assets and Other Sources. Include supported supplementary sources, exempt income, voluntary disclosure, CSR, rebate and all source-related deductions/credit references where the source requires them.
+
+Employment is an explicit required gap in current Rev10: add it as a first-class individual income path with all evidenced forms, options, details, calculations and downstream summary behavior. Do not mark it complete after adding only a checkbox or label.
+
+Reconcile all 13 Capital Gain categories against current source and preserve category-specific forms and behaviors:
+1. Transfer of property (Land Only).
+2. Transfer of property (House/Apartment).
+3. Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.
+4. Signing Money/Other benefits from the Developer.
+5. Compensation against property acquisition.
+6. Transfer of share of listed Company (Individual).
+7. Transfer of share of listed Company (Director/Sponsor/Placement Shareholder).
+8. Transfer of share of not-listed Company/Private Limited Company.
+9. Transfer of business or undertaking.
+10. Transfer of personal effects (Gold, Silver, Gems, Diamond, Coin, Metal, Ornament).
+11. Transfer of valuable assets (Painting, Antiques, Club Membership).
+12. Other capital gain.
+13. Gain subject to reduced tax rate.
+
+Preserve the existing source-tax claim details, duplicate-claim validation and downstream credit mapping. Keep source tax entry with the relevant income declaration when that is the approved UX, while preserving reference evidence, payment/credit semantics and final reconciliation. An entered amount is not automatically an accepted/verified credit.
+
+Cover all seven journey stages, calculations already defined by authoritative sources, input validation, review/edit, draft isolation, save/resume, refresh recovery, back/cancel, loading/empty/error/success and final source-supported completion. Prevent direct stage jumps from bypassing required validation. Preserve permitted edit navigation from review. Ensure summary data always reflects current entries and never stale state.
+
+Return View must present all declared information and calculations with clear edit links and a complete next step. Finish the source-supported final confirmation journey. The project is a local-state prototype: do not claim real filing, payment, receipt or certificate issuance. If official NBR submission is outside the product boundary, keep that boundary factual in developer documentation and do not fabricate an official success state.
+
+#### B. Corporate audited accounts through final auditor’s report
+
+Keep this as a distinct company journey with the existing outer shell and corporate assessment setup. Start from company selection/business context and carry the correct entity, assessment year, reporting period, separate/consolidated basis, statement basis and comparative values through the journey.
+
+Complete and verify the source-supported sequence: assessment/review → audited accounts and financial statements → notes and nested detail → income computation and applicable Appendix 10 → auditor’s report authoring/preview/final view and print. Preserve current tab count/step semantics; do not confuse outer tabs with assessment steps.
+
+Preserve exact report fields, company statuses, dates, signs, parentheses, zero values, editable/computed distinctions, stable statement row IDs, current/prior values, totals, classifications, expand/collapse, Manage Fields, row/column actions, bank details, audit/signatory details and existing formulas. Keep report document formatting (12, 14, 16, 18 and 24 px options, user colors, emphasis, alignment, lists and saved markup) intact through save/reload/preview/print.
+
+Repair the evidence-backed nested-note gap. Preserve and verify calculation row → note → second-level note → third-level detail links, signed current/prior roll-up, persistence/reopen, statement totals, income computation and final report view. Do not treat generic child sums or standalone parent-note metadata as equivalent to explicit linked calculation details. Do not replace tested statement state with mock-only acceptance proof.
+
+Corporate journey must not expose or save a revised return. Keep existing separate audit report and computation journeys. Preserve all currently passing statement, report, navigation, draft, mobile and design-system behavior.
+
+#### C. Individual revised return only
+
+Move the revised return into a distinct individual taxpayer context. Remove revised-return navigation, route access, notification actions and editor access from every corporate/company context. Do not leave an alternate corporate path in Rev10.
+
+Build the complete source-supported individual revision path:
+- Select or identify a previously submitted individual return and its original return reference.
+- Show the correct taxpayer, assessment year and original return record before edits.
+- Start a separate revision draft without overwriting the original return.
+- Capture the source-required reason/reference and all applicable revision details.
+- Load only source-backed original individual values; never invent a submitted return or copy a company record.
+- Allow source-supported edits and dependency updates.
+- Recompute only source-backed totals and tax/payment values using the current official law/source.
+- Show a clear before/after review with changed values and consistent downstream summaries.
+- Validate, save, resume, cancel, discard-confirm, edit and recover drafts.
+- Finish with the supported revision review/confirmation view without claiming a real filing in this UI-only prototype.
+
+Current company revision drafts are keyed by businessId::assessmentYear and contain only original reference and reason. They are not valid individual revision data. Preserve them as isolated legacy data, do not expose them as individual drafts, and do not delete or relabel them silently. Keep the individual revision draft key and state separate from corporate audited-account state and from the original filed-return record.
+
+Do not invent statutory eligibility, filing window, reasons, required attachments, amendment rules or tax effects. Crosswalk each to current official sources or leave it UNVERIFIED.
+
+### 8. Eight reusable component families
+
+Organize the library by these eight functional families. Reuse or extend existing architecture; this does not require exactly eight Angular classes and must not create a competing second library. Each family must appear in the existing /design-system showcase and be used by appropriate real screens.
+
+1. Buttons and actions: primary and secondary hierarchy with semantic quiet/text, icon-only, destructive, loading and disabled variants. Preserve link semantics, output types and actions. Align size, padding, icon position, focus/hover/loading, Bengali wrapping and mobile targets.
+2. Forms and inputs: reusable labels, required/optional, hints/errors, text/number/select/textarea/date, checkbox/radio/search/password/OTP and existing upload controls. Preserve labels, order, values, validation, dependencies, input mode and behavior. Use stable IDs and correctly associate labels, help and active errors, including projected controls. Inspect the business financial-year-end association and all actual consumers. Preserve accessible names/status for calculated values, date/amount controls, attachments and file actions.
+3. Panels and confirmations: use the approved right-side panel for application data entry and destructive confirmation. On wide desktop target 35–40% width capped near 680px with independently scrollable panel/workspace; tablet/mobile stay right anchored and phone uses available width. Keep header/body/footer, safe areas, dirty state, cancel/save/retry and focus restoration. Do not use a bottom sheet. Blocking dialogs and phone panels manage initial focus, name, Tab/Shift+Tab, Escape and restoration. A nonblocking desktop docked panel must allow focus into workspace. A nested confirmation is the top Escape layer and returns focus to its parent. Fix and test known live focus escapes in registration-choice and progress dialogs; inspect drawers, confirms, portal dialogs and Rev10.
+4. Tables and lists: shared visual and accessibility foundations for headers, rows, borders, spacing, totals, numeric alignment, actions, loading/empty/error and mobile overflow. Use existing data-table and statement primitives where compatible. Keep specialized financial data models and functions; do not fabricate search, sorting, filtering or pagination.
+5. Navigation and shell: reuse shell, page headers, links, sidebar, tabs, step navigation, progress and mobile action area without changing routes/order/active state/back-next/full-width workspace. Use showcase tab/mobile action patterns on appropriate real consumers.
+6. Cards and sections: standardize normal app cards/sections and headers while preserving each screen’s structure. Landing service cards/art remain intentional exceptions.
+7. Feedback and status: unify badges, alerts, validation summaries, toasts, loading, empty/success/warning/error and notification/skeleton presentation while preserving messages, triggers and business status values. Make dynamic feedback accessible and never rely on color alone.
+8. Supporting controls: unify equivalent icon buttons, disclosures, progress, help and tooltips. Preserve accessible names and behavior; add no decorative nonfunctional controls or new help system.
+
+Apply the library to real consumers: landing/auth controls around the special artwork, dashboard, business forms, assessments, audited accounts, auditor report, balance sheet, income statement, cash flow, equity, notes, computation, Appendix 10, revised return, tax record, profile, notifications and standalone Rev10. Use shared components only when interaction and behavior genuinely match; otherwise share primitives and provide explicit variants.
+
+### 9. Fluid layout, accessibility and state behavior
+
+Use a full-screen fluid system with one unified page gutter/margin. Do not force the full application into a fixed-width centered container. Use responsive grids and section-level widths. Preserve readable content and all actions at desktop, tablet and mobile sizes.
+
+Check English and Bengali expansion, 320px, 390px, 768px and 1440px viewports, focus, keyboard, labels, touch targets, contrast and up to 200% zoom when tooling permits. Tables may scroll within their own area; avoid page-wide overflow. Preserve current language controls, state and storage compatibility; do not add a new localization system or silently invent translations.
+
+For each supported screen, verify entry → action → visible response → next step → completion → recovery. Cover initial/empty, loading if present, success, validation/error, retry, back, cancel/close, draft/save, refresh/resume, edit/confirmation and permission states where supported. Parent-choice changes must reset/retain dependent values according to current rules. Review/report must show current entered state, not stale data. Do not add persistence beyond the existing prototype contract.
+
+For report editor, keep user-authored formatting and stored markup intact. Test document-size options and formatting through save, reload, preview and print. UI typography tokens must not alter the report document.
+
+### 10. Atomic requirements matrix and ordered work packages
+
+Maintain a traceable requirements matrix with one row per distinct screen, route, field, label, option, default, condition, validation, calculation, state, action, navigation edge, data boundary and review/report destination. Each row must record journey, route and step; source and evidence class; English/Bengali label; control type/order/group; required/default/read-only state; complete options; visibility/dependency; errors and recovery; persistence scope; downstream destinations; PASS/FAIL/UNVERIFIED; and a concrete reason. State the deduplicated denominator and counts. A screen, test, screenshot or build is not proof for unrelated rows.
+
+Use the 168-row individual registry and existing corporate acceptance cases as starting inputs. Expand records where a distinct option, state, condition, action, calculation or downstream link is separately testable. Never mark an unknown as PASS.
+
+Complete these work packages in order, while releasing any safe independent slice through the authorized workflow after its applicable gates pass:
+
+1. Refresh current Main, PRs, branch rules, latest workflow and production release marker. Confirm current package/lock. Preserve Main and the paused PR #47.
+2. Inventory accessible project files and references; classify runtime, historical prototypes, generated artifacts, screenshots, PDFs and legal sources.
+3. Create the atomic matrix and map routes → screens → components → state/storage → calculations → review/report.
+4. Separate individual and corporate taxpayer contexts, routes, active business requirements and storage. Prove no cross-context draft leakage.
+5. Complete individual Assessment and all seven income heads, including Employment and all 13 Capital Gain branches.
+6. Complete the remaining individual Rebate, Expenditure, Asset & liabilities, Tax & payment and Return View stages with source-backed validation, reconciliation and recovery.
+7. Implement and verify the individual-only revised-return journey and remove corporate revision access while preserving legacy corporate stored values.
+8. Complete corporate assessment, statement, computation, notes hierarchy, auditor report, preview and print flow.
+9. Reconcile every source-backed calculation and data path across statements, notes, computation and report. Keep unsupported legal behavior UNVERIFIED.
+10. Apply/extend the existing eight-family component system to real consumers without changing approved design, routes or business behavior.
+11. Verify English/Bengali, keyboard, focus, labels, contrast, responsive layouts, storage recovery, role/context boundaries and regression states.
+12. Run existing tests and relevant browser acceptance, add focused tests only for explicit gaps, fix failures without weakening checks.
+13. Open or update a PR from the latest Main, meet mandatory reviews/checks, merge only through the authorized protected workflow, deploy after a releasable milestone, and verify the public URL, exact deployed SHA and affected user journeys. Never bypass a required approval or test.
+14. Update the canonical execution ledger and deliver a complete evidence-based handoff with unresolved rows and the next concrete action.
+
+### 11. Verification requirements
+
+Use Main’s Bun lockfile and repository scripts. Run and report exact results:
+- bun install --frozen-lockfile
+- bun run lint
+- bun run test
+- bun run build
+- bun run build:gh-pages
+- bun run test:browser with an available Chrome/Chromium and CHROME_PATH if needed.
+
+Preserve and extend meaningful current tests. Required coverage includes:
+- Individual versus company route/state/storage separation.
+- All seven individual income heads including Employment; all 13 capital-gain category forms, source tax claims, duplicate references and appropriate calculations.
+- Field registry conditions, defaults, requiredness, errors, validation, reset/retain behavior, edit/delete and repeatable entries.
+- Every individual stage, accessible navigation, validation gates, draft/resume, refresh, review/edit, final confirmation and recovery.
+- Revised-return original-record selection, separate copy/draft, changes, recalculation, review, persistence and no corporate exposure.
+- Corporate assessment setup, statement current/prior values, rows/columns, note nesting and row-linked signed roll-up, computation, report and print.
+- Report authoring: all existing document sizes and custom formatting survive save/reload/preview/print.
+- Draft isolation by taxpayer/business and year; no cross-flow data leakage.
+- Every resolved design token maps to its correct expected value; preserve all six landing-card treatments.
+- Blocking dialogs/mobile panels manage focus; nested confirmations, Escape and focus restoration work; desktop nonblocking panels allow workspace focus.
+- Forms associate labels, hints and errors correctly; table, tab and mobile-action components retain actual behavior.
+- Relevant routes and assets work at root and /Corporate-eReturn/ Pages paths.
+
+Exercise actual empty, populated, invalid, saved/reopened, confirmation and error/retry states. Cover desktop, tablet and phones at 320, 390, 768 and 1440 px; English and Bengali; keyboard and focus; user zoom where available. Inspect real consumers, not only the design-system showcase. Existing browser acceptance covers parts of these paths but is not evidence of complete 168-row parity.
+
+If any check cannot run, state the exact reason and keep the affected requirements UNVERIFIED. Never weaken or delete a test to make CI pass.
+
+### 12. Release, completion and handoff
+
+Every completed or partially completed milestone must produce an independently releasable, tested slice when possible. Merge and deploy that slice through the normal protected Main workflow; verify the production URL and exact deployed SHA. Do not merge unfinished, failing, conflicting or dependent code. Do not bypass branch rules, approvals, recovery or release checks. PR #47 is a separate paused candidate and must not be changed or merged by this task.
+
+For each release record current Main and PR heads, changed files, requirements IDs, ownership, preserved UI/contracts, tests, workflow run, deployed URL and exact SHA. Update the same canonical eReturn execution ledger in ChatGPT Library after each meaningful milestone. Keep cumulative WHAT IS DONE and RESUME FROM HERE sections; do not create a competing master or overwrite newer history.
+
+Deliver:
+- Accessible source manifest and inaccessible items.
+- Current Main/PR/workflow/deployment snapshot.
+- Route, state, persistence and component map for all three journeys.
+- Atomic requirements matrix with denominator and PASS/FAIL/UNVERIFIED counts.
+- Exact implementation and test results.
+- Known legal, source, staging or permission limits with evidence.
+- Per-release public URL, deployed SHA and tested journey evidence.
+- Updated canonical ledger and exact next action.
+
+Only claim COMPLETE when every in-scope matrix row is PASS, the three complete journeys and affected regressions pass, and evidence is complete. A successful build or deployment alone is not full journey proof. Do not claim LIVE without the verified production URL and SHA. Do not claim real NBR filing, payment or server persistence for this prototype.
+
+## Gemini start command
+
+“Execute this complete prompt now. Refresh Main, open PRs, workflow and the production release marker first. Preserve all newer Main and user-approved work, and do not touch paused PR #47. Start with the source-backed individual/corporate/revision boundary findings, then implement the required flow fixes and tests. Work through the remaining packages without stopping at an audit. Release each safe passing slice through the protected workflow, verify its deployed SHA and affected journeys, and update the same canonical ledger. Report evidence precisely; leave unsupported tax rules and unverified cases open.”

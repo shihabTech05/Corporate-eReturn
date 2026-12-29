@@ -234,7 +234,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     alreadyRegistered: { en: 'I am already registered', bn: 'আমি ইতিমধ্যে নিবন্ধিত' },
     notRegistered: { en: 'I am not yet registered', bn: 'আমি এখনো নিবন্ধিত নই' },
     close: { en: 'Close dialog', bn: 'ডায়ালগ বন্ধ করুন' },
-    backPortal: { en: 'Back to Taxpayer Services', bn: 'কর সেবা পোর্টালে ফিরে যান' },
+    backPortal: { en: 'Back', bn: 'ফিরে যান' },
     signIn: { en: 'Sign in', bn: 'সাইন ইন করুন' },
     signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন করুন' },
     signInSub: { en: 'Sign in with your 12-digit TIN and password.', bn: 'আপনার ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।' },

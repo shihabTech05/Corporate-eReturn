@@ -34,6 +34,10 @@ import {
   resolveIncomeRowDisplayLabel,
 } from '../../income-statement/income-statement.rules';
 import { UnifiedNoteNode } from '../../notes/notes.models';
+import {
+  calculateChildSummaryTotals,
+  getEffectiveNoteAmounts,
+} from '../../notes/notes.rules';
 import { AuditorReportStateService } from '../auditor-report-state.service';
 import { FULL_REPORT_INDEX_ITEMS } from '../auditor-report.mock-data';
 import { FullReportIndexItem } from '../auditor-report.models';
@@ -210,16 +214,16 @@ export class AuditorReportFullViewComponent {
     return this.eqState.activeData()?.priorYearValues[colId] ?? 0;
   }
 
+  protected getEffectiveNoteAmounts(
+    node: UnifiedNoteNode,
+  ): { current: number; prior: number } {
+    return getEffectiveNoteAmounts(node);
+  }
+
   protected getChildTotal(
     node: UnifiedNoteNode,
   ): { current: number; prior: number } {
-    return node.children.reduce(
-      (acc, child) => ({
-        current: acc.current + child.currentAmount,
-        prior: acc.prior + child.priorAmount,
-      }),
-      { current: 0, prior: 0 },
-    );
+    return calculateChildSummaryTotals(node);
   }
 
   protected jumpToSection(item: FullReportIndexItem): void {
