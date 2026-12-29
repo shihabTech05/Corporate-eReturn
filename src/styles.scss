@@ -1,4 +1,5 @@
-@import './app/shared/styles/bootstrap-overrides';
-@import './app/shared/styles/utilities';
-@import './app/shared/styles/statement-primitives';
-@import './app/shared/styles/workspace-primitives';
+@use './app/shared/styles/bootstrap-overrides';
+@use './app/shared/styles/utilities';
+@use './app/shared/styles/statement-primitives';
+@use './app/shared/styles/workspace-primitives';
+

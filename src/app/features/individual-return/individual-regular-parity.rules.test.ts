@@ -135,7 +135,7 @@ function loadRev10IndividualRuntime(options?: {
   };
 }
 
-test('Issue A: rInspectPriorDrafts enforces strict 12-digit TIN matching and separates legacy missing-TIN drafts', () => {
+test('Issue A: rInspectPriorDrafts enforces verified same-taxpayer linkage and never leaks unlinked legacy drafts', () => {
   const seed = JSON.stringify({
     version: 2,
     contexts: {
@@ -160,7 +160,7 @@ test('Issue A: rInspectPriorDrafts enforces strict 12-digit TIN matching and sep
       },
       'individual|2025-2026|p-blank-tin': {
         updatedAt: '2026-12-02T10:00:00.000Z',
-        assessment: { year: '2025-2026', taxpayerName: 'Legacy Blank TIN', tin: '' },
+        assessment: { year: '2025-2026', taxpayerName: 'Matched User', tin: '' },
         assets: { cash: [{ cashInHand: 200000 }] },
       },
       'individual|2026-2027|p-same-year': {
@@ -177,12 +177,13 @@ test('Issue A: rInspectPriorDrafts enforces strict 12-digit TIN matching and sep
     initialStorage: { 'corporate-ereturn-regular-v2': seed },
   });
 
-  // 1. Valid target TIN matches ONLY identical 12-digit TIN prior drafts, rejects mismatched TIN, separates blank TIN to legacyCandidates
-  rt.run(`regularState.assessment.tin = '111122223333';`);
+  // 1. Valid target TIN matches ONLY identical 12-digit TIN prior drafts, rejects mismatched TIN, hides unlinked blank-TIN draft (even with coinciding name)
+  rt.run(`regularState.assessment.taxpayerName = 'Matched User'; regularState.assessment.tin = '111122223333';`);
   const matchedCheck = rt.run<{
     curTinValid: boolean;
     matchedKeys: string[];
-    legacyKeys: string[];
+    legacyLen: number;
+    unlinkedLegacyCount: number;
     rejectedMismatchCount: number;
     eligibleKey: string | null;
   }>(`(() => {
@@ -190,7 +191,8 @@ test('Issue A: rInspectPriorDrafts enforces strict 12-digit TIN matching and sep
     return {
       curTinValid: r.curTinValid,
       matchedKeys: r.matched.map(x => x.key),
-      legacyKeys: r.legacyCandidates.map(x => x.key),
+      legacyLen: r.legacyCandidates.length,
+      unlinkedLegacyCount: r.unlinkedLegacyCount,
       rejectedMismatchCount: r.rejectedMismatchCount,
       eligibleKey: rFindEligiblePriorDraft()?.key ?? null,
     };
@@ -201,39 +203,47 @@ test('Issue A: rInspectPriorDrafts enforces strict 12-digit TIN matching and sep
     'individual|2025-2026|p-match-new',
     'individual|2024-2025|p-match-old',
   ]);
-  assert.deepEqual(Array.from(matchedCheck.legacyKeys), ['individual|2025-2026|p-blank-tin']);
+  assert.equal(matchedCheck.legacyLen, 0);
+  assert.equal(matchedCheck.unlinkedLegacyCount, 1);
   assert.equal(matchedCheck.rejectedMismatchCount, 1);
   assert.equal(matchedCheck.eligibleKey, 'individual|2025-2026|p-match-new');
 
-  // 2. Blank target TIN must NOT auto-match ANY draft; surfaces only as legacyCandidates
+  // 2. Blank target TIN must NOT match OR expose ANY draft in legacyCandidates (even with coinciding name)
   rt.run(`regularState.assessment.tin = '';`);
   const blankTarget = rt.run<{
     curTinValid: boolean;
     matchedLen: number;
     legacyLen: number;
+    unlinkedLegacyCount: number;
     eligible: unknown;
+    assetsHtml: string;
   }>(`(() => {
     const r = rInspectPriorDrafts();
     return {
       curTinValid: r.curTinValid,
       matchedLen: r.matched.length,
       legacyLen: r.legacyCandidates.length,
+      unlinkedLegacyCount: r.unlinkedLegacyCount,
       eligible: rFindEligiblePriorDraft(),
+      assetsHtml: rAssetsPage(),
     };
   })()`);
 
   assert.equal(blankTarget.curTinValid, false);
   assert.equal(blankTarget.matchedLen, 0);
-  assert.equal(blankTarget.legacyLen, 4); // 2 match + 1 other + 1 blank (all unverified because target TIN is missing)
+  assert.equal(blankTarget.legacyLen, 0);
+  assert.equal(blankTarget.unlinkedLegacyCount, 4);
   assert.equal(blankTarget.eligible, null);
+  assert.equal(/Other Taxpayer|999988887777|700,000|r-assets-import-legacy/.test(blankTarget.assetsHtml), false);
 
-  // 3. Invalid short TIN (<12 digits) must NOT auto-match
+  // 3. Invalid short TIN (<12 digits) must NOT match or leak
   rt.run(`regularState.assessment.tin = '12345';`);
-  const shortTin = rt.run<{ curTinValid: boolean; matchedLen: number }>(
-    `(() => { const r = rInspectPriorDrafts(); return { curTinValid: r.curTinValid, matchedLen: r.matched.length }; })()`
+  const shortTin = rt.run<{ curTinValid: boolean; matchedLen: number; legacyLen: number }>(
+    `(() => { const r = rInspectPriorDrafts(); return { curTinValid: r.curTinValid, matchedLen: r.matched.length, legacyLen: r.legacyCandidates.length }; })()`
   );
   assert.equal(shortTin.curTinValid, false);
   assert.equal(shortTin.matchedLen, 0);
+  assert.equal(shortTin.legacyLen, 0);
 });
 
 test('Issue B: rLossSetOffRows and rValidateIncome block set-off exceeding available loss and negative values', () => {
@@ -609,4 +619,263 @@ test('PDF pp.241-242, 248, 251, 253, 258, 262: Expenditure split totals, Preciou
   rt.run(`regularState.payment.incentive = 600;`);
   assert.equal(rt.run<boolean>(`rValidatePayment().valid`), true);
 });
+
+test('Defect 1: legacy draft isolation blocks cross-taxpayer exposure/import, coinciding names, stale/changed selection, and supports safe recovery', () => {
+  const seed = {
+    version: 2,
+    contexts: {
+      'individual|2025-2026|t1-old-tin': {
+        updatedAt: '2026-10-01T10:00:00.000Z',
+        assessment: { year: '2025-2026', taxpayerName: 'Rahim Uddin', tin: '123456789012' },
+        assets: { cash: [{ cashInHand: 450000 }] },
+      },
+      'individual|2024-2025|t1-older-tin': {
+        updatedAt: '2025-10-01T10:00:00.000Z',
+        assessment: { year: '2024-2025', taxpayerName: 'Rahim Uddin', tin: '123456789012' },
+        assets: { cash: [{ cashInHand: 220000 }] },
+      },
+      'individual|2025-2026|t2-other-tin': {
+        updatedAt: '2026-11-01T10:00:00.000Z',
+        assessment: { year: '2025-2026', taxpayerName: 'Rahim Uddin', tin: '987654321098' },
+        assets: { cash: [{ cashInHand: 999999 }] },
+      },
+      'individual|2025-2026|legacy-no-tin': {
+        updatedAt: '2026-09-01T10:00:00.000Z',
+        assessment: { year: '2025-2026', taxpayerName: 'Rahim Uddin', tin: '' },
+        assets: { motorVehicle: [{ engineCapacity: '1500 CC to 2000 CC', brandModel: 'Corolla', assetValue: 1500000 }] },
+      },
+      'individual|2025-2026|linked-legacy': {
+        updatedAt: '2026-09-15T10:00:00.000Z',
+        assessment: { year: '2025-2026', taxpayerName: 'Karim Begum', tin: '', taxpayerId: 'tp-karim-001' },
+        assets: { cash: [{ cashInHand: 310000 }] },
+      },
+      'individual|2025-2026|linked-tin-conflict': {
+        updatedAt: '2026-09-20T10:00:00.000Z',
+        assessment: { year: '2025-2026', taxpayerName: 'Karim Begum', tin: '555544443333', taxpayerId: 'tp-karim-001' },
+        assets: { cash: [{ cashInHand: 888888 }] },
+      },
+    },
+  };
+
+  const rt = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-iso-target',
+    initialStorage: { 'corporate-ereturn-regular-v2': JSON.stringify(seed) },
+  });
+
+  // 1. Blank target TIN with coinciding name 'Rahim Uddin' exposes ZERO drafts and blocks r-assets-import-legacy
+  rt.run(`
+    regularState.assessment.taxpayerName = 'Rahim Uddin';
+    regularState.assessment.tin = '';
+    regularState.assets = { cash: [{ cashInHand: 111 }] };
+    regularClick('r-assets-import-legacy');
+  `);
+  assert.equal(rt.run<boolean>(`Boolean(ui.rConfirm)`), false);
+  rt.run(`regularClick('r-assets-import');`);
+  assert.equal(rt.run<boolean>(`Boolean(ui.rConfirm)`), false);
+  assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 111);
+
+  // 2. Forged manual legacy confirmation payload MUST be rejected without mutating target
+  rt.run(`
+    ui.rConfirm = { kind: 'import-prior-assets', mode: 'legacy', selectedKey: 'individual|2025-2026|t2-other-tin' };
+    regularClick('r-confirm-ok');
+  `);
+  assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 111);
+  assert.match(rt.run<string>(`ui.rActionError`), /Unlinked legacy drafts cannot be imported/i);
+
+  // 3. Valid taxpayerId linkage matches blank-TIN legacy draft ONLY when TIN does not conflict
+  rt.run(`
+    regularState.assessment.taxpayerName = 'Karim Begum';
+    regularState.assessment.taxpayerId = 'tp-karim-001';
+    regularState.assessment.tin = '222233334444';
+  `);
+  const linkCheck = rt.run<{ matchedKeys: string[]; rejectedMismatchCount: number; unlinkedLegacyCount: number; source: string }>(`(() => {
+    const r = rInspectPriorDrafts();
+    return {
+      matchedKeys: r.matched.map(x => x.key),
+      rejectedMismatchCount: r.rejectedMismatchCount,
+      unlinkedLegacyCount: r.unlinkedLegacyCount,
+      source: r.matched[0]?.linkageSource ?? '',
+    };
+  })()`);
+  assert.deepEqual(Array.from(linkCheck.matchedKeys), ['individual|2025-2026|linked-legacy']);
+  assert.equal(linkCheck.rejectedMismatchCount, 4); // t1-old-tin, t1-older-tin, t2-other-tin, AND linked-tin-conflict all differ from 222233334444!
+  assert.equal(linkCheck.unlinkedLegacyCount, 1); // legacy-no-tin
+  assert.equal(linkCheck.source, 'taxpayer-id');
+
+  // 4. Stale / changed target TIN between opening dialog and confirming MUST abort import
+  rt.run(`
+    regularState.assessment.taxpayerId = '';
+    regularState.assessment.tin = '123456789012';
+    regularClick('r-assets-import');
+    regularState.assessment.tin = '987654321098';
+    regularClick('r-confirm-ok');
+  `);
+  assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 111);
+  assert.match(rt.run<string>(`ui.rActionError`), /changed after opening confirmation/i);
+
+  // 5. Stale / changed source draft updatedAt between opening dialog and confirming MUST abort import
+  rt.run(`
+    regularState.assessment.tin = '123456789012';
+    regularClick('r-assets-import');
+    const env = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2'));
+    env.contexts['individual|2025-2026|t1-old-tin'].updatedAt = '2026-12-20T10:00:00.000Z';
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(env));
+    regularClick('r-confirm-ok');
+  `);
+  assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 111);
+  assert.match(rt.run<string>(`ui.rActionError`), /changed since opening confirmation/i);
+
+  // 6. Cancel leaves target untouched
+  rt.run(`
+    regularClick('r-assets-import');
+    regularClick('r-confirm-cancel');
+  `);
+  assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 111);
+
+  // 7. Legacy recovery: once the user adds matching 12-digit TIN directly to legacy-no-tin, it matches & imports losslessly
+  rt.run(`
+    const env2 = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2'));
+    env2.contexts['individual|2025-2026|legacy-no-tin'].assessment.tin = '123456789012';
+    env2.contexts['individual|2025-2026|legacy-no-tin'].updatedAt = '2026-12-25T10:00:00.000Z';
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(env2));
+    regularClick('r-assets-import');
+    ui.rConfirm.selectedKey = 'individual|2025-2026|legacy-no-tin';
+    regularClick('r-confirm-ok');
+  `);
+  assert.equal(rt.run<string>(`regularState.assets.motorVehicle[0].legacyEngineCapacity`), '1500 CC to 2000 CC');
+  assert.equal(rt.run<unknown>(`regularState.assets.motorVehicle[0].engineCapacityValue`), undefined);
+  assert.equal(rt.run<number>(`regularState.previousNetWealth`), 1500000);
+
+  // Verify persisted on reload and source legacy draft remained intact
+  const rtReload = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-iso-target',
+    initialStorage: Object.fromEntries(rt.mem.entries()),
+  });
+  assert.equal(rtReload.run<number>(`regularState.previousNetWealth`), 1500000);
+  const savedEnv = JSON.parse(rt.mem.get('corporate-ereturn-regular-v2') ?? '{}');
+  assert.ok(savedEnv.contexts['individual|2025-2026|legacy-no-tin'].assets.motorVehicle.length === 1);
+  assert.equal(savedEnv.contexts['individual|2025-2026|t2-other-tin'].assets.cash[0].cashInHand, 999999);
+});
+
+test('Defect 2: failed storage writes roll back local confirmation, prior import, claims, payment selection, and mutations with actionable errors and clean retry', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-confirm-rb' });
+
+  // Prepare a valid individual draft and persist baseline
+  rt.run(`
+    regularState.assessment.scheme = 'Self';
+    regularState.assessment.period = 'July-June';
+    regularState.assessment.resident = 'Resident';
+    regularState.assessment.location = 'Dhaka North City Corporation';
+    regularState.assessment.taxpayerName = 'Test Taxpayer';
+    regularState.assessment.tin = '111122223333';
+    regularState.assessment.taxable = 'Yes';
+    regularState.assessment.heads = ['employment'];
+    regularState.entries.employment = [{ employerName: 'Acme', basicSalary: 600000 }];
+    regularState.assets = { cash: [{ cashInHand: 12345 }] };
+    regularState.previousNetWealth = 12345;
+  `);
+  assert.equal(rt.run<boolean>(`saveRegular()`), true);
+  const baselineRaw = rt.mem.get('corporate-ereturn-regular-v2') ?? '';
+
+  // 1. Corrupt storage -> r-confirm-local MUST stay unconfirmed, keep exact corrupt bytes, record actionable error
+  rt.mem.set('corporate-ereturn-regular-v2', '{not-valid-json');
+  rt.run(`regularClick('r-confirm-local');`);
+  assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
+  assert.equal(rt.run<string>(`regularState.localConfirmedAt || ''`), '');
+  assert.equal(rt.mem.get('corporate-ereturn-regular-v2'), '{not-valid-json');
+  assert.match(rt.run<string>(`ui.rConfirmError`), /corrupted/i);
+
+  // Restore baseline and simulate QuotaExceededError on setItem
+  rt.mem.set('corporate-ereturn-regular-v2', baselineRaw);
+  const quotaThrow = `(() => {
+    const orig = localStorage.setItem;
+    localStorage.setItem = () => { const e = new Error('quota full'); e.name = 'QuotaExceededError'; throw e; };
+    return () => { localStorage.setItem = orig; };
+  })()`;
+  rt.run(`globalThis.__restoreSetItem = ${quotaThrow};`);
+  const prevUpdatedAt = rt.run<string>(`regularState.updatedAt`);
+
+  // 2. Quota error -> r-confirm-local rolls back localConfirmed & updatedAt
+  rt.run(`regularClick('r-confirm-local');`);
+  assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
+  assert.equal(rt.run<string>(`regularState.updatedAt`), prevUpdatedAt);
+  assert.match(rt.run<string>(`ui.rConfirmError`), /quota/i);
+  assert.equal(rt.mem.get('corporate-ereturn-regular-v2'), baselineRaw);
+
+  // 3. Quota error -> prior-year import rolls back in-memory assets and previousNetWealth
+  const envWithPrior = JSON.parse(baselineRaw);
+  envWithPrior.contexts['individual|2025-2026|p-ok'] = {
+    updatedAt: '2026-10-01T10:00:00.000Z',
+    assessment: { year: '2025-2026', taxpayerName: 'Test Taxpayer', tin: '111122223333' },
+    assets: { cash: [{ cashInHand: 777777 }] },
+  };
+  rt.mem.set('corporate-ereturn-regular-v2', JSON.stringify(envWithPrior));
+  rt.run(`
+    regularClick('r-assets-import');
+    regularClick('r-confirm-ok');
+  `);
+  assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 12345);
+  assert.equal(rt.run<number>(`regularState.previousNetWealth`), 12345);
+  assert.match(rt.run<string>(`ui.rActionError`), /quota/i);
+
+  // 4. Quota error -> addRegularAsset and payment selection roll back cleanly
+  rt.run(`
+    addRegularAsset('cash');
+    regularState.payment.method = 'bKash';
+    regularClick('r-payment-select');
+  `);
+  assert.equal(rt.run<number>(`regularState.assets.cash.length`), 1);
+  assert.equal(rt.run<string>(`regularState.payment.status`), 'Not selected');
+
+  // 5. Unavailable storage (SecurityError) -> r-confirm-local rolls back with storage-unavailable message
+  rt.run(`
+    globalThis.__restoreSetItem();
+    const origSec = localStorage.setItem;
+    localStorage.setItem = () => { const e = new Error('blocked'); e.name = 'SecurityError'; throw e; };
+    globalThis.__restoreSetItem = () => { localStorage.setItem = origSec; };
+    regularClick('r-confirm-local');
+  `);
+  assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
+  assert.match(rt.run<string>(`ui.rConfirmError`), /unavailable|blocked/i);
+
+  // 6. Retry after storage recovers -> succeeds, clears error, persists across reload
+  rt.run(`
+    globalThis.__restoreSetItem();
+    regularClick('r-confirm-local');
+  `);
+  assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), true);
+  assert.equal(rt.run<string>(`ui.rConfirmError`), '');
+  const rtReload = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-confirm-rb',
+    initialStorage: Object.fromEntries(rt.mem.entries()),
+  });
+  assert.equal(rtReload.run<boolean>(`Boolean(regularState.localConfirmed)`), true);
+
+  // 7. Edit invalidation clears localConfirmed and persists across reload
+  rtReload.run(`
+    rInvalidateLocalConfirm();
+    assertConfirmed = regularState.localConfirmed;
+    saveRegular();
+  `);
+  const rtAfterEdit = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-confirm-rb',
+    initialStorage: Object.fromEntries(rtReload.mem.entries()),
+  });
+  assert.equal(rtAfterEdit.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
+
+  // 8. clear-start-new with corrupt storage preserves current draft in memory and exact corrupt storage bytes
+  rtAfterEdit.mem.set('corporate-ereturn-regular-v2', '{corrupt');
+  rtAfterEdit.run(`
+    ui.rConfirm = { kind: 'clear-start-new' };
+    regularClick('r-confirm-ok');
+  `);
+  assert.equal(rtAfterEdit.run<number>(`regularState.assets.cash[0].cashInHand`), 12345);
+  assert.equal(rtAfterEdit.mem.get('corporate-ereturn-regular-v2'), '{corrupt');
+  assert.match(rtAfterEdit.run<string>(`ui.rActionError`), /corrupted/i);
+});
+
 

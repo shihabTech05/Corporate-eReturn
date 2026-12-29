@@ -2538,20 +2538,30 @@ try {
   assert.notEqual(await indParityPage.locator('#r-wealth-totalOutflow').innerText(), '—', 'explicit 0 computes numeric totalOutflow');
   assert.notEqual(await indParityPage.locator('#r-wealth-reconciliationDiff').innerText(), '—', 'explicit 0 computes numeric reconciliationDiff');
 
-  // Strict TIN import rejects mismatched TIN and does NOT open confirm dialog
+  // Strict same-taxpayer import rejects both mismatched TIN and unlinked blank-TIN draft (zero name/wealth leak, no legacy picker button)
+  assert.equal(await indParityPage.locator('[data-act="r-assets-import-legacy"]').count(), 0, 'unlinked legacy picker button must not render');
+  const assetsPageText = await indParityPage.locator('#mainPane').innerText();
+  assert.doesNotMatch(assetsPageText, /Wrong Taxpayer|Legacy Draft User|999,999|1,800,000/, 'unlinked or mismatched prior drafts must never expose name or wealth');
   await indParityPage.locator('[data-act="r-assets-import"]').click();
   await indParityPage.waitForTimeout(60);
-  assert.equal(await indParityPage.locator('#r-confirm-modal-backdrop').count(), 0, 'strict import does not offer mismatched or blank-TIN drafts automatically');
+  assert.equal(await indParityPage.locator('#r-confirm-modal-backdrop').count(), 0, 'strict import does not offer mismatched or unlinked blank-TIN drafts');
 
-  // Manual legacy recovery button excludes Wrong Taxpayer (mismatched 12-digit TIN), disables confirm until user chooses, and migrates legacy motor vehicle losslessly
-  await indParityPage.locator('[data-act="r-assets-import-legacy"]').click();
+  // Safe legacy recovery: once the user adds their matching 12-digit TIN directly to the legacy draft, it matches cleanly for explicit confirmation
+  await indParityPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const env = JSON.parse(localStorage.getItem(key) || '{"version":2,"contexts":{}}');
+    env.contexts['individual|2025-2026|p-legacy'].assessment.tin = '555566667777';
+    localStorage.setItem(key, JSON.stringify(env));
+  });
+  await indParityPage.locator('[data-act="r-assets-import"]').click();
   await indParityPage.locator('#r-confirm-modal-backdrop').waitFor();
-  const legacyText = await indParityPage.locator('#r-confirm-modal-backdrop').innerText();
-  assert.match(legacyText, /Legacy Draft User/, 'legacy picker lists missing-TIN draft');
-  assert.doesNotMatch(legacyText, /Wrong Taxpayer/, 'legacy picker excludes mismatched 12-digit TIN draft');
-  assert.equal(await indParityPage.locator('#r-confirm-ok-btn').isDisabled(), true, 'legacy confirm disabled until user picks draft');
-  await indParityPage.locator('input[data-r-prior-choice]').first().check();
-  assert.equal(await indParityPage.locator('#r-confirm-ok-btn').isDisabled(), false, 'legacy confirm enabled after user selects draft');
+  const matchedText = await indParityPage.locator('#r-confirm-modal-backdrop').innerText();
+  assert.match(matchedText, /Legacy Draft User/, 'matched draft with verified 12-digit TIN is offered after legacy recovery');
+  assert.doesNotMatch(matchedText, /Wrong Taxpayer/, 'mismatched 12-digit TIN draft remains excluded');
+  await indParityPage.locator('#r-confirm-cancel-btn').click();
+  await indParityPage.waitForTimeout(60);
+  await indParityPage.locator('[data-act="r-assets-import"]').click();
+  await indParityPage.locator('#r-confirm-modal-backdrop').waitFor();
   await indParityPage.locator('#r-confirm-ok-btn').click();
   await indParityPage.waitForTimeout(80);
 
@@ -2638,6 +2648,29 @@ try {
   assert.match(await indParityPage.locator('#r-payment-totalAfterIncentive').innerText(), /9,500/, 'totalAfterIncentive = 10,500 - 1,000');
   assert.match(await indParityPage.locator('#r-payment-refundable').innerText(), /2,500/, 'refundable = 12,000 - 9,500');
   assert.match(await indParityPage.locator('#r-payment-netPayable').innerText(), /0/, 'netPayable = 0 when refundable > 0');
+
+  // Verify Defect 2 in real browser: corrupt storage blocks local review confirmation, displays inline role="alert", preserves storage, and retries cleanly once restored
+  await indParityPage.locator('[data-act="r-step"][data-id="return"]').click();
+  await indParityPage.locator('[data-act="r-confirm-local"]').waitFor();
+  const savedGoodRaw = await indParityPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const raw = localStorage.getItem(key) || '';
+    localStorage.setItem(key, '{corrupt-test-payload');
+    return raw;
+  });
+  await indParityPage.locator('[data-act="r-confirm-local"]').click();
+  await indParityPage.waitForTimeout(80);
+  assert.match(await indParityPage.locator('[data-act="r-confirm-local"]').innerText(), /^Confirm local review$/i, 'corrupt storage must NOT display false local confirmation');
+  assert.equal(await indParityPage.locator('#r-storage-error-banner').isHidden(), false, 'inline storage error alert must be visible');
+  assert.match(await indParityPage.locator('#r-storage-error-banner').innerText(), /corrupted/i, 'inline storage error alert must explain corrupted storage');
+  assert.equal(await indParityPage.evaluate(() => localStorage.getItem('corporate-ereturn-regular-v2')), '{corrupt-test-payload', 'corrupt storage left untouched');
+
+  // Restore storage -> retry succeeds and clears alert banner
+  await indParityPage.evaluate((raw) => localStorage.setItem('corporate-ereturn-regular-v2', raw), savedGoodRaw);
+  await indParityPage.locator('[data-act="r-confirm-local"]').click();
+  await indParityPage.waitForTimeout(80);
+  assert.match(await indParityPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'retry after storage recovery confirms local review');
+  assert.equal(await indParityPage.locator('#r-storage-error-banner').isHidden(), true, 'inline storage error alert clears on successful retry');
 
   assert.deepEqual(indParityErrors, []);
   await indParityContext.close();
