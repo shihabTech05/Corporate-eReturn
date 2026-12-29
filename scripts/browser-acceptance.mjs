@@ -1689,6 +1689,21 @@ try {
   await revPage.getByRole('button', { name: /Discard Changes/i }).click();
   await revPage.locator('#ind-saved-drafts-heading').waitFor();
 
+  // Verify Review Before / After -> Confirm Local Review -> reload -> View persistence
+  await revPage.getByRole('button', { name: /Resume/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
+  assert.match(await revPage.locator('main').innerText(), /Changed/, 'Before/After review highlights changed rows');
+  await revPage.getByRole('button', { name: /Confirm Local Review/i }).click();
+  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.reload();
+  assert.match(await revPage.locator('main').innerText(), /Review confirmed \(local\)/i, 'local confirmation badge persists across reload');
+  await revPage.getByRole('button', { name: /^View$/i }).click();
+  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.getByRole('button', { name: /Done — Back to List/i }).click();
+  await revPage.locator('#ind-saved-drafts-heading').waitFor();
+
   // Delete draft with confirmation
   await revPage.getByRole('button', { name: /^Delete$/i }).click();
   await revPage.getByRole('heading', { name: /Delete individual revision draft/i }).waitFor();
@@ -1705,11 +1720,13 @@ try {
   const corpShellAfter = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
   assert.equal(corpShellAfter, corpShellBefore, 'revised-return never modifies corporate er_v13_shell storage');
 
-  // Mobile 390x844 overflow check
-  await revPage.setViewportSize({ width: 390, height: 844 });
-  await revPage.waitForTimeout(100);
-  const revMobileOverflow = await revPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  assert.equal(revMobileOverflow <= 1, true, `Revised Return mobile overflow ${revMobileOverflow}px`);
+  // Mobile 390x844 and 320x740 overflow checks
+  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
+    await revPage.setViewportSize(vp);
+    await revPage.waitForTimeout(100);
+    const revMobileOverflow = await revPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(revMobileOverflow <= 1, true, `Revised Return ${vp.width}x${vp.height} overflow ${revMobileOverflow}px`);
+  }
   assert.deepEqual(revErrors, []);
   await revContext.close();
 

@@ -193,6 +193,46 @@ describe('individual-revised-return.rules', () => {
     assert.equal(records[0].tds, 11200);
   });
 
+  it('maps Rev10 iBAS++, private employment allowances/non-cash, rent, agriculture, business, and TDS aliases', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027': {
+            assessment: { year: '2026-2027' },
+            entries: {
+              employment: [
+                { salaryParticularsAmount: 500000, sourceTax: 15000 },
+                {
+                  basicSalary: 300000,
+                  houseRentAllowance: 100000,
+                  festivalBonus: 50000,
+                  addMoreAllowances: [{ particular: 'Charge Allowance', amount: 25000 }],
+                  nonCashConcessional: true,
+                  concessionalValue: 40000,
+                  concessionalRentPaid: 10000,
+                  taxDeducted: 5000,
+                },
+              ],
+              rent: [{ netTotalRent: 180000 }],
+              agriculture: [{ agriculturalIncome: 75000 }],
+              business: [{ businessIncome: 220000 }],
+              otherSources: [{ grossAmountReceived: 30000, relatedExpenses: 5000, tds: 3000 }],
+            },
+          },
+        },
+      }),
+    });
+
+    const [rec] = loadLocalIndividualRegularRecords(storage);
+    assert.equal(rec.heads.employment, 500000 + 300000 + 100000 + 50000 + 25000 + 30000);
+    assert.equal(rec.heads.rent, 180000);
+    assert.equal(rec.heads.agriculture, 75000);
+    assert.equal(rec.heads.business, 220000);
+    assert.equal(rec.heads.otherSources, 25000);
+    assert.equal(rec.tds, 23000);
+  });
+
   it('never leaks non-individual keys injected into storage', () => {
     const storage = createMemoryStorage({
       [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: JSON.stringify({

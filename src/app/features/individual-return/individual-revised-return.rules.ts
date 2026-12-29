@@ -454,26 +454,82 @@ export function loadLocalIndividualRegularRecords(
         const list = Array.isArray(entries[def.key]) ? entries[def.key] : [];
         let headTotal = 0;
         for (const item of list) {
-          const candidates = [
-            item?.['netIncome'],
-            item?.['taxableIncome'],
-            item?.['grossAmount'],
-            item?.['grossAmountReceived'],
-            item?.['grossDividendAmount'],
-            item?.['grossInterest'],
-            item?.['basicSalary'],
-            item?.['annualRent'],
-            item?.['salesProceed'],
-            item?.['gain'],
-            item?.['amount'],
-          ];
-          const firstVal = candidates.find((c) => typeof c === 'number' || (typeof c === 'string' && c.trim() !== ''));
-          const num = sanitizeAmount(firstVal);
-          if (Number.isFinite(num) && num > 0) {
-            headTotal += num;
+          if (!item || typeof item !== 'object') {
+            continue;
+          }
+          let entryTotal = 0;
+          if (def.key === 'employment') {
+            const num = (v: unknown) => {
+              const parsed = sanitizeAmount(v);
+              return Number.isFinite(parsed) ? parsed : 0;
+            };
+            const allowanceRows = Array.isArray(item['addMoreAllowances']) ? item['addMoreAllowances'] : [];
+            const allowanceTotal = allowanceRows.reduce(
+              (sum: number, row: unknown) => sum + num((row as Record<string, unknown> | null)?.['amount']),
+              0,
+            );
+            const nonCashTotal =
+              (item['nonCashRentFree'] ? num(item['rentFreeValue']) : 0) +
+              (item['nonCashConcessional']
+                ? Math.max(0, num(item['concessionalValue']) - num(item['concessionalRentPaid']))
+                : 0) +
+              (item['nonCashOther'] ? num(item['otherNonCashValue']) : 0);
+            const empTotal =
+              num(item['basicSalary']) +
+              num(item['houseRentAllowance']) +
+              num(item['medicalAllowance']) +
+              num(item['conveyanceAllowance']) +
+              num(item['festivalBonus']) +
+              num(item['salaryParticularsAmount']) +
+              allowanceTotal +
+              nonCashTotal;
+            entryTotal = empTotal > 0 ? empTotal : Math.max(0, num(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
+          } else if (def.key === 'rent') {
+            const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
+            const parsed = sanitizeAmount(first);
+            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+          } else if (def.key === 'agriculture') {
+            const first = item['netIncome'] || item['agriculturalIncome'] || item['salesProceed'] || item['amount'];
+            const parsed = sanitizeAmount(first);
+            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+          } else if (def.key === 'business') {
+            const first = item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount'];
+            const parsed = sanitizeAmount(first);
+            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+          } else if (def.key === 'capitalGain') {
+            const first = item['taxableIncome'] || item['gain'] || item['grossAmount'] || item['amount'];
+            const parsed = sanitizeAmount(first);
+            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+          } else {
+            // financialAssets / otherSources
+            const netRaw = item['netIncome'];
+            if (typeof netRaw === 'number' || (typeof netRaw === 'string' && netRaw.trim() !== '')) {
+              const parsed = sanitizeAmount(netRaw);
+              entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            } else {
+              const grossRaw =
+                item['grossInterest'] ??
+                item['grossDividendAmount'] ??
+                item['grossAmountReceived'] ??
+                item['grossAmount'] ??
+                item['amount'];
+              const expRaw =
+                item['relatedFeesCharges'] ??
+                item['relatedExpenses'] ??
+                item['relatedExpense'];
+              const gross = sanitizeAmount(grossRaw);
+              const exp = sanitizeAmount(expRaw);
+              const net = (Number.isFinite(gross) ? gross : 0) - (Number.isFinite(exp) ? exp : 0);
+              entryTotal = net > 0 ? net : 0;
+            }
+          }
+          if (entryTotal > 0) {
+            headTotal += entryTotal;
           }
           const claim = item?.['claim'] as { claimedAmount?: unknown } | undefined;
-          const tdsVal = sanitizeAmount(claim?.claimedAmount ?? item?.['tds']);
+          const tdsVal = sanitizeAmount(
+            claim?.claimedAmount ?? item?.['tds'] ?? item?.['sourceTax'] ?? item?.['taxDeducted'],
+          );
           if (Number.isFinite(tdsVal) && tdsVal > 0) {
             tds += tdsVal;
           }

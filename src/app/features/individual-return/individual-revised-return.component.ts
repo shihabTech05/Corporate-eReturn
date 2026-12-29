@@ -264,6 +264,14 @@ export class IndividualRevisedReturnComponent {
     const check = validateIndividualRevisionDraft(draft);
     if (!check.valid) {
       this.errors.set(check.errors);
+      this.toast.show(
+        this.txt('Check revision details', 'সংশোধনের তথ্য যাচাই করুন'),
+        'warning',
+        this.txt(
+          'Provide a revision reason and valid non-negative amounts before saving.',
+          'সংরক্ষণের আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
+        ),
+      );
       return;
     }
     const now = new Date();
