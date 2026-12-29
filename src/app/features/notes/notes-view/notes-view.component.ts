@@ -175,8 +175,7 @@ export class NotesViewComponent {
   }
 
   onNoteSaved(payload: NoteEditorPayload): void {
-    const savedId = this.noteRegistry.saveNoteFromEditor(payload);
-    this.editorOpen.set(false);
+    const { id: savedId, writeResult } = this.noteRegistry.saveNoteFromEditor(payload);
     if (savedId) {
       this.selectedNoteId.set(savedId);
       this.mobilePane.set('detail');
@@ -188,6 +187,9 @@ export class NotesViewComponent {
         });
       }
     }
+    if (writeResult.ok) {
+      this.editorOpen.set(false);
+    }
   }
 
   confirmDeleteSelected(): void {
@@ -195,9 +197,11 @@ export class NotesViewComponent {
     if (!note) {
       return;
     }
-    this.noteRegistry.deleteOrUnlinkNote(note);
-    this.deleteConfirmOpen.set(false);
-    this.selectedNoteId.set(null);
+    const writeResult = this.noteRegistry.deleteOrUnlinkNote(note);
+    if (writeResult.ok) {
+      this.deleteConfirmOpen.set(false);
+      this.selectedNoteId.set(null);
+    }
   }
 
   openSourceStatement(source: NoteSourceKind): void {

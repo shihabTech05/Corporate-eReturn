@@ -115,12 +115,17 @@ export class CashFlowStateService {
       return { ok: true };
     }
     const sliceKey = this.sliceKeyFor(biz.id);
+    const prevStore = this.store();
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
       [sliceKey]: next,
     }));
-    return this.storage.write(this.storageKeyFor(biz.id), next);
+    const res = this.storage.write(this.storageKeyFor(biz.id), next);
+    if (!res.ok) {
+      this.store.set(prevStore);
+    }
+    return res;
   }
 
   persistCurrent(): StorageWriteResult {
@@ -259,9 +264,9 @@ export class CashFlowStateService {
   applyManageFields(
     groupId: CashFlowGroupId,
     selectedOptions: readonly StatementManageFieldOption[],
-  ): void {
+  ): StorageWriteResult {
     let groupTitle = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       groups: data.groups.map((group) => {
@@ -308,12 +313,21 @@ export class CashFlowStateService {
     }));
 
     if (groupTitle) {
-      this.toast.show(
-        'Cash Flow fields updated',
-        'success',
-        `Updated line items for ${groupTitle} in local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          'Cash Flow fields updated',
+          'success',
+          `Updated line items for ${groupTitle} in local UI state.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Updated line items for ${groupTitle} in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   saveBreakdown(payload: StatementBreakdownSavePayload): StorageWriteResult {
@@ -372,9 +386,9 @@ export class CashFlowStateService {
     return writeRes;
   }
 
-  unlinkNote(groupId: CashFlowGroupId, rowId: string): void {
+  unlinkNote(groupId: CashFlowGroupId, rowId: string): StorageWriteResult {
     let unlinkedLabel = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       groups: data.groups.map((group) => {
@@ -401,12 +415,21 @@ export class CashFlowStateService {
     }));
 
     if (unlinkedLabel) {
-      this.toast.show(
-        'Note unlinked',
-        'info',
-        `Removed note mapping from "${unlinkedLabel}". Its amount remains editable directly.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          'Note unlinked',
+          'info',
+          `Removed note mapping from "${unlinkedLabel}". Its amount remains editable directly.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Unlinked "${unlinkedLabel}" in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   updateLinkedNoteMeta(
@@ -414,9 +437,9 @@ export class CashFlowStateService {
     noteNumber: string,
     noteName: string,
     noteDescription: string,
-  ): boolean {
+  ): { readonly matched: boolean; readonly writeResult: StorageWriteResult } {
     let matched = false;
-    this.updateActiveWorkspace((data) => ({
+    const writeResult = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       groups: data.groups.map((group) => ({
@@ -435,7 +458,7 @@ export class CashFlowStateService {
         }),
       })),
     }));
-    return matched;
+    return { matched, writeResult };
   }
 
   saveDraft(): StorageWriteResult {

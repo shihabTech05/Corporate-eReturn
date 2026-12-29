@@ -237,13 +237,15 @@ export class BalanceSheetViewComponent {
     groupId: BalanceSheetGroupId;
     options: readonly ManageFieldOption[];
   }): void {
-    this.bsState.applyManageFields(event.groupId, event.options);
-    this.manageFieldsGroupId.set(null);
+    const writeResult = this.bsState.applyManageFields(event.groupId, event.options);
     this.expandedGroups.update((set) => {
       const next = new Set(set);
       next.add(event.groupId);
       return next;
     });
+    if (writeResult.ok) {
+      this.manageFieldsGroupId.set(null);
+    }
   }
 
   openNotesModal(groupId: BalanceSheetGroupId, rowId: string): void {
@@ -251,15 +253,17 @@ export class BalanceSheetViewComponent {
   }
 
   onNotesSaved(payload: NotesBreakdownSavePayload): void {
-    this.bsState.saveNotesBreakdown(payload);
-    if (!payload.stayOpen) {
+    const writeResult = this.bsState.saveNotesBreakdown(payload);
+    if (writeResult.ok && !payload.stayOpen) {
       this.notesTarget.set(null);
     }
   }
 
   onNotesUnlinked(event: { groupId: BalanceSheetGroupId; rowId: string }): void {
-    this.bsState.unlinkNote(event.groupId, event.rowId);
-    this.notesTarget.set(null);
+    const writeResult = this.bsState.unlinkNote(event.groupId, event.rowId);
+    if (writeResult.ok) {
+      this.notesTarget.set(null);
+    }
   }
 
   requestInlineUnlink(groupId: BalanceSheetGroupId, row: BalanceSheetAccountRow): void {
@@ -275,8 +279,10 @@ export class BalanceSheetViewComponent {
     if (!target) {
       return;
     }
-    this.bsState.unlinkNote(target.groupId, target.rowId);
-    this.unlinkTarget.set(null);
+    const writeResult = this.bsState.unlinkNote(target.groupId, target.rowId);
+    if (writeResult.ok) {
+      this.unlinkTarget.set(null);
+    }
   }
 
   saveDraft(): void {
@@ -284,7 +290,9 @@ export class BalanceSheetViewComponent {
   }
 
   saveAndContinue(): void {
-    this.bsState.saveDraft();
-    this.continueRequested.emit();
+    const writeResult = this.bsState.saveDraft();
+    if (writeResult.ok) {
+      this.continueRequested.emit();
+    }
   }
 }

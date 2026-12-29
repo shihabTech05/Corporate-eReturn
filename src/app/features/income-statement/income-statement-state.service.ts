@@ -126,12 +126,17 @@ export class IncomeStatementStateService {
       return { ok: true };
     }
     const sliceKey = this.sliceKeyFor(biz.id);
+    const prevStore = this.store();
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
       [sliceKey]: next,
     }));
-    return this.storage.write(this.storageKeyFor(biz.id), next);
+    const res = this.storage.write(this.storageKeyFor(biz.id), next);
+    if (!res.ok) {
+      this.store.set(prevStore);
+    }
+    return res;
   }
 
   persistCurrent(): StorageWriteResult {
@@ -161,10 +166,10 @@ export class IncomeStatementStateService {
     this.syncRevision.update((v) => v + 1);
   }
 
-  updateTerminology(terminology: IncomeStatementTerminology): void {
+  updateTerminology(terminology: IncomeStatementTerminology): StorageWriteResult {
     const trimmedRev = terminology.revenueLabel.trim();
     const trimmedCogs = terminology.costOfSalesLabel.trim();
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       terminology: {
@@ -189,11 +194,20 @@ export class IncomeStatementStateService {
       ),
     }));
 
-    this.toast.show(
-      'Terminology updated',
-      'success',
-      `Updated labels to "${trimmedRev}" and "${trimmedCogs}" in local UI state.`,
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Terminology updated',
+        'success',
+        `Updated labels to "${trimmedRev}" and "${trimmedCogs}" in local UI state.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Updated terminology in memory, but browser storage write failed.',
+      );
+    }
+    return writeRes;
   }
 
   /**
@@ -323,9 +337,9 @@ export class IncomeStatementStateService {
   applyManageFields(
     blockId: IncomeStatementBlockId,
     selectedOptions: readonly StatementManageFieldOption[],
-  ): void {
+  ): StorageWriteResult {
     let blockTitle = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       blocks: data.blocks.map((block) => {
@@ -366,12 +380,21 @@ export class IncomeStatementStateService {
     }));
 
     if (blockTitle) {
-      this.toast.show(
-        'Fields updated',
-        'success',
-        `Updated Income Statement fields for ${blockTitle} in local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          'Fields updated',
+          'success',
+          `Updated Income Statement fields for ${blockTitle} in local UI state.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Updated fields for ${blockTitle} in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   saveBreakdown(payload: StatementBreakdownSavePayload): StorageWriteResult {
@@ -430,9 +453,9 @@ export class IncomeStatementStateService {
     return writeRes;
   }
 
-  unlinkNote(blockId: IncomeStatementBlockId, rowId: string): void {
+  unlinkNote(blockId: IncomeStatementBlockId, rowId: string): StorageWriteResult {
     let unlinkedLabel = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       blocks: data.blocks.map((block) => {
@@ -459,12 +482,21 @@ export class IncomeStatementStateService {
     }));
 
     if (unlinkedLabel) {
-      this.toast.show(
-        'Note unlinked',
-        'info',
-        `Removed note mapping from "${unlinkedLabel}". Its amount remains editable directly.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          'Note unlinked',
+          'info',
+          `Removed note mapping from "${unlinkedLabel}". Its amount remains editable directly.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Unlinked "${unlinkedLabel}" in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   /** Updates linked note metadata directly from the Notes tab */
@@ -473,9 +505,9 @@ export class IncomeStatementStateService {
     noteNumber: string,
     noteName: string,
     noteDescription: string,
-  ): boolean {
+  ): { readonly matched: boolean; readonly writeResult: StorageWriteResult } {
     let matched = false;
-    this.updateActiveWorkspace((data) => ({
+    const writeResult = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       blocks: data.blocks.map((block) => ({
@@ -494,7 +526,7 @@ export class IncomeStatementStateService {
         }),
       })),
     }));
-    return matched;
+    return { matched, writeResult };
   }
 
   saveDraft(): StorageWriteResult {

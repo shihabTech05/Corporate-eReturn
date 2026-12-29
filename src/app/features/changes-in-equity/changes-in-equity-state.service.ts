@@ -100,12 +100,17 @@ export class ChangesInEquityStateService {
       return { ok: true };
     }
     const sliceKey = this.sliceKeyFor(biz.id);
+    const prevStore = this.store();
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
       [sliceKey]: next,
     }));
-    return this.storage.write(this.storageKeyFor(biz.id), next);
+    const res = this.storage.write(this.storageKeyFor(biz.id), next);
+    if (!res.ok) {
+      this.store.set(prevStore);
+    }
+    return res;
   }
 
   persistCurrent(): StorageWriteResult {
@@ -226,8 +231,8 @@ export class ChangesInEquityStateService {
     });
   }
 
-  applyManageColumns(options: readonly ManageColumnOption[]): void {
-    this.updateActiveWorkspace((data) => {
+  applyManageColumns(options: readonly ManageColumnOption[]): StorageWriteResult {
+    const writeRes = this.updateActiveWorkspace((data) => {
       const selectedOptions = options.filter((o) => o.checked);
       const existingOrder = new Map(data.columns.map((c, idx) => [c.id, idx]));
 
@@ -267,15 +272,24 @@ export class ChangesInEquityStateService {
       };
     });
 
-    this.toast.show(
-      'Equity columns updated',
-      'success',
-      'Updated active Changes in Equity columns in local UI state.',
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Equity columns updated',
+        'success',
+        'Updated active Changes in Equity columns in local UI state.',
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Updated Equity columns in memory, but browser storage write failed.',
+      );
+    }
+    return writeRes;
   }
 
-  applyManageRows(selectedOptions: readonly StatementManageFieldOption[]): void {
-    this.updateActiveWorkspace((data) => {
+  applyManageRows(selectedOptions: readonly StatementManageFieldOption[]): StorageWriteResult {
+    const writeRes = this.updateActiveWorkspace((data) => {
       const existingById = new Map(data.rows.map((r) => [r.id, r]));
       const nextRows: EquityMovementRow[] = [];
 
@@ -309,11 +323,20 @@ export class ChangesInEquityStateService {
       };
     });
 
-    this.toast.show(
-      'Equity rows updated',
-      'success',
-      'Updated Changes in Equity movement rows in local UI state.',
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Equity rows updated',
+        'success',
+        'Updated Changes in Equity movement rows in local UI state.',
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Updated Equity rows in memory, but browser storage write failed.',
+      );
+    }
+    return writeRes;
   }
 
   saveDraft(): StorageWriteResult {

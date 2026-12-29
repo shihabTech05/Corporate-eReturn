@@ -1,4 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
 import { NoteAssignment } from '../../core/utils/financial-rules';
 import { BalanceSheetStateService } from '../balance-sheet/balance-sheet-state.service';
@@ -190,82 +191,113 @@ export class AuditedAccountsNoteRegistryService {
     buildNoteHierarchy(this.unifiedFlatNotes()),
   );
 
-  saveNoteFromEditor(payload: NoteEditorPayload): string | null {
+  saveNoteFromEditor(
+    payload: NoteEditorPayload,
+  ): { readonly id: string | null; readonly writeResult: StorageWriteResult } {
     if (payload.mode === 'create' || payload.source === 'standalone') {
       if (payload.mode === 'create') {
-        return this.notesState.createStandaloneNote(payload);
+        const created = this.notesState.createStandaloneNote(payload);
+        return { id: created.id, writeResult: created.writeResult };
       }
-      this.notesState.updateStandaloneNote(payload);
-      return payload.id;
+      const writeResult = this.notesState.updateStandaloneNote(payload);
+      return { id: payload.id, writeResult };
     }
 
     if (!payload.id) {
-      return null;
+      return { id: null, writeResult: { ok: false, error: 'Missing linked note identifier.' } };
     }
 
     if (payload.source === 'balance-sheet') {
-      this.bsState.updateLinkedNoteMeta(
+      const { matched, writeResult } = this.bsState.updateLinkedNoteMeta(
         payload.id,
         payload.noteNumber,
         payload.title,
         payload.description,
       );
-      this.toast.show(
-        'Balance Sheet note updated',
-        'success',
-        `Synced Note ${payload.noteNumber.trim()} (${payload.title.trim()}) back to Balance Sheet.`,
-      );
-      return payload.id;
+      if (matched) {
+        if (writeResult.ok) {
+          this.toast.show(
+            'Balance Sheet note updated',
+            'success',
+            `Synced Note ${payload.noteNumber.trim()} (${payload.title.trim()}) back to Balance Sheet.`,
+          );
+        } else {
+          this.toast.show(
+            'Storage warning',
+            'warning',
+            writeResult.error ?? 'Updated Balance Sheet note in memory, but browser storage write failed.',
+          );
+        }
+      }
+      return { id: payload.id, writeResult };
     }
 
     if (payload.source === 'income-statement') {
-      this.isState.updateLinkedNoteMeta(
+      const { matched, writeResult } = this.isState.updateLinkedNoteMeta(
         payload.id,
         payload.noteNumber,
         payload.title,
         payload.description,
       );
-      this.toast.show(
-        'Income Statement note updated',
-        'success',
-        `Synced Note ${payload.noteNumber.trim()} (${payload.title.trim()}) back to Income Statement.`,
-      );
-      return payload.id;
+      if (matched) {
+        if (writeResult.ok) {
+          this.toast.show(
+            'Income Statement note updated',
+            'success',
+            `Synced Note ${payload.noteNumber.trim()} (${payload.title.trim()}) back to Income Statement.`,
+          );
+        } else {
+          this.toast.show(
+            'Storage warning',
+            'warning',
+            writeResult.error ?? 'Updated Income Statement note in memory, but browser storage write failed.',
+          );
+        }
+      }
+      return { id: payload.id, writeResult };
     }
 
     if (payload.source === 'cash-flow') {
-      this.cfState.updateLinkedNoteMeta(
+      const { matched, writeResult } = this.cfState.updateLinkedNoteMeta(
         payload.id,
         payload.noteNumber,
         payload.title,
         payload.description,
       );
-      this.toast.show(
-        'Cash Flow note updated',
-        'success',
-        `Synced Note ${payload.noteNumber.trim()} (${payload.title.trim()}) back to Cash Flow Statement.`,
-      );
-      return payload.id;
+      if (matched) {
+        if (writeResult.ok) {
+          this.toast.show(
+            'Cash Flow note updated',
+            'success',
+            `Synced Note ${payload.noteNumber.trim()} (${payload.title.trim()}) back to Cash Flow Statement.`,
+          );
+        } else {
+          this.toast.show(
+            'Storage warning',
+            'warning',
+            writeResult.error ?? 'Updated Cash Flow note in memory, but browser storage write failed.',
+          );
+        }
+      }
+      return { id: payload.id, writeResult };
     }
 
-    return null;
+    return { id: null, writeResult: { ok: false, error: 'Unsupported note source.' } };
   }
 
-  deleteOrUnlinkNote(node: UnifiedNoteNode): void {
+  deleteOrUnlinkNote(node: UnifiedNoteNode): StorageWriteResult {
     if (node.source === 'standalone') {
-      this.notesState.deleteStandaloneNote(node.id);
-      return;
+      return this.notesState.deleteStandaloneNote(node.id);
     }
     if (node.source === 'balance-sheet' && node.sourceGroupId) {
-      this.bsState.unlinkNote(node.sourceGroupId as BalanceSheetGroupId, node.id);
-      return;
+      return this.bsState.unlinkNote(node.sourceGroupId as BalanceSheetGroupId, node.id);
     }
     if (node.source === 'income-statement' && node.sourceGroupId) {
-      this.isState.unlinkNote(node.sourceGroupId as IncomeStatementBlockId, node.id);
-      return;
+      return this.isState.unlinkNote(node.sourceGroupId as IncomeStatementBlockId, node.id);
     }
     if (node.source === 'cash-flow' && node.sourceGroupId) {
-      this.cfState.unlinkNote(node.sourceGroupId as CashFlowGroupId, node.id);
+      return this.cfState.unlinkNote(node.sourceGroupId as CashFlowGroupId, node.id);
     }
+    return { ok: true };
   }
 }

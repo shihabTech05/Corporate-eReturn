@@ -13,6 +13,7 @@ import {
   StatementViewMode,
 } from '../../../shared/components/statement-toolbar/statement-toolbar.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { StatementManageFieldOption } from '../../audited-accounts/shared/statement-line.models';
 import { StatementManageFieldsModalComponent } from '../../audited-accounts/shared/statement-manage-fields-modal/statement-manage-fields-modal.component';
@@ -28,6 +29,8 @@ import {
 } from '../income-computation.models';
 import {
   buildComputationManageFieldOptions,
+  getReportedEntertainmentExpense,
+  validateAllowableEntertainment,
   validateProfessionalInfo,
 } from '../income-computation.rules';
 
@@ -45,6 +48,7 @@ import {
     StatementManageFieldsModalComponent,
     StatementToolbarComponent,
     StatusBadgeComponent,
+    ValidationMessageComponent,
   ],
   templateUrl: './income-computation-view.component.html',
   styleUrl: './income-computation-view.component.scss',
@@ -92,6 +96,19 @@ export class IncomeComputationViewComponent {
       };
     }
     return validateProfessionalInfo(prof);
+  });
+
+  protected readonly entertainmentValidation = computed(() => {
+    const data = this.icState.activeData();
+    const totals = this.icState.totals();
+    if (!data || !totals) {
+      return validateAllowableEntertainment(0, 0, 0);
+    }
+    return validateAllowableEntertainment(
+      data.allowableEntertainment,
+      totals.incomeBeforeEntertainment,
+      getReportedEntertainmentExpense(data),
+    );
   });
 
   protected readonly manageFieldsGroup = computed<ComputationGroup | null>(() => {
@@ -224,10 +241,14 @@ export class IncomeComputationViewComponent {
   onEntertainmentChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const parsed = parseCurrencyInput(input.value);
-    if (parsed === null) {
+    if (parsed === null || parsed < 0) {
       const fallback = this.icState.activeData()?.allowableEntertainment ?? 0;
       input.value = formatBdCurrency(fallback);
-      this.toast.show('Invalid amount', 'warning', 'Enter a valid numeric amount.');
+      this.toast.show(
+        'Invalid entertainment amount',
+        'warning',
+        'Allowable entertainment expense must be 0 or greater.',
+      );
       return;
     }
     this.icState.updateAllowableEntertainment(parsed);
@@ -259,13 +280,15 @@ export class IncomeComputationViewComponent {
     options: readonly StatementManageFieldOption[];
   }): void {
     const groupId = event.groupId as ComputationGroupId;
-    this.icState.applyManageFields(groupId, event.options);
-    this.manageFieldsGroupId.set(null);
+    const writeResult = this.icState.applyManageFields(groupId, event.options);
     this.expandedGroups.update((set) => {
       const next = new Set(set);
       next.add(groupId);
       return next;
     });
+    if (writeResult.ok) {
+      this.manageFieldsGroupId.set(null);
+    }
   }
 
   openIncomeStatement(): void {
@@ -304,7 +327,9 @@ export class IncomeComputationViewComponent {
         return;
       }
     }
-    this.icState.saveDraft();
-    this.openCertificateRequested.emit();
+    const writeResult = this.icState.saveDraft();
+    if (writeResult.ok) {
+      this.openCertificateRequested.emit();
+    }
   }
 }

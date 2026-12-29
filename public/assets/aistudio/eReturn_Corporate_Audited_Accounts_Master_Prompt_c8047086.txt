@@ -1,0 +1,129 @@
+# GEMINI MASTER PROMPT — COMPLETE CORPORATE AUDITED ACCOUNTS JOURNEY
+
+## MISSION: ONE COMPLETE ASSIGNMENT
+
+Complete the corporate Audited Accounts journey in the existing Corporate eReturn project, from company context and assessment through financial statements, nested notes, income computation and the final auditor's report view. Reproduce the current system's source-supported fields, options, business rules, accounting calculations, data flows and outputs 1:1, while improving usability, accessibility and responsive design. Preserve existing accepted behavior and do not claim complete parity without evidence.
+
+This assignment is corporate Audited Accounts only. Preserve the separate individual Regular eReturn and individual-only revised-return journeys, all existing taxpayer/company drafts, UI, calculations and tests. Do not undertake an unrelated individual redesign. A revised return belongs only in the individual context; never expose it as a corporate audited-return feature. Work through all source-backed corporate requirements in one assignment rather than asking the user to request batches. Continue independently where evidence is missing and mark the affected requirement UNVERIFIED; never invent its rule or report it as passed.
+
+## SINGLE REFERENCE FILE AND YOUR ACTUAL ACCESS
+
+The user will attach one file: eReturn_Corporate_Audited_Accounts_Complete_Reference.pdf. It contains:
+- PDF pages 2–130: the 129 original corporate Audited Accounts screenshot pages. Original corporate screenshot page N = attached PDF page N+1.
+- PDF pages 131–144: the 14 original Audited Accounts edge-case screenshot pages. Original edge-case page N = attached PDF page N+130.
+- Remaining pages: the corporate field map, corporate acceptance cases, calculation and journey evidence, source and open-gap records from a dated audit workbook, plus the dated canonical eReturn evidence ledger. Read the cover page for the exact section order.
+
+Inspect screenshot pages as images, not just extracted PDF text. The appendices are readable in the PDF; do not depend on embedded files. The PDF is evidence and does not replace the existing application source. The evidence ledger and workbook are snapshots: their historical status counts and repository references are not current completion percentages.
+
+You do not have access to the user's ChatGPT Library. Do not assume that a staged session, GitHub account, shell, CLI, test runner, Drive or deployment service is connected to your environment. Check actual access and identify unavailable sources. The user previously gave ChatGPT staging access and screenshots; that does not automatically grant them to Gemini. If live staging or any reference is unavailable, identify affected requirements as UNVERIFIED and continue independent work. Never claim to have viewed, tested, merged, deployed or updated a Library document that you cannot actually access.
+
+Work in the user's existing Gemini eReturn project. Do not request a new project archive. Read the actual source, project instructions, tests, assets and the attached reference. Do not publish source screenshots, tax identifiers, sample account details or reference PDFs as public application assets. The existing repository is public; preserve evidence outside the public application, do not rewrite Git history or change repository visibility, and coordinate any required historical cleanup with ChatGPT/the user.
+
+## SOURCE, BASELINE AND EVIDENCE RULES
+
+Repository: https://github.com/shihabTech05/Corporate-eReturn
+Live site: https://shihabtech05.github.io/Corporate-eReturn/
+Release marker: https://shihabtech05.github.io/Corporate-eReturn/release.json
+
+At the 30 December 2026 checkpoint, Main and the public release marker returned 8c655283f06f2155a8675af5b48a0c10d567bd8b, and production workflow 52583678652 completed successfully. The latest supplied project matched 401 included Main files, but omitted eight repository files: .env.example, bun.lock and six taxpayer-service hover SVG assets. Local checks passed 148 tests and type check. These are historical bounded results; refresh Main, changes, workflow and deployment when your environment permits. Never replace complete Main with an incomplete project export or overwrite newer parallel work. A passed workflow does not prove full corporate parity. Do not change or merge an unrelated paused PR without evidence and authorization.
+
+In resolving actual conflicts use: (1) latest user-identified project and refreshed Main, preserving newer work; (2) applicable official law/accounting guidance for the specific accounting or tax treatment; (3) user-provided corporate screenshots and observed staging for actual fields and behavior; (4) explicit approved design and business decisions; (5) the attached dated field map, acceptance register and audit ledger; (6) older project exports. Distinguish company context from individual return and applicable assessment year/financial period. Do not use a corporate value as evidence of an individual rule, or vice versa. Legal/accounting sources do not automatically dictate an unrelated UI detail.
+
+Past read-only staging showed seven audited-account tabs: Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, Notes and Auditor's report view. The notes management screen exposed search, adding/selecting notes, linked current/prior amounts, note description, row references, save controls and nested notes; those observations alone do not prove all branches, validation or persistence. No real filing or payment should be made to manufacture evidence.
+
+The project already has assessment, financial statements, notes, computation, Appendix 10 and report paths. A bounded browser case 15 previously exercised signed nested note roll-ups, statement/report summary and computation turnover; existing unit and integration tests cover additional paths. Preserve these implementations and meaningful tests. A fixture pass is not proof of every financial-statement line, note, sign, period or official rule. Historical corporate acceptance cases and their U/B/P/D statuses are an evidence starting point, not a current whole-project completion percentage. Reconcile each against current code and accessible source.
+
+The product is currently a browser-local interactive prototype. Actual NBR authentication, official filing, payment, server persistence or authoritative retrieval have not been established. Do not create a real API/SQL/backend, authentication, payment integration, extra permission flow or new security blocker. Do not claim that a local save, print, generated report or simulated confirmation is official submission, a payment or an externally certified audit report. Preserve the prototype boundary without adding unsolicited demo banners throughout the UI.
+
+## REQUIRED CORPORATE JOURNEY
+
+Trace and complete the actual existing route and state sequence; preserve approved navigation and the seven audited-account tabs. Maintain one consistent business ID, company identity, assessment year, reporting dates, financial year, statement/consolidation basis and comparative period across assessment, statements, notes, computation, Appendix 10, auditor report and final view. Distinguish outer tabs from inner assessment steps. Honor source-supported entry, back/next and resume behavior without forcing a different tab order simply to match this text.
+
+### 1. Entry, company context and assessment
+
+Start from the existing landing → login/registration → service selection → company/business context → assessment → audited accounts flow, preserving all working navigation. Verify company selection, entry/edit/create where already supported, current and prior assessment years, business profile and assessment-to-workspace links. Preserve other companies and years.
+
+Reconcile corporate assessment against the screenshot/staging context: return scheme, assessment year, income-year fixed and custom dates, residence and country, location of main income, business/assessee type and status, taxable/exempt and CSR choices, applicable income-head/source options, business nature, SIT, DVC/BIN, IPO/shareholder and bank-transfer conditions where supported. The earlier prototype and stage used different labels/options and possibly different contexts; do not blindly replace either or infer corporate rate implications. Verify exact options, defaults, conditional fields, requiredness, disabled/read-only state, value reset/retain rules, date validation, all branches and downstream effects from evidence. Do not add mandatory values, new permissions or authorization steps without source support.
+
+### 2. Financial-statement workspace
+
+Implement and verify all source-supported statement views and editor behavior:
+- Balance Sheet / Statement of Financial Position: every current/prior row, asset, equity and liability category, classification, subtotals, totals, sign/parentheses, zero/blank, editable/calculated cells, period alignment and balance/reconciliation behavior.
+- Income Statement / Profit or Loss and Other Comprehensive Income: all source rows, totals, classifications, current/prior figures, business-type terminology, source-linked notes, profit before tax and all supported computed cells.
+- Cash Flow Statement: source sections and line items; indirect/direct basis where source-supported; signed flows; current/prior figures; A/B/C → D and D/E/F → G relationships where source evidence applies; opening and closing cash and reconciliation to the corresponding Balance Sheet value. Do not assume every line is a plain sum.
+- Statement of Changes in Equity: columns, current/prior periods, component balances, movements, totals and source-backed row/column calculations. Preserve Manage Fields, Manage Columns, ordering and selected state where present.
+
+For every statement preserve original source labels, field order, stable row IDs, account types, editable vs calculated distinctions, positive/negative handling, parentheses, rounding, precision, zero vs missing, custom fields, row actions, add/edit/delete, expand/collapse, data entry panels, autosave/explicit save, cancel, refresh/reload and print/full-report representation. Validate how linked/partial breakdowns and calculated rows interact; do not double-count saved parent scalars and linked children or overwrite manually entered values outside confirmed rules.
+
+Reconcile search, Manage Fields, add/remove custom fields and current/prior columns with source. Protect hidden values and existing selected fields; deletion or renaming must not silently break note references or unrelated periods/businesses. Use the current shared statement components rather than replacing the accounting models.
+
+### 3. Calculation → note → second-level note → third-level note
+
+This hierarchy is central to the approved corporate journey. For every supported source-linked statement row and note:
+- Map stable statement row ID to its calculation/breakdown, Level 1 note, Level 2 child and Level 3 child where the source supports them. Preserve note number, note title, parent/child relationship, description, account/line reference, amount and current/comparative period.
+- Preserve Add Note, source selection, search, optional custom name, calculation switch/editor, add/edit/delete, signed rows, parentheses, field limits, selected state, zero/blank and controls. Include bank name, branch, account number and borrower/shareholder or other category-specific fields where shown.
+- Verify the actual source-backed rule for a leaf, manual parent amount, partial vs complete breakdown, linked/read-only amount, signed child amounts, addition/subtraction, empty children, rounding and duplicate row handling. Do not infer every calculation from a generic sum or one screenshot.
+- Recompute and reconcile the correct current/prior values through Level 3 → Level 2 → Level 1 → linked statement line → statement totals → cash-flow/computation where applicable → auditor's report view. Stop stale values and duplicate counting. Preserve historical signs, manually entered values and source-supported formulas.
+- Enforce source-compatible hierarchy constraints, including existing cycle prevention, without adding approval steps or new security features. Prevent broken cross-company/year links; validate duplicate/conflicting note mappings according to evidence.
+- Verify add/edit/delete/cancel, nested panel focus, save failure, save/reload/reopen, direct navigation, report update, print and comparison of two companies and two years. A change in one note must not mutate another company, period, individual return or unrelated report.
+
+### 4. Income computation and Appendix 10
+
+Trace accounting profit before tax and permitted statement values to the income-computation sheet. Reproduce source-supported separate income/expenses, inadmissible and admissible adjustments, deductions, entertainment expense and allowable amount, intermediate totals, final income and references. Preserve signs, zero/blank and current applicable periods. Validate inputs, display exact source-supported errors and prevent invalid/stale amounts from being silently presented as finalized results.
+
+Previous staging observations in a limited unsaved scenario showed: PBT 1,000, separate income 100+50, separate expense 40, inadmissible expense 30, admissible expense 20 and allowable entertainment 10 produced intermediate 850 → 890 → 920 → 900 and final 890. A visible alert was observed for an invalid entertainment input while a number was still displayed. A separate observed boundary indicated the lower of 4% of income before entertainment and entertainment expenses for that specific context. Treat these as bounded observed behavior, not proof of the current legal rule; confirm assessment year, current implementation and authoritative treatment before coding. Test permissible and invalid boundaries without inventing formulas.
+
+Reconcile the actual Appendix 10 certificate and attached computation. In a past unsaved example PBT 1,000 less separate income 100 gave business income 900 while a separately displayed total income was 0. Investigate the source of each value rather than assuming that 0 is a defect or that the two totals must match. Verify source-backed source fields, report data, persistence, print and appropriate company/period isolation.
+
+Map Company Return View and Statement of International Transactions (SIT) only where the corporate source and project scope support them. Preserve existing routes and fields; do not invent a duplicate screen or a submission workflow.
+
+### 5. Auditor's report to final view
+
+Complete the source-supported report overview, editor, report sections, opinion and narrative, company and signatory/professional details, report dates, optional source report upload/adoption where already supported, validation, edit/save/cancel, refresh/reopen and output. Keep formatting and user-authored markup: the existing 12, 14, 16, 18 and 24 px document sizes, custom colors, bold/italic/underline, paragraph alignment and list behavior. UI typography tokens must not override user document formatting. Preserve provided report data and company/year boundaries.
+
+The final auditor's report view must reflect the same company and reporting periods and the latest accepted report, financial statements, note numbers and nested signed amounts, computation and supported schedules. Verify headers, company identity, section order, current/prior values, totals, note references, statement-to-report reconciliation, missing/incomplete data handling, save/reopen, print preview and print where supported. An existing report view is not proof that its source values are correct. Do not claim that preview or local confirmation is a legally signed or externally filed report.
+
+## RECENT WORK, CLEAR AND START NEW
+
+Preserve existing dashboard and Working Drafts controls; finish source-compatible corporate actions where needed:
+- Show accurate company, assessment year, status and last-updated information where available. Resume the selected draft at its correct position.
+- Start New must begin a clean corporate assessment/workspace without silently overwriting a retained draft, company, year or prior report. Support distinct stable workspace IDs where required by the existing product contract.
+- Delete Draft / Clear and Start New applies only to the selected draft; one understandable confirmation identifies the company and year and supports cancel. Delete linked working state only as appropriate; start a clean draft only when requested.
+- Clear Recent removes only shortcuts/history, not the underlying drafts, and retained work must remain reachable. Keep clear-history distinct from delete.
+- Preserve the individual Regular eReturn, individual revision and original/confirmed records, other companies and years, business profiles, settings, language and login state. Do not use localStorage.clear(), StorageService.clearAllPrototypeData() or delete shared storage envelopes for a scoped action.
+- Trace actual ShellStateService, er_v13_shell, assessment/journey positions and the business/year-scoped bs, is, cf, cie, notes, auditor_report and income_comp slices. Protect shared data and legacy fallbacks. Coordinate state services, in-memory signals, calculations, references and caches so deleted drafts do not reappear or leave dangling links.
+- On storage unavailable/corrupt/quota/write failure or stale tabs, do not report success for failed persistence; preserve or restore prior durable data and provide recovery. Test two companies, two assessment years, individual isolation, old drafts, cancellation, confirmed deletion, clean start, clear-list-only, reload and failure.
+
+## DESIGN, UX, LANGUAGE AND ACCESSIBILITY
+
+Preserve the approved existing eReturn design, navigation, desktop layouts, component behavior, labels, landing card treatments, colors and typography while making the requested UX clearer and more consistent. Reuse current shared buttons, forms, tables, financial statement primitives, panels, confirmations, badges and shell components. Do not flatten special landing treatments, create a competing component library or redesign unrelated pages. Preserve Poppins and Noto Sans Bengali, current Angular/Bootstrap versions and actual Main tokens, including #145DA0 where currently used. Keep source-required labels and EN/BN meaning; avoid inventing legal translations.
+
+Use the full-screen fluid workspace, consistent gutters and source-appropriate right-side panels. Support desktop, tablet and mobile, including 320, 390, 768 and 1440 px where tooling allows. Tables may scroll inside their own region; avoid page-wide overflow. Verify current/prior column readability, financial numeric alignment, wrapping, negative values, zoom, contrast and touch targets. Provide accessible labels, hints and errors, keyboard navigation, visible focus, properly named dialogs and focus restoration. Blocking confirmations support Tab/Shift+Tab and Escape; nested confirmation returns to its parent. Preserve nonblocking desktop workspace interactions. Report document formatting remains separate from application UI styles.
+
+Every supported journey needs entry → action → visible response → next step → completion → recovery, including empty, populated, loading where applicable, validation, error/retry, save, cancel/back, refresh/resume, edit, delete/confirmation and print behavior.
+
+## REQUIREMENTS MATRIX AND EXECUTION
+
+Create one atomic crosswalk row per independently testable corporate screen, field, option, default, condition, validation, calculation, link, action, state/persistence boundary and output. Record corporate reference page, stage/accounting/official source and year, current implementation, test and result PASS / FAIL / UNVERIFIED. Mark historic workbook results as historical until independently reconfirmed. Do not invent percentages, denominator, evidence or official/legal conclusions.
+
+Execute as one complete assignment:
+1. Identify actual sources and access; refresh Main/live only where accessible and map current corporate routes, state, corporate reference screenshots, workbook and tests. Preserve parallel individual work and corporate report data.
+2. Reconcile and implement company assessment and workspace entry; source-backed Balance Sheet, Income Statement, Cash Flow and Changes in Equity including current/prior and manage-field behavior.
+3. Complete and test the full calculation → first → second → third-level notes chain and its source-dependent propagation through statements, computation and final report. Preserve existing tested note linkage, signed values and all legacy data.
+4. Close evidenced computation, Appendix 10, auditor editor, final report, print and recovery gaps, without invented legal calculations or official filing.
+5. Verify company/year scoped recent work, clean start/delete/clear and persistence failure handling; protect other journeys and existing corporate accounts.
+6. Verify responsive EN/BN, keyboard, focus, empty/error/retry and meaningful end-to-end/regression scenarios. Fix failures; do not remove or weaken tests. Continue independent source-backed work if one source or capability is unavailable.
+
+Use current repo scripts where possible: bun install --frozen-lockfile, bun run lint, bun run test, bun run build, bun run build:gh-pages and bun run test:browser using available Chrome/Chromium. Preserve existing meaningful EN/BN, favicon, statement, note-linkage, report, individual and corporate assertions. Browser case 15 has bounded Level 3 signed note, statement, cash-flow, report and turnover checks; retain and extend it for actual uncovered requirements. Case 14 and case 16 protect individual work. Test two synthetic companies, two years, both comparative periods, at least one signed three-level note chain, multiple linked and unlinked rows, edit/delete, source-compatible manual overrides, refresh, stale storage, report and print. Do not treat fabricated fixtures as proof of official law.
+
+## RELEASE, REPORTING AND HANDOFF
+
+Only if your connected environment actually supports authorized release: refresh Main and concurrent work; independently back up the pre-release Git history and source outside GitHub, preferably to authorized Drive; verify checksum and restoration; pass applicable tests and actual repository approval/protection gates; merge only safe compatible slices; run the production workflow; then verify public URL, exact deployed SHA and affected journey. Never weaken tests or bypass required gates. A PR, local build or preview is not LIVE. If release tools are unavailable, provide exact changed files, test results and ready-to-apply handoff for ChatGPT; do not claim a merge or deployment.
+
+You cannot update ChatGPT Library. After each meaningful milestone provide a ready-to-save checkpoint for ChatGPT to append to the same canonical eReturn ledger, including source, commit/SHA if known, fields/routes, tests and failures, evidence, release/backup status if actually performed, WHAT IS DONE and RESUME FROM HERE. Do not overwrite the attached historical snapshot.
+
+Final handoff must show actual available sources and unavailable ones; current source and deployment where verifiable; corporate requirements matrix with PASS/FAIL/UNVERIFIED evidence; implemented fields, calculations and navigation; exact tests and limitations; signed three-level note-to-statement-to-report verification; draft isolation; individual/corporate regression evidence; and any verified live URL/SHA. Never claim 100% while any in-scope item lacks evidence, and never imply real NBR submission, payment, statutory certification or server persistence from browser-local simulation.
+
+## START
+
+Execute the complete corporate Audited Accounts journey now using the single attached reference PDF and existing project. Preserve individual work and all approved features. Complete source-backed assessment, statements, three-level notes, computation, Appendix 10 and final auditor's report view with correct calculations and improved usable UI. Verify draft isolation and recent-work controls, test, and provide a factual implementation/release handoff. Continue without waiting for another batch instruction.

@@ -38,21 +38,46 @@
   }
 }
 
+.er-general-table:not(.er-bank-table):not(.er-shares-table) {
+  width: 100%;
+  table-layout: fixed;
+
+  th,
+  td {
+    padding: 0.4rem 0.3rem;
+  }
+
+  .form-control {
+    min-width: 0;
+  }
+
+  .er-sign-btn {
+    min-width: 28px;
+    padding: 0.2rem 0.35rem;
+  }
+
+  .er-signed-group .form-control {
+    padding-left: 0.3rem;
+    padding-right: 0.35rem;
+    font-size: 0.8125rem;
+  }
+}
+
 .er-col-order {
-  width: 82px;
+  width: 58px;
 }
 
 .er-col-amt {
-  width: 196px;
+  width: 138px;
 }
 
 .er-col-act {
-  width: 60px;
+  width: 42px;
 }
 
 .er-icon-square-btn {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -68,7 +93,7 @@
 }
 
 .er-move-btn {
-  padding: 0.15rem 0.35rem;
+  padding: 0.15rem 0.2rem;
   line-height: 1;
 }
 
@@ -92,7 +117,8 @@
   color: var(--er-danger);
   border: 1px solid var(--er-danger-border);
   background-color: var(--er-danger-bg);
-  min-height: 32px;
+  min-height: 30px;
+  padding: 0.2rem 0.45rem;
 
   &:hover {
     background-color: var(--er-danger-hover-bg);

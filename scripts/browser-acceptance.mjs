@@ -2998,6 +2998,222 @@ try {
   assert.deepEqual(s7dErrors, []);
   await s7dContext.close();
 
+  // 19. Corporate Audited Accounts Deep Verification (Calculation-ON Gate, Invalid Input Restoration,
+  // Storage Quota Rollback, 3-Level Nested Index, Prior BS Mismatch, PDF Attachment Dirty Check,
+  // Entertainment Negative/4% Cap Advisory, Appendix 10, Mobile 390x844, EN/BN)
+  const case19Context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await case19Context.addInitScript(() => {
+    if (localStorage.getItem('er_v13_shell')) return;
+    const now = new Date().toISOString();
+    localStorage.setItem('er_v13_shell', JSON.stringify({
+      version: 1,
+      savedAt: now,
+      data: {
+        selectedAssessmentYear: '2025-2026',
+        selectedBusinessId: 'biz-padma',
+        assessmentDrafts: {
+          'biz-padma::2025-2026': {
+            businessId: 'biz-padma', assessmentYear: '2025-2026', periodPreset: 'july-june',
+            incomeFromDate: '2024-07-01', incomeToDate: '2025-06-30', assesseeStatus: 'Company',
+            isPublicCompany: false, businessLocation: 'City Corporation',
+            businessType: 'Manufacturing And Trading', appliedBusinessType: 'Manufacturing And Trading',
+            hasTaxableIncome: 'yes', incomeHeads: ['Income from Business'], incomeSourceFlags: [], incomeSources: '',
+            isFullyTaxExempt: 'no', hasCsrDonation: 'no', completed: true, lastCompletedStep: 3, updatedAtLabel: 'Case 19',
+          },
+        },
+      },
+    }));
+  });
+  const case19Page = await case19Context.newPage();
+  const case19Errors = [];
+  case19Page.on('pageerror', (error) => case19Errors.push(error.message));
+
+  await case19Page.goto(base + 'audited-accounts?tab=balance-sheet');
+  await case19Page.locator('er-balance-sheet-view').waitFor();
+  await case19Page.getByRole('button', { name: 'Extended View', exact: true }).click();
+  await case19Page.waitForTimeout(80);
+
+  // 19a. NotesBreakdownModal Calculation-ON zero-row gate & invalid amount restore
+  await case19Page.getByRole('button', { name: 'Edit Note 9 for Intangible assets', exact: true }).click();
+  await case19Page.locator('#er-want-calc-switch').waitFor();
+  await case19Page.locator('#er-want-calc-switch').click();
+  await case19Page.getByRole('button', { name: 'Remove breakdown row 1', exact: true }).click();
+  await case19Page.getByRole('button', { name: 'Save & Close', exact: true }).click();
+  await case19Page.waitForTimeout(80);
+  const calcGateText = await case19Page.locator('er-notes-breakdown-modal').innerText();
+  assert.match(calcGateText, /Add at least one breakdown row/i, 'Calculation-ON with 0 rows blocks Save & Close');
+
+  await case19Page.getByRole('button', { name: 'Add breakdown row', exact: true }).click();
+  const gbPart = case19Page.locator('er-notes-breakdown-modal input[placeholder="Enter line item particulars"]').first();
+  await gbPart.fill('Software License');
+  const gbCurAmt = case19Page.locator('er-notes-breakdown-modal input[id^="gb-cur-"]').first();
+  await gbCurAmt.fill('abc');
+  await gbCurAmt.press('Tab');
+  await case19Page.waitForTimeout(80);
+  assert.equal(await gbCurAmt.inputValue(), '0', 'invalid non-numeric breakdown amount restores formatted previous value');
+  assert.match(await case19Page.locator('.er-toast-stack').innerText(), /Invalid numeric amount/i, 'invalid breakdown amount surfaces warning toast');
+
+  await gbCurAmt.fill('1000000');
+  await gbCurAmt.press('Tab');
+  await case19Page.waitForTimeout(60);
+
+  // 19b. Simulated QuotaExceededError during Save & Close blocks modal close & shows Storage warning
+  await case19Page.evaluate(() => {
+    window.__case19OrigSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function () {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    };
+  });
+  await case19Page.getByRole('button', { name: 'Save & Close', exact: true }).click();
+  await case19Page.waitForTimeout(100);
+  assert.equal(await case19Page.locator('#er-want-calc-switch').count(), 1, 'Storage failure keeps NotesBreakdownModal open');
+  assert.match(
+    await case19Page.evaluate(() => document.body.innerText),
+    /Storage warning/i,
+    'Storage failure surfaces Storage warning toast',
+  );
+  await case19Page.evaluate(() => {
+    if (window.__case19OrigSetItem) {
+      Storage.prototype.setItem = window.__case19OrigSetItem;
+      delete window.__case19OrigSetItem;
+    }
+  });
+  await case19Page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const discardDialog = case19Page.getByRole('alertdialog');
+  if (await discardDialog.count()) {
+    await discardDialog.getByRole('button', { name: 'Discard Changes', exact: true }).click();
+  }
+  await case19Page.waitForTimeout(80);
+
+  // 19c. PPE negative input rejection
+  await case19Page.getByRole('button', { name: 'Edit Note 8 for Property, Plant and Equipment', exact: true }).click();
+  const ppeOpenInput = case19Page.locator('#ppe-open-padma-ppe-bld');
+  await ppeOpenInput.waitFor();
+  await ppeOpenInput.fill('-100');
+  await ppeOpenInput.press('Tab');
+  await case19Page.waitForTimeout(80);
+  assert.notEqual(await ppeOpenInput.inputValue(), '-100', 'PPE Opening WDV rejects negative number');
+  assert.match(await ppeOpenInput.inputValue(), /70,00,000|7,000,000/, 'PPE Opening WDV restores 7,000,000');
+  await case19Page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await case19Page.waitForTimeout(80);
+
+  // 19d. Unbalance Prior Period BS to trigger prior-period alert in Auditor's Report Full View
+  const priIntangible = case19Page.locator('#bs-pri-nca-intangible');
+  await priIntangible.fill('1000050');
+  await priIntangible.press('Tab');
+  await case19Page.waitForTimeout(80);
+
+  // 19e. Notes Tab: NoteEditorModal invalid currency + 3-level nested note creation
+  await case19Page.getByRole('tab', { name: 'Notes', exact: true }).click();
+  await case19Page.locator('er-notes-view').waitFor();
+
+  const createCustomNote = async (title, noteNum, parentMatchText, curText) => {
+    await case19Page.getByRole('button', { name: 'Add Note', exact: true }).click();
+    await case19Page.getByRole('button', { name: /Add Custom Field/i }).click();
+    await case19Page.locator('#er-mn-custom-input').fill(title);
+    await case19Page.getByRole('button', { name: 'Use Title', exact: true }).click();
+    await case19Page.getByRole('button', { name: 'Proceed to Add Note', exact: true }).click();
+    await case19Page.locator('#er-ne-number').fill(noteNum);
+    if (parentMatchText) {
+      const optVal = await case19Page.locator('#er-ne-parent option', { hasText: parentMatchText }).first().getAttribute('value');
+      assert.ok(optVal, `Parent option matching "${parentMatchText}" exists`);
+      await case19Page.locator('#er-ne-parent').selectOption(optVal);
+    }
+    if (curText !== null) {
+      await case19Page.locator('#er-ne-cur').fill(curText);
+    }
+  };
+
+  await createCustomNote('Board Governance Policy', '99', null, 'not-a-number');
+  await case19Page.getByRole('button', { name: 'Save Note', exact: true }).click();
+  await case19Page.waitForTimeout(80);
+  assert.equal(await case19Page.locator('#er-ne-cur').count(), 1, 'Invalid currency keeps NoteEditorModal open');
+  assert.match(await case19Page.locator('er-note-editor-modal').innerText(), /Enter a valid numeric amount/i, 'NoteEditorModal surfaces currency validation error');
+  await case19Page.locator('#er-ne-cur').fill('50000');
+  await case19Page.getByRole('button', { name: 'Save Note', exact: true }).click();
+  await case19Page.waitForTimeout(100);
+
+  await createCustomNote('Subsidiary Details', '99.1', '99 Board Governance Policy', '30000');
+  await case19Page.getByRole('button', { name: 'Save Note', exact: true }).click();
+  await case19Page.waitForTimeout(100);
+
+  await createCustomNote('Joint Venture Split', '99.1.1', '99.1 Subsidiary Details', '10000');
+  await case19Page.getByRole('button', { name: 'Save Note', exact: true }).click();
+  await case19Page.waitForTimeout(100);
+
+  // 19f. Auditor's Report Full View: multi-level index indentation + prior-period mismatch alert
+  await case19Page.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
+  await case19Page.locator('er-auditor-report-full-view').waitFor();
+  assert.equal(await case19Page.locator('.er-index-btn.is-subitem-2').count() >= 1, true, 'Full View index renders depth-2 indent button');
+  assert.equal(await case19Page.locator('.er-index-btn.is-subitem-3').count() >= 1, true, 'Full View index renders depth-3 indent button');
+  assert.equal(await case19Page.locator('[data-depth="1"]').count() >= 1, true, 'Full View notes stream renders data-depth="1"');
+  assert.equal(await case19Page.locator('[data-depth="2"]').count() >= 1, true, 'Full View notes stream renders data-depth="2"');
+  assert.match(await case19Page.locator('#section-balance-sheet').innerText(), /Prior period \(01 JUL 2024\):.*50 BDT/i, 'Full View alerts prior-period BS reconciliation mismatch');
+
+  // 19g. Auditor's Report Editor PDF attachment dirty check
+  await case19Page.locator('er-auditor-report-full-view').getByRole('button', { name: /Edit Report|Add Audit Report/i }).first().click();
+  const fileInput = case19Page.locator('input[aria-label="Attach PDF or TXT auditor report file"]');
+  await fileInput.waitFor({ state: 'attached' });
+  await fileInput.setInputFiles({
+    name: 'signed.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n'),
+  });
+  await case19Page.waitForTimeout(80);
+  assert.match(await case19Page.locator('er-auditor-report-editor-modal').innerText(), /signed\.pdf/, 'PDF attachment chip displays filename');
+  await case19Page.locator('er-auditor-report-editor-modal').getByRole('button', { name: 'Cancel', exact: true }).click();
+  const reportDiscard = case19Page.getByRole('alertdialog');
+  await reportDiscard.waitFor();
+  assert.match(await reportDiscard.innerText(), /Discard unsaved report changes/i, 'PDF attachment triggers unsaved-changes confirm dialog on Cancel');
+  await reportDiscard.getByRole('button', { name: 'Discard Changes', exact: true }).click();
+  await case19Page.waitForTimeout(80);
+
+  // 19h. Income Computation entertainment validation (negative rejection + 4% cap warning) & Appendix 10
+  await case19Page.goto(base + 'income-computation');
+  await case19Page.locator('er-income-computation-view').waitFor();
+  const entInput = case19Page.locator('#er-ic-entertainment');
+  await entInput.fill('-50');
+  await entInput.press('Tab');
+  await case19Page.waitForTimeout(80);
+  assert.equal(await entInput.inputValue(), '0', 'Negative entertainment amount rejected and restored to 0');
+  await entInput.fill('999999999');
+  await entInput.press('Tab');
+  await case19Page.waitForTimeout(80);
+  assert.match(
+    await case19Page.locator('er-income-computation-view').innerText(),
+    /exceeds|reported Entertainment Expenses/i,
+    'Excess entertainment amount displays non-blocking 4% cap advisory',
+  );
+  await entInput.fill('0');
+  await entInput.press('Tab');
+  await case19Page.locator('#er-ic-prof-name').fill('Md. Rahman FCA');
+  await case19Page.locator('#er-ic-prof-designation').selectOption('Chartered Accountant');
+  await case19Page.locator('#er-ic-prof-member').fill('CA-12345');
+  await case19Page.getByRole('button', { name: /Next: Appendix 10/i }).click();
+  await case19Page.locator('er-appendix-10-certificate').waitFor();
+  const certText = await case19Page.locator('er-appendix-10-certificate').innerText();
+  assert.match(certText, /CERTIFICATE OF INCOME COMPUTATION/, 'Appendix 10 Certificate heading renders');
+  assert.match(certText, /CA-12345/, 'Appendix 10 renders entered member registration number');
+
+  // 19i. Mobile 390x844 overflow & EN/BN toggle check on Corporate Auditor's Report Full View
+  await case19Page.goto(base + 'audited-accounts?tab=auditor-report-view');
+  await case19Page.locator('er-auditor-report-full-view').waitFor();
+  await case19Page.setViewportSize({ width: 390, height: 844 });
+  await case19Page.waitForTimeout(100);
+  const case19Overflow = await case19Page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.equal(case19Overflow <= 1, true, `Mobile 390x844 Corporate Full Report View overflow ${case19Overflow}px`);
+
+  await case19Page.setViewportSize({ width: 1440, height: 900 });
+  await case19Page.goto(base + 'home');
+  await case19Page.locator('.er-dashboard').waitFor();
+  await case19Page.getByRole('button', { name: 'Switch language to Bangla' }).click();
+  await case19Page.waitForFunction(() => document.documentElement.lang === 'bn');
+  await case19Page.getByRole('button', { name: 'Switch language to English' }).click();
+  await case19Page.waitForFunction(() => document.documentElement.lang === 'en');
+
+  assert.deepEqual(case19Errors, [], 'No pageerrors across Case 19 corporate deep checks');
+  await case19Context.close();
+
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {
   await browser?.close();

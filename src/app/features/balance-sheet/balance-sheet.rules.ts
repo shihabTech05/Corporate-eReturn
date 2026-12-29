@@ -93,13 +93,15 @@ export function calculateGeneralBreakdownTotals(
 }
 
 /**
- * Computes derived PPE row columns matching Edge Cases PDF Page 3–4 (Table 1):
- * - Total = Opening WDV + Addition During This Year - Disposal
- * - Depreciation Charged = round(Total * (Rate / 100))
- * - WDV as on 30 JUN 2026 = Total - Depreciation Charged
- *
- * Note: Accumulated Depreciation vs Opening WDV is tracked transparently for reviewer awareness,
- * without enforcing a blocking rule while business policy remains undecided.
+ * Computes derived PPE row columns:
+ * - Preserved V13 executable formula:
+ *   `Total = Opening WDV + Addition During This Year - Accumulated Depreciation - Disposal`
+ * - Note: Edge Cases PDF pp. 3–4 (Table 1) omits `- Accumulated Depreciation` from `Total`;
+ *   this formula difference remains UNVERIFIED pending live NBR staging / business confirmation,
+ *   so the V13 executable formula is preserved here and Accumulated Depreciation > Opening WDV
+ *   is surfaced non-blockingly via `exceedsOpeningWdv`.
+ * - `Depreciation Charged = round2(Total * (clampedRate / 100))`
+ * - `WDV as on Closing Date = round2(Total - Depreciation Charged)`
  */
 export function computePpeRow(row: PpeBreakdownRow): PpeComputedRow {
   const safeOpening = Number.isFinite(row.openingWdv) ? row.openingWdv : 0;
@@ -204,6 +206,28 @@ export function validatePpeRows(
   }
 
   return errors;
+}
+
+/**
+ * Validates general breakdown rows when auto-calculation is enabled:
+ * - At least one breakdown row must exist when Calculation is enabled.
+ * - Every breakdown row must have a non-empty Particulars label.
+ */
+export function validateCalculationRows(
+  calculationEnabled: boolean,
+  rows: readonly GeneralBreakdownRow[],
+): string | null {
+  if (!calculationEnabled) {
+    return null;
+  }
+  if (rows.length === 0) {
+    return 'Add at least one breakdown row when calculation is enabled (or switch Calculation off).';
+  }
+  const emptyRow = rows.find((r) => r.particulars.trim().length === 0);
+  if (emptyRow) {
+    return 'Enter a Particulars label for every breakdown row (or remove empty rows).';
+  }
+  return null;
 }
 
 /**

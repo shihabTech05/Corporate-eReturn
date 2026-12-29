@@ -261,8 +261,13 @@ export class IncomeStatementViewComponent {
     groupId: string;
     options: readonly StatementManageFieldOption[];
   }): void {
-    this.isState.applyManageFields(event.groupId as IncomeStatementBlockId, event.options);
-    this.manageFieldsBlockId.set(null);
+    const writeResult = this.isState.applyManageFields(
+      event.groupId as IncomeStatementBlockId,
+      event.options,
+    );
+    if (writeResult.ok) {
+      this.manageFieldsBlockId.set(null);
+    }
   }
 
   openNotesModal(blockId: IncomeStatementBlockId, rowId: string): void {
@@ -270,15 +275,20 @@ export class IncomeStatementViewComponent {
   }
 
   onNotesSaved(payload: StatementBreakdownSavePayload): void {
-    this.isState.saveBreakdown(payload);
-    if (!payload.stayOpen) {
+    const writeResult = this.isState.saveBreakdown(payload);
+    if (writeResult.ok && !payload.stayOpen) {
       this.notesTarget.set(null);
     }
   }
 
   onNotesUnlinked(event: { groupId: string; rowId: string }): void {
-    this.isState.unlinkNote(event.groupId as IncomeStatementBlockId, event.rowId);
-    this.notesTarget.set(null);
+    const writeResult = this.isState.unlinkNote(
+      event.groupId as IncomeStatementBlockId,
+      event.rowId,
+    );
+    if (writeResult.ok) {
+      this.notesTarget.set(null);
+    }
   }
 
   requestInlineUnlink(blockId: IncomeStatementBlockId, row: StatementAccountRow): void {
@@ -294,8 +304,10 @@ export class IncomeStatementViewComponent {
     if (!target) {
       return;
     }
-    this.isState.unlinkNote(target.blockId, target.rowId);
-    this.unlinkTarget.set(null);
+    const writeResult = this.isState.unlinkNote(target.blockId, target.rowId);
+    if (writeResult.ok) {
+      this.unlinkTarget.set(null);
+    }
   }
 
   openTerminologyDrawer(): void {
@@ -321,11 +333,13 @@ export class IncomeStatementViewComponent {
     if (!check.isValid) {
       return;
     }
-    this.isState.updateTerminology({
+    const writeResult = this.isState.updateTerminology({
       revenueLabel: this.draftRevenueLabel(),
       costOfSalesLabel: this.draftCogsLabel(),
     });
-    this.terminologyDrawerOpen.set(false);
+    if (writeResult.ok) {
+      this.terminologyDrawerOpen.set(false);
+    }
   }
 
   saveDraft(): void {
@@ -333,7 +347,9 @@ export class IncomeStatementViewComponent {
   }
 
   saveAndContinue(): void {
-    this.isState.saveDraft();
-    this.continueRequested.emit();
+    const writeResult = this.isState.saveDraft();
+    if (writeResult.ok) {
+      this.continueRequested.emit();
+    }
   }
 }

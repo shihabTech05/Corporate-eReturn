@@ -45,7 +45,7 @@
         >
           @for (item of indexItems(); track item.id) {
             <option [value]="item.id">
-              {{ item.indentLevel === 1 ? '— ' : '' }}{{ item.noteNumber ? item.noteNumber + ' ' : '' }}{{ item.label }}
+              {{ item.indentLevel === 1 ? '— ' : item.indentLevel === 2 ? '—— ' : item.indentLevel === 3 ? '——— ' : '' }}{{ item.noteNumber ? item.noteNumber + ' ' : '' }}{{ item.label }}
             </option>
           }
         </select>
@@ -64,7 +64,9 @@
                 type="button"
                 class="er-index-btn w-100 text-start d-flex align-items-center justify-content-between gap-2"
                 [class.is-active]="activeSectionId() === item.id"
-                [class.is-subitem]="item.indentLevel === 1"
+                [class.is-subitem]="(item.indentLevel ?? 0) >= 1"
+                [class.is-subitem-2]="item.indentLevel === 2"
+                [class.is-subitem-3]="(item.indentLevel ?? 0) >= 3"
                 [attr.aria-current]="activeSectionId() === item.id ? 'true' : null"
                 (click)="jumpToSection(item)"
               >
@@ -164,6 +166,12 @@
                   <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
                     <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
                     {{ bsTotals.currentReconciliation.message }}
+                  </div>
+                }
+                @if (!bsTotals.priorReconciliation.isBalanced) {
+                  <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                    Prior period ({{ bsData.priorPeriodLabel }}): {{ bsTotals.priorReconciliation.message }}
                   </div>
                 }
 
@@ -460,7 +468,7 @@
             @if (flattenedNotes().length > 0) {
               <div class="d-flex flex-column gap-4">
                 @for (entry of flattenedNotes(); track entry.node.id) {
-                  <article [id]="entry.anchorId" class="er-full-note-block">
+                  <article [id]="entry.anchorId" class="er-full-note-block" [attr.data-depth]="entry.depth">
                     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
                       <h3 class="h6 fw-semibold text-dark mb-0">
                         <span class="text-primary me-1">{{ entry.node.noteNumber }}</span>

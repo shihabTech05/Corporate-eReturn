@@ -126,11 +126,12 @@ export class AuditorReportEditorModalComponent implements OnChanges {
   private activeTextareaEl: HTMLTextAreaElement | null = null;
   private baselineSnapshot: Pick<
     AuditorReportRecord,
-    'sections' | 'signatories' | 'formatting'
+    'sections' | 'signatories' | 'formatting' | 'attachment'
   > = {
     sections: { ...EMPTY_REPORT_SECTIONS },
     signatories: [],
     formatting: { ...DEFAULT_REPORT_FORMATTING },
+    attachment: null,
   };
 
   protected readonly form = this.fb.group({
@@ -230,7 +231,8 @@ export class AuditorReportEditorModalComponent implements OnChanges {
     this.activeSectionKey.set('opinionIntro');
     this.activeTextareaEl = null;
     this.toolbarAnnouncement.set('');
-    this.attachment.set(this.report?.attachment ? { ...this.report.attachment } : null);
+    const initialAttachment = this.report?.attachment ? { ...this.report.attachment } : null;
+    this.attachment.set(initialAttachment);
     this.attachmentNotice.set(
       this.report?.attachment?.fileType === 'pdf'
         ? `Filename "${this.report.attachment.fileName}" is stored for reference; PDF file bytes are not persisted in this local UI prototype.`
@@ -243,6 +245,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
       sections: { ...sourceSections },
       signatories: sourceSignatories.map((s) => ({ ...s })),
       formatting: { ...sourceFormatting },
+      attachment: initialAttachment ? { ...initialAttachment } : null,
     };
   }
 
@@ -612,6 +615,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
       sections: this.getCurrentSections(),
       signatories: this.getCurrentSignatories(),
       formatting: this.formatting(),
+      attachment: this.attachment(),
     });
   }
 

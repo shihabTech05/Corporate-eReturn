@@ -69,6 +69,8 @@ export class NoteEditorModalComponent implements OnChanges {
   protected readonly noteNumberError = signal<string | null>(null);
   protected readonly titleError = signal<string | null>(null);
   protected readonly parentError = signal<string | null>(null);
+  protected readonly currentAmountError = signal<string | null>(null);
+  protected readonly priorAmountError = signal<string | null>(null);
   protected readonly discardDialogOpen = signal<boolean>(false);
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -97,6 +99,8 @@ export class NoteEditorModalComponent implements OnChanges {
       this.noteNumberError.set(null);
       this.titleError.set(null);
       this.parentError.set(null);
+      this.currentAmountError.set(null);
+      this.priorAmountError.set(null);
       this.discardDialogOpen.set(false);
     }
   }
@@ -128,6 +132,11 @@ export class NoteEditorModalComponent implements OnChanges {
   onInput(): void {
     this.isDirty.set(true);
     this.validateFields(false);
+  }
+
+  onAmountInput(): void {
+    this.isDirty.set(true);
+    this.validateAmounts();
   }
 
   onParentChange(): void {
@@ -173,16 +182,35 @@ export class NoteEditorModalComponent implements OnChanges {
     return result.isValid;
   }
 
+  private validateAmounts(): boolean {
+    if (this.isLinkedStatementNote) {
+      this.currentAmountError.set(null);
+      this.priorAmountError.set(null);
+      return true;
+    }
+    const curRaw = this.form.controls.currentAmountText.value;
+    const priRaw = this.form.controls.priorAmountText.value;
+    const curInvalid = curRaw.trim() !== '' && parseCurrencyInput(curRaw) === null;
+    const priInvalid = priRaw.trim() !== '' && parseCurrencyInput(priRaw) === null;
+    const msg = 'Enter a valid numeric amount (commas and parentheses are supported).';
+    this.currentAmountError.set(curInvalid ? msg : null);
+    this.priorAmountError.set(priInvalid ? msg : null);
+    return !curInvalid && !priInvalid;
+  }
+
   save(): void {
     this.submitAttempted.set(true);
     const fieldsValid = this.validateFields(true);
     const parentValid = this.validateParent();
-    if (!fieldsValid || !parentValid) {
+    const amountsValid = this.validateAmounts();
+    if (!fieldsValid || !parentValid || !amountsValid) {
       return;
     }
 
-    const curParsed = parseCurrencyInput(this.form.controls.currentAmountText.value) ?? 0;
-    const priParsed = parseCurrencyInput(this.form.controls.priorAmountText.value) ?? 0;
+    const curRaw = this.form.controls.currentAmountText.value;
+    const priRaw = this.form.controls.priorAmountText.value;
+    const curParsed = curRaw.trim() === '' ? 0 : (parseCurrencyInput(curRaw) ?? 0);
+    const priParsed = priRaw.trim() === '' ? 0 : (parseCurrencyInput(priRaw) ?? 0);
 
     this.isDirty.set(false);
     this.saved.emit({

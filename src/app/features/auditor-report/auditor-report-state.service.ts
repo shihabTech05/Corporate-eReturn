@@ -191,6 +191,7 @@ export class AuditorReportStateService {
     };
 
     const sliceKey = this.sliceKeyFor(businessId);
+    const prevMap = this.reportsMapSignal();
     this.reportsMapSignal.update((current) => ({
       ...current,
       [sliceKey]: record,
@@ -211,9 +212,10 @@ export class AuditorReportStateService {
           : 'Overview and Full Report View now reflect your latest edits.',
       );
     } else {
+      this.reportsMapSignal.set(prevMap);
       const warnMsg =
         writeResult.error ??
-        'Auditor’s report updated in memory, but browser storage write failed.';
+        'Could not save Auditor’s report to browser storage. Previous saved state was preserved.';
       this.lastSavedNoticeVariant.set('warning');
       this.lastSavedNotice.set(warnMsg);
       this.toast.show('Storage warning', 'warning', warnMsg);

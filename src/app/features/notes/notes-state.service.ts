@@ -82,12 +82,17 @@ export class NotesStateService {
       return { ok: true };
     }
     const sliceKey = this.sliceKeyFor(biz.id);
+    const prevStore = this.store();
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
       [sliceKey]: next,
     }));
-    return this.storage.write(this.storageKeyFor(biz.id), next);
+    const res = this.storage.write(this.storageKeyFor(biz.id), next);
+    if (!res.ok) {
+      this.store.set(prevStore);
+    }
+    return res;
   }
 
   persistCurrent(): StorageWriteResult {
@@ -117,7 +122,7 @@ export class NotesStateService {
     this.syncRevision.update((v) => v + 1);
   }
 
-  createStandaloneNote(payload: NoteEditorPayload): string {
+  createStandaloneNote(payload: NoteEditorPayload): { readonly id: string; readonly writeResult: StorageWriteResult } {
     const id = `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const newItem: StandaloneNoteItem = {
       id,
@@ -148,12 +153,12 @@ export class NotesStateService {
         writeRes.error ?? `Added Note ${newItem.noteNumber} in memory, but browser storage write failed.`,
       );
     }
-    return id;
+    return { id, writeResult: writeRes };
   }
 
-  updateStandaloneNote(payload: NoteEditorPayload): void {
+  updateStandaloneNote(payload: NoteEditorPayload): StorageWriteResult {
     if (!payload.id) {
-      return;
+      return { ok: false, error: 'Note ID is required.' };
     }
     const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
@@ -186,11 +191,12 @@ export class NotesStateService {
         writeRes.error ?? 'Note updated in memory, but browser storage write failed.',
       );
     }
+    return writeRes;
   }
 
-  deleteStandaloneNote(noteId: string): void {
+  deleteStandaloneNote(noteId: string): StorageWriteResult {
     let removedLabel = '';
-    this.updateActiveWorkspace((data) => {
+    const writeRes = this.updateActiveWorkspace((data) => {
       // Collect target + all descendants so orphaned sub-notes are cleaned up
       const toRemove = new Set<string>([noteId]);
       let changed = true;
@@ -214,11 +220,20 @@ export class NotesStateService {
     });
 
     if (removedLabel) {
-      this.toast.show(
-        'Note deleted',
-        'info',
-        `Removed Note ${removedLabel} from local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          'Note deleted',
+          'info',
+          `Removed Note ${removedLabel} from local UI state.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Removed Note ${removedLabel} in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 }

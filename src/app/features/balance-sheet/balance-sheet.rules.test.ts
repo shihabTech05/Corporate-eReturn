@@ -18,6 +18,7 @@ import {
   inferBreakdownKindFromLabel,
   isRowComputedFromChildren,
   validateBankLoanRows,
+  validateCalculationRows,
   validatePpeRows,
   validateShareholderRows,
 } from './balance-sheet.rules';
@@ -92,6 +93,34 @@ describe('balance-sheet.rules: totals, reconciliation, and parent-child calculat
     assert.equal(isRowComputedFromChildren(investeesRow), true);
     assert.equal(isRowComputedFromChildren(otherInvRow), false);
     assert.equal(isRowComputedFromChildren(rouRow), false);
+
+    assert.ok(validateCalculationRows(true, []));
+    assert.equal(validateCalculationRows(false, []), null);
+    assert.ok(
+      validateCalculationRows(true, [
+        {
+          id: 'r1',
+          particulars: '  ',
+          currentSign: '+',
+          currentMagnitude: 100,
+          priorSign: '+',
+          priorMagnitude: 0,
+        },
+      ]),
+    );
+    assert.equal(
+      validateCalculationRows(true, [
+        {
+          id: 'r2',
+          particulars: 'Valid Item',
+          currentSign: '+',
+          currentMagnitude: 100,
+          priorSign: '+',
+          priorMagnitude: 0,
+        },
+      ]),
+      null,
+    );
   });
 });
 

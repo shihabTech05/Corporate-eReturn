@@ -127,7 +127,7 @@ export interface FullReportIndexItem {
   readonly id: string;
   readonly label: string;
   readonly noteNumber?: string;
-  readonly indentLevel?: 0 | 1;
+  readonly indentLevel?: 0 | 1 | 2 | 3;
   readonly availableInBatch: 'implemented' | 'batch-2' | 'upcoming';
   readonly batchLabel?: string;
 }

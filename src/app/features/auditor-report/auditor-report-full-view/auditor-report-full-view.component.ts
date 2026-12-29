@@ -134,7 +134,7 @@ export class AuditorReportFullViewComponent {
         id: entry.anchorId,
         noteNumber: entry.node.noteNumber,
         label: entry.node.title,
-        indentLevel: 1,
+        indentLevel: Math.min(3, entry.depth + 1) as 1 | 2 | 3,
         availableInBatch: 'implemented',
       });
     }

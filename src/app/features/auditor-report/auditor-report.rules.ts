@@ -1,4 +1,5 @@
 import {
+  AuditorReportAttachmentMeta,
   AuditorReportFormatting,
   AuditorReportRecord,
   AuditorReportSections,
@@ -367,11 +368,12 @@ export function parseFormattedBlocks(raw: string): readonly ReportFormattedBlock
 }
 
 export function hasUnsavedReportChanges(
-  baseline: Pick<AuditorReportRecord, 'sections' | 'signatories' | 'formatting'>,
+  baseline: Pick<AuditorReportRecord, 'sections' | 'signatories' | 'formatting' | 'attachment'>,
   draft: {
     readonly sections: AuditorReportSections;
     readonly signatories: readonly AuditorSignatory[];
     readonly formatting: AuditorReportFormatting;
+    readonly attachment?: AuditorReportAttachmentMeta | null;
   },
 ): boolean {
   const secKeys: (keyof AuditorReportSections)[] = [
@@ -393,6 +395,21 @@ export function hasUnsavedReportChanges(
     baseline.formatting.textAlign !== draft.formatting.textAlign ||
     baseline.formatting.textColor !== draft.formatting.textColor ||
     baseline.formatting.highlightColor !== draft.formatting.highlightColor
+  ) {
+    return true;
+  }
+
+  const baseAttachment = baseline.attachment ?? null;
+  const draftAttachment = draft.attachment ?? null;
+  if ((baseAttachment === null) !== (draftAttachment === null)) {
+    return true;
+  }
+  if (
+    baseAttachment &&
+    draftAttachment &&
+    (baseAttachment.fileName !== draftAttachment.fileName ||
+      baseAttachment.fileType !== draftAttachment.fileType ||
+      baseAttachment.sizeBytes !== draftAttachment.sizeBytes)
   ) {
     return true;
   }

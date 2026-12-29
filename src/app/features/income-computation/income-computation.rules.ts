@@ -1,3 +1,4 @@
+import { formatBdCurrency } from '../../core/utils/financial-rules';
 import { StatementManageFieldOption } from '../audited-accounts/shared/statement-line.models';
 import {
   ComputationGroup,
@@ -87,6 +88,97 @@ export function validateProfessionalInfo(
     nameError,
     designationError,
     memberNumberError,
+  };
+}
+
+export interface EntertainmentValidationResult {
+  readonly isValid: boolean;
+  readonly error: string | null;
+  readonly warning: string | null;
+  readonly fourPercentCap: number;
+}
+
+export function getReportedEntertainmentExpense(
+  data: Pick<IncomeComputationWorkspaceData, 'groups'> | null | undefined,
+): number {
+  if (!data) {
+    return 0;
+  }
+  const sepExpGroup = data.groups.find((g) => g.id === 'separate-expenses');
+  const entRow = sepExpGroup?.rows.find(
+    (r) =>
+      r.id === 'ic-ent-exp' ||
+      r.label.trim().toLowerCase() === 'entertainment expenses',
+  );
+  if (!entRow || !Number.isFinite(entRow.amount)) {
+    return 0;
+  }
+  return Math.max(0, entRow.amount);
+}
+
+/**
+ * Validates Allowable Entertainment Expenses against negative inputs (blocking)
+ * and the observed staging guideline cap (non-blocking warning pending AY 2026–27 confirmation):
+ * - Cannot be negative.
+ * - Observed guideline ceiling: min(4% of positive Income Before Entertainment, reported Entertainment Expenses).
+ */
+export function validateAllowableEntertainment(
+  amount: number,
+  incomeBeforeEntertainment: number,
+  entertainmentExpenseAmount?: number,
+): EntertainmentValidationResult {
+  if (!Number.isFinite(amount) || amount < 0) {
+    return {
+      isValid: false,
+      error: 'Allowable entertainment expense must be 0 or greater.',
+      warning: null,
+      fourPercentCap: 0,
+    };
+  }
+
+  const positiveBase = incomeBeforeEntertainment > 0 ? incomeBeforeEntertainment : 0;
+  const fourPercentCap = Math.round(positiveBase * 0.04 * 100) / 100;
+
+  if (amount === 0) {
+    return {
+      isValid: true,
+      error: null,
+      warning: null,
+      fourPercentCap,
+    };
+  }
+
+  if (entertainmentExpenseAmount !== undefined && entertainmentExpenseAmount <= 0) {
+    return {
+      isValid: true,
+      error: null,
+      warning:
+        'Observed staging guideline: Reported Entertainment Expenses is 0 BDT, while Allowable Entertainment Expenses is greater than 0. Non-blocking pending AY 2026–27 statutory confirmation.',
+      fourPercentCap,
+    };
+  }
+
+  const effectiveCap =
+    entertainmentExpenseAmount !== undefined
+      ? Math.min(fourPercentCap, entertainmentExpenseAmount)
+      : fourPercentCap;
+
+  if (amount > effectiveCap) {
+    const capText = formatBdCurrency(effectiveCap);
+    const baseCapText = formatBdCurrency(fourPercentCap);
+    return {
+      isValid: true,
+      error: null,
+      warning: `Observed staging guideline: Allowable Entertainment (${formatBdCurrency(amount)} BDT) exceeds the indicative ceiling of ${capText} BDT (4% of Income Before Entertainment = ${baseCapText} BDT). Non-blocking pending AY 2026–27 confirmation.`,
+      fourPercentCap,
+    };
+  }
+
+  return {
+    isValid: true,
+    error: null,
+    warning: null,
+    fourPercentCap,
   };
 }
 

@@ -164,9 +164,14 @@ export class ShellStateService {
     this.mobileSidebarOpen.set(false);
   }
 
-  setAssessmentYear(year: string): void {
+  setAssessmentYear(year: string): StorageWriteResult {
+    const prev = this.selectedAssessmentYear();
     this.selectedAssessmentYear.set(year);
-    this.persist();
+    const res = this.persist();
+    if (!res.ok) {
+      this.selectedAssessmentYear.set(prev);
+    }
+    return res;
   }
 
   setActiveSidebar(id: string): void {
@@ -178,12 +183,14 @@ export class ShellStateService {
     this.activeTabId.set(id);
   }
 
-  setLastAuditedTab(businessId: string, tabId: string, assessmentYear?: string): void {
+  setLastAuditedTab(businessId: string, tabId: string, assessmentYear?: string): StorageWriteResult {
     // Only record actual audited-accounts tabs; never overwrite with income-computation or appendix-10
     if (!businessId || !(tabId in AUDITED_TAB_LABELS)) {
-      return;
+      return { ok: true };
     }
     const ay = assessmentYear ?? this.selectedAssessmentYear();
+    const prevTabs = this.lastAuditedTabByBusiness();
+    const prevJourney = this.journeyPositionByWorkspace();
     this.lastAuditedTabByBusiness.update((map) =>
       setLastAuditedTabScoped(map, businessId, ay, tabId, AUDITED_TAB_LABELS),
     );
@@ -191,7 +198,12 @@ export class ShellStateService {
       ...map,
       [makeWorkspaceSliceKey(businessId, ay)]: tabId,
     }));
-    this.persist();
+    const res = this.persist();
+    if (!res.ok) {
+      this.lastAuditedTabByBusiness.set(prevTabs);
+      this.journeyPositionByWorkspace.set(prevJourney);
+    }
+    return res;
   }
 
   getJourneyPosition(businessId: string, assessmentYear = this.selectedAssessmentYear()): JourneyPosition {
@@ -207,8 +219,13 @@ export class ShellStateService {
       return { ok: false, error: 'Invalid journey position.' };
     }
     const key = makeWorkspaceSliceKey(businessId, this.selectedAssessmentYear());
+    const prev = this.journeyPositionByWorkspace();
     this.journeyPositionByWorkspace.update((map) => ({ ...map, [key]: position }));
-    return this.persist();
+    const res = this.persist();
+    if (!res.ok) {
+      this.journeyPositionByWorkspace.set(prev);
+    }
+    return res;
   }
 
   getLastAuditedTab(businessId?: string | null, assessmentYear?: string): string {
@@ -253,11 +270,15 @@ export class ShellStateService {
       updatedAtLabel: `Saved at ${formatted}`,
     };
     const compositeKey = `${businessId}::${ay}`;
+    const prev = this.revisionDrafts();
     this.revisionDrafts.update((map) => ({
       ...map,
       [compositeKey]: draft,
     }));
     const writeResult = this.persist();
+    if (!writeResult.ok) {
+      this.revisionDrafts.set(prev);
+    }
     return { draft, writeResult };
   }
 
@@ -279,11 +300,16 @@ export class ShellStateService {
 
   saveAssessmentDraft(draft: AssessmentDraft): StorageWriteResult {
     const key = `${draft.businessId}::${draft.assessmentYear}`;
+    const prev = this.assessmentDrafts();
     this.assessmentDrafts.update((map) => ({
       ...map,
       [key]: draft,
     }));
-    return this.persist();
+    const res = this.persist();
+    if (!res.ok) {
+      this.assessmentDrafts.set(prev);
+    }
+    return res;
   }
 
   getAssessmentDraft(businessId: string | null | undefined, assessmentYear?: string): AssessmentDraft | null {

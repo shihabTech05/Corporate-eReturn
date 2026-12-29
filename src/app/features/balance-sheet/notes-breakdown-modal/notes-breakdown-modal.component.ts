@@ -11,7 +11,9 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ToastService } from '../../../core/state/toast.service';
 import {
+  formatBdCurrency,
   NoteAssignment,
   parseCurrencyInput,
   validateUniqueNoteMapping,
@@ -47,6 +49,7 @@ import {
   PpeRowValidationErrors,
   ShareholderRowValidationErrors,
   validateBankLoanRows,
+  validateCalculationRows,
   validatePpeRows,
   validateShareholderRows,
 } from '../balance-sheet.rules';
@@ -71,6 +74,7 @@ import {
 })
 export class NotesBreakdownModalComponent implements OnChanges {
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   @Input() open = false;
   @Input() groupId: BalanceSheetGroupId | null = null;
@@ -296,9 +300,16 @@ export class NotesBreakdownModalComponent implements OnChanges {
 
   toggleCalculation(enabled: boolean): void {
     this.calculationEnabled.set(enabled);
-    if (enabled && !this.isPpeMode && this.generalRows().length === 0) {
+    if (
+      enabled &&
+      !this.isPpeMode &&
+      !this.isBankOrLoanMode &&
+      !this.isSharesMode &&
+      this.generalRows().length === 0
+    ) {
       this.addGeneralRow();
     }
+    this.generalRowError.set(null);
     this.isDirty.set(true);
   }
 
@@ -367,10 +378,33 @@ export class NotesBreakdownModalComponent implements OnChanges {
     this.isDirty.set(true);
   }
 
-  updateGeneralAmount(rowId: string, period: 'current' | 'prior', rawValue: string): void {
+  updateGeneralAmount(
+    rowId: string,
+    period: 'current' | 'prior',
+    inputOrRaw: HTMLInputElement | string,
+  ): void {
+    const inputEl = typeof inputOrRaw === 'string' ? null : inputOrRaw;
+    const rawValue = typeof inputOrRaw === 'string' ? inputOrRaw : inputOrRaw.value;
+    const existingRow = this.generalRows().find((r) => r.id === rowId);
+    const prevMagnitude = existingRow
+      ? period === 'current'
+        ? existingRow.currentMagnitude
+        : existingRow.priorMagnitude
+      : 0;
     const parsed = parseCurrencyInput(rawValue);
-    const magnitude = parsed === null ? 0 : Math.abs(parsed);
-    const explicitNeg = parsed !== null && parsed < 0;
+    if (parsed === null) {
+      if (inputEl) {
+        inputEl.value = formatBdCurrency(prevMagnitude);
+      }
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a valid number (commas and parentheses are supported).',
+      );
+      return;
+    }
+    const magnitude = Math.abs(parsed);
+    const explicitNeg = parsed < 0;
 
     this.generalRows.update((list) =>
       list.map((r) => {
@@ -451,17 +485,31 @@ export class NotesBreakdownModalComponent implements OnChanges {
       | 'accumulatedDepreciation'
       | 'disposal'
       | 'depreciationRate',
-    rawValue: string,
+    inputOrRaw: HTMLInputElement | string,
   ): void {
+    const inputEl = typeof inputOrRaw === 'string' ? null : inputOrRaw;
+    const rawValue = typeof inputOrRaw === 'string' ? inputOrRaw : inputOrRaw.value;
     const trimmed = rawValue.trim();
     if (field === 'depreciationRate') {
       const numeric = trimmed === '' ? Number.NaN : Number(trimmed);
       this.updatePpeField(rowId, 'depreciationRate', numeric);
       return;
     }
+    const existingRow = this.ppeRows().find((r) => r.id === rowId);
+    const prevValue = existingRow ? existingRow[field] : 0;
     const parsed = parseCurrencyInput(rawValue);
-    const safeNonNeg = parsed === null ? 0 : Math.max(0, parsed);
-    this.updatePpeField(rowId, field, safeNonNeg);
+    if (parsed === null || parsed < 0) {
+      if (inputEl) {
+        inputEl.value = formatBdCurrency(prevValue);
+      }
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a non-negative numeric amount (0 or greater).',
+      );
+      return;
+    }
+    this.updatePpeField(rowId, field, parsed);
   }
 
   getPpeRowError(rowId: string): PpeRowValidationErrors {
@@ -543,10 +591,33 @@ export class NotesBreakdownModalComponent implements OnChanges {
     this.isDirty.set(true);
   }
 
-  updateBankLoanAmount(rowId: string, period: 'current' | 'prior', rawValue: string): void {
+  updateBankLoanAmount(
+    rowId: string,
+    period: 'current' | 'prior',
+    inputOrRaw: HTMLInputElement | string,
+  ): void {
+    const inputEl = typeof inputOrRaw === 'string' ? null : inputOrRaw;
+    const rawValue = typeof inputOrRaw === 'string' ? inputOrRaw : inputOrRaw.value;
+    const existingRow = this.bankLoanRows().find((r) => r.id === rowId);
+    const prevMagnitude = existingRow
+      ? period === 'current'
+        ? existingRow.currentMagnitude
+        : existingRow.priorMagnitude
+      : 0;
     const parsed = parseCurrencyInput(rawValue);
-    const magnitude = parsed === null ? 0 : Math.abs(parsed);
-    const explicitNeg = parsed !== null && parsed < 0;
+    if (parsed === null) {
+      if (inputEl) {
+        inputEl.value = formatBdCurrency(prevMagnitude);
+      }
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a valid number (commas and parentheses are supported).',
+      );
+      return;
+    }
+    const magnitude = Math.abs(parsed);
+    const explicitNeg = parsed < 0;
 
     this.bankLoanRows.update((list) =>
       list.map((r) => {
@@ -574,13 +645,26 @@ export class NotesBreakdownModalComponent implements OnChanges {
 
   updateAuthorizedCapital(
     field: keyof ShareCapitalAuthorizedInfo,
-    rawValue: string,
+    inputOrRaw: HTMLInputElement | string,
   ): void {
+    const inputEl = typeof inputOrRaw === 'string' ? null : inputOrRaw;
+    const rawValue = typeof inputOrRaw === 'string' ? inputOrRaw : inputOrRaw.value;
+    const prevVal = this.shareCapitalAuthorized()[field];
     const parsed = parseCurrencyInput(rawValue);
-    const safeVal = parsed === null ? 0 : Math.max(0, parsed);
+    if (parsed === null || parsed < 0) {
+      if (inputEl) {
+        inputEl.value = formatBdCurrency(prevVal);
+      }
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a non-negative numeric amount (0 or greater).',
+      );
+      return;
+    }
     this.shareCapitalAuthorized.update((info) => ({
       ...info,
-      [field]: safeVal,
+      [field]: parsed,
     }));
     this.isDirty.set(true);
   }
@@ -637,12 +721,26 @@ export class NotesBreakdownModalComponent implements OnChanges {
   updateShareholderNumericField(
     rowId: string,
     field: 'currentShares' | 'currentValue' | 'priorShares' | 'priorValue',
-    rawValue: string,
+    inputOrRaw: HTMLInputElement | string,
   ): void {
+    const inputEl = typeof inputOrRaw === 'string' ? null : inputOrRaw;
+    const rawValue = typeof inputOrRaw === 'string' ? inputOrRaw : inputOrRaw.value;
+    const existingRow = this.shareholderRows().find((r) => r.id === rowId);
+    const prevVal = existingRow ? existingRow[field] : 0;
     const parsed = parseCurrencyInput(rawValue);
-    const safeVal = parsed === null ? 0 : Math.max(0, parsed);
+    if (parsed === null || parsed < 0) {
+      if (inputEl) {
+        inputEl.value = formatBdCurrency(prevVal);
+      }
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a non-negative numeric amount (0 or greater).',
+      );
+      return;
+    }
     this.shareholderRows.update((list) =>
-      list.map((r) => (r.id === rowId ? { ...r, [field]: safeVal } : r)),
+      list.map((r) => (r.id === rowId ? { ...r, [field]: parsed } : r)),
     );
     this.isDirty.set(true);
   }
@@ -682,14 +780,10 @@ export class NotesBreakdownModalComponent implements OnChanges {
         rowsOk = false;
       }
     } else if (this.calculationEnabled()) {
-      const emptyRow = this.generalRows().find((r) => r.particulars.trim().length === 0);
-      if (emptyRow) {
-        this.generalRowError.set(
-          'Enter a Particulars label for every breakdown row (or remove empty rows).',
-        );
+      const calcErr = validateCalculationRows(true, this.generalRows());
+      this.generalRowError.set(calcErr);
+      if (calcErr) {
         rowsOk = false;
-      } else {
-        this.generalRowError.set(null);
       }
     }
 

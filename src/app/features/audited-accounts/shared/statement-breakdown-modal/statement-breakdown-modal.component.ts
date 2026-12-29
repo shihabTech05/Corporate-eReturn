@@ -11,7 +11,9 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ToastService } from '../../../../core/state/toast.service';
 import {
+  formatBdCurrency,
   NoteAssignment,
   parseCurrencyInput,
   validateUniqueNoteMapping,
@@ -24,7 +26,10 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 import { ValidationMessageComponent } from '../../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../../shared/pipes/bd-currency.pipe';
 import { AmountSign, GeneralBreakdownRow } from '../../../balance-sheet/balance-sheet.models';
-import { calculateGeneralBreakdownTotals } from '../../../balance-sheet/balance-sheet.rules';
+import {
+  calculateGeneralBreakdownTotals,
+  validateCalculationRows,
+} from '../../../balance-sheet/balance-sheet.rules';
 import { StatementAccountRow, StatementBreakdownSavePayload } from '../statement-line.models';
 
 @Component({
@@ -47,6 +52,7 @@ import { StatementAccountRow, StatementBreakdownSavePayload } from '../statement
 })
 export class StatementBreakdownModalComponent implements OnChanges {
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   @Input() open = false;
   @Input() groupId: string | null = null;
@@ -154,6 +160,7 @@ export class StatementBreakdownModalComponent implements OnChanges {
     if (enabled && this.generalRows().length === 0) {
       this.addGeneralRow();
     }
+    this.generalRowError.set(null);
     this.isDirty.set(true);
   }
 
@@ -202,10 +209,33 @@ export class StatementBreakdownModalComponent implements OnChanges {
     this.isDirty.set(true);
   }
 
-  updateGeneralAmount(rowId: string, period: 'current' | 'prior', rawValue: string): void {
+  updateGeneralAmount(
+    rowId: string,
+    period: 'current' | 'prior',
+    inputOrRaw: HTMLInputElement | string,
+  ): void {
+    const inputEl = typeof inputOrRaw === 'string' ? null : inputOrRaw;
+    const rawValue = typeof inputOrRaw === 'string' ? inputOrRaw : inputOrRaw.value;
+    const existingRow = this.generalRows().find((r) => r.id === rowId);
+    const prevMagnitude = existingRow
+      ? period === 'current'
+        ? existingRow.currentMagnitude
+        : existingRow.priorMagnitude
+      : 0;
     const parsed = parseCurrencyInput(rawValue);
-    const magnitude = parsed === null ? 0 : Math.abs(parsed);
-    const explicitNeg = parsed !== null && parsed < 0;
+    if (parsed === null) {
+      if (inputEl) {
+        inputEl.value = formatBdCurrency(prevMagnitude);
+      }
+      this.toast.show(
+        'Invalid numeric amount',
+        'warning',
+        'Enter a valid number (commas and parentheses are supported).',
+      );
+      return;
+    }
+    const magnitude = Math.abs(parsed);
+    const explicitNeg = parsed < 0;
 
     this.generalRows.update((list) =>
       list.map((r) => {
@@ -237,19 +267,9 @@ export class StatementBreakdownModalComponent implements OnChanges {
     this.submitAttempted.set(true);
     const noteOk = this.validateNoteNumberLive();
     const nameOk = this.validateNoteName();
-    let rowsOk = true;
-
-    if (this.calculationEnabled()) {
-      const emptyRow = this.generalRows().find((r) => r.particulars.trim().length === 0);
-      if (emptyRow) {
-        this.generalRowError.set(
-          'Enter a Particulars label for every breakdown row (or remove empty rows).',
-        );
-        rowsOk = false;
-      } else {
-        this.generalRowError.set(null);
-      }
-    }
+    const calcErr = validateCalculationRows(this.calculationEnabled(), this.generalRows());
+    this.generalRowError.set(calcErr);
+    const rowsOk = !calcErr;
 
     if (!noteOk || !nameOk || !rowsOk) {
       return;

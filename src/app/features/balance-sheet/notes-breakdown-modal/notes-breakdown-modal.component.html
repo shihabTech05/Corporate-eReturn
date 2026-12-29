@@ -221,7 +221,7 @@
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
                       [value]="item.value | bdCurrency"
-                      (change)="updatePpeNumericField(item.id, 'value', $any($event.target).value)"
+                      (change)="updatePpeNumericField(item.id, 'value', $any($event.target))"
                     />
                   </td>
 
@@ -235,7 +235,7 @@
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
                       [value]="item.openingWdv | bdCurrency"
-                      (change)="updatePpeNumericField(item.id, 'openingWdv', $any($event.target).value)"
+                      (change)="updatePpeNumericField(item.id, 'openingWdv', $any($event.target))"
                     />
                   </td>
 
@@ -249,7 +249,7 @@
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
                       [value]="item.addition | bdCurrency"
-                      (change)="updatePpeNumericField(item.id, 'addition', $any($event.target).value)"
+                      (change)="updatePpeNumericField(item.id, 'addition', $any($event.target))"
                     />
                   </td>
 
@@ -263,7 +263,7 @@
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
                       [value]="item.accumulatedDepreciation | bdCurrency"
-                      (change)="updatePpeNumericField(item.id, 'accumulatedDepreciation', $any($event.target).value)"
+                      (change)="updatePpeNumericField(item.id, 'accumulatedDepreciation', $any($event.target))"
                     />
                     @if (getPpeComputed(item.id).exceedsOpeningWdv) {
                       <div class="er-ppe-policy-hint">Above opening WDV (policy pending)</div>
@@ -278,7 +278,7 @@
                       inputmode="numeric"
                       class="form-control form-control-sm text-end er-tabular er-ppe-num-input"
                       [value]="item.disposal | bdCurrency"
-                      (change)="updatePpeNumericField(item.id, 'disposal', $any($event.target).value)"
+                      (change)="updatePpeNumericField(item.id, 'disposal', $any($event.target))"
                     />
                   </td>
 
@@ -418,7 +418,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.openingWdv | bdCurrency"
-                    (change)="updatePpeNumericField(item.id, 'openingWdv', $any($event.target).value)"
+                    (change)="updatePpeNumericField(item.id, 'openingWdv', $any($event.target))"
                   />
                 </div>
                 <div class="col-6">
@@ -431,7 +431,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.addition | bdCurrency"
-                    (change)="updatePpeNumericField(item.id, 'addition', $any($event.target).value)"
+                    (change)="updatePpeNumericField(item.id, 'addition', $any($event.target))"
                   />
                 </div>
                 <div class="col-6">
@@ -444,7 +444,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.accumulatedDepreciation | bdCurrency"
-                    (change)="updatePpeNumericField(item.id, 'accumulatedDepreciation', $any($event.target).value)"
+                    (change)="updatePpeNumericField(item.id, 'accumulatedDepreciation', $any($event.target))"
                   />
                 </div>
                 <div class="col-6">
@@ -457,7 +457,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.disposal | bdCurrency"
-                    (change)="updatePpeNumericField(item.id, 'disposal', $any($event.target).value)"
+                    (change)="updatePpeNumericField(item.id, 'disposal', $any($event.target))"
                   />
                 </div>
                 <div class="col-12">
@@ -621,7 +621,7 @@
                         [attr.aria-label]="'Row ' + (i + 1) + ' ' + currentPeriodLabel + ' amount'"
                         [class.text-danger]="item.currentSign === '-'"
                         [value]="item.currentMagnitude | bdCurrency"
-                        (change)="updateBankLoanAmount(item.id, 'current', $any($event.target).value)"
+                        (change)="updateBankLoanAmount(item.id, 'current', $any($event.target))"
                       />
                     </div>
                   </td>
@@ -643,7 +643,7 @@
                         [attr.aria-label]="'Row ' + (i + 1) + ' ' + priorPeriodLabel + ' amount'"
                         [class.text-danger]="item.priorSign === '-'"
                         [value]="item.priorMagnitude | bdCurrency"
-                        (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target).value)"
+                        (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target))"
                       />
                     </div>
                   </td>
@@ -767,7 +767,7 @@
                       inputmode="numeric"
                       class="form-control text-end er-tabular"
                       [value]="item.currentMagnitude | bdCurrency"
-                      (change)="updateBankLoanAmount(item.id, 'current', $any($event.target).value)"
+                      (change)="updateBankLoanAmount(item.id, 'current', $any($event.target))"
                     />
                   </div>
                 </div>
@@ -789,7 +789,7 @@
                       inputmode="numeric"
                       class="form-control text-end er-tabular"
                       [value]="item.priorMagnitude | bdCurrency"
-                      (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target).value)"
+                      (change)="updateBankLoanAmount(item.id, 'prior', $any($event.target))"
                     />
                   </div>
                 </div>
@@ -844,7 +844,7 @@
                       aria-label="Authorized Capital Current No. of Shares"
                       class="form-control form-control-sm text-end er-tabular"
                       [value]="shareCapitalAuthorized().currentShares | bdCurrency"
-                      (change)="updateAuthorizedCapital('currentShares', $any($event.target).value)"
+                      (change)="updateAuthorizedCapital('currentShares', $any($event.target))"
                     />
                   </td>
                   <td>
@@ -854,7 +854,7 @@
                       aria-label="Authorized Capital Current Value"
                       class="form-control form-control-sm text-end er-tabular"
                       [value]="shareCapitalAuthorized().currentValue | bdCurrency"
-                      (change)="updateAuthorizedCapital('currentValue', $any($event.target).value)"
+                      (change)="updateAuthorizedCapital('currentValue', $any($event.target))"
                     />
                   </td>
                   <td>
@@ -864,7 +864,7 @@
                       aria-label="Authorized Capital Prior No. of Shares"
                       class="form-control form-control-sm text-end er-tabular"
                       [value]="shareCapitalAuthorized().priorShares | bdCurrency"
-                      (change)="updateAuthorizedCapital('priorShares', $any($event.target).value)"
+                      (change)="updateAuthorizedCapital('priorShares', $any($event.target))"
                     />
                   </td>
                   <td>
@@ -874,7 +874,7 @@
                       aria-label="Authorized Capital Prior Value"
                       class="form-control form-control-sm text-end er-tabular"
                       [value]="shareCapitalAuthorized().priorValue | bdCurrency"
-                      (change)="updateAuthorizedCapital('priorValue', $any($event.target).value)"
+                      (change)="updateAuthorizedCapital('priorValue', $any($event.target))"
                     />
                   </td>
                 </tr>
@@ -894,7 +894,7 @@
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
                   [value]="shareCapitalAuthorized().currentShares | bdCurrency"
-                  (change)="updateAuthorizedCapital('currentShares', $any($event.target).value)"
+                  (change)="updateAuthorizedCapital('currentShares', $any($event.target))"
                 />
               </div>
               <div class="col-6">
@@ -905,7 +905,7 @@
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
                   [value]="shareCapitalAuthorized().currentValue | bdCurrency"
-                  (change)="updateAuthorizedCapital('currentValue', $any($event.target).value)"
+                  (change)="updateAuthorizedCapital('currentValue', $any($event.target))"
                 />
               </div>
               <div class="col-6">
@@ -916,7 +916,7 @@
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
                   [value]="shareCapitalAuthorized().priorShares | bdCurrency"
-                  (change)="updateAuthorizedCapital('priorShares', $any($event.target).value)"
+                  (change)="updateAuthorizedCapital('priorShares', $any($event.target))"
                 />
               </div>
               <div class="col-6">
@@ -927,7 +927,7 @@
                   inputmode="numeric"
                   class="form-control form-control-sm text-end er-tabular"
                   [value]="shareCapitalAuthorized().priorValue | bdCurrency"
-                  (change)="updateAuthorizedCapital('priorValue', $any($event.target).value)"
+                  (change)="updateAuthorizedCapital('priorValue', $any($event.target))"
                 />
               </div>
             </div>
@@ -1022,7 +1022,7 @@
                       class="form-control form-control-sm text-end er-tabular"
                       [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + currentPeriodLabel + ' No. of Shares'"
                       [value]="item.currentShares | bdCurrency"
-                      (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target).value)"
+                      (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target))"
                     />
                   </td>
                   <td>
@@ -1032,7 +1032,7 @@
                       class="form-control form-control-sm text-end er-tabular"
                       [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + currentPeriodLabel + ' Value'"
                       [value]="item.currentValue | bdCurrency"
-                      (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target).value)"
+                      (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target))"
                     />
                   </td>
                   <td>
@@ -1042,7 +1042,7 @@
                       class="form-control form-control-sm text-end er-tabular"
                       [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + priorPeriodLabel + ' No. of Shares'"
                       [value]="item.priorShares | bdCurrency"
-                      (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target).value)"
+                      (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target))"
                     />
                   </td>
                   <td>
@@ -1052,7 +1052,7 @@
                       class="form-control form-control-sm text-end er-tabular"
                       [attr.aria-label]="'Shareholder row ' + (i + 1) + ' ' + priorPeriodLabel + ' Value'"
                       [value]="item.priorValue | bdCurrency"
-                      (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target).value)"
+                      (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target))"
                     />
                   </td>
                   <td class="text-center">
@@ -1158,7 +1158,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.currentShares | bdCurrency"
-                    (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target).value)"
+                    (change)="updateShareholderNumericField(item.id, 'currentShares', $any($event.target))"
                   />
                 </div>
                 <div class="col-6">
@@ -1169,7 +1169,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.currentValue | bdCurrency"
-                    (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target).value)"
+                    (change)="updateShareholderNumericField(item.id, 'currentValue', $any($event.target))"
                   />
                 </div>
                 <div class="col-6">
@@ -1180,7 +1180,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.priorShares | bdCurrency"
-                    (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target).value)"
+                    (change)="updateShareholderNumericField(item.id, 'priorShares', $any($event.target))"
                   />
                 </div>
                 <div class="col-6">
@@ -1191,7 +1191,7 @@
                     inputmode="numeric"
                     class="form-control form-control-sm text-end er-tabular"
                     [value]="item.priorValue | bdCurrency"
-                    (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target).value)"
+                    (change)="updateShareholderNumericField(item.id, 'priorValue', $any($event.target))"
                   />
                 </div>
               </div>
@@ -1343,7 +1343,7 @@
                           class="form-control text-end er-tabular"
                           [class.text-danger]="item.currentSign === '-'"
                           [value]="item.currentMagnitude | bdCurrency"
-                          (change)="updateGeneralAmount(item.id, 'current', $any($event.target).value)"
+                          (change)="updateGeneralAmount(item.id, 'current', $any($event.target))"
                         />
                       </div>
                     </td>
@@ -1369,7 +1369,7 @@
                           class="form-control text-end er-tabular"
                           [class.text-danger]="item.priorSign === '-'"
                           [value]="item.priorMagnitude | bdCurrency"
-                          (change)="updateGeneralAmount(item.id, 'prior', $any($event.target).value)"
+                          (change)="updateGeneralAmount(item.id, 'prior', $any($event.target))"
                         />
                       </div>
                     </td>
@@ -1397,7 +1397,7 @@
               <tfoot>
                 <tr class="er-general-total-row fw-semibold">
                   <td colspan="2">
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-1">
                       <span>Total Amount</span>
                       <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
                     </div>
@@ -1498,7 +1498,7 @@
                         inputmode="numeric"
                         class="form-control text-end er-tabular"
                         [value]="item.currentMagnitude | bdCurrency"
-                        (change)="updateGeneralAmount(item.id, 'current', $any($event.target).value)"
+                        (change)="updateGeneralAmount(item.id, 'current', $any($event.target))"
                       />
                     </div>
                   </div>
@@ -1522,7 +1522,7 @@
                         inputmode="numeric"
                         class="form-control text-end er-tabular"
                         [value]="item.priorMagnitude | bdCurrency"
-                        (change)="updateGeneralAmount(item.id, 'prior', $any($event.target).value)"
+                        (change)="updateGeneralAmount(item.id, 'prior', $any($event.target))"
                       />
                     </div>
                   </div>
@@ -1597,37 +1597,39 @@
       </div>
 
       <!-- Desktop / Tablet single-row footer -->
-      <div class="d-none d-sm-flex align-items-center gap-2">
-        @if (canUnlinkNote) {
-          <er-button
-            label="Unlink Note"
-            icon="bi-x-circle"
-            variant="destructive-outline"
-            size="md"
-            (clicked)="unlinkDialogOpen.set(true)"
-          />
-        }
-      </div>
+      <div class="d-none d-sm-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+        <div class="d-flex align-items-center gap-2">
+          @if (canUnlinkNote) {
+            <er-button
+              label="Unlink Note"
+              icon="bi-x-circle"
+              variant="destructive-outline"
+              size="md"
+              (clicked)="unlinkDialogOpen.set(true)"
+            />
+          }
+        </div>
 
-      <div class="d-none d-sm-flex align-items-center justify-content-end gap-2">
-        <er-button
-          label="Cancel"
-          variant="quiet"
-          size="md"
-          (clicked)="requestClose()"
-        />
-        <er-button
-          label="Save Draft"
-          variant="secondary"
-          size="md"
-          (clicked)="save(true)"
-        />
-        <er-button
-          label="Save & Close"
-          variant="primary"
-          size="xl"
-          (clicked)="save(false)"
-        />
+        <div class="d-flex align-items-center justify-content-end gap-2 ms-auto">
+          <er-button
+            label="Cancel"
+            variant="quiet"
+            size="md"
+            (clicked)="requestClose()"
+          />
+          <er-button
+            label="Save Draft"
+            variant="secondary"
+            size="md"
+            (clicked)="save(true)"
+          />
+          <er-button
+            label="Save & Close"
+            variant="primary"
+            size="md"
+            (clicked)="save(false)"
+          />
+        </div>
       </div>
     </div>
   </ng-container>

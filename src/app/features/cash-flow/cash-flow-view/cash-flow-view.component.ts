@@ -285,13 +285,15 @@ export class CashFlowViewComponent {
     options: readonly StatementManageFieldOption[];
   }): void {
     const groupId = event.groupId as CashFlowGroupId;
-    this.cfState.applyManageFields(groupId, event.options);
-    this.manageFieldsGroupId.set(null);
+    const writeResult = this.cfState.applyManageFields(groupId, event.options);
     this.expandedGroups.update((set) => {
       const next = new Set(set);
       next.add(groupId);
       return next;
     });
+    if (writeResult.ok) {
+      this.manageFieldsGroupId.set(null);
+    }
   }
 
   openNotesModal(groupId: CashFlowGroupId, rowId: string): void {
@@ -299,15 +301,20 @@ export class CashFlowViewComponent {
   }
 
   onNotesSaved(payload: StatementBreakdownSavePayload): void {
-    this.cfState.saveBreakdown(payload);
-    if (!payload.stayOpen) {
+    const writeResult = this.cfState.saveBreakdown(payload);
+    if (writeResult.ok && !payload.stayOpen) {
       this.notesTarget.set(null);
     }
   }
 
   onNotesUnlinked(event: { groupId: string; rowId: string }): void {
-    this.cfState.unlinkNote(event.groupId as CashFlowGroupId, event.rowId);
-    this.notesTarget.set(null);
+    const writeResult = this.cfState.unlinkNote(
+      event.groupId as CashFlowGroupId,
+      event.rowId,
+    );
+    if (writeResult.ok) {
+      this.notesTarget.set(null);
+    }
   }
 
   requestInlineUnlink(groupId: CashFlowGroupId, row: StatementAccountRow): void {
@@ -323,8 +330,10 @@ export class CashFlowViewComponent {
     if (!target) {
       return;
     }
-    this.cfState.unlinkNote(target.groupId, target.rowId);
-    this.unlinkTarget.set(null);
+    const writeResult = this.cfState.unlinkNote(target.groupId, target.rowId);
+    if (writeResult.ok) {
+      this.unlinkTarget.set(null);
+    }
   }
 
   saveDraft(): void {
@@ -332,7 +341,9 @@ export class CashFlowViewComponent {
   }
 
   saveAndContinue(): void {
-    this.cfState.saveDraft();
-    this.continueRequested.emit();
+    const writeResult = this.cfState.saveDraft();
+    if (writeResult.ok) {
+      this.continueRequested.emit();
+    }
   }
 }

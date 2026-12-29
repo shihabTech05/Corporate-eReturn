@@ -87,14 +87,16 @@
             [label]="currentPeriodLabel + ' (BDT)'"
             controlId="er-ne-cur"
             hint="Optional summary value"
+            [error]="currentAmountError()"
           >
             <input
               id="er-ne-cur"
               type="text"
               inputmode="numeric"
               class="form-control form-control-sm text-end er-tabular"
+              [class.is-invalid]="!!currentAmountError()"
               formControlName="currentAmountText"
-              (input)="isDirty.set(true)"
+              (input)="onAmountInput()"
             />
           </er-form-field>
         </div>
@@ -104,14 +106,16 @@
             [label]="priorPeriodLabel + ' (BDT)'"
             controlId="er-ne-pri"
             hint="Optional prior value"
+            [error]="priorAmountError()"
           >
             <input
               id="er-ne-pri"
               type="text"
               inputmode="numeric"
               class="form-control form-control-sm text-end er-tabular"
+              [class.is-invalid]="!!priorAmountError()"
               formControlName="priorAmountText"
-              (input)="isDirty.set(true)"
+              (input)="onAmountInput()"
             />
           </er-form-field>
         </div>

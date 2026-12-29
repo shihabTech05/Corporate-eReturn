@@ -179,16 +179,20 @@ export class ChangesInEquityViewComponent {
   }
 
   onManageColumnsSaved(options: readonly ManageColumnOption[]): void {
-    this.eqState.applyManageColumns(options);
-    this.manageColumnsOpen.set(false);
+    const writeResult = this.eqState.applyManageColumns(options);
+    if (writeResult.ok) {
+      this.manageColumnsOpen.set(false);
+    }
   }
 
   onManageFieldsSaved(event: {
     groupId: string;
     options: readonly StatementManageFieldOption[];
   }): void {
-    this.eqState.applyManageRows(event.options);
-    this.manageFieldsOpen.set(false);
+    const writeResult = this.eqState.applyManageRows(event.options);
+    if (writeResult.ok) {
+      this.manageFieldsOpen.set(false);
+    }
   }
 
   saveDraft(): void {
@@ -196,7 +200,9 @@ export class ChangesInEquityViewComponent {
   }
 
   saveAndContinue(): void {
-    this.eqState.saveDraft();
-    this.continueRequested.emit();
+    const writeResult = this.eqState.saveDraft();
+    if (writeResult.ok) {
+      this.continueRequested.emit();
+    }
   }
 }

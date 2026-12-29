@@ -123,6 +123,48 @@ test('hasUnsavedReportChanges detects section, signatory, and formatting edits a
     }),
     true,
   );
+
+  assert.equal(
+    hasUnsavedReportChanges(base, {
+      sections: { ...base.sections },
+      signatories: base.signatories.map((s) => ({ ...s })),
+      formatting: { ...DEFAULT_REPORT_FORMATTING },
+      attachment: { fileName: 'signed.pdf', fileType: 'pdf', sizeBytes: 2048 },
+    }),
+    true,
+  );
+
+  assert.equal(
+    hasUnsavedReportChanges(
+      {
+        ...base,
+        attachment: { fileName: 'signed.pdf', fileType: 'pdf', sizeBytes: 2048 },
+      },
+      {
+        sections: { ...base.sections },
+        signatories: base.signatories.map((s) => ({ ...s })),
+        formatting: { ...DEFAULT_REPORT_FORMATTING },
+        attachment: { fileName: 'signed.pdf', fileType: 'pdf', sizeBytes: 2048 },
+      },
+    ),
+    false,
+  );
+
+  assert.equal(
+    hasUnsavedReportChanges(
+      {
+        ...base,
+        attachment: { fileName: 'signed.pdf', fileType: 'pdf', sizeBytes: 2048 },
+      },
+      {
+        sections: { ...base.sections },
+        signatories: base.signatories.map((s) => ({ ...s })),
+        formatting: { ...DEFAULT_REPORT_FORMATTING },
+        attachment: null,
+      },
+    ),
+    true,
+  );
 });
 
 test('resolveSimulatedSignatory resolves MD, Signing Director, provisional CA (DVC/TIN), no-match, and duplicate checks', () => {

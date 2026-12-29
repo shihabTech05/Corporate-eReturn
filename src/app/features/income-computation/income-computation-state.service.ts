@@ -106,12 +106,17 @@ export class IncomeComputationStateService {
       return { ok: true };
     }
     const sliceKey = this.sliceKeyFor(biz.id);
+    const prevStore = this.store();
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
       [sliceKey]: next,
     }));
-    return this.storage.write(this.storageKeyFor(biz.id), next);
+    const res = this.storage.write(this.storageKeyFor(biz.id), next);
+    if (!res.ok) {
+      this.store.set(prevStore);
+    }
+    return res;
   }
 
   persistCurrent(): StorageWriteResult {
@@ -249,11 +254,11 @@ export class IncomeComputationStateService {
     }));
   }
 
-  copyFromIncomeStatement(): void {
+  copyFromIncomeStatement(): StorageWriteResult {
     const isData = this.incomeStatementState.activeData();
     const isTotals = this.incomeStatementState.totals();
     if (!isData || !isTotals) {
-      return;
+      return { ok: true };
     }
     const turnover = resolveLiveTurnover(
       isData.blocks,
@@ -261,7 +266,7 @@ export class IncomeComputationStateService {
     );
     const netProfitBeforeTax = isTotals.profitBeforeTax.current;
 
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       turnover,
@@ -269,19 +274,28 @@ export class IncomeComputationStateService {
       netProfitSign: netProfitBeforeTax < 0 ? '-' : '+',
     }));
 
-    this.toast.show(
-      'Income Statement amounts copied',
-      'success',
-      'Turnover and Profit Before Tax from the active Income Statement were copied into local computation state.',
-    );
+    if (writeRes.ok) {
+      this.toast.show(
+        'Income Statement amounts copied',
+        'success',
+        'Turnover and Profit Before Tax from the active Income Statement were copied into local computation state.',
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Copied amounts in memory, but browser storage write failed.',
+      );
+    }
+    return writeRes;
   }
 
   applyManageFields(
     groupId: ComputationGroupId,
     selectedOptions: readonly StatementManageFieldOption[],
-  ): void {
+  ): StorageWriteResult {
     let groupTitle = '';
-    this.updateActiveWorkspace((data) => ({
+    const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       groups: data.groups.map((group) => {
@@ -318,12 +332,21 @@ export class IncomeComputationStateService {
     }));
 
     if (groupTitle) {
-      this.toast.show(
-        'Computation fields updated',
-        'success',
-        `Updated fields under "${groupTitle}" in local UI state.`,
-      );
+      if (writeRes.ok) {
+        this.toast.show(
+          'Computation fields updated',
+          'success',
+          `Updated fields under "${groupTitle}" in local UI state.`,
+        );
+      } else {
+        this.toast.show(
+          'Storage warning',
+          'warning',
+          writeRes.error ?? `Updated fields under "${groupTitle}" in memory, but browser storage write failed.`,
+        );
+      }
     }
+    return writeRes;
   }
 
   saveDraft(): StorageWriteResult {

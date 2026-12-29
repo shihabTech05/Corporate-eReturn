@@ -5,6 +5,8 @@ import {
   buildComputationManageFieldOptions,
   calculateIncomeComputationTotals,
   deriveCertificatePeriods,
+  getReportedEntertainmentExpense,
+  validateAllowableEntertainment,
   validateProfessionalInfo,
 } from './income-computation.rules';
 
@@ -103,5 +105,63 @@ test('income-computation.rules', async (t) => {
     assert.equal(periods.endOfIncomeYear, '30 June 2026');
     assert.equal(periods.incomeFinancialYear, '2025-2026');
     assert.equal(periods.assessmentYearLabel, '2026-2027');
+  });
+
+  await t.test('matches staging numerical trace and validates entertainment limits', () => {
+    const base = createComputationWorkspaceData('biz-trace', 'Trace Ltd', '123456789012');
+    const populated = {
+      ...base,
+      netProfitBeforeTax: 1000,
+      groups: base.groups.map((g) => {
+        if (g.id === 'separate-income') {
+          return {
+            ...g,
+            rows: g.rows.map((r, i) => (i === 0 ? { ...r, amount: 150 } : r)),
+          };
+        }
+        if (g.id === 'separate-expenses') {
+          return {
+            ...g,
+            rows: g.rows.map((r) => (r.id === 'ic-ent-exp' ? { ...r, amount: 40 } : r)),
+          };
+        }
+        if (g.id === 'inadmissible-expenses') {
+          return {
+            ...g,
+            rows: g.rows.map((r, i) => (i === 0 ? { ...r, amount: 30 } : r)),
+          };
+        }
+        if (g.id === 'admissible-expenses') {
+          return {
+            ...g,
+            rows: g.rows.map((r, i) => (i === 0 ? { ...r, amount: 20 } : r)),
+          };
+        }
+        return g;
+      }),
+      allowableEntertainment: 10,
+    };
+
+    const traceSummary = calculateIncomeComputationTotals(populated);
+    assert.equal(traceSummary.incomeBeforeEntertainment, 900);
+    assert.equal(traceSummary.incomeFromBusiness, 890);
+    assert.equal(getReportedEntertainmentExpense(populated), 40);
+
+    const negCheck = validateAllowableEntertainment(-1, 900, 40);
+    assert.equal(negCheck.isValid, false);
+    assert.ok(negCheck.error);
+
+    const withinCap = validateAllowableEntertainment(36, 900, 40);
+    assert.equal(withinCap.isValid, true);
+    assert.equal(withinCap.warning, null);
+    assert.equal(withinCap.fourPercentCap, 36);
+
+    const aboveCap = validateAllowableEntertainment(37, 900, 40);
+    assert.equal(aboveCap.isValid, true);
+    assert.ok(aboveCap.warning);
+
+    const zeroReportedExp = validateAllowableEntertainment(10, 900, 0);
+    assert.equal(zeroReportedExp.isValid, true);
+    assert.ok(zeroReportedExp.warning);
   });
 });
