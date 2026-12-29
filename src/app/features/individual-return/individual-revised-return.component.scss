@@ -180,9 +180,271 @@
   width: 190px;
 }
 
+@media (max-width: 760px) {
+  .er-ind-rev-topbar {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .er-ind-rev-topbar-inner {
+    min-height: 56px;
+    padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0.85rem 0.45rem;
+    gap: 0.5rem;
+  }
+
+  .er-ind-back-btn,
+  .er-ind-lang-btn {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border-radius: 12px;
+  }
+
+  .er-ind-logo {
+    height: 24px;
+  }
+
+  .er-ind-rev-main {
+    padding: 0.9rem 0.85rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .er-ind-rev-hero {
+    gap: 0.85rem;
+    margin-bottom: 0.9rem !important;
+  }
+
+  .er-ind-rev-title {
+    font-size: 1.25rem;
+    line-height: 1.28;
+  }
+
+  .er-ind-rev-subtitle {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  // Single-row 3-column mobile stepper bar
+  .er-ind-steps {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 6px;
+    background: var(--er-bg-surface, #fff);
+    border: 1px solid var(--er-border, #dfe5ee);
+    border-radius: 14px;
+
+    li {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      line-height: 1.25;
+      padding: 4px 2px;
+      border-radius: 10px;
+
+      &.is-active {
+        background: var(--er-primary-soft, #e8f1fa);
+      }
+    }
+  }
+
+  .er-ind-boundary-note,
+  .er-ind-unverified-note {
+    padding: 0.65rem 0.8rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    margin-bottom: 0.9rem !important;
+  }
+
+  // Touch-friendly 16px inputs to prevent iOS Safari zoom
+  .er-ind-rev-shell {
+    .form-control,
+    .form-select,
+    textarea.form-control {
+      min-height: 46px;
+      font-size: 1rem;
+      border-radius: 10px;
+    }
+
+    textarea.form-control {
+      min-height: 92px;
+    }
+  }
+
+  .er-ind-draft-actions {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+
+    ::ng-deep er-button button {
+      width: 100%;
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
+
+  // Zero-scroll mobile cards for Step 2 & Step 3 comparison tables
+  .table-responsive {
+    overflow: visible;
+  }
+
+  .er-ind-rev-table {
+    min-width: 0;
+    border: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    tbody tr {
+      display: block;
+      border: 1px solid var(--er-border, #dfe5ee);
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px;
+    }
+
+    tbody tr.table-warning {
+      background: var(--er-warning-bg, #fef7e6);
+      border-color: var(--er-warning-border, #f5d89a);
+    }
+
+    tbody tr.table-light {
+      background: var(--er-primary-soft, #e8f1fa);
+      border-color: var(--er-info-border, #bfd4eb);
+    }
+
+    tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 0;
+      padding: 6px 0;
+      background: transparent !important;
+      text-align: right;
+    }
+
+    tbody td:first-child {
+      display: block;
+      text-align: left;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--er-ink, #1e293b);
+      padding: 0 0 8px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--er-border, #dfe5ee);
+    }
+
+    tbody td[data-label]::before {
+      content: attr(data-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--er-ink-muted, #606e80);
+      text-align: left;
+      flex: 0 0 auto;
+    }
+
+    tbody td.er-ind-cell-input {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 8px 0;
+
+      &::before {
+        font-weight: 600;
+        color: var(--er-ink, #1e293b);
+      }
+
+      .form-control {
+        min-height: 46px;
+        font-size: 1rem;
+        border-radius: 10px;
+      }
+    }
+  }
+
+  // Sticky thumb-zone action bar at the bottom of each step card
+  .er-ind-mobile-action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    margin: 0.75rem -1rem -1rem;
+    padding: 0.65rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--er-border, #dfe5ee) !important;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06);
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.45rem !important;
+
+    .er-ind-action-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+    }
+
+    > er-button {
+      align-self: flex-start;
+
+      ::ng-deep button {
+        width: auto;
+        min-height: 32px;
+        padding: 0 4px;
+        font-size: 0.8125rem;
+        border-radius: 8px;
+      }
+    }
+
+    .er-ind-action-btns {
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+      gap: 8px;
+
+      ::ng-deep er-button {
+        width: 100%;
+        min-width: 0;
+      }
+
+      ::ng-deep er-button button {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 10px;
+        border-radius: 12px;
+        font-size: 0.8125rem;
+        line-height: 1.2;
+        justify-content: center;
+        white-space: nowrap;
+      }
+    }
+  }
+}
+
 @media (max-width: 640px) {
   .er-ind-context-tag {
     display: none;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .er-ind-mobile-action-bar .er-ind-action-btns {
+    grid-template-columns: 1fr;
   }
 }
 

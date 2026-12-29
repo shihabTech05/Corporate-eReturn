@@ -558,10 +558,43 @@
 }
 
 @media (max-width: 760px) {
+  .er-recent-head {
+    gap: 12px;
+  }
+
+  .er-recent-head-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    ::ng-deep er-button {
+      width: 100%;
+      min-width: 0;
+    }
+
+    ::ng-deep er-button button {
+      width: 100%;
+      min-height: 44px;
+      padding-inline: 10px;
+      font-size: 0.8125rem;
+      justify-content: center;
+      white-space: normal;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    ::ng-deep [data-er-clear-recent-list],
+    ::ng-deep [data-er-restore-recent-list] {
+      grid-column: 1 / -1;
+    }
+  }
+
   .er-recent-row {
     padding: 14px 16px;
     flex-direction: column;
     align-items: stretch;
+    gap: 12px;
   }
 
   .er-recent-info {
@@ -569,10 +602,45 @@
   }
 
   .er-recent-row-actions {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+
+    ::ng-deep er-button {
+      width: 100%;
+      min-width: 0;
+    }
+
+    ::ng-deep er-button button {
+      width: 100%;
+      min-height: 44px;
+      padding-inline: 10px;
+      font-size: 0.875rem;
+      justify-content: center;
+    }
+
+    ::ng-deep er-button:first-child {
+      grid-column: 1 / -1;
+
+      button {
+        min-height: 46px;
+        background-color: var(--er-primary-soft);
+        border-color: var(--er-info-border);
+        color: var(--er-primary-dark);
+        font-weight: var(--er-fw-semibold);
+      }
+    }
   }
 
   .er-recent-empty {
     padding: 16px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .er-recent-head-actions,
+  .er-recent-row-actions {
+    grid-template-columns: 1fr;
   }
 }

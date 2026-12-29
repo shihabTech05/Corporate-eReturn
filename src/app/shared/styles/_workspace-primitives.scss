@@ -273,9 +273,17 @@
 }
 
 @media (max-width: 760px) {
+  .er-workspace-topbar,
+  .er-ic-topbar {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
   .er-workspace-topbar-inner,
   .er-ic-topbar-inner {
-    padding: 10px var(--er-layout-gutter);
+    min-height: 54px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) var(--er-layout-gutter) 6px;
     gap: 8px;
   }
 
@@ -285,16 +293,21 @@
     min-height: 44px;
     min-width: 44px;
     height: 44px;
-    padding: 0 12px;
+    padding: 0 11px;
+    border-radius: 12px;
   }
 
   .er-ws-close-btn {
     padding: 0;
   }
 
+  .er-workspace-tabs {
+    margin-bottom: 10px;
+  }
+
   .er-workspace-body,
   .er-ic-body {
-    padding: 12px var(--er-layout-gutter) 20px;
+    padding: 8px var(--er-layout-gutter) 20px;
   }
 
   .er-ic-pill-strip {
@@ -318,9 +331,17 @@
     font-size: var(--er-fs-sm);
   }
 
+  .er-workspace-footer,
+  .er-ic-footer {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  }
+
   .er-workspace-footer-inner,
   .er-ic-footer-inner {
-    padding: 10px var(--er-layout-gutter) calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 8px var(--er-layout-gutter) calc(10px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
   }
 
@@ -332,8 +353,9 @@
   .er-ws-foot-btn {
     flex: 1 1 0;
     justify-content: center;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0 14px;
+    border-radius: 12px;
   }
 }
 

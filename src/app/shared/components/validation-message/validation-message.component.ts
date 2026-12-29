@@ -109,6 +109,20 @@ import { StatusVariant } from '../../../core/models/ui.models';
         border-left-color: var(--er-primary);
         color: var(--er-ink);
       }
+
+      @media (max-width: 760px) {
+        .er-callout {
+          padding: 0.7rem 0.85rem;
+          gap: 0.6rem !important;
+          border-radius: 12px;
+        }
+
+        .er-callout > button {
+          width: 100%;
+          min-height: 42px;
+          border-radius: 10px;
+        }
+      }
     `,
   ],
 })

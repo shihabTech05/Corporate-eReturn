@@ -19,6 +19,7 @@ import {
   INDIVIDUAL_INCOME_HEAD_DEFS,
   IndividualIncomeHeadKey,
   IndividualRevisionDraft,
+  isLossCapableHead,
   loadIndividualRevisionDrafts,
   loadLocalIndividualRegularRecords,
   OriginalIndividualReturnRecord,
@@ -54,6 +55,7 @@ export class IndividualRevisedReturnComponent {
 
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly headDefs = INDIVIDUAL_INCOME_HEAD_DEFS;
+  protected readonly isLossCapableHead = isLossCapableHead;
 
   protected readonly step = signal<RevisionViewStep>('select');
   protected readonly savedDrafts = signal<Readonly<Record<string, IndividualRevisionDraft>>>(
@@ -67,6 +69,25 @@ export class IndividualRevisedReturnComponent {
   protected readonly discardDialogOpen = signal<boolean>(false);
   private discardTarget: 'select' | 'home' = 'select';
   protected readonly deleteTargetKey = signal<string | null>(null);
+
+  protected readonly deleteTargetDraft = computed<IndividualRevisionDraft | null>(() => {
+    const key = this.deleteTargetKey();
+    return key ? (this.savedDrafts()[key] ?? null) : null;
+  });
+
+  protected readonly deleteConfirmMessage = computed<string>(() => {
+    const target = this.deleteTargetDraft();
+    if (!target) {
+      return this.txt(
+        'This removes only this local individual revision draft. Original records and corporate drafts are never affected.',
+        'এটি শুধুমাত্র এই স্থানীয় ব্যক্তিগত সংশোধনী খসড়াটি মুছে ফেলবে।',
+      );
+    }
+    return this.txt(
+      `Individual Revised Return · ${target.original.taxpayerName} (TIN ${target.original.taxpayerTin}) · AY ${target.assessmentYear} · Ref ${target.original.originalReturnRef}. Removes only this local revision draft. Original records, other revision drafts, and corporate data remain untouched.`,
+      `ব্যক্তিগত সংশোধিত রিটার্ন · ${target.original.taxpayerName} (টিআইএন ${target.original.taxpayerTin}) · করবর্ষ ${target.assessmentYear} · রেফারেন্স ${target.original.originalReturnRef}। এটি শুধুমাত্র এই স্থানীয় সংশোধনী খসড়াটি মুছে ফেলবে।`,
+    );
+  });
 
   // Original submitted individual return identification form fields (never auto-seeded with fake company data)
   protected origAssessmentYear = '2026-2027';
@@ -187,11 +208,15 @@ export class IndividualRevisedReturnComponent {
       this.origTaxpayerTin = record.taxpayerTin;
     }
     for (const def of this.headDefs) {
-      this.origHeads[def.key] = String(record.heads[def.key] ?? 0);
+      const value = isLossCapableHead(def.key)
+        ? (record.signedHeads[def.key] ?? 0)
+        : (record.heads[def.key] ?? 0);
+      this.origHeads[def.key] = String(value);
     }
     this.origTds = String(record.tds ?? 0);
     this.origRebate = String(record.investmentRebateBase ?? 0);
     this.origExpenditure = String(record.expenditureTotal ?? 0);
+    this.origNetAssets = String(record.netAssetsTotal ?? 0);
     this.markOriginalChanged();
     this.toast.show(
       this.txt('Loaded local individual draft figures', 'স্থানীয় ব্যক্তিগত খসড়ার তথ্য যুক্ত হয়েছে'),
@@ -201,6 +226,29 @@ export class IndividualRevisedReturnComponent {
         'শুধুমাত্র স্থানীয় ব্রাউজার খসড়া থেকে লোড হয়েছে (এনবিআর থেকে নয়)। এগিয়ে যেতে মূল রিটার্নের রেফারেন্স ও দাখিলের তারিখ দিন।',
       ),
     );
+  }
+
+  protected resetOriginalForm(): void {
+    this.origAssessmentYear = '2026-2027';
+    this.origTaxpayerName = '';
+    this.origTaxpayerTin = '';
+    this.origReturnRef = '';
+    this.origFiledDate = '';
+    this.origSource = 'user-entered';
+    this.origHeads = this.zeroHeadInputs();
+    this.origTds = '0';
+    this.origRebate = '0';
+    this.origExpenditure = '0';
+    this.origNetAssets = '0';
+    this.errors.set({});
+    this.markOriginalChanged();
+  }
+
+  protected startAnotherRevision(): void {
+    this.activeDraft.set(null);
+    this.dirty.set(false);
+    this.resetOriginalForm();
+    this.step.set('select');
   }
 
   protected startRevisionFromOriginal(): void {
@@ -255,7 +303,7 @@ export class IndividualRevisedReturnComponent {
         this.txt('Check revision details', 'সংশোধনের তথ্য যাচাই করুন'),
         'warning',
         this.txt(
-          'Provide a revision reason and valid non-negative amounts before reviewing.',
+          'Provide a revision reason and valid amounts before reviewing.',
           'পর্যালোচনার আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
         ),
       );
@@ -278,7 +326,7 @@ export class IndividualRevisedReturnComponent {
         this.txt('Check revision details', 'সংশোধনের তথ্য যাচাই করুন'),
         'warning',
         this.txt(
-          'Provide a revision reason and valid non-negative amounts before saving.',
+          'Provide a revision reason and valid amounts before saving.',
           'সংরক্ষণের আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
         ),
       );

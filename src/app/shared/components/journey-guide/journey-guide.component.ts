@@ -18,6 +18,23 @@ import { Component, Input } from '@angular/core';
     .group { color: var(--er-ink-muted); background: var(--er-bg-surface); border: 1px solid var(--er-border);
       border-radius: 999px; padding: 4px 12px; font-size: var(--er-fs-sm); font-weight: var(--er-fw-medium); line-height: 1.4; }
     .current { color: var(--er-primary-dark); background: var(--er-primary-soft); border-color: var(--er-info-border); font-weight: var(--er-fw-semibold); }
+    @media (max-width: 760px) {
+      .guide {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 4px 0 6px;
+        gap: 6px;
+      }
+      .guide::-webkit-scrollbar { display: none; }
+      .group {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 4px 10px;
+        font-size: 0.8125rem;
+      }
+    }
     @media print { .guide { display: none; } }
   `],
 })

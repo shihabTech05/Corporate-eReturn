@@ -3,6 +3,7 @@ import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../../core/models/ui.models';
+import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import {
@@ -11,6 +12,7 @@ import {
   SliceWriteCheck,
 } from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
@@ -51,6 +53,7 @@ import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-reg
     BusinessListComponent,
     CashFlowViewComponent,
     ChangesInEquityViewComponent,
+    ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
     IncomeStatementViewComponent,
@@ -72,6 +75,7 @@ export class AuditedAccountsShellComponent {
   protected readonly changesInEquityState = inject(ChangesInEquityStateService);
   protected readonly notesState = inject(NotesStateService);
   protected readonly noteRegistry = inject(AuditedAccountsNoteRegistryService);
+  protected readonly recentWork = inject(RecentWorkService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -80,6 +84,7 @@ export class AuditedAccountsShellComponent {
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly reportEditorOpen = signal<boolean>(false);
+  protected readonly clearConfirmOpen = signal<boolean>(false);
   protected readonly activeTabId = signal<string>('auditor-report');
 
   protected readonly tabs: readonly WorkspaceTabItem[] = [
@@ -297,6 +302,27 @@ export class AuditedAccountsShellComponent {
       return;
     }
     this.activeTabId.set(this.shell.getLastAuditedTab(activeId));
+  }
+
+  requestClearWorkspace(): void {
+    if (!this.activeBusiness()) {
+      return;
+    }
+    this.clearConfirmOpen.set(true);
+  }
+
+  confirmClearWorkspace(): void {
+    const active = this.activeBusiness();
+    this.clearConfirmOpen.set(false);
+    if (!active) {
+      return;
+    }
+    this.recentWork.deleteCorporateDraft(
+      active.id,
+      this.shell.selectedAssessmentYear(),
+      active.name,
+      true,
+    );
   }
 
   private scrollWorkspaceTop(): void {

@@ -153,6 +153,10 @@ export function isValidAssessmentYear(value: string): boolean {
 
 const LOSS_CAPABLE_HEADS = new Set<IndividualIncomeHeadKey>(['agriculture', 'business', 'capitalGain']);
 
+export function isLossCapableHead(key: IndividualIncomeHeadKey): boolean {
+  return LOSS_CAPABLE_HEADS.has(key);
+}
+
 export function validateIndividualOriginalRecord(
   record: OriginalIndividualReturnRecord,
 ): RevisionValidationResult {
@@ -603,6 +607,74 @@ export interface LocalIndividualRegularSummary {
   readonly tds: number;
   readonly investmentRebateBase: number;
   readonly expenditureTotal: number;
+  readonly netAssetsTotal: number;
+}
+
+const REV10_ASSET_SECTIONS = new Set<string>([
+  'businessCapital',
+  'directorShares',
+  'otherBusinessCapital',
+  'partnershipCapital',
+  'nonAgriculturalProperty',
+  'agriculturalProperty',
+  'sharesDebentures',
+  'sanchayapatra',
+  'fdr',
+  'dps',
+  'loansGiven',
+  'providentFunds',
+  'motorVehicle',
+  'preciousItems',
+  'householdGoods',
+  'cash',
+  'otherFinancialAssets',
+]);
+
+const REV10_LIABILITY_SECTIONS = new Set<string>([
+  'outsideBusinessLiabilities',
+  'nonInstitutionalLiabilities',
+  'otherLiabilities',
+]);
+
+function computeRev10AssetRowAmount(sectionKey: string, row: Record<string, unknown>): number {
+  if (sectionKey === 'businessCapital' || sectionKey === 'otherBusinessCapital') {
+    return hasNonEmptyInput(row['businessCapital'])
+      ? safeNum(row['businessCapital'])
+      : safeNum(row['totalBusinessAssets']) - safeNum(row['businessLiabilities']);
+  }
+  if (sectionKey === 'directorShares') return safeNum(row['shareValue']);
+  if (sectionKey === 'partnershipCapital') return safeNum(row['capital']);
+  if (sectionKey === 'nonAgriculturalProperty' || sectionKey === 'agriculturalProperty') {
+    return hasNonEmptyInput(row['endingCost'])
+      ? safeNum(row['endingCost'])
+      : safeNum(row['beginningCost']);
+  }
+  if (sectionKey === 'sharesDebentures') return safeNum(row['value']);
+  if (sectionKey === 'cash') return safeNum(row['cashInHand']) + safeNum(row['cashAtBank']);
+  if (REV10_LIABILITY_SECTIONS.has(sectionKey)) return safeNum(row['liabilityAmount']);
+  return safeNum(row['assetValue']);
+}
+
+export function computeRev10NetAssetsTotal(assets: unknown): number {
+  if (!assets || typeof assets !== 'object') {
+    return 0;
+  }
+  let grossWealth = 0;
+  let totalLiabilities = 0;
+  for (const [sectionKey, rawRows] of Object.entries(assets as Record<string, unknown>)) {
+    if (!Array.isArray(rawRows)) continue;
+    for (const row of rawRows) {
+      if (!row || typeof row !== 'object') continue;
+      const amt = computeRev10AssetRowAmount(sectionKey, row as Record<string, unknown>);
+      if (REV10_ASSET_SECTIONS.has(sectionKey)) {
+        grossWealth += amt;
+      } else if (REV10_LIABILITY_SECTIONS.has(sectionKey)) {
+        totalLiabilities += amt;
+      }
+    }
+  }
+  const net = grossWealth - totalLiabilities;
+  return Object.is(net, -0) ? 0 : net;
 }
 
 /**
@@ -624,6 +696,7 @@ export function loadLocalIndividualRegularRecords(
         entries?: Record<string, Array<Record<string, unknown>>>;
         rebates?: Record<string, Array<Record<string, unknown>>>;
         expenditure?: Record<string, Record<string, { amount?: unknown }>>;
+        assets?: Record<string, Array<Record<string, unknown>>>;
       }>;
     };
     if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object') {
@@ -795,6 +868,8 @@ export function loadLocalIndividualRegularRecords(
         }
       }
 
+      const netAssetsTotal = computeRev10NetAssetsTotal(ctx.assets);
+
       records.push({
         contextKey,
         assessmentYear: ay,
@@ -806,6 +881,7 @@ export function loadLocalIndividualRegularRecords(
         tds,
         investmentRebateBase,
         expenditureTotal,
+        netAssetsTotal,
       });
     }
     return records;

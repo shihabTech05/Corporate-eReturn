@@ -215,15 +215,45 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
 
       @media (max-width: 760px) {
         .er-drawer-header {
-          padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1rem 0.75rem;
+          min-height: 58px;
+          padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.95rem 0.75rem;
+          position: sticky;
+          top: 0;
+          z-index: 2;
         }
 
         .er-drawer-body {
-          padding: 1rem;
+          padding: 1rem 0.95rem 1.35rem;
+          overscroll-behavior: contain;
+
+          ::ng-deep .form-control,
+          ::ng-deep .form-select,
+          ::ng-deep textarea {
+            font-size: 1rem;
+            min-height: 46px;
+          }
         }
 
         .er-drawer-footer {
-          padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+          padding: 0.75rem 0.95rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+          display: flex;
+          flex-wrap: wrap;
+          align-items: stretch;
+          gap: 0.6rem;
+          background-color: var(--er-bg-surface);
+          box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+
+          ::ng-deep > er-button,
+          ::ng-deep > button {
+            flex: 1 1 120px;
+          }
+
+          ::ng-deep er-button button,
+          ::ng-deep > button {
+            width: 100%;
+            min-height: 46px;
+            justify-content: center;
+          }
         }
       }
 

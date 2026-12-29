@@ -123,7 +123,7 @@
                       · {{ item.updatedAtLabel }}
                     </div>
                   </div>
-                  <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                  <div class="d-flex flex-wrap gap-2 flex-shrink-0 er-ind-draft-actions">
                     <er-button
                       [label]="item.status === 'review-confirmed' ? txt('View', 'দেখুন') : txt('Resume', 'চালিয়ে যান')"
                       icon="bi-pencil-square"
@@ -168,7 +168,7 @@
             <div class="d-flex flex-wrap gap-2">
               @for (rec of localRegularRecords(); track rec.contextKey) {
                 <er-button
-                  [label]="'AY ' + rec.assessmentYear + ' · ' + txt('Load figures', 'তথ্য লোড করুন')"
+                  [label]="'AY ' + rec.assessmentYear + (rec.taxpayerName ? ' (' + rec.taxpayerName + ')' : '') + ' · ' + txt('Load figures', 'তথ্য লোড করুন')"
                   icon="bi-download"
                   variant="secondary"
                   size="md"
@@ -290,7 +290,7 @@
                   <input
                     [id]="'ind-orig-head-' + head.key"
                     type="number"
-                    min="0"
+                    [attr.min]="isLossCapableHead(head.key) ? null : 0"
                     step="any"
                     class="form-control text-end er-tabular"
                     [class.is-invalid]="!!errors()['orig_' + head.key]"
@@ -379,19 +379,28 @@
               </div>
             </div>
 
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top">
-              <div class="small text-secondary">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top er-ind-mobile-action-bar">
+              <div class="small text-secondary er-ind-action-summary">
                 {{ txt('Original declared income subtotal:', 'মূল ঘোষিত মোট আয়:') }}
                 <strong class="text-dark er-tabular ms-1">{{ totalOriginalFromForm() | bdCurrency }}</strong>
               </div>
-              <er-button
-                [label]="txt('Start Revision Draft', 'সংশোধনী খসড়া শুরু করুন')"
-                icon="bi-arrow-right"
-                iconPosition="end"
-                variant="primary"
-                size="xl"
-                type="submit"
-              />
+              <div class="d-flex flex-wrap gap-2 er-ind-action-btns">
+                <er-button
+                  [label]="txt('Clear form', 'ফর্ম পরিষ্কার করুন')"
+                  icon="bi-arrow-counterclockwise"
+                  variant="quiet"
+                  size="md"
+                  (clicked)="resetOriginalForm()"
+                />
+                <er-button
+                  [label]="txt('Start Revision Draft', 'সংশোধনী খসড়া শুরু করুন')"
+                  icon="bi-arrow-right"
+                  iconPosition="end"
+                  variant="primary"
+                  size="xl"
+                  type="submit"
+                />
+              </div>
             </div>
           </form>
         </section>
@@ -448,11 +457,11 @@
                   @let deltaVal = (diffSummary()?.rows?.[$index]?.delta ?? 0);
                   <tr [class.table-warning]="deltaVal !== 0">
                     <td class="fw-medium">{{ headLabel(head.key) }}</td>
-                    <td class="text-end er-tabular text-secondary">{{ beforeVal | bdCurrency }}</td>
-                    <td>
+                    <td class="text-end er-tabular text-secondary" [attr.data-label]="txt('Original (BDT)', 'মূল (টাকা)')">{{ beforeVal | bdCurrency }}</td>
+                    <td class="er-ind-cell-input" [attr.data-label]="txt('Revised (BDT)', 'সংশোধিত (টাকা)')">
                       <input
                         type="number"
-                        min="0"
+                        [attr.min]="isLossCapableHead(head.key) ? null : 0"
                         step="any"
                         class="form-control form-control-sm text-end er-tabular"
                         [class.is-invalid]="!!errors()['amended_' + head.key]"
@@ -464,16 +473,16 @@
                         <div class="invalid-feedback text-start">{{ errors()['amended_' + head.key] }}</div>
                       }
                     </td>
-                    <td class="text-end er-tabular fw-medium" [class.text-success]="deltaVal > 0" [class.text-danger]="deltaVal < 0">
+                    <td class="text-end er-tabular fw-medium" [attr.data-label]="txt('Change', 'পার্থক্য')" [class.text-success]="deltaVal > 0" [class.text-danger]="deltaVal < 0">
                       {{ deltaVal > 0 ? '+' : '' }}{{ deltaVal | bdCurrency }}
                     </td>
                   </tr>
                 }
                 <tr class="table-light fw-semibold">
                   <td>{{ txt('Total Declared Income (7 Heads)', 'মোট ঘোষিত আয় (৭টি খাত)') }}</td>
-                  <td class="text-end er-tabular">{{ (diffSummary()?.totalIncomeBefore ?? 0) | bdCurrency }}</td>
-                  <td class="text-end er-tabular">{{ (diffSummary()?.totalIncomeAfter ?? 0) | bdCurrency }}</td>
-                  <td class="text-end er-tabular" [class.text-success]="(diffSummary()?.totalIncomeDelta ?? 0) > 0" [class.text-danger]="(diffSummary()?.totalIncomeDelta ?? 0) < 0">
+                  <td class="text-end er-tabular" [attr.data-label]="txt('Original (BDT)', 'মূল (টাকা)')">{{ (diffSummary()?.totalIncomeBefore ?? 0) | bdCurrency }}</td>
+                  <td class="text-end er-tabular" [attr.data-label]="txt('Revised (BDT)', 'সংশোধিত (টাকা)')">{{ (diffSummary()?.totalIncomeAfter ?? 0) | bdCurrency }}</td>
+                  <td class="text-end er-tabular" [attr.data-label]="txt('Change', 'পার্থক্য')" [class.text-success]="(diffSummary()?.totalIncomeDelta ?? 0) > 0" [class.text-danger]="(diffSummary()?.totalIncomeDelta ?? 0) < 0">
                     {{ (diffSummary()?.totalIncomeDelta ?? 0) > 0 ? '+' : '' }}{{ (diffSummary()?.totalIncomeDelta ?? 0) | bdCurrency }}
                   </td>
                 </tr>
@@ -558,14 +567,14 @@
             </div>
           </div>
 
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top er-ind-mobile-action-bar">
             <er-button
               [label]="txt('Cancel', 'বাতিল')"
               variant="quiet"
               size="md"
               (clicked)="cancelEdit()"
             />
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2 er-ind-action-btns">
               <er-button
                 [label]="txt('Save Draft', 'খসড়া সংরক্ষণ')"
                 icon="bi-save"
@@ -628,12 +637,12 @@
                   @for (row of diff.rows; track row.id) {
                     <tr [class.table-warning]="row.changed">
                       <td class="fw-medium">{{ lang === 'bn' ? row.labelBn : row.labelEn }}</td>
-                      <td class="text-end er-tabular">{{ row.before | bdCurrency }}</td>
-                      <td class="text-end er-tabular">{{ row.after | bdCurrency }}</td>
-                      <td class="text-end er-tabular fw-medium" [class.text-success]="row.delta > 0" [class.text-danger]="row.delta < 0">
+                      <td class="text-end er-tabular" [attr.data-label]="txt('Before (Original)', 'পূর্বে (মূল)')">{{ row.before | bdCurrency }}</td>
+                      <td class="text-end er-tabular" [attr.data-label]="txt('After (Revised)', 'পরে (সংশোধিত)')">{{ row.after | bdCurrency }}</td>
+                      <td class="text-end er-tabular fw-medium" [attr.data-label]="txt('Delta', 'পার্থক্য')" [class.text-success]="row.delta > 0" [class.text-danger]="row.delta < 0">
                         {{ row.delta > 0 ? '+' : '' }}{{ row.delta | bdCurrency }}
                       </td>
-                      <td class="text-center">
+                      <td class="text-center" [attr.data-label]="txt('Status', 'অবস্থা')">
                         <er-status-badge
                           [label]="row.changed ? txt('Changed', 'পরিবর্তিত') : txt('Unchanged', 'অপরিবর্তিত')"
                           [variant]="row.changed ? 'warning' : 'neutral'"
@@ -656,8 +665,8 @@
             </span>
           </div>
 
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
-            <div class="d-flex flex-wrap gap-2">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top er-ind-mobile-action-bar">
+            <div class="d-flex flex-wrap gap-2 er-ind-action-btns">
               <er-button
                 [label]="txt('Edit Draft', 'খসড়া সম্পাদনা')"
                 icon="bi-pencil"
@@ -675,7 +684,7 @@
             </div>
 
             @if (step() === 'review') {
-              <div class="d-flex flex-wrap gap-2">
+              <div class="d-flex flex-wrap gap-2 er-ind-action-btns">
                 <er-button
                   [label]="txt('Save Draft', 'খসড়া সংরক্ষণ')"
                   icon="bi-save"
@@ -692,13 +701,22 @@
                 />
               </div>
             } @else {
-              <er-button
-                [label]="txt('Done — Back to List', 'সম্পন্ন — তালিকায় ফিরুন')"
-                icon="bi-arrow-left"
-                variant="primary"
-                size="xl"
-                (clicked)="step.set('select')"
-              />
+              <div class="d-flex flex-wrap gap-2 er-ind-action-btns">
+                <er-button
+                  [label]="txt('Start New Revision', 'নতুন সংশোধনী শুরু করুন')"
+                  icon="bi-plus-lg"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="startAnotherRevision()"
+                />
+                <er-button
+                  [label]="txt('Done — Back to List', 'সম্পন্ন — তালিকায় ফিরুন')"
+                  icon="bi-arrow-left"
+                  variant="primary"
+                  size="xl"
+                  (clicked)="step.set('select')"
+                />
+              </div>
             }
           </div>
         </section>
@@ -721,7 +739,7 @@
 <er-confirm-dialog
   [open]="!!deleteTargetKey()"
   [title]="txt('Delete individual revision draft?', 'ব্যক্তিগত সংশোধনী খসড়া মুছে ফেলবেন?')"
-  [message]="txt('This removes only this local individual revision draft. Original records and corporate drafts are never affected.', 'এটি শুধুমাত্র এই স্থানীয় ব্যক্তিগত সংশোধনী খসড়াটি মুছে ফেলবে।')"
+  [message]="deleteConfirmMessage()"
   [confirmLabel]="txt('Delete Draft', 'খসড়া মুছুন')"
   [cancelLabel]="txt('Cancel', 'বাতিল')"
   variant="destructive"

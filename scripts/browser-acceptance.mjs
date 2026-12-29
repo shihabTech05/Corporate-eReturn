@@ -2130,6 +2130,10 @@ try {
           },
           rebates: { '0': [{ depositAmount: 85000 }] },
           expenditure: { personal: { food: { amount: 210000 } } },
+          assets: {
+            directorShares: [{ companyName: 'Local Co', shareValue: 400000 }],
+            nonInstitutionalLiabilities: [{ lenderName: 'Family Loan', liabilityAmount: 50000 }],
+          },
         },
       },
     }));
@@ -2156,6 +2160,7 @@ try {
   assert.equal(await revPage.locator('#ind-orig-tds').inputValue(), '11000', 'prefill loads TDS');
   assert.equal(await revPage.locator('#ind-orig-rebate').inputValue(), '85000', 'prefill loads Rebate base');
   assert.equal(await revPage.locator('#ind-orig-exp').inputValue(), '210000', 'prefill loads Expenditure total');
+  assert.equal(await revPage.locator('#ind-orig-assets').inputValue(), '350000', 'prefill computes Net Assets (400,000 - 50,000)');
 
   // Empty submit shows validation errors
   await revPage.locator('#ind-orig-name').fill('');
@@ -2172,13 +2177,19 @@ try {
   await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await revPage.locator('#ind-orig-head-employment.is-invalid').waitFor();
 
-  // Valid original submission creates separate copy
+  // Valid original submission creates separate copy (and loss-capable head accepts legitimate negative business loss)
   await revPage.locator('#ind-orig-head-employment').fill('600000');
   await revPage.locator('#ind-orig-head-rent').fill('150000');
+  await revPage.locator('#ind-orig-head-business').fill('-25000');
   await revPage.locator('#ind-orig-head-capitalGain').fill('0');
   await revPage.locator('#ind-orig-tds').fill('20000');
   await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(
+    await revPage.locator('input[aria-label="Income from Business or Profession revised amount"]').inputValue(),
+    '-25000',
+    'loss-capable business head preserves legitimate negative loss in revision editor',
+  );
 
   // Empty reason blocks Review Before / After
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
@@ -2255,11 +2266,14 @@ try {
   await revPage.waitForURL(/\/home$/);
   await revPage.locator('.er-dashboard').waitFor();
 
-  // Return to revised-return and delete the draft with confirmation
+  // Return to revised-return and delete the draft with scoped confirmation naming taxpayer and AY
   await revPage.goto(base + 'revised-return');
   await revPage.locator('#ind-saved-drafts-heading').waitFor();
   await revPage.getByRole('button', { name: /^Delete$/i }).click();
   await revPage.getByRole('heading', { name: /Delete individual revision draft/i }).waitFor();
+  const revDeleteMsg = await revPage.getByRole('alertdialog').innerText();
+  assert.match(revDeleteMsg, /Ayesha Rahman/, 'revised-return delete dialog names taxpayer');
+  assert.match(revDeleteMsg, /2026-2027/, 'revised-return delete dialog names assessment year');
   await revPage.getByRole('button', { name: /Delete Draft/i }).click();
   await revPage.waitForTimeout(80);
   assert.match(await revPage.locator('main').innerText(), /No individual revision drafts yet/i, 'draft removed after delete confirmation');
@@ -2445,6 +2459,24 @@ try {
   assert.match(ret7eText, /Losses carried forward[\s\S]*(160,000|1,60,000)/, 'Return View shows loss carry-forward summary');
   assert.match(ret7eText, /Gross wealth[\s\S]*(1,500,000|15,00,000)/, 'Return View shows gross wealth');
   assert.match(ret7eText, /u\/s 41\(6\) liability[\s\S]*152/, 'Return View shows u/s 41(6) liability');
+
+  // Return View @media print hides top chrome and action buttons while preserving the Return View summary grid
+  await ind7ePage.emulateMedia({ media: 'print' });
+  const rev10PrintCheck = await ind7ePage.evaluate(() => {
+    const head = document.querySelector('.work-head');
+    const actions = document.querySelector('.r-final-actions');
+    const grid = document.querySelector('.r-return-grid');
+    return {
+      headDisplay: head ? getComputedStyle(head).display : 'none',
+      actionsDisplay: actions ? getComputedStyle(actions).display : 'none',
+      gridDisplay: grid ? getComputedStyle(grid).display : 'none',
+    };
+  });
+  assert.equal(rev10PrintCheck.headDisplay, 'none', 'rev10 print media hides .work-head');
+  assert.equal(rev10PrintCheck.actionsDisplay, 'none', 'rev10 print media hides .r-final-actions');
+  assert.notEqual(rev10PrintCheck.gridDisplay, 'none', 'rev10 print media preserves .r-return-grid');
+  await ind7ePage.emulateMedia({ media: 'screen' });
+
   assert.deepEqual(ind7eErrors, []);
   await ind7eContext.close();
 
@@ -2594,8 +2626,36 @@ try {
   await s7dPage.waitForTimeout(80);
   assert.equal(await recentCard.locator('[data-er-recent-item]').count(), 5, 'Show hidden restores all 5 shortcuts');
 
-  // Delete draft on Padma AY 2026-2027: Escape / Cancel preserves draft; Confirm removes ONLY Padma AY 2026-2027
+  // Cross-tab sync: deleting a draft in another tab updates Dashboard Recent Work live without reload
+  await s7dPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const prevRaw = localStorage.getItem(key);
+    const parsed = JSON.parse(prevRaw || '{}');
+    const backup = parsed.contexts?.['individual|2026-2027|d-second'];
+    delete parsed.contexts['individual|2026-2027|d-second'];
+    const nextRaw = JSON.stringify(parsed);
+    localStorage.setItem(key, nextRaw);
+    window.__s7dCrossTabBackup = backup;
+    window.dispatchEvent(new StorageEvent('storage', { key, oldValue: prevRaw, newValue: nextRaw, storageArea: localStorage }));
+  });
+  await s7dPage.waitForTimeout(80);
+  assert.equal(await recentCard.locator('[data-er-recent-item]').count(), 4, 'cross-tab StorageEvent removes deleted draft live');
+  await s7dPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const prevRaw = localStorage.getItem(key);
+    const parsed = JSON.parse(prevRaw || '{}');
+    parsed.contexts['individual|2026-2027|d-second'] = window.__s7dCrossTabBackup;
+    delete window.__s7dCrossTabBackup;
+    const nextRaw = JSON.stringify(parsed);
+    localStorage.setItem(key, nextRaw);
+    window.dispatchEvent(new StorageEvent('storage', { key, oldValue: prevRaw, newValue: nextRaw, storageArea: localStorage }));
+  });
+  await s7dPage.waitForTimeout(80);
+  assert.equal(await recentCard.locator('[data-er-recent-item]').count(), 5, 'cross-tab StorageEvent restores draft live');
+
+  // Delete draft on Padma AY 2026-2027: Escape / Cancel preserves draft & restores focus; Confirm removes ONLY Padma AY 2026-2027
   const padmaRowDelete = recentCard.locator('[data-er-recent-delete="corp::biz-padma::2026-2027"] button');
+  await padmaRowDelete.focus();
   await padmaRowDelete.click();
   await s7dPage.getByRole('alertdialog').waitFor();
   const deleteDialogText = await s7dPage.getByRole('alertdialog').innerText();
@@ -2605,6 +2665,11 @@ try {
   await s7dPage.keyboard.press('Escape');
   await s7dPage.waitForTimeout(60);
   assert.equal(await recentCard.locator('[data-er-recent-item="corp::biz-padma::2026-2027"]').count(), 1, 'Escape preserves Padma 2026-2027 draft');
+  assert.equal(
+    await padmaRowDelete.evaluate((el) => document.activeElement === el),
+    true,
+    'Escape on confirm dialog restores focus to opener Delete draft button',
+  );
 
   await padmaRowDelete.click();
   await s7dPage.getByRole('alertdialog').waitFor();
@@ -2633,9 +2698,48 @@ try {
   // Opening Padma 2026-2027 Balance Sheet MUST NOT resurrect Padma sample dataset (stays genuinely clean even after reload)
   await s7dPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await s7dPage.waitForTimeout(150);
-  // If redirected to assessment (since assessment draft was cleared), check BS directly via state or complete minimal check:
   // Because assessment was cleared, audited-accounts redirects to assessment — confirming it starts cleanly from Step 1!
   assert.match(s7dPage.url(), /regular-return|audited-accounts/, 'cleared corporate workspace starts cleanly without resurrecting old assessment');
+
+  // Complete minimal Assessment for cleared Padma 2026-2027 -> verify Balance Sheet & Income Statement stay blank (ZERO Padma sample figures resurrected, even after reload!)
+  await s7dPage.getByRole('button', { name: 'Next', exact: true }).click();
+  await s7dPage.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Manufacturing/ }).check();
+  await s7dPage.getByRole('button', { name: 'Next', exact: true }).click();
+  await s7dPage.getByRole('button', { name: 'Review assessment', exact: true }).click();
+  await s7dPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await s7dPage.waitForURL(/audited-accounts/);
+  await s7dPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await s7dPage.waitForTimeout(120);
+  await s7dPage.reload();
+  await s7dPage.waitForTimeout(120);
+  const nonZeroBsValues = await s7dPage.evaluate(() =>
+    Array.from(document.querySelectorAll('main input, .er-workspace-content input'))
+      .map((el) => el.value.trim())
+      .filter((v) => v !== '' && v !== '0' && v !== '0.00' && /^-?\d[\d,.]*$/.test(v)),
+  );
+  assert.deepEqual(nonZeroBsValues, [], 'Padma 2026-2027 Balance Sheet stays genuinely blank after reload without resurrecting sample data');
+
+  await s7dPage.getByRole('tab', { name: 'Income statement', exact: true }).click();
+  await s7dPage.waitForTimeout(120);
+  const nonZeroIsValues = await s7dPage.evaluate(() =>
+    Array.from(document.querySelectorAll('main input, .er-workspace-content input'))
+      .map((el) => el.value.trim())
+      .filter((v) => v !== '' && v !== '0' && v !== '0.00' && /^-?\d[\d,.]*$/.test(v)),
+  );
+  assert.deepEqual(nonZeroIsValues, [], 'Padma 2026-2027 Income Statement stays genuinely blank without resurrecting sample data');
+
+  // Audited Accounts header Clear & start new: Cancel preserves workspace; Confirm clears Padma 2026-2027 back to Assessment while preserving other AY/business
+  await s7dPage.locator('[data-er-ws-clear-start-new]').click();
+  await s7dPage.getByRole('alertdialog').waitFor();
+  await s7dPage.getByRole('alertdialog').getByRole('button', { name: /^Cancel$/i }).click();
+  await s7dPage.waitForTimeout(60);
+  assert.match(s7dPage.url(), /audited-accounts/, 'Cancel on workspace Clear & start new stays in Audited Accounts');
+  await s7dPage.locator('[data-er-ws-clear-start-new]').click();
+  await s7dPage.getByRole('alertdialog').waitFor();
+  await s7dPage.getByRole('alertdialog').getByRole('button', { name: /Clear & start new/i }).click();
+  await s7dPage.waitForURL(/regular-return/);
+  assert.ok(await s7dPage.evaluate(() => localStorage.getItem('er_v13_bs::biz-padma::2025-2026')), 'workspace Clear & start new preserves Padma 2025-2026');
+  assert.ok(await s7dPage.evaluate(() => localStorage.getItem('er_v13_bs::biz-shapla::2026-2027')), 'workspace Clear & start new preserves Shapla 2026-2027');
 
   // Verify Tax Record Saved Working Drafts stays synchronized with Dashboard Recent Work
   await s7dPage.goto(base + 'tax-record');
@@ -2681,8 +2785,16 @@ try {
   await s7dPage.reload();
   await s7dPage.locator('[data-er-recent-error]').waitFor();
 
-  // Mobile 390x844 and 320x740 overflow checks on Dashboard with Recent Work
-  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
+  // EN / BN toggle on Dashboard with Recent Work renders cleanly
+  await s7dPage.getByRole('button', { name: 'Switch language to Bangla' }).click();
+  await s7dPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  await s7dPage.locator('[data-er-recent-work]').waitFor();
+  await s7dPage.getByRole('button', { name: 'Switch language to English' }).click();
+  await s7dPage.waitForFunction(() => document.documentElement.lang === 'en');
+  await s7dPage.locator('[data-er-recent-error]').waitFor();
+
+  // Tablet 768x1024, Mobile 390x844, and 320x740 overflow checks on Dashboard with Recent Work
+  for (const vp of [{ width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
     await s7dPage.setViewportSize(vp);
     await s7dPage.waitForTimeout(100);
     const s7dOverflow = await s7dPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

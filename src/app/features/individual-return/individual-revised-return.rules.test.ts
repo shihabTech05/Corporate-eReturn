@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  computeRev10NetAssetsTotal,
   computeRevisionDiff,
   countIsolatedLegacyCorporateRevisionDrafts,
   createRevisionDraftFromOriginal,
@@ -11,6 +12,7 @@ import {
   INDIVIDUAL_REVISED_RETURN_STORAGE_KEY,
   isIndividualRegularContextKey,
   isIndividualRevisionKey,
+  isLossCapableHead,
   loadIndividualRevisionDrafts,
   loadLocalIndividualRegularRecords,
   makeIndividualRevisionKey,
@@ -593,6 +595,48 @@ describe('individual-revised-return.rules', () => {
     assert.equal(diff.totalIncomeBefore, 320000);
     assert.equal(diff.totalIncomeAfter, 350000);
     assert.equal(diff.totalIncomeDelta, 30000);
+  });
+
+  it('computes netAssetsTotal from Rev10 assets and liabilities and classifies loss-capable heads accurately', () => {
+    assert.equal(isLossCapableHead('business'), true);
+    assert.equal(isLossCapableHead('agriculture'), true);
+    assert.equal(isLossCapableHead('capitalGain'), true);
+    assert.equal(isLossCapableHead('employment'), false);
+    assert.equal(isLossCapableHead('rent'), false);
+    assert.equal(isLossCapableHead('financialAssets'), false);
+    assert.equal(isLossCapableHead('otherSources'), false);
+
+    assert.equal(
+      computeRev10NetAssetsTotal({
+        directorShares: [{ shareValue: 200000 }],
+        nonAgriculturalProperty: [{ endingCost: 800000 }],
+        loansGiven: [{ assetValue: 50000 }],
+        providentFunds: [{ assetValue: 150000 }],
+        motorVehicle: [{ assetValue: 300000 }],
+        cash: [{ cashInHand: 20000, cashAtBank: 80000 }],
+        outsideBusinessLiabilities: [{ liabilityAmount: 100000 }],
+        nonInstitutionalLiabilities: [{ liabilityAmount: 50000 }],
+        otherLiabilities: [{ liabilityAmount: 25000 }],
+      }),
+      1425000,
+    );
+
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027': {
+            assessment: { year: '2026-2027', taxpayerName: 'Net Worth User', tin: '444455556666' },
+            assets: {
+              cash: [{ cashInHand: 100000 }],
+              nonInstitutionalLiabilities: [{ liabilityAmount: 150000 }],
+            },
+          },
+        },
+      }),
+    });
+    const [rec] = loadLocalIndividualRegularRecords(storage);
+    assert.equal(rec.netAssetsTotal, -50000);
   });
 });
 

@@ -39,6 +39,18 @@
           <i class="bi bi-building-gear" aria-hidden="true"></i>
           <span>Manage business</span>
         </button>
+        @if (activeBusiness()) {
+          <button
+            type="button"
+            class="er-ws-action-btn d-none d-lg-inline-flex"
+            aria-label="Clear and start new workspace"
+            data-er-ws-clear-start-new
+            (click)="requestClearWorkspace()"
+          >
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            <span>Clear &amp; start new</span>
+          </button>
+        }
         <button
           type="button"
           class="er-ws-action-btn er-ws-action-btn--save"
@@ -78,15 +90,28 @@
         ariaLabel="Audited accounts sections"
         (tabSelected)="selectTab($event)"
       >
-        <button
-          tab-mobile-action
-          type="button"
-          class="er-ws-action-btn flex-shrink-0"
-          aria-label="Manage business"
-          (click)="manageDrawerOpen.set(true)"
-        >
-          <i class="bi bi-building-gear" aria-hidden="true"></i>
-        </button>
+        <div tab-mobile-action class="d-inline-flex align-items-center gap-1 flex-shrink-0">
+          @if (activeBusiness()) {
+            <button
+              type="button"
+              class="er-ws-action-btn flex-shrink-0"
+              aria-label="Clear and start new workspace"
+              title="Clear & start new"
+              (click)="requestClearWorkspace()"
+            >
+              <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            </button>
+          }
+          <button
+            type="button"
+            class="er-ws-action-btn flex-shrink-0"
+            aria-label="Manage business"
+            title="Manage business"
+            (click)="manageDrawerOpen.set(true)"
+          >
+            <i class="bi bi-building-gear" aria-hidden="true"></i>
+          </button>
+        </div>
       </er-tab-nav>
     </div>
 
@@ -238,3 +263,22 @@
     />
   </ng-container>
 </er-detail-drawer>
+
+@if (clearConfirmOpen() && activeBusiness(); as biz) {
+  <er-confirm-dialog
+    [open]="true"
+    title="Clear & start new audited accounts?"
+    [message]="
+      'Audited Accounts · ' +
+      biz.name +
+      ' · AY ' +
+      shell.selectedAssessmentYear() +
+      '. Removes only this business and assessment year’s tax assessment draft, Auditor’s report, Balance Sheet, Income Statement, Cash Flow, Changes in Equity, Notes, and Income Computation, then starts a clean Assessment. Sample company datasets will not be preloaded. Other businesses, other assessment years, business profiles, and individual drafts remain untouched.'
+    "
+    confirmLabel="Clear & start new"
+    cancelLabel="Cancel"
+    variant="destructive"
+    (cancelled)="clearConfirmOpen.set(false)"
+    (confirmed)="confirmClearWorkspace()"
+  />
+}

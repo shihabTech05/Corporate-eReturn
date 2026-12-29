@@ -1177,9 +1177,29 @@
 }
 
 @media (max-width: 575.98px) {
+  .tp-header {
+    top: calc(0.4rem + env(safe-area-inset-top, 0px));
+  }
+
+  .tp-header-inner {
+    min-height: 58px;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.9rem;
+  }
+
   .tp-language {
-    min-height: 34px;
-    padding-inline: 0.65rem;
+    min-height: 40px;
+    padding-inline: 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  .tp-service {
+    border-radius: 1rem;
+    -webkit-tap-highlight-color: transparent;
+
+    &:active {
+      transform: scale(0.985);
+    }
   }
 
   .tp-service:not(.tp-service--ereturn) .tp-service-title {
@@ -1190,8 +1210,32 @@
     font-size: 1rem;
   }
 
+  .tp-modal-backdrop {
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .tp-modal {
-    padding: 1.15rem;
+    width: 100%;
+    padding: 1.25rem 1.1rem;
+    border-radius: 1.25rem;
+  }
+
+  .tp-modal-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tp-choice-primary,
+  .tp-choice-secondary {
+    min-height: 54px;
+    border-radius: 0.85rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .tp-notice-ok {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 0.85rem;
   }
 }
 

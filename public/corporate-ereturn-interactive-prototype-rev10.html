@@ -142,7 +142,7 @@
 }
 @media print{
  body,.app,.workspace,.main-pane{height:auto!important;overflow:visible!important;background:white!important}
- .work-head,.tab-wrap,.work-foot,.progress,.panel,.shade,.section-tools,.heading-actions,.toast{display:none!important}
+ .work-head,.tab-wrap,.work-foot,.progress,.panel,.shade,.section-tools,.heading-actions,.toast,.r-final-actions,.r-card-head .btn,.r-confirm-backdrop{display:none!important}
  .work-body{display:block!important;width:100%!important}
  .report-paper{border:0;max-width:none}
 }
@@ -369,6 +369,83 @@
 .r-readiness-meta strong{font-size:13px;color:#142235}
 .r-readiness-meta span{font-size:12px;color:#526071}
 .r-readiness-status{display:flex;align-items:center;gap:6px;flex-shrink:0}
+/* Dedicated mobile app experience (<= 760px) */
+@media(max-width:760px){
+.mobile-head{min-height:56px;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mobile-dock{left:0;right:0;bottom:0;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(15,23,42,.06);gap:8px}
+.dock-links{border:0;border-radius:0;box-shadow:none;background:transparent;gap:4px}
+.dock-links button{min-height:48px;border-radius:12px;font-size:0.75rem;font-weight:500}
+.dock-links .active{font-weight:600}
+.dock-return{min-height:48px;border-radius:12px;font-size:0.875rem;padding:0 14px}
+.r-workspace .work-head{background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);min-height:0}
+.r-workspace .work-head-inner{flex-wrap:nowrap;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;gap:6px;align-items:center;min-height:54px}
+.r-workspace .work-head-inner .btn.return-back{width:40px;height:40px;min-height:40px;border-radius:12px;flex:0 0 auto}
+.r-workspace .work-head-inner .company{flex:1 1 auto;min-width:0}
+.r-workspace .work-head-inner .company strong{font-size:0.875rem;line-height:1.25}
+.r-workspace .work-head-inner .company p{font-size:0.75rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-workspace .head-actions{width:auto;flex:0 1 auto;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;justify-content:flex-end}
+.r-workspace .head-actions::-webkit-scrollbar{display:none}
+.r-workspace .head-actions>.btn{flex:0 0 auto;min-height:36px;padding:0 10px;border-radius:10px;font-size:0.75rem}
+.r-workspace .head-actions>.icon-btn{flex:0 0 auto;width:36px;height:36px;border-radius:10px}
+/* Visible horizontal scrollable 7-stage step strip on mobile */
+.r-workspace .r-steps{padding:6px 12px 6px;background:var(--white);border-bottom:1px solid var(--line)}
+.r-workspace .r-steps .tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:6px;padding:2px 0;border:0;border-radius:0;background:transparent}
+.r-workspace .r-steps .tabs::-webkit-scrollbar{display:none}
+.r-workspace .r-steps .tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--er-bg-subtle,#f7f8fa);font-size:0.8125rem;color:var(--er-ink-secondary,#475569)}
+.r-workspace .r-steps .tab.active{background:var(--pale);border-color:var(--er-info-border,#bfd4eb);color:var(--blue2);font-weight:600}
+.r-workspace .r-steps .tab.r-done:not(.active){background:var(--er-success-bg,#ecfdf3);border-color:var(--er-success-border,#bbf7d0);color:var(--green)}
+.r-workspace .r-steps .r-step-no{display:inline-grid!important;width:18px;height:18px;font-size:0.75rem;margin-right:0}
+/* Dedicated mobile touch inputs & choice chips */
+.r-workspace .main-pane{padding:12px 12px 24px}
+.r-workspace .r-card{padding:14px;border-radius:14px;margin-bottom:12px}
+.r-workspace .r-card-head{margin-bottom:12px}
+.r-workspace .r-card-head h2{font-size:1.125rem}
+.r-workspace .field input:not([type=checkbox]):not([type=radio]):not([type=color]),.r-workspace .field select,.r-workspace .field textarea{min-height:46px;font-size:16px;border-radius:10px;padding:10px 12px}
+.r-choice{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.r-choice legend{width:100%;margin-bottom:6px;font-size:0.875rem}
+.r-choice label{flex:1 1 110px;min-height:44px;justify-content:center;margin:0;padding:8px 12px;border-radius:12px;background:#fff;font-size:0.9375rem;font-weight:500}
+.r-choice label:has(input:checked){background:var(--pale);border-color:var(--blue);color:var(--blue2);font-weight:600}
+.r-head-grid .checkline,.r-question-grid .checkline{min-height:48px;align-items:center;border-radius:12px;padding:10px 12px;background:#fff}
+.r-head-grid .checkline:has(input:checked),.r-question-grid .checkline:has(input:checked){background:var(--pale);border-color:var(--er-info-border,#bfd4eb)}
+.r-income-nav{scrollbar-width:none;gap:6px;padding:0 0 10px}
+.r-income-nav::-webkit-scrollbar{display:none}
+.r-income-nav .chip{min-height:40px;padding:6px 12px;border-radius:12px}
+.r-entry>summary,.r-rebate>summary{min-height:52px;padding:12px 14px}
+.r-entry-body,.r-rebate-body{padding:12px 14px}
+/* Zero-scroll card layout for Set Off of Losses table */
+.r-loss-table-wrap{overflow:visible;border:0;border-radius:0;margin-top:10px}
+.r-loss-table{min-width:0;display:block}
+.r-loss-table thead{display:none}
+.r-loss-table tbody{display:flex;flex-direction:column;gap:10px}
+.r-loss-table tbody tr{display:block;background:var(--er-bg-subtle,#f7f8fa);border:1px solid var(--line);border-radius:12px;padding:12px}
+.r-loss-table tbody td{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border:0}
+.r-loss-table tbody td:first-child{display:block;font-size:0.95rem;padding:0 0 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.r-loss-table tbody td:nth-child(2)::before{content:"Current-year net / (loss)";font-size:0.8125rem;color:var(--muted);font-weight:500}
+.r-loss-table tbody td:nth-child(3),.r-loss-table tbody td:nth-child(4){flex-direction:column;align-items:stretch;gap:4px;padding:6px 0}
+.r-loss-table tbody td:nth-child(3)::before{content:"Brought-forward loss (BDT)";font-size:0.8125rem;color:var(--ink);font-weight:600}
+.r-loss-table tbody td:nth-child(4)::before{content:"Set-off applied (BDT)";font-size:0.8125rem;color:var(--ink);font-weight:600}
+.r-loss-table tbody td:nth-child(5){padding-top:8px;margin-top:4px;border-top:1px dashed var(--line)}
+.r-loss-table tbody td:nth-child(5)::before{content:"Carry-forward balance";font-size:0.8125rem;color:var(--ink);font-weight:600}
+.r-loss-table input{min-height:46px;font-size:16px;border-radius:10px;background:#fff;padding:8px 11px;min-width:0}
+/* Sticky thumb-zone bottom bar */
+.r-workspace .work-foot{background:rgba(255,255,255,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -4px 14px rgba(15,23,42,.06);padding:0}
+.r-workspace .foot-inner{padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));display:block}
+.r-workspace .foot-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;width:100%}
+.r-workspace .work-foot .btn{flex:1 1 0;min-width:0;min-height:44px;border-radius:12px;padding:0 8px;font-size:0.8125rem;justify-content:center;gap:5px}
+.r-workspace .work-foot .btn.primary{flex:1.25 1 0;font-size:0.875rem}
+.r-workspace .work-foot .btn .ico{width:16px;height:16px}
+/* Full-screen mobile confirmation modal (non-bottom-sheet) */
+.r-confirm-backdrop{padding:0}
+.r-confirm-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0;box-shadow:none;display:flex;flex-direction:column}
+.r-confirm-dialog>header{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}
+.r-confirm-dialog>.r-confirm-body{flex:1;overflow:auto;padding:18px 16px}
+.r-confirm-dialog>footer{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse;align-items:stretch;gap:8px}
+.r-confirm-dialog>footer .btn{width:100%;min-height:48px;border-radius:12px}
+/* Mobile panel footer full-width touch buttons */
+.panel-head{padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px}
+.panel-foot{gap:8px}
+.panel-foot .btn{flex:1 1 110px;min-height:46px;border-radius:12px}
+}
 </style>
 </head>
 <body>

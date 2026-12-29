@@ -184,7 +184,6 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         height: 100dvh;
         border: 0;
         border-radius: 0;
-        animation: none;
       }
 
       .er-confirm-header {
@@ -249,15 +248,32 @@ import { AppButtonComponent } from '../app-button/app-button.component';
 
       @media (max-width: 760px) {
         .er-confirm-header {
-          padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem 0.75rem;
+          min-height: 58px;
+          padding: calc(0.8rem + env(safe-area-inset-top, 0px)) 0.95rem 0.75rem;
         }
 
         .er-confirm-body {
-          padding: 1rem;
+          padding: 1.15rem 1rem;
+          overscroll-behavior: contain;
         }
 
         .er-confirm-footer {
-          padding: 0.85rem 1rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+          padding: 0.85rem 1rem calc(0.95rem + env(safe-area-inset-bottom, 0px));
+          flex-direction: column-reverse;
+          align-items: stretch !important;
+          gap: 0.6rem !important;
+          background-color: var(--er-bg-surface);
+          box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+
+          ::ng-deep er-button {
+            width: 100%;
+          }
+
+          ::ng-deep er-button button {
+            width: 100%;
+            min-height: 48px;
+            justify-content: center;
+          }
         }
       }
 
@@ -337,6 +353,15 @@ export class ConfirmDialogComponent implements OnChanges, OnDestroy {
     if (this.isRegistered) {
       this.panelState.unregister(this.overlayId);
       this.isRegistered = false;
+    }
+    if (this.previouslyFocused?.isConnected) {
+      const toRestore = this.previouslyFocused;
+      this.previouslyFocused = null;
+      window.setTimeout(() => {
+        if (toRestore.isConnected) {
+          toRestore.focus();
+        }
+      }, 0);
     }
   }
 
