@@ -932,64 +932,177 @@
   text-decoration: none;
 }
 
+.tp-step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  list-style: none;
+  margin: -0.35rem 0 1.35rem;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.tp-step-bar li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #64748b;
+  font-size: var(--er-fs-sm, 0.875rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tp-step-num {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf2f7;
+  color: #64748b;
+  font-size: var(--er-fs-sm, 0.875rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-step-bar li.is-active {
+  color: #145da0;
+  font-weight: 600;
+}
+
+.tp-step-bar li.is-active .tp-step-num {
+  background: #145da0;
+  color: #fff;
+}
+
+.tp-step-bar li.is-done {
+  color: #166534;
+}
+
+.tp-step-bar li.is-done .tp-step-num {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.tp-field-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 576px) {
+  .tp-field-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.tp-field--std > label {
+  margin-bottom: 0.4rem;
+  color: #1e293b;
+  font-size: var(--er-fs-sm, 0.875rem);
+  font-weight: 500;
+}
+
+.tp-field--std .form-control {
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  color: #1e293b;
+  font-size: var(--er-fs-base, 1rem);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tp-field--std .form-control:hover {
+  border-color: #94a3b8;
+}
+
+.tp-field--std .form-control:focus {
+  border-color: #145da0;
+  box-shadow: 0 0 0 3px rgb(20 93 160 / 18%);
+}
+
+.tp-field--std .form-control::placeholder {
+  color: #606e80;
+  opacity: 0.72;
+}
+
 .tp-account-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid #dfe5ee;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 1px solid #dbe4ef;
   border-radius: 0.75rem;
-  background: #e8f1fa;
+  background: #f1f5f9;
 }
 
 .tp-account-tabs button {
-  min-height: 38px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
-  color: #1e293b;
-  font-size: 0.875rem;
+  color: #475569;
+  font-size: var(--er-fs-base, 1rem);
   font-weight: 500;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.tp-account-tabs button:hover:not(.is-active) {
+  color: #145da0;
+  background: rgb(255 255 255 / 60%);
 }
 
 .tp-account-tabs button.is-active {
   background: var(--tp-blue);
   color: #fff;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgb(30 41 59 / 12%);
+  box-shadow: 0 2px 6px rgb(20 93 160 / 26%);
 }
 
 .tp-phone-input {
   display: flex;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid #dfe5ee;
-  border-radius: 0.625rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
   background: #fff;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tp-phone-input:hover {
+  border-color: #94a3b8;
 }
 
 .tp-phone-input:focus-within {
   border-color: #145da0;
-  box-shadow: 0 0 0 3px rgb(20 93 160 / 24%);
+  box-shadow: 0 0 0 3px rgb(20 93 160 / 18%);
 }
 
 .tp-phone-input span {
   display: flex;
   align-items: center;
-  padding-inline: 0.75rem;
-  border-right: 1px solid #dfe5ee;
-  background: #f1f5f9;
+  padding-inline: 0.9rem;
+  border-right: 1px solid #cbd5e1;
+  background: #f5f7fb;
   color: #1e293b;
   font-family: var(--er-font-sans, 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, sans-serif);
   font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
+  font-size: var(--er-fs-base, 1rem);
+  font-weight: 500;
 }
 
 .tp-phone-input input {
   width: 100%;
   min-width: 0;
-  min-height: 42px;
-  padding: 0.55rem 0.7rem;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
   border: 0;
   outline: 0;
   color: #1e293b;
@@ -998,18 +1111,56 @@
 
 .tp-phone-input input::placeholder {
   color: #606e80;
+  opacity: 0.72;
 }
 
 .tp-inline-help {
-  align-self: flex-start;
-  display: inline-flex;
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  border: 0;
-  background: transparent;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #d4e3f3;
+  border-radius: 0.5rem;
+  background: #f2f7fc;
   color: var(--tp-blue);
   font-size: 0.875rem;
   font-weight: 500;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.tp-inline-help:hover,
+.tp-inline-help:focus-visible {
+  background: #e5effa;
+  border-color: #9ec0e4;
+}
+
+.tp-inline-help-arrow {
+  margin-left: auto;
+  font-size: var(--er-fs-sm, 0.875rem);
+}
+
+.tp-banner-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.15rem;
+  margin-top: 1.5rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgb(255 255 255 / 18%);
+}
+
+.tp-banner-points span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: rgb(255 255 255 / 92%);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.tp-slide-frame--banner img {
+  transition: opacity 280ms ease;
 }
 
 .tp-otp-input {
@@ -2325,6 +2476,7 @@
 
 .tp-auth-page--signin .tp-form-heading h1 {
   font-size: var(--er-fs-xl, 1.5rem);
+  text-wrap: balance;
 }
 
 .tp-auth-page--signin .tp-help-button {
@@ -2524,6 +2676,23 @@
   .tp-auth-page--signin .tp-auth-card {
     padding: 2.5rem;
   }
+
+  .tp-auth-page--subview .tp-auth-column {
+    gap: 1.25rem;
+  }
+
+  .tp-auth-page--subview .tp-auth-card {
+    padding: 1.85rem 2.25rem;
+  }
+
+  .tp-auth-page--subview .tp-form-heading {
+    margin-bottom: 1.15rem;
+  }
+
+  .tp-auth-page--subview .tp-nrb-callout {
+    margin-top: 0.5rem;
+    padding-top: 0.85rem;
+  }
 }
 
 @media (max-width: 575.98px) {
@@ -2552,5 +2721,22 @@
   .tp-auth-page--signin .tp-login-field .form-control::placeholder {
     color: var(--er-ink-muted, #606e80);
     opacity: 0.7;
+  }
+
+  .tp-auth-page--signin .tp-auth-card {
+    padding: 1.25rem;
+  }
+
+  .tp-step-bar {
+    gap: 0.4rem 0.55rem;
+  }
+
+  .tp-step-bar li {
+    gap: 0.3rem;
+  }
+
+  .tp-step-num {
+    width: 22px;
+    height: 22px;
   }
 }

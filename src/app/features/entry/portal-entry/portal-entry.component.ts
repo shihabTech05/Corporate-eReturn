@@ -108,31 +108,97 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
 
   readonly slides: PortalSlide[] = [
     {
-      image: 'assets/taxpayer-services/auth_slide_filing_1798398227720.jpg',
+      image: 'assets/images/slide_file_returns_1798484623815.jpg',
       title: 'File Returns Online', bnTitle: 'অনলাইনে রিটার্ন দাখিল করুন',
       subtitle: 'Review and prepare your income tax return from one unified portal.',
       bnSubtitle: 'একটি পোর্টাল থেকেই আপনার আয়কর রিটার্ন প্রস্তুত ও পর্যালোচনা করুন।',
     },
     {
-      image: 'assets/taxpayer-services/auth_slide_certificate_1798398228973.jpg',
+      image: 'assets/images/slide_tax_certificate_1798484626109.jpg',
       title: 'Instant Tax Certificate', bnTitle: 'তাৎক্ষণিক কর সনদপত্র',
       subtitle: 'Access acknowledgements and proof of submission after filing.',
       bnSubtitle: 'রিটার্ন দাখিলের পর প্রাপ্তি স্বীকার ও দাখিলের প্রমাণ দেখুন।',
     },
     {
-      image: 'assets/taxpayer-services/auth_slide_otp_1798398230428.jpg',
+      image: 'assets/images/slide_mobile_security_1798484625683.jpg',
       title: 'Verified Mobile Security', bnTitle: 'যাচাইকৃত মোবাইল নিরাপত্তা',
       subtitle: 'Use a registered mobile number for taxpayer account access.',
       bnSubtitle: 'করদাতা অ্যাকাউন্ট ব্যবহারে নিবন্ধিত মোবাইল নম্বর ব্যবহার করুন।',
     },
   ];
 
-  /** The sign-in artwork matches the Office login; other auth views retain their existing slides. */
+  /** Unified editorial artwork for the sign-in carousel. */
   readonly officeLoginImages: readonly string[] = [
-    'assets/taxpayer-services/office-login-file-returns.png',
-    'assets/taxpayer-services/office-login-approvals.png',
-    'assets/taxpayer-services/office-login-updates.png',
+    'assets/images/slide_file_returns_1798484623815.jpg',
+    'assets/images/slide_tax_certificate_1798484626109.jpg',
+    'assets/images/slide_mobile_security_1798484625683.jpg',
   ];
+
+  /** Context-specific banner illustrations for registration, mobile update, and recovery views. */
+  readonly authPageBanners: Record<'individual' | 'company' | 'change-mobile' | 'forgot-password' | 'nrb', {
+    image: string;
+    titleEn: string;
+    titleBn: string;
+    subtitleEn: string;
+    subtitleBn: string;
+    points: readonly { icon: string; en: string; bn: string }[];
+  }> = {
+    individual: {
+      image: 'assets/images/banner_register_individual_1798484625215.jpg',
+      titleEn: 'Individual Account Setup',
+      titleBn: 'ব্যক্তিগত অ্যাকাউন্ট নিবন্ধন',
+      subtitleEn: 'Register securely using your 12-digit TIN and a biometric-verified mobile number.',
+      subtitleBn: '১২ ডিজিটের টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিয়ে নিরাপদে নিবন্ধন করুন।',
+      points: [
+        { icon: 'bi-person-vcard', en: '12-digit eTIN verification', bn: '১২ ডিজিটের ই-টিআইএন যাচাই' },
+        { icon: 'bi-shield-check', en: 'Biometric SIM & OTP activation', bn: 'বায়োমেট্রিক সিম ও ওটিপি যাচাই' },
+      ],
+    },
+    company: {
+      image: 'assets/images/banner_register_company_1798484628504.jpg',
+      titleEn: 'Company Account Setup',
+      titleBn: 'কোম্পানি অ্যাকাউন্ট নিবন্ধন',
+      subtitleEn: "Verify your Company TIN alongside the authorized Director's TIN for unified corporate filing.",
+      subtitleBn: 'কোম্পানি টিআইএন ও অনুমোদিত পরিচালকের টিআইএন দিয়ে কর্পোরেট অ্যাকাউন্ট চালু করুন।',
+      points: [
+        { icon: 'bi-building-check', en: 'Company & Director TIN check', bn: 'কোম্পানি ও পরিচালকের টিআইএন যাচাই' },
+        { icon: 'bi-file-earmark-check', en: 'Unified corporate eReturn access', bn: 'একীভূত কর্পোরেট ই-রিটার্ন সেবা' },
+      ],
+    },
+    'change-mobile': {
+      image: 'assets/images/banner_change_mobile_1798484630211.jpg',
+      titleEn: 'Update Your Mobile Number',
+      titleBn: 'মোবাইল নম্বর হালনাগাদ করুন',
+      subtitleEn: 'Switch to a new biometric-verified SIM securely with 6-digit OTP confirmation.',
+      subtitleBn: '৬ ডিজিটের ওটিপি নিশ্চিতকরণের মাধ্যমে নতুন বায়োমেট্রিক যাচাইকৃত সিম যুক্ত করুন।',
+      points: [
+        { icon: 'bi-arrow-left-right', en: 'Seamless number transition', bn: 'সহজ ও নিরাপদ নম্বর পরিবর্তন' },
+        { icon: 'bi-phone', en: 'Check SIM status via *16001#', bn: 'সিম যাচাই করতে *১৬০০১# ডায়াল করুন' },
+      ],
+    },
+    'forgot-password': {
+      image: 'assets/images/slide_mobile_security_1798484625683.jpg',
+      titleEn: 'Recover Account Access',
+      titleBn: 'অ্যাকাউন্ট প্রবেশাধিকার পুনরুদ্ধার',
+      subtitleEn: 'Confirm your TIN and registered mobile number to reset your password safely.',
+      subtitleBn: 'নিরাপদে পাসওয়ার্ড রিসেট করতে আপনার টিআইএন ও নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।',
+      points: [
+        { icon: 'bi-key', en: 'OTP-verified recovery', bn: 'ওটিপি যাচাইকৃত পুনরুদ্ধার' },
+        { icon: 'bi-shield-lock', en: 'Protected taxpayer credentials', bn: 'সুরক্ষিত করদাতা তথ্য' },
+      ],
+    },
+    nrb: {
+      image: 'assets/images/slide_file_returns_1798484623815.jpg',
+      titleEn: 'Overseas Taxpayer Access',
+      titleBn: 'প্রবাসী করদাতা সেবা',
+      subtitleEn: 'Apply with email verification when a Bangladesh biometric SIM is unavailable abroad.',
+      subtitleBn: 'বিদেশে বাংলাদেশি বায়োমেট্রিক সিম না থাকলে ইমেইল যাচাইয়ের মাধ্যমে আবেদন করুন।',
+      points: [
+        { icon: 'bi-envelope-check', en: 'Email-based verification', bn: 'ইমেইল ভিত্তিক যাচাইকরণ' },
+        { icon: 'bi-globe2', en: 'Guided official NRB portal flow', bn: 'সরকারি এনআরবি পোর্টাল নির্দেশিকা' },
+      ],
+    },
+  };
 
   readonly heroSlides: readonly HeroSlide[] = HERO_SLIDES;
 
@@ -207,7 +273,7 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     companyTin: { en: 'Company TIN', bn: 'কোম্পানি টিআইএন' },
     directorTin: { en: "Director's TIN", bn: 'পরিচালকের টিআইএন' },
     mobileNumber: { en: 'Mobile Number', bn: 'মোবাইল নম্বর' },
-    registeredMobilePlaceholder: { en: 'Enter your registered mobile no', bn: 'বায়োমেট্রিক নিবন্ধিত নম্বর' },
+    registeredMobilePlaceholder: { en: 'e.g. 1712345678', bn: 'যেমন: ১৭১২৩৪৫৬৭৮' },
     verify: { en: 'Verify', bn: 'যাচাই করুন' },
     prototypeOtp: { en: 'Enter any 6-digit verification code to continue.', bn: 'এগিয়ে যেতে যেকোনো ৬ ডিজিটের যাচাইকরণ কোড লিখুন।' },
     confirmRegistration: { en: 'Confirm Registration', bn: 'নিবন্ধন নিশ্চিত করুন' },
@@ -348,6 +414,37 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   slideSubtitle(): string {
     const slide = this.slides[this.carouselIndex];
     return this.language === 'bn' ? slide.bnSubtitle : slide.subtitle;
+  }
+
+  activePageBanner() {
+    if (this.authView === 'signup') {
+      return this.authPageBanners[this.accountType];
+    }
+    if (this.authView === 'change-mobile') {
+      return this.authPageBanners['change-mobile'];
+    }
+    if (this.authView === 'forgot-password') {
+      return this.authPageBanners['forgot-password'];
+    }
+    return this.authPageBanners['nrb'];
+  }
+
+  activeBannerImage(): string {
+    return this.activePageBanner().image;
+  }
+
+  activeBannerTitle(): string {
+    const banner = this.activePageBanner();
+    return this.language === 'bn' ? banner.titleBn : banner.titleEn;
+  }
+
+  activeBannerSubtitle(): string {
+    const banner = this.activePageBanner();
+    return this.language === 'bn' ? banner.subtitleBn : banner.subtitleEn;
+  }
+
+  activeBannerPoints(): readonly { icon: string; en: string; bn: string }[] {
+    return this.activePageBanner().points;
   }
 
   toggleLanguage(): void {

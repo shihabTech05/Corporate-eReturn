@@ -72,7 +72,7 @@ try {
   await entryPage.getByRole('button', { name: 'Go to slide 2' }).click();
   await showcase.locator('.tp-carousel-dot.is-active[aria-label="Go to slide 2"]').waitFor();
   assert.equal(await entryPage.getByRole('button', { name: 'Go to slide 2' }).getAttribute('aria-current'), 'true');
-  assert.match(await showcase.locator('img.is-active').getAttribute('src'), /office-login-approvals\.png$/);
+  assert.match(await showcase.locator('img.is-active').getAttribute('src'), /slide_tax_certificate_\d+\.jpg$/);
   await entryPage.getByRole('button', { name: 'Go to slide 1' }).click();
   await entryPage.waitForFunction(() => {
     const image = document.querySelector('.tp-auth-page--signin .tp-slide-frame img.is-active');
@@ -99,10 +99,11 @@ try {
   await entryPage.getByRole('dialog', { name: 'Help & User Guide' }).getByRole('button', { name: 'Close dialog' }).click();
   await entryPage.getByRole('button', { name: 'Forgot password?' }).click();
   await entryPage.getByRole('heading', { name: 'Reset Password' }).waitFor();
-  assert.equal(await entryPage.locator('.tp-auth-page--signin').count(), 0);
+  assert.equal(await entryPage.locator('.tp-auth-page--signin.tp-auth-page--subview').count(), 1);
   await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
   await entryPage.getByRole('button', { name: 'Change mobile number' }).click();
   await entryPage.getByRole('heading', { name: 'Change Mobile Number' }).waitFor();
+  assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_change_mobile_\d+\.jpg$/);
   await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
   await entryPage.getByRole('button', { name: 'Special Registration for NRB' }).click();
   await entryPage.getByRole('heading', { name: 'Special Registration for NRB' }).waitFor();
@@ -131,8 +132,14 @@ try {
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
-  assert.equal(await entryPage.locator('.tp-auth-page--signin').count(), 0);
-  assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /auth_slide_.*\.jpg$/);
+  assert.equal(await entryPage.locator('.tp-auth-page--signin.tp-auth-page--subview').count(), 1);
+  assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_register_individual_\d+\.jpg$/);
+  await entryPage.getByRole('tab', { name: 'Company' }).click();
+  await entryPage.locator('#signup-company-tin').waitFor();
+  assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_register_company_\d+\.jpg$/);
+  await entryPage.getByRole('tab', { name: 'Individual' }).click();
+  await entryPage.locator('#signup-tin').waitFor();
+  assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_register_individual_\d+\.jpg$/);
   await entryPage.locator('#signup-tin').fill('123456789012');
   await entryPage.locator('#signup-mobile').fill('1712345678');
   await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
@@ -192,7 +199,7 @@ try {
   const compactLoginPage = await compactLoginContext.newPage();
   const compactIllustrationRequests = [];
   compactLoginPage.on('request', (request) => {
-    if (/office-login-.*\.png/.test(request.url())) compactIllustrationRequests.push(request.url());
+    if (/(slide_|banner_).*\.jpg/.test(request.url())) compactIllustrationRequests.push(request.url());
   });
   await compactLoginPage.goto(base + '#/sign-in');
   await compactLoginPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
