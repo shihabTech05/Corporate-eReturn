@@ -1516,7 +1516,7 @@ try {
   // Foreign-income details persist without treating foreign tax paid as TDS.
   await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="foreign"]').first().click();
-  await indRegPage.locator('input[data-rbind="entries.foreign.0.country"]').fill('Canada');
+  await indRegPage.locator('select[data-rbind="entries.foreign.0.country"]').selectOption('Canada');
   await indRegPage.locator('input[data-rbind="entries.foreign.0.source"]').fill('Consulting');
   await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignEmployer"]').fill('Example Company');
   await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('-1');
@@ -1528,6 +1528,25 @@ try {
   await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
   assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignEmployer"]').inputValue(), 'Example Company', 'foreign employer survives reload');
   assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').inputValue(), '45', 'foreign tax paid survives reload');
+  await indRegPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const contextKey = Object.keys(envelope.contexts).find((item) => item.startsWith('individual|'));
+    envelope.contexts[contextKey].entries.foreign.push({
+      id: 'legacy-foreign-check', country: 'Previously entered region', employer: 'Earlier Employer',
+    });
+    localStorage.setItem(key, JSON.stringify(envelope));
+  });
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="foreign|1"]').click();
+  assert.equal(await indRegPage.locator('select[data-rbind="entries.foreign.1.country"]').inputValue(), 'Previously entered region', 'older free-text country remains selectable');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.1.foreignEmployer"]').inputValue(), 'Earlier Employer', 'older employer key remains visible');
+  await indRegPage.locator('input[data-rbind="entries.foreign.1.foreignEmployer"]').fill('');
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="foreign|1"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.1.foreignEmployer"]').inputValue(), '', 'clearing a migrated employer stays cleared after reload');
 
   // Add Employment entry, Add More allowance, Non-Cash Vehicle facility
   await indRegPage.locator('[data-act="r-income"][data-id="employment"]').click();
@@ -1587,6 +1606,37 @@ try {
   assert.equal(await indRegPage.locator('#r-entries-rent-1-commercialTotalRent').inputValue(), '2200', 'House Property commercial total rent = 2000 + 200 = 2200');
   assert.equal(await indRegPage.locator('#r-entries-rent-1-totalArea').inputValue(), '350', 'House Property total area = 50 + 100 + 200 = 350');
   assert.equal(await indRegPage.locator('#r-entries-rent-1-netTotalRent').inputValue(), '3300', 'House Property net total rent = 1100 + 2200 = 3300');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialAnnualRent"]').fill('1200');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialVacancyAllowance"]').fill('200');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialAnnualRent"]').fill('1500');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialVacancyAllowance"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-residentialTotalRent').inputValue(), '1100', 'higher annual rent plus charge less vacancy is used');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-commercialTotalRent').inputValue(), '2100', 'higher received rent plus charge less vacancy is used');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-netTotalRent').inputValue(), '3200', 'combined rent updates after both vacancy amounts');
+  // Older individual drafts must retain their saved aggregate and must not
+  // silently assign a property to residential when no use was chosen.
+  await indRegPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const contextKey = Object.keys(envelope.contexts).find((item) => item.startsWith('individual|'));
+    envelope.contexts[contextKey].entries.rent.push(
+      { id: 'legacy-assigned', propertyType: 'House Property', useType: 'Residential', annualRent: '700', rentReceived: '600', netTotalRent: '550' },
+      { id: 'legacy-unassigned', propertyType: 'House Property', useType: '', areaRentedOut: '25', netTotalRent: '30' },
+    );
+    localStorage.setItem(key, JSON.stringify(envelope));
+  });
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await indRegPage.locator('.r-form-group-button').filter({ hasText: 'House Property' }).click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="rent|2"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.2.residentialAnnualRent"]').inputValue(), '700', 'legacy rent stays assigned to its recorded use');
+  assert.equal(await indRegPage.locator('#r-entries-rent-2-netTotalRent').inputValue(), '550', 'legacy aggregate is not silently recalculated');
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="rent|3"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.areaRentedOut"]').inputValue(), '25', 'unassigned legacy values remain visible');
+  await indRegPage.locator('select[data-rbind="entries.rent.3.useType"]').selectOption('Commercial');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.commercialAreaRentedOut"]').inputValue(), '25', 'user assigns legacy values to commercial use');
+  assert.equal(await indRegPage.locator('#r-entries-rent-3-netTotalRent').inputValue(), '30', 'unassigned legacy aggregate is retained');
+
   assert.equal(await indRegPage.locator('#r-sit-section').count(), 0, 'SIT section stays hidden while assessment.sit is No');
 
   // Verify Agriculture conditional fields & observed staging calculations (ER5 F042-F051)
@@ -1734,9 +1784,9 @@ try {
   assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmName"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm name field');
   assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmTin"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm TIN field');
 
-  // Verify Foreign Income country select + readonly Foreign Income unaffected by foreignTaxPaid & Tax-Exempt subtotal distinction (Rev 21)
+  // Reuse the foreign entry above to check the later source-backed fields.
   await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
-  await indRegPage.locator('[data-act="r-add-entry"][data-id="foreign"]').first().click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="foreign|0"]').click();
   await indRegPage.waitForTimeout(60);
   await indRegPage.locator('select[data-rbind="entries.foreign.0.country"]').selectOption('United Kingdom');
   await indRegPage.locator('input[data-rbind="entries.foreign.0.grossForeignIncome"]').fill('5000');

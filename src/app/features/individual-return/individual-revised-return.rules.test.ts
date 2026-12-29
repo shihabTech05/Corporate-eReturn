@@ -482,6 +482,19 @@ describe('individual-revised-return.rules', () => {
                   commercialRentReceived: 0,
                   netTotalRent: 9999,
                 },
+                // Annual value vs received rent and vacancy allowance, both uses.
+                {
+                  propertyType: 'House Property',
+                  residentialAnnualRent: 1200, residentialRentReceived: 800,
+                  residentialChargePaidByTenant: 100, residentialVacancyAllowance: 200,
+                  commercialAnnualRent: 500, commercialRentReceived: 700,
+                  commercialChargePaidByTenant: 50, commercialVacancyAllowance: 0,
+                },
+                // A migrated legacy draft keeps its previously saved aggregate.
+                {
+                  propertyType: 'House Property', rentLegacyRetainTotal: true,
+                  residentialRentReceived: 1000, netTotalRent: 550,
+                },
                 // Legacy House Property entry without split fields: falls back to netTotalRent = 48000
                 {
                   propertyType: 'House Property',
@@ -501,7 +514,7 @@ describe('individual-revised-return.rules', () => {
     });
 
     const [rec] = loadLocalIndividualRegularRecords(storage);
-    assert.equal(rec.heads.rent, 3300 + 1400 + 2500 + 0 + 48000 + 15000);
+    assert.equal(rec.heads.rent, 3300 + 1400 + 2500 + 0 + 1100 + 750 + 550 + 48000 + 15000);
   });
 
   it('never leaks non-individual keys injected into storage', () => {
