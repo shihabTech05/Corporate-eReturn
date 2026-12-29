@@ -92,11 +92,14 @@ try {
     return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
   });
 
+  assert.ok((await entryPage.locator('.tp-auth-card .tp-card-back-btn').count()) === 1);
+  assert.ok((await entryPage.locator('.tp-auth-card .tp-utility-icons').count()) === 1);
+
   const tin = entryPage.getByLabel("Taxpayer's Identification Number (TIN)");
   const password = entryPage.getByLabel('Password', { exact: true });
   await tin.fill('123456789012');
   await password.fill('example-password');
-  assert.equal(await tin.locator('..').evaluate((element) => element.classList.contains('tp-login-field--filled')), true);
+  assert.ok((await tin.boundingBox()).height >= 48);
   await entryPage.getByRole('button', { name: 'Show password' }).click();
   await entryPage.getByRole('button', { name: 'Hide password' }).waitFor();
   assert.equal(await password.getAttribute('type'), 'text');
@@ -113,14 +116,25 @@ try {
   await entryPage.getByRole('button', { name: 'Forgot password?' }).click();
   await entryPage.getByRole('heading', { name: 'Reset Password' }).waitFor();
   assert.equal(await entryPage.locator('.tp-auth-page--signin.tp-auth-page--subview').count(), 1);
-  await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
+  await entryPage.locator('.tp-auth-card .tp-card-back-btn').click();
   await entryPage.getByRole('button', { name: 'Change mobile number' }).click();
   await entryPage.getByRole('heading', { name: 'Change Mobile Number' }).waitFor();
+  assert.equal(await entryPage.locator('er-assessment-step-nav').count(), 1);
   assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_change_mobile_\d+\.jpg$/);
-  await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
+  await entryPage.locator('#change-tin').fill('123456789012');
+  await entryPage.locator('#change-mobile').fill('1712345678');
+  await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  await entryPage.locator('#change-otp').waitFor();
+  await entryPage.locator('.tp-otp-timer-row').waitFor();
+  assert.equal(await entryPage.locator('.tp-resend-btn').isDisabled(), true);
+  await entryPage.locator('#change-otp').fill('123456');
+  await entryPage.getByRole('button', { name: 'Confirm New Number', exact: true }).click();
+  await entryPage.locator('.tp-auth-modal[role="dialog"]').waitFor();
+  await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Back to Sign in', exact: true }).click();
+  await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
   await entryPage.getByRole('button', { name: 'Special Registration for NRB' }).click();
   await entryPage.getByRole('heading', { name: 'Special Registration for NRB' }).waitFor();
-  await entryPage.getByRole('button', { name: 'Back to Sign in' }).click();
+  await entryPage.locator('.tp-auth-card .tp-card-back-btn').click();
   await entryPage.getByRole('button', { name: 'Register', exact: true }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
   await entryPage.getByRole('heading', { name: 'Create an eReturn account' }).waitFor();
@@ -147,20 +161,27 @@ try {
   await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
   assert.equal(await entryPage.locator('.tp-auth-page--signin.tp-auth-page--subview').count(), 1);
+  assert.equal(await entryPage.locator('er-assessment-step-nav').count(), 1);
   assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_register_individual_\d+\.jpg$/);
-  await entryPage.getByRole('tab', { name: 'Company' }).click();
-  await entryPage.locator('#signup-company-tin').waitFor();
+  await entryPage.locator('#signup-type-company').click();
+  await entryPage.locator('#signup-type-company.is-active').waitFor();
   assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_register_company_\d+\.jpg$/);
-  await entryPage.getByRole('tab', { name: 'Individual' }).click();
-  await entryPage.locator('#signup-tin').waitFor();
+  await entryPage.locator('#signup-type-individual').click();
+  await entryPage.locator('#signup-type-individual.is-active').waitFor();
   assert.match(await entryPage.locator('.tp-slide-frame img.is-active').getAttribute('src'), /banner_register_individual_\d+\.jpg$/);
+  await entryPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await entryPage.locator('#signup-tin').waitFor();
+  assert.equal(await entryPage.locator('.tp-auth-card .tp-inline-help').count(), 0);
   await entryPage.locator('#signup-tin').fill('123456789012');
   await entryPage.locator('#signup-mobile').fill('1712345678');
   await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
   await entryPage.getByPlaceholder('••••••').waitFor();
+  await entryPage.locator('.tp-otp-timer-row').waitFor();
+  assert.equal(await entryPage.locator('.tp-resend-btn').isDisabled(), true);
   await entryPage.getByPlaceholder('••••••').fill('123456');
   await entryPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
-  await entryPage.getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
+  await entryPage.locator('.tp-auth-modal[role="dialog"]').waitFor();
+  await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('.er-dashboard').waitFor();
   const registrationStorage = await entryPage.evaluate(() => Object.values(localStorage).join('\n'));
@@ -173,15 +194,15 @@ try {
     await entryPage.goto(base + '#/sign-in');
     await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
     assert.equal(await entryPage.locator('.tp-showcase').isVisible(), false);
-    assert.ok((await entryPage.locator('#signin-tin').boundingBox()).height >= 56);
+    assert.ok((await entryPage.locator('#signin-tin').boundingBox()).height >= 48);
     assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
-    await entryPage.getByRole('button', { name: 'বাংলা', exact: true }).click();
+    await entryPage.locator('.tp-auth-card .tp-language').click();
     await entryPage.getByLabel('করদাতা সনাক্তকরণ নম্বর (TIN)').waitFor();
     assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
     if (width === 390 && process.env.LOGIN_PARITY_ARTIFACTS) {
       await entryPage.screenshot({ path: join(process.env.LOGIN_PARITY_ARTIFACTS, 'login-mobile-bn.png'), fullPage: true });
     }
-    await entryPage.getByRole('button', { name: 'English', exact: true }).click();
+    await entryPage.locator('.tp-auth-card .tp-language').click();
   }
   await entryPage.setViewportSize({ width: 390, height: 844 });
   await entryPage.goto(base);
@@ -193,14 +214,15 @@ try {
   await entryPage.locator('.tp-service--lead').click();
   await entryPage.getByRole('button', { name: 'I am not yet registered' }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
-  await entryPage.getByRole('tab', { name: 'Company' }).click();
+  await entryPage.locator('#signup-type-company').click();
+  await entryPage.getByRole('button', { name: 'Continue', exact: true }).click();
   await entryPage.locator('#signup-company-tin').fill('123456789012');
   await entryPage.locator('#signup-director-tin').fill('210987654321');
   await entryPage.locator('#signup-mobile').fill('1812345678');
   await entryPage.getByRole('button', { name: 'Verify', exact: true }).click();
   await entryPage.getByPlaceholder('••••••').fill('654321');
   await entryPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
-  await entryPage.getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
+  await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('.er-dashboard').waitFor();
   const companyRegistrationStorage = await entryPage.evaluate(() => Object.values(localStorage).join('\n'));
@@ -1094,7 +1116,7 @@ try {
   await choiceDialog.waitFor({ state: 'detached' });
   assert.equal(await leadCard.evaluate((el) => document.activeElement === el), true, 'Escape on choice dialog restores focus to eReturn card');
 
-  // 3. Biometric notice: Escape, Close notice, and OK all restore focus to live #signup-tin
+  // 3. Biometric notice: Escape, Close notice, and OK all restore focus to Step 1 primary choice #signup-type-individual
   for (const dismissMethod of ['escape', 'close', 'ok']) {
     await dsPage.goto(base);
     await dsPage.locator('.tp-service--lead').click();
@@ -1112,10 +1134,12 @@ try {
     }
     await notice.waitFor({ state: 'detached' });
     await dsPage.waitForTimeout(40);
-    assert.equal(await dsPage.evaluate(() => document.activeElement?.id), 'signup-tin', `biometric notice (${dismissMethod}) restores focus to #signup-tin`);
+    assert.equal(await dsPage.evaluate(() => document.activeElement?.id), 'signup-type-individual', `biometric notice (${dismissMethod}) restores focus to #signup-type-individual`);
   }
 
-  // 4. Portal phone prefix and OTP use Poppins + tabular numerals (no monospace)
+  // Advance to Step 2 and check phone prefix + Step 3 OTP typography (Poppins + tabular numerals, no monospace)
+  await dsPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await dsPage.locator('#signup-tin').waitFor();
   const phonePrefixStyle = await dsPage.locator('.tp-phone-input span').first().evaluate((el) => {
     const s = getComputedStyle(el);
     return { fontFamily: s.fontFamily, fontVariantNumeric: s.fontVariantNumeric };
@@ -1123,13 +1147,6 @@ try {
   assert.match(phonePrefixStyle.fontFamily, /Poppins/i);
   assert.doesNotMatch(phonePrefixStyle.fontFamily, /monospace/i);
   assert.match(phonePrefixStyle.fontVariantNumeric, /tabular-nums/i);
-
-  // Inline help trigger restores focus to .tp-inline-help
-  const inlineHelpBtn = dsPage.locator('.tp-inline-help').first();
-  await inlineHelpBtn.click();
-  await dsPage.locator('.tp-modal--notice[role="dialog"]').getByRole('button', { name: 'Close notice' }).click();
-  await dsPage.waitForFunction(() => document.activeElement?.matches('.tp-inline-help'));
-  assert.equal(await inlineHelpBtn.evaluate((el) => document.activeElement === el), true, 'inline help restores focus to its trigger');
 
   await dsPage.locator('#signup-tin').fill('123456789012');
   await dsPage.locator('#signup-mobile').fill('1712345678');

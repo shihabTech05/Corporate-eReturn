@@ -79,3 +79,12 @@ export function validateOtpCode(otp: string): AuthValidationResult {
   if (!/^\d{6}$/.test(otp.trim())) errors['otp'] = 'Enter the 6-digit verification code.';
   return { valid: Object.keys(errors).length === 0, errors };
 }
+
+export const OTP_COUNTDOWN_SECONDS = 30;
+
+export function formatOtpCountdown(secondsRemaining: number): string {
+  const clamped = Math.max(0, Math.floor(secondsRemaining));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}

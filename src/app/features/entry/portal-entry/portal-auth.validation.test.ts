@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  OTP_COUNTDOWN_SECONDS,
+  formatOtpCountdown,
   getMaskedRegisteredPhone,
   isValidBdLocalMobile,
   normalizeBdLocalMobile,
@@ -50,4 +52,13 @@ test('recovery, mobile change, masked phone, and OTP validation remain supported
   assert.match(getMaskedRegisteredPhone('482910384756'), /^01\d\*{5}\d{3}$/);
   assert.equal(validateOtpCode('123456').valid, true);
   assert.equal(validateOtpCode('12a45').valid, false);
+});
+
+test('formatOtpCountdown formats mm:ss values and clamps negative inputs', () => {
+  assert.equal(OTP_COUNTDOWN_SECONDS, 30);
+  assert.equal(formatOtpCountdown(30), '00:30');
+  assert.equal(formatOtpCountdown(9), '00:09');
+  assert.equal(formatOtpCountdown(0), '00:00');
+  assert.equal(formatOtpCountdown(-5), '00:00');
+  assert.equal(formatOtpCountdown(75), '01:15');
 });

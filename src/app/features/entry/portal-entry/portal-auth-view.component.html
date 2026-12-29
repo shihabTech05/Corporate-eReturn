@@ -1,24 +1,17 @@
 <main class="tp-auth-page tp-auth-page--signin" [class.tp-auth-page--subview]="authView !== 'signin'">
-  <header class="tp-container tp-auth-header">
-    <button
-      type="button"
-      class="tp-back-link"
-      (click)="backPortal.emit()"
-      [attr.aria-label]="language === 'bn' ? 'কর সেবা পোর্টালে ফিরে যান' : 'Back to Taxpayer Services'"
-    >
-      <i class="bi bi-arrow-left" aria-hidden="true"></i><span>{{ t('backPortal') }}</span>
-    </button>
-    <button type="button" class="tp-language btn btn-outline-secondary" (click)="toggleLanguageRequested.emit()">
-      <i class="bi bi-globe2" aria-hidden="true"></i><span>{{ language === 'en' ? 'বাংলা' : 'English' }}</span>
-    </button>
-  </header>
-
   <div class="tp-container tp-auth-layout">
     <aside class="tp-showcase" aria-label="eReturn service information">
       @if (authView === 'signin') {
         <div class="tp-slide-frame">
           @for (slide of slides; track slide.image; let i = $index) {
-            <img [src]="officeLoginImages[i]" [alt]="language === 'bn' ? slide.bnTitle : slide.title" [class.is-active]="i === carouselIndex" [attr.aria-hidden]="i === carouselIndex ? null : 'true'" loading="lazy" referrerpolicy="no-referrer">
+            <img
+              [src]="officeLoginImages[i]"
+              [alt]="language === 'bn' ? slide.bnTitle : slide.title"
+              [class.is-active]="i === carouselIndex"
+              [attr.aria-hidden]="i === carouselIndex ? null : 'true'"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            >
           }
         </div>
         <h2>{{ slideTitle() }}</h2>
@@ -27,10 +20,25 @@
           <button type="button" class="tp-carousel-sr-nav visually-hidden-focusable" (click)="advanceSlide(-1)">{{ language === 'bn' ? 'আগের স্লাইড' : 'Previous slide' }}</button>
           <div class="tp-carousel-dots">
             @for (slide of slides; track slide.image; let i = $index) {
-              <button type="button" class="tp-carousel-dot" [class.is-active]="i === carouselIndex" [attr.aria-current]="i === carouselIndex ? 'true' : null" [attr.aria-label]="language === 'bn' ? 'স্লাইড ' + (i + 1) + ' দেখুন' : 'Go to slide ' + (i + 1)" (click)="selectSlide(i)"></button>
+              <button
+                type="button"
+                class="tp-carousel-dot"
+                [class.is-active]="i === carouselIndex"
+                [attr.aria-current]="i === carouselIndex ? 'true' : null"
+                [attr.aria-label]="language === 'bn' ? 'স্লাইড ' + (i + 1) + ' দেখুন' : 'Go to slide ' + (i + 1)"
+                (click)="selectSlide(i)"
+              ></button>
             }
           </div>
-          <button type="button" class="tp-carousel-pause" (click)="toggleCarousel()" [attr.aria-pressed]="!carouselPlaying" [attr.aria-label]="carouselPlaying ? (language === 'bn' ? 'স্লাইড বন্ধ করুন' : 'Pause slides') : (language === 'bn' ? 'স্লাইড চালু করুন' : 'Play slides')"><i class="bi" [class.bi-pause-fill]="carouselPlaying" [class.bi-play-fill]="!carouselPlaying" aria-hidden="true"></i></button>
+          <button
+            type="button"
+            class="tp-carousel-pause"
+            (click)="toggleCarousel()"
+            [attr.aria-pressed]="!carouselPlaying"
+            [attr.aria-label]="carouselPlaying ? (language === 'bn' ? 'স্লাইড বন্ধ করুন' : 'Pause slides') : (language === 'bn' ? 'স্লাইড চালু করুন' : 'Play slides')"
+          >
+            <i class="bi" [class.bi-pause-fill]="carouselPlaying" [class.bi-play-fill]="!carouselPlaying" aria-hidden="true"></i>
+          </button>
           <button type="button" class="tp-carousel-sr-nav visually-hidden-focusable" (click)="advanceSlide(1)">{{ language === 'bn' ? 'পরের স্লাইড' : 'Next slide' }}</button>
         </div>
       } @else {
@@ -66,31 +74,103 @@
           <img class="tp-logo-nbr tp-logo-nbr--auth" src="assets/images/nbr-logo.svg" alt="National Board of Revenue, Bangladesh">
         </div>
       </div>
+
       <div class="tp-auth-card">
-        @if (authView === 'signin') {
-          <div class="tp-form-heading">
-            <div>
-              <h1>{{ t('signInTitle') }}</h1>
-              <p>{{ t('signInSub') }}</p>
+        <div class="tp-form-heading" [class.tp-form-heading--compact]="!currentHeadingSubtitle()">
+          <div class="tp-form-heading-lead">
+            <button
+              type="button"
+              class="er-icon-tile-btn tp-card-back-btn"
+              (click)="handleCardBack()"
+              [attr.aria-label]="cardBackLabel()"
+              [attr.data-tooltip]="cardBackLabel()"
+              [attr.title]="cardBackLabel()"
+            >
+              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            </button>
+            <div class="tp-form-heading-copy">
+              <h1>{{ currentHeadingTitle() }}</h1>
+              @if (currentHeadingSubtitle(); as subtitle) {
+                <p>{{ subtitle }}</p>
+              }
             </div>
-            <button type="button" class="tp-help-button" (click)="helpRequested.emit()"><i class="bi bi-book" aria-hidden="true"></i>{{ t('helpGuide') }}</button>
           </div>
+
+          <div class="tp-utility-icons" role="group" [attr.aria-label]="language === 'bn' ? 'সহায়তা ও ভাষা' : 'Help and language'">
+            <button
+              type="button"
+              class="er-icon-tile-btn tp-utility-icon-btn tp-help-button"
+              (click)="helpRequested.emit()"
+              [attr.aria-label]="t('helpGuide')"
+              [attr.data-tooltip]="t('helpGuide')"
+              [attr.title]="t('helpGuide')"
+            >
+              <i class="bi bi-book" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="er-icon-tile-btn tp-utility-icon-btn tp-language"
+              (click)="toggleLanguageRequested.emit()"
+              [attr.aria-label]="language === 'en' ? 'Switch language to বাংলা' : 'Switch language to English'"
+              [attr.data-tooltip]="language === 'en' ? 'বাংলা' : 'English'"
+              [attr.title]="language === 'en' ? 'Switch to বাংলা' : 'Switch to English'"
+            >
+              <i class="bi bi-translate" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        @if (authView === 'signin') {
           <form class="tp-form" (ngSubmit)="submitSignIn()" novalidate>
-            <div class="tp-field tp-login-field" [class.tp-login-field--filled]="!!signInTin">
+            <div class="tp-field">
               <label for="signin-tin">{{ t('tinLabel') }}</label>
-              <input id="signin-tin" class="form-control" type="text" inputmode="numeric" autocomplete="off" [placeholder]="t('tinPlaceholder')" [(ngModel)]="signInTin" name="signinTin" [attr.aria-invalid]="!!errors['tin']" [attr.aria-describedby]="errors['tin'] ? 'signin-tin-error' : null" (ngModelChange)="clearError('tin')">
+              <input
+                id="signin-tin"
+                class="form-control"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="t('tinPlaceholder')"
+                [(ngModel)]="signInTin"
+                name="signinTin"
+                [attr.aria-invalid]="!!errors['tin']"
+                [attr.aria-describedby]="errors['tin'] ? 'signin-tin-error' : null"
+                (ngModelChange)="clearError('tin')"
+              >
               @if (errors['tin']) { <div id="signin-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
             </div>
-            <div class="tp-field tp-login-field" [class.tp-login-field--filled]="!!signInPassword">
+            <div class="tp-field">
               <label for="signin-password">{{ t('password') }}</label>
               <div class="tp-password-wrap">
-                <input id="signin-password" class="form-control" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="••••••••" [(ngModel)]="signInPassword" name="signinPassword" [attr.aria-invalid]="!!errors['password']" [attr.aria-describedby]="errors['password'] ? 'signin-password-error' : null" (ngModelChange)="clearError('password')">
-                <button type="button" class="tp-password-toggle" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword" [attr.aria-label]="showPassword ? t('hidePassword') : t('showPassword')"><i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword" aria-hidden="true"></i></button>
+                <input
+                  id="signin-password"
+                  class="form-control"
+                  [type]="showPassword ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  [(ngModel)]="signInPassword"
+                  name="signinPassword"
+                  [attr.aria-invalid]="!!errors['password']"
+                  [attr.aria-describedby]="errors['password'] ? 'signin-password-error' : null"
+                  (ngModelChange)="clearError('password')"
+                >
+                <button
+                  type="button"
+                  class="tp-password-toggle"
+                  (click)="showPassword = !showPassword"
+                  [attr.aria-pressed]="showPassword"
+                  [attr.aria-label]="showPassword ? t('hidePassword') : t('showPassword')"
+                >
+                  <i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword" aria-hidden="true"></i>
+                </button>
               </div>
               @if (errors['password']) { <div id="signin-password-error" class="tp-error" role="alert">{{ errors['password'] }}</div> }
             </div>
             <div class="tp-form-options">
-              <label class="form-check-label"><input class="form-check-input" type="checkbox" [(ngModel)]="rememberMe" name="rememberMe"> {{ t('remember') }}</label>
+              <label class="form-check-label">
+                <input class="form-check-input" type="checkbox" [(ngModel)]="rememberMe" name="rememberMe">
+                {{ t('remember') }}
+              </label>
               <button type="button" class="tp-text-button" (click)="authViewSelected.emit('forgot-password')">{{ t('forgotPassword') }}</button>
             </div>
             <button type="submit" class="btn btn-primary tp-submit">{{ t('signIn') }}</button>
@@ -100,162 +180,491 @@
             <button type="button" class="tp-text-button tp-muted-link" (click)="authViewSelected.emit('change-mobile')">{{ t('changeMobile') }}</button>
           </div>
         } @else if (authView === 'signup') {
-          <div class="tp-form-heading">
-            <div><h1>{{ t('signUpTitle') }}</h1><p>{{ t('signUpDescription') }}</p></div>
-            <button type="button" class="tp-help-button" (click)="helpRequested.emit()"><i class="bi bi-book" aria-hidden="true"></i>{{ t('helpGuide') }}</button>
+          <div class="tp-stepper-wrap">
+            <er-assessment-step-nav
+              [items]="signupStepItems()"
+              [activeStep]="signupStep"
+              [ariaLabel]="language === 'bn' ? 'নিবন্ধনের ধাপসমূহ' : 'Registration steps'"
+              (stepSelected)="selectSignupStep($event)"
+            />
           </div>
-          <ol class="tp-step-bar" [attr.aria-label]="language === 'bn' ? 'নিবন্ধনের ধাপসমূহ' : 'Registration steps'">
-            <li [class.is-active]="signupStep === 'form'" [class.is-done]="signupStep !== 'form'">
-              <span class="tp-step-num" aria-hidden="true">@if (signupStep !== 'form') { <i class="bi bi-check-lg"></i> } @else { 1 }</span>
-              <span>{{ language === 'bn' ? 'তথ্য' : 'Details' }}</span>
-            </li>
-            <li [class.is-active]="signupStep === 'otp'" [class.is-done]="signupStep === 'done'">
-              <span class="tp-step-num" aria-hidden="true">@if (signupStep === 'done') { <i class="bi bi-check-lg"></i> } @else { 2 }</span>
-              <span>{{ language === 'bn' ? 'ওটিপি যাচাই' : 'Verify OTP' }}</span>
-            </li>
-            <li [class.is-active]="signupStep === 'done'">
-              <span class="tp-step-num" aria-hidden="true">3</span>
-              <span>{{ language === 'bn' ? 'সম্পন্ন' : 'Complete' }}</span>
-            </li>
-          </ol>
-          @if (signupStep === 'form') {
-            <form class="tp-form" (ngSubmit)="submitSignUp()" novalidate>
-              <div class="tp-account-tabs" role="tablist" [attr.aria-label]="t('accountType')">
-                <button type="button" role="tab" [attr.aria-selected]="accountType === 'individual'" [class.is-active]="accountType === 'individual'" (click)="setAccountType('individual')">
-                  <i class="bi bi-person" aria-hidden="true"></i>
-                  <span>{{ t('individual') }}</span>
+
+          @if (signupStep === 1) {
+            <div class="tp-step-panel">
+              <p class="tp-step-question">{{ t('signupHowPrompt') }}</p>
+              <div class="tp-account-choice-grid" role="group" [attr.aria-label]="t('accountType')">
+                <button
+                  id="signup-type-individual"
+                  type="button"
+                  class="tp-account-choice"
+                  [class.is-active]="accountType === 'individual'"
+                  [attr.aria-pressed]="accountType === 'individual'"
+                  (click)="setAccountType('individual')"
+                >
+                  <span class="tp-account-choice-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+                  <span class="tp-account-choice-copy">
+                    <strong>{{ t('individual') }}</strong>
+                    <span>{{ t('individualDesc') }}</span>
+                  </span>
+                  <span class="tp-account-choice-check" aria-hidden="true">
+                    <i class="bi" [class.bi-check-circle-fill]="accountType === 'individual'" [class.bi-circle]="accountType !== 'individual'"></i>
+                  </span>
                 </button>
-                <button type="button" role="tab" [attr.aria-selected]="accountType === 'company'" [class.is-active]="accountType === 'company'" (click)="setAccountType('company')">
-                  <i class="bi bi-building" aria-hidden="true"></i>
-                  <span>{{ t('company') }}</span>
+
+                <button
+                  id="signup-type-company"
+                  type="button"
+                  class="tp-account-choice"
+                  [class.is-active]="accountType === 'company'"
+                  [attr.aria-pressed]="accountType === 'company'"
+                  (click)="setAccountType('company')"
+                >
+                  <span class="tp-account-choice-icon"><i class="bi bi-building" aria-hidden="true"></i></span>
+                  <span class="tp-account-choice-copy">
+                    <strong>{{ t('company') }}</strong>
+                    <span>{{ t('companyDesc') }}</span>
+                  </span>
+                  <span class="tp-account-choice-check" aria-hidden="true">
+                    <i class="bi" [class.bi-check-circle-fill]="accountType === 'company'" [class.bi-circle]="accountType !== 'company'"></i>
+                  </span>
                 </button>
               </div>
+
+              <div class="tp-selection-summary">
+                <i class="bi" [class.bi-person-check]="accountType === 'individual'" [class.bi-building-check]="accountType === 'company'" aria-hidden="true"></i>
+                <span>{{ accountType === 'company' ? t('selectedSummaryCompany') : t('selectedSummaryIndividual') }}</span>
+              </div>
+
+              <button type="button" class="btn btn-primary tp-submit" (click)="advanceFromAccountType()">
+                {{ t('continueBtn') }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          } @else if (signupStep === 2) {
+            <form class="tp-form" (ngSubmit)="submitSignUp()" novalidate>
+              <div class="tp-selected-type-bar">
+                <span class="tp-selected-type-badge">
+                  <i class="bi" [class.bi-person]="accountType === 'individual'" [class.bi-building]="accountType === 'company'" aria-hidden="true"></i>
+                  {{ accountType === 'company' ? t('company') : t('individual') }}
+                </span>
+                <button type="button" class="tp-text-button" (click)="selectSignupStep(1)">{{ t('changeType') }}</button>
+              </div>
+
               @if (accountType === 'individual') {
-                <div class="tp-field tp-field--std">
+                <div class="tp-field">
                   <label for="signup-tin">{{ t('tinLabel') }}</label>
-                  <input id="signup-tin" class="form-control" type="text" inputmode="numeric" autocomplete="off" [placeholder]="language === 'bn' ? '১২ ডিজিটের টিআইএন লিখুন' : 'Enter your 12-digit TIN'" [(ngModel)]="signUpTin" name="signupTin" [attr.aria-invalid]="!!errors['tin']" [attr.aria-describedby]="errors['tin'] ? 'signup-tin-error' : null" (ngModelChange)="clearError('tin')">
+                  <input
+                    id="signup-tin"
+                    class="form-control"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    [placeholder]="t('tinPlaceholder')"
+                    [(ngModel)]="signUpTin"
+                    name="signupTin"
+                    [attr.aria-invalid]="!!errors['tin']"
+                    [attr.aria-describedby]="errors['tin'] ? 'signup-tin-error' : null"
+                    (ngModelChange)="clearError('tin')"
+                  >
                   @if (errors['tin']) { <div id="signup-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
                 </div>
               } @else {
                 <div class="tp-field-grid">
-                  <div class="tp-field tp-field--std">
+                  <div class="tp-field">
                     <label for="signup-company-tin">{{ t('companyTin') }}</label>
-                    <input id="signup-company-tin" class="form-control" type="text" inputmode="numeric" autocomplete="off" [placeholder]="language === 'bn' ? 'কোম্পানি টিআইএন লিখুন' : 'Enter company TIN'" [(ngModel)]="companyTinValue" name="companyTin" [attr.aria-invalid]="!!errors['companyTin']" [attr.aria-describedby]="errors['companyTin'] ? 'signup-company-tin-error' : null" (ngModelChange)="clearError('companyTin')">
+                    <input
+                      id="signup-company-tin"
+                      class="form-control"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [placeholder]="language === 'bn' ? 'কোম্পানি টিআইএন লিখুন' : 'Enter company TIN'"
+                      [(ngModel)]="companyTinValue"
+                      name="companyTin"
+                      [attr.aria-invalid]="!!errors['companyTin']"
+                      [attr.aria-describedby]="errors['companyTin'] ? 'signup-company-tin-error' : null"
+                      (ngModelChange)="clearError('companyTin')"
+                    >
                     @if (errors['companyTin']) { <div id="signup-company-tin-error" class="tp-error" role="alert">{{ errors['companyTin'] }}</div> }
                   </div>
-                  <div class="tp-field tp-field--std">
+                  <div class="tp-field">
                     <label for="signup-director-tin">{{ t('directorTin') }}</label>
-                    <input id="signup-director-tin" class="form-control" type="text" inputmode="numeric" autocomplete="off" [placeholder]="language === 'bn' ? 'পরিচালকের টিআইএন লিখুন' : 'Enter director\'s TIN'" [(ngModel)]="directorTinValue" name="directorTin" [attr.aria-invalid]="!!errors['directorTin']" [attr.aria-describedby]="errors['directorTin'] ? 'signup-director-tin-error' : null" (ngModelChange)="clearError('directorTin')">
+                    <input
+                      id="signup-director-tin"
+                      class="form-control"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [placeholder]="language === 'bn' ? 'পরিচালকের টিআইএন লিখুন' : 'Enter director\'s TIN'"
+                      [(ngModel)]="directorTinValue"
+                      name="directorTin"
+                      [attr.aria-invalid]="!!errors['directorTin']"
+                      [attr.aria-describedby]="errors['directorTin'] ? 'signup-director-tin-error' : null"
+                      (ngModelChange)="clearError('directorTin')"
+                    >
                     @if (errors['directorTin']) { <div id="signup-director-tin-error" class="tp-error" role="alert">{{ errors['directorTin'] }}</div> }
                   </div>
                 </div>
               }
-              <div class="tp-field tp-field--std">
+
+              <div class="tp-field">
                 <label for="signup-mobile">{{ t('mobileNumber') }}</label>
-                <div class="tp-phone-input"><span>+880</span><input id="signup-mobile" type="tel" inputmode="numeric" autocomplete="tel-national" [placeholder]="t('registeredMobilePlaceholder')" [(ngModel)]="signUpMobile" name="signupMobile" [attr.aria-invalid]="!!errors['mobile']" [attr.aria-describedby]="errors['mobile'] ? 'signup-mobile-error' : null" (ngModelChange)="clearError('mobile')"></div>
+                <div class="tp-phone-input">
+                  <span>+880</span>
+                  <input
+                    id="signup-mobile"
+                    type="tel"
+                    inputmode="numeric"
+                    autocomplete="tel-national"
+                    [placeholder]="t('registeredMobilePlaceholder')"
+                    [(ngModel)]="signUpMobile"
+                    name="signupMobile"
+                    [attr.aria-invalid]="!!errors['mobile']"
+                    [attr.aria-describedby]="errors['mobile'] ? 'signup-mobile-error' : null"
+                    (ngModelChange)="clearError('mobile')"
+                  >
+                </div>
                 @if (errors['mobile']) { <div id="signup-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }
               </div>
-              <button type="button" class="tp-inline-help" (click)="biometricRequested.emit()">
-                <i class="bi bi-shield-check" aria-hidden="true"></i>
-                <span>{{ language === 'bn' ? 'বায়োমেট্রিক যাচাই সম্পর্কে জানুন' : 'Learn about biometric verification' }}</span>
-                <i class="bi bi-chevron-right tp-inline-help-arrow" aria-hidden="true"></i>
-              </button>
+
               <button type="submit" class="btn btn-primary tp-submit">{{ t('verify') }}</button>
             </form>
-          } @else if (signupStep === 'otp') {
+          } @else {
             <form class="tp-form" (ngSubmit)="submitSignUp()" novalidate>
-              <div class="tp-prototype-note tp-prototype-note--success"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ t('prototypeOtp') }}</span></div>
-              <div class="tp-field tp-field--std">
+              <div class="tp-prototype-note tp-prototype-note--success">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>{{ otpResentNotice ? t('otpResentMsg') : t('prototypeOtp') }}</span>
+              </div>
+              <div class="tp-field">
                 <label for="signup-otp">{{ language === 'bn' ? 'যাচাইকরণ কোড (ওটিপি)' : 'Verification Code (OTP)' }}</label>
-                <input id="signup-otp" class="form-control tp-otp-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" [(ngModel)]="otpInput" name="signupOtp" [attr.aria-invalid]="!!errors['otp']" [attr.aria-describedby]="errors['otp'] ? 'signup-otp-error' : null" (ngModelChange)="clearError('otp')">
+                <input
+                  id="signup-otp"
+                  class="form-control tp-otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  placeholder="••••••"
+                  [(ngModel)]="otpInput"
+                  name="signupOtp"
+                  [attr.aria-invalid]="!!errors['otp']"
+                  [attr.aria-describedby]="errors['otp'] ? 'signup-otp-error' : null"
+                  (ngModelChange)="clearError('otp')"
+                >
                 @if (errors['otp']) { <div id="signup-otp-error" class="tp-error" role="alert">{{ errors['otp'] }}</div> }
               </div>
+
+              <div class="tp-otp-timer-row">
+                <span class="tp-otp-timer-copy">
+                  <i class="bi bi-clock" aria-hidden="true"></i>
+                  @if (otpSecondsRemaining > 0) {
+                    {{ t('otpTimerWait') }} <strong>{{ formattedOtpCountdown() }}</strong>
+                  } @else {
+                    {{ t('otpExpiredPrompt') }}
+                  }
+                </span>
+                <button
+                  type="button"
+                  class="tp-resend-btn"
+                  [disabled]="otpSecondsRemaining > 0"
+                  (click)="resendOtp()"
+                >
+                  {{ t('resendOtp') }}
+                </button>
+              </div>
+
               <button type="submit" class="btn btn-primary tp-submit">{{ t('confirmRegistration') }}</button>
+            </form>
+          }
+
+          <div class="tp-auth-links">
+            <p>{{ t('alreadyAccount') }} <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('signIn') }}</button></p>
+          </div>
+        } @else if (authView === 'forgot-password') {
+          <button type="button" class="tp-secondary-chip" (click)="authViewSelected.emit('nrb')">{{ t('resetNrb') }}</button>
+          <form class="tp-form" (ngSubmit)="submitForgotPassword()" novalidate>
+            @if (forgotStep === 1) {
+              <div class="tp-field">
+                <label for="forgot-tin">{{ t('tinLabel') }}</label>
+                <input
+                  id="forgot-tin"
+                  class="form-control"
+                  type="text"
+                  inputmode="numeric"
+                  [placeholder]="t('tinPlaceholder')"
+                  [(ngModel)]="forgotTin"
+                  name="forgotTin"
+                  [attr.aria-invalid]="!!errors['tin']"
+                  [attr.aria-describedby]="errors['tin'] ? 'forgot-tin-error' : null"
+                  (ngModelChange)="clearError('tin')"
+                >
+                @if (errors['tin']) { <div id="forgot-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
+              </div>
+              <button type="submit" class="btn btn-primary tp-submit">{{ t('continueBtn') }}</button>
+            } @else if (forgotStep === 2) {
+              <div class="tp-field">
+                <label for="forgot-mobile">{{ t('registeredMobile') }}</label>
+                <p class="tp-muted-copy">{{ maskedPhone() }}</p>
+                <div class="tp-phone-input">
+                  <span>+880</span>
+                  <input
+                    id="forgot-mobile"
+                    type="tel"
+                    inputmode="numeric"
+                    autocomplete="tel-national"
+                    [placeholder]="t('registeredMobilePlaceholder')"
+                    [(ngModel)]="forgotMobile"
+                    name="forgotMobile"
+                    [attr.aria-invalid]="!!errors['mobile']"
+                    [attr.aria-describedby]="errors['mobile'] ? 'forgot-mobile-error' : null"
+                    (ngModelChange)="clearError('mobile')"
+                  >
+                </div>
+                @if (errors['mobile']) { <div id="forgot-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }
+              </div>
+              <button type="submit" class="btn btn-primary tp-submit">{{ t('sendOtp') }}</button>
+            } @else {
+              <div class="tp-prototype-note tp-prototype-note--success">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>{{ otpResentNotice ? t('otpResentMsg') : t('prototypeOtp') }}</span>
+              </div>
+              <div class="tp-field">
+                <label for="forgot-otp">{{ language === 'bn' ? 'ওটিপি কোড' : 'Verification Code (OTP)' }}</label>
+                <input
+                  id="forgot-otp"
+                  class="form-control tp-otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  placeholder="••••••"
+                  [(ngModel)]="otpInput"
+                  name="forgotOtp"
+                  [attr.aria-invalid]="!!errors['otp']"
+                  [attr.aria-describedby]="errors['otp'] ? 'forgot-otp-error' : null"
+                  (ngModelChange)="clearError('otp')"
+                >
+                @if (errors['otp']) { <div id="forgot-otp-error" class="tp-error" role="alert">{{ errors['otp'] }}</div> }
+              </div>
+              <div class="tp-otp-timer-row">
+                <span class="tp-otp-timer-copy">
+                  <i class="bi bi-clock" aria-hidden="true"></i>
+                  @if (otpSecondsRemaining > 0) {
+                    {{ t('otpTimerWait') }} <strong>{{ formattedOtpCountdown() }}</strong>
+                  } @else {
+                    {{ t('otpExpiredPrompt') }}
+                  }
+                </span>
+                <button
+                  type="button"
+                  class="tp-resend-btn"
+                  [disabled]="otpSecondsRemaining > 0"
+                  (click)="resendOtp()"
+                >
+                  {{ t('resendOtp') }}
+                </button>
+              </div>
+              <button type="submit" class="btn btn-primary tp-submit">{{ t('verifyOtp') }}</button>
+            }
+          </form>
+          <div class="tp-auth-links">
+            <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button>
+            <button type="button" class="tp-text-button tp-muted-link" (click)="authViewSelected.emit('change-mobile')">{{ t('changeMobile') }}</button>
+          </div>
+        } @else if (authView === 'change-mobile') {
+          <div class="tp-stepper-wrap">
+            <er-assessment-step-nav
+              [items]="changeStepItems()"
+              [activeStep]="changeStep"
+              [ariaLabel]="language === 'bn' ? 'মোবাইল পরিবর্তনের ধাপসমূহ' : 'Mobile change steps'"
+              (stepSelected)="selectChangeStep($event)"
+            />
+          </div>
+
+          @if (changeStep === 1) {
+            <form class="tp-form" (ngSubmit)="submitChangeMobile()" novalidate>
+              <div class="tp-field">
+                <label for="change-tin">{{ t('tinLabel') }}</label>
+                <input
+                  id="change-tin"
+                  class="form-control"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [placeholder]="t('tinPlaceholder')"
+                  [(ngModel)]="changeTin"
+                  name="changeTin"
+                  [attr.aria-invalid]="!!errors['tin']"
+                  [attr.aria-describedby]="errors['tin'] ? 'change-tin-error' : null"
+                  (ngModelChange)="clearError('tin')"
+                >
+                @if (errors['tin']) { <div id="change-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
+              </div>
+              <div class="tp-field">
+                <label for="change-mobile">{{ t('newMobile') }}</label>
+                <div class="tp-phone-input">
+                  <span>+880</span>
+                  <input
+                    id="change-mobile"
+                    type="tel"
+                    inputmode="numeric"
+                    autocomplete="tel-national"
+                    [placeholder]="t('registeredMobilePlaceholder')"
+                    [(ngModel)]="changeMobileValue"
+                    name="changeMobile"
+                    [attr.aria-invalid]="!!errors['mobile']"
+                    [attr.aria-describedby]="errors['mobile'] ? 'change-mobile-error' : null"
+                    (ngModelChange)="clearError('mobile')"
+                  >
+                </div>
+                @if (errors['mobile']) { <div id="change-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }
+              </div>
+              <button type="submit" class="btn btn-primary tp-submit">{{ t('verify') }}</button>
+            </form>
+          } @else {
+            <form class="tp-form" (ngSubmit)="submitChangeMobile()" novalidate>
+              <div class="tp-prototype-note tp-prototype-note--success">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>{{ otpResentNotice ? t('otpResentMsg') : t('prototypeOtp') }}</span>
+              </div>
+              <div class="tp-field">
+                <label for="change-otp">{{ language === 'bn' ? 'যাচাইকরণ কোড (ওটিপি)' : 'Verification Code (OTP)' }}</label>
+                <input
+                  id="change-otp"
+                  class="form-control tp-otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  placeholder="••••••"
+                  [(ngModel)]="otpInput"
+                  name="changeOtp"
+                  [attr.aria-invalid]="!!errors['otp']"
+                  [attr.aria-describedby]="errors['otp'] ? 'change-otp-error' : null"
+                  (ngModelChange)="clearError('otp')"
+                >
+                @if (errors['otp']) { <div id="change-otp-error" class="tp-error" role="alert">{{ errors['otp'] }}</div> }
+              </div>
+              <div class="tp-otp-timer-row">
+                <span class="tp-otp-timer-copy">
+                  <i class="bi bi-clock" aria-hidden="true"></i>
+                  @if (otpSecondsRemaining > 0) {
+                    {{ t('otpTimerWait') }} <strong>{{ formattedOtpCountdown() }}</strong>
+                  } @else {
+                    {{ t('otpExpiredPrompt') }}
+                  }
+                </span>
+                <button
+                  type="button"
+                  class="tp-resend-btn"
+                  [disabled]="otpSecondsRemaining > 0"
+                  (click)="resendOtp()"
+                >
+                  {{ t('resendOtp') }}
+                </button>
+              </div>
+              <button type="submit" class="btn btn-primary tp-submit">{{ t('confirmNewMobile') }}</button>
+            </form>
+          }
+          <div class="tp-auth-links">
+            <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button>
+          </div>
+        } @else {
+          @if (!nrbSubmitted) {
+            <form class="tp-form" (ngSubmit)="submitNrb()" novalidate>
+              <div class="tp-field">
+                <label for="nrb-tin">{{ t('tinLabel') }}</label>
+                <input
+                  id="nrb-tin"
+                  class="form-control"
+                  type="text"
+                  inputmode="numeric"
+                  [placeholder]="t('tinPlaceholder')"
+                  [(ngModel)]="nrbTin"
+                  name="nrbTin"
+                  [attr.aria-invalid]="!!errors['tin']"
+                  [attr.aria-describedby]="errors['tin'] ? 'nrb-tin-error' : null"
+                  (ngModelChange)="clearError('tin')"
+                >
+                @if (errors['tin']) { <div id="nrb-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
+              </div>
+              <div class="tp-field">
+                <label for="nrb-email">{{ t('email') }}</label>
+                <input
+                  id="nrb-email"
+                  class="form-control"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  [(ngModel)]="nrbEmail"
+                  name="nrbEmail"
+                  [attr.aria-invalid]="!!errors['email']"
+                  [attr.aria-describedby]="errors['email'] ? 'nrb-email-error' : null"
+                  (ngModelChange)="clearError('email')"
+                >
+                @if (errors['email']) { <div id="nrb-email-error" class="tp-error" role="alert">{{ errors['email'] }}</div> }
+              </div>
+              <button type="submit" class="btn btn-primary tp-submit">{{ t('continueEmail') }}</button>
             </form>
           } @else {
             <div class="tp-complete-state">
               <div class="tp-success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
-              <h2>{{ t('registrationDone') }}</h2><p>{{ t('noAccountCreated') }}</p>
-              <button type="button" class="btn btn-primary tp-submit" (click)="continueDashboard.emit()">{{ t('continueDashboard') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
+              <h2>{{ t('nrbReady') }}</h2>
+              <a class="btn btn-primary tp-submit" href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('openOfficial') }}</a>
             </div>
           }
-          <div class="tp-auth-links"><p>{{ t('alreadyAccount') }} <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('signIn') }}</button></p></div>
-        } @else if (authView === 'forgot-password') {
-          <div class="tp-form-heading"><div><h1>{{ t('forgotTitle') }}</h1><p>{{ forgotStep === 1 ? t('forgotTinDescription') : forgotStep === 2 ? t('forgotMobileDescription') : t('forgotOtpDescription') }}</p></div></div>
-          <button type="button" class="tp-secondary-chip" (click)="authViewSelected.emit('nrb')">{{ t('resetNrb') }}</button>
-          <form class="tp-form" (ngSubmit)="submitForgotPassword()" novalidate>
-            @if (forgotStep === 1) {
-              <div class="tp-field"><label for="forgot-tin">{{ t('tinLabel') }}</label><input id="forgot-tin" class="form-control" type="text" inputmode="numeric" [placeholder]="t('tinPlaceholder')" [(ngModel)]="forgotTin" name="forgotTin" [attr.aria-invalid]="!!errors['tin']" [attr.aria-describedby]="errors['tin'] ? 'forgot-tin-error' : null" (ngModelChange)="clearError('tin')">@if (errors['tin']) { <div id="forgot-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }</div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ language === 'bn' ? 'পরবর্তী' : 'Continue' }}</button>
-            } @else if (forgotStep === 2) {
-              <div class="tp-field"><label for="forgot-mobile">{{ t('registeredMobile') }}</label><p class="tp-muted-copy">{{ maskedPhone() }}</p><div class="tp-phone-input"><span>+880</span><input id="forgot-mobile" type="tel" inputmode="numeric" autocomplete="tel-national" [(ngModel)]="forgotMobile" name="forgotMobile" [attr.aria-invalid]="!!errors['mobile']" [attr.aria-describedby]="errors['mobile'] ? 'forgot-mobile-error' : null" (ngModelChange)="clearError('mobile')"></div>@if (errors['mobile']) { <div id="forgot-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }</div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('sendOtp') }}</button>
-            } @else {
-              <div class="tp-prototype-note tp-prototype-note--success">{{ t('prototypeOtp') }}</div>
-              <div class="tp-field"><label for="forgot-otp">{{ language === 'bn' ? 'ওটিপি কোড' : 'Verification Code (OTP)' }}</label><input id="forgot-otp" class="form-control tp-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" [(ngModel)]="otpInput" name="forgotOtp" [attr.aria-invalid]="!!errors['otp']" [attr.aria-describedby]="errors['otp'] ? 'forgot-otp-error' : null" (ngModelChange)="clearError('otp')">@if (errors['otp']) { <div id="forgot-otp-error" class="tp-error" role="alert">{{ errors['otp'] }}</div> }</div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('verifyOtp') }}</button>
-            }
-          </form>
-          <div class="tp-auth-links"><button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button><button type="button" class="tp-text-button tp-muted-link" (click)="authViewSelected.emit('change-mobile')">{{ t('changeMobile') }}</button></div>
-        } @else if (authView === 'change-mobile') {
-          <div class="tp-form-heading">
-            <div><h1>{{ t('changeTitle') }}</h1><p>{{ t('changeDescription') }}</p></div>
-            <button type="button" class="tp-help-button" (click)="helpRequested.emit()"><i class="bi bi-book" aria-hidden="true"></i>{{ t('helpGuide') }}</button>
+          <div class="tp-auth-links">
+            <a href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('officialInstructions') }}</a>
+            <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button>
           </div>
-          <ol class="tp-step-bar" [attr.aria-label]="language === 'bn' ? 'মোবাইল পরিবর্তনের ধাপসমূহ' : 'Mobile change steps'">
-            <li [class.is-active]="changeStep === 'form'" [class.is-done]="changeStep !== 'form'">
-              <span class="tp-step-num" aria-hidden="true">@if (changeStep !== 'form') { <i class="bi bi-check-lg"></i> } @else { 1 }</span>
-              <span>{{ language === 'bn' ? 'নতুন নম্বর' : 'New Number' }}</span>
-            </li>
-            <li [class.is-active]="changeStep === 'otp'" [class.is-done]="changeStep === 'done'">
-              <span class="tp-step-num" aria-hidden="true">@if (changeStep === 'done') { <i class="bi bi-check-lg"></i> } @else { 2 }</span>
-              <span>{{ language === 'bn' ? 'ওটিপি যাচাই' : 'Verify OTP' }}</span>
-            </li>
-            <li [class.is-active]="changeStep === 'done'">
-              <span class="tp-step-num" aria-hidden="true">3</span>
-              <span>{{ language === 'bn' ? 'সম্পন্ন' : 'Complete' }}</span>
-            </li>
-          </ol>
-          @if (changeStep === 'form') {
-            <form class="tp-form" (ngSubmit)="submitChangeMobile()" novalidate>
-              <div class="tp-field tp-field--std"><label for="change-tin">{{ t('tinLabel') }}</label><input id="change-tin" class="form-control" type="text" inputmode="numeric" [placeholder]="t('tinPlaceholder')" [(ngModel)]="changeTin" name="changeTin" [attr.aria-invalid]="!!errors['tin']" [attr.aria-describedby]="errors['tin'] ? 'change-tin-error' : null" (ngModelChange)="clearError('tin')">@if (errors['tin']) { <div id="change-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }</div>
-              <div class="tp-field tp-field--std"><label for="change-mobile">{{ t('newMobile') }}</label><div class="tp-phone-input"><span>+880</span><input id="change-mobile" type="tel" inputmode="numeric" [placeholder]="t('registeredMobilePlaceholder')" [(ngModel)]="changeMobileValue" name="changeMobile" [attr.aria-invalid]="!!errors['mobile']" [attr.aria-describedby]="errors['mobile'] ? 'change-mobile-error' : null" (ngModelChange)="clearError('mobile')"></div>@if (errors['mobile']) { <div id="change-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }</div>
-              <button type="button" class="tp-inline-help" (click)="biometricRequested.emit()">
-                <i class="bi bi-shield-check" aria-hidden="true"></i>
-                <span>{{ language === 'bn' ? 'নতুন সিম বায়োমেট্রিক যাচাইকৃত কিনা পরীক্ষা করুন' : 'Check that your new SIM is biometric verified' }}</span>
-                <i class="bi bi-chevron-right tp-inline-help-arrow" aria-hidden="true"></i>
-              </button>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('verify') }}</button>
-            </form>
-          } @else if (changeStep === 'otp') {
-            <form class="tp-form" (ngSubmit)="submitChangeMobile()" novalidate>
-              <div class="tp-prototype-note tp-prototype-note--success"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ t('prototypeOtp') }}</span></div>
-              <div class="tp-field tp-field--std"><label for="change-otp">{{ language === 'bn' ? 'ওটিপি কোড' : 'Verification Code (OTP)' }}</label><input id="change-otp" class="form-control tp-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" [(ngModel)]="otpInput" name="changeOtp" [attr.aria-invalid]="!!errors['otp']" [attr.aria-describedby]="errors['otp'] ? 'change-otp-error' : null" (ngModelChange)="clearError('otp')">@if (errors['otp']) { <div id="change-otp-error" class="tp-error" role="alert">{{ errors['otp'] }}</div> }</div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('confirmNewMobile') }}</button>
-            </form>
-          } @else {
-            <div class="tp-complete-state"><div class="tp-success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div><h2>{{ t('registrationDone') }}</h2><p>{{ t('noAccountChanged') }}</p></div>
-          }
-          <div class="tp-auth-links"><button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button></div>
-        } @else {
-          <div class="tp-form-heading"><div><h1>{{ t('nrbTitle') }}</h1><p>{{ t('nrbDescription') }}</p></div></div>
-          @if (!nrbSubmitted) {
-            <form class="tp-form" (ngSubmit)="submitNrb()" novalidate>
-              <div class="tp-field"><label for="nrb-tin">{{ t('tinLabel') }}</label><input id="nrb-tin" class="form-control" type="text" inputmode="numeric" [placeholder]="t('tinPlaceholder')" [(ngModel)]="nrbTin" name="nrbTin" [attr.aria-invalid]="!!errors['tin']" [attr.aria-describedby]="errors['tin'] ? 'nrb-tin-error' : null" (ngModelChange)="clearError('tin')">@if (errors['tin']) { <div id="nrb-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }</div>
-              <div class="tp-field"><label for="nrb-email">{{ t('email') }}</label><input id="nrb-email" class="form-control" type="email" autocomplete="email" placeholder="name@example.com" [(ngModel)]="nrbEmail" name="nrbEmail" [attr.aria-invalid]="!!errors['email']" [attr.aria-describedby]="errors['email'] ? 'nrb-email-error' : null" (ngModelChange)="clearError('email')">@if (errors['email']) { <div id="nrb-email-error" class="tp-error" role="alert">{{ errors['email'] }}</div> }</div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('continueEmail') }}</button>
-            </form>
-          } @else {
-            <div class="tp-complete-state"><div class="tp-success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div><h2>{{ t('nrbReady') }}</h2><a class="btn btn-primary tp-submit" href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('openOfficial') }}</a></div>
-          }
-          <div class="tp-auth-links"><a href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('officialInstructions') }}</a><button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button></div>
         }
       </div>
 
       <div class="tp-nrb-callout">
         <p>{{ t('nrbCallout') }}</p>
-        <button type="button" class="tp-nrb-button" (click)="authViewSelected.emit('nrb')"><i class="bi bi-globe2" aria-hidden="true"></i>{{ t('nrbButton') }}</button>
+        <button type="button" class="tp-nrb-button" (click)="authViewSelected.emit('nrb')">
+          <i class="bi bi-globe2" aria-hidden="true"></i>{{ t('nrbButton') }}
+        </button>
       </div>
     </section>
   </div>
+
+  @if (completionModal) {
+    <div class="tp-auth-modal-backdrop" (click)="closeCompletionModal()" (keydown)="onCompletionModalKeydown($event)">
+      <section
+        #completionModalDialog
+        tabindex="-1"
+        class="tp-auth-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-completion-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="tp-auth-modal-close-row">
+          <button
+            type="button"
+            class="tp-auth-modal-close"
+            [attr.aria-label]="language === 'bn' ? 'বন্ধ করুন' : 'Close dialog'"
+            (click)="closeCompletionModal()"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="tp-success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
+        <h2 id="auth-completion-modal-title">
+          {{ completionModal === 'signup' ? t('registrationDone') : t('mobileUpdatedTitle') }}
+        </h2>
+        <p>
+          {{ completionModal === 'signup' ? t('noAccountCreated') : t('noAccountChanged') }}
+        </p>
+        @if (completionModal === 'signup') {
+          <button type="button" class="btn btn-primary tp-submit" (click)="continueDashboard.emit()">
+            {{ t('continueDashboard') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary tp-submit" (click)="closeCompletionModal('signin')">
+            {{ t('backSignIn') }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        }
+      </section>
+    </div>
+  }
 </main>
