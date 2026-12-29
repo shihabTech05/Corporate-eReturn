@@ -1454,17 +1454,41 @@ try {
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'cannot jump to Return View with incomplete Assessment');
 
-  // Complete Assessment with Employment selected
+  // Verify Non-Resident -> Country -> Resident resets stale country & foreign values and hides Location + foreign checkbox
+  await indRegPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  await indRegPage.locator('input[data-rbool="foreign"]').check();
+  assert.equal(await indRegPage.locator('input[data-rbool="foreign"]').isChecked(), true, 'foreign checked while Resident');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Non Resident');
+  await indRegPage.locator('select[data-rbind="assessment.country"]').waitFor();
+  assert.equal(await indRegPage.locator('select[data-rbind="assessment.location"]').count(), 0, 'Non Resident hides Location selector');
+  assert.equal(await indRegPage.locator('input[data-rbool="foreign"]').count(), 0, 'Non Resident hides outside-Bangladesh checkbox');
+  await indRegPage.locator('select[data-rbind="assessment.country"]').selectOption({ index: 1 });
+  assert.notEqual(await indRegPage.locator('select[data-rbind="assessment.country"]').inputValue(), '', 'non-resident country selected');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Resident');
+  await indRegPage.waitForTimeout(40);
+  assert.equal(await indRegPage.locator('select[data-rbind="assessment.country"]').count(), 0, 'Resident hides Country of Residence');
+  assert.equal(await indRegPage.locator('input[data-rbool="foreign"]').isChecked(), false, 'switching to Non Resident cleared stale foreign flag');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Non Resident');
+  assert.equal(await indRegPage.locator('select[data-rbind="assessment.country"]').inputValue(), '', 'switching back to Resident cleared stale country');
+
+  // Complete Assessment with Employment + Partner of a Firm + IT-10B prompt; verify optional TIN validation
   await indRegPage.locator('select[data-rbind="assessment.scheme"]').selectOption('Self');
   await indRegPage.locator('select[data-rbind="assessment.period"]').selectOption('July-June');
   await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Resident');
   await indRegPage.locator('select[data-rbind="assessment.location"]').selectOption('Dhaka North City Corporation');
+  await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('12345');
   await indRegPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
   await indRegPage.locator('input[data-rhead="employment"]').check();
+  await indRegPage.locator('input[data-rbool="firm"]').check();
+  await indRegPage.locator('input[data-rbool="it10bMotorCar"]').check();
   await indRegPage.locator('input[data-rbind="assessment.csr"][value="No"]').check();
   await indRegPage.locator('input[data-rbind="assessment.donation6"][value="No"]').check();
   await indRegPage.locator('input[data-rbind="assessment.sit"][value="No"]').check();
   await indRegPage.locator('input[data-rbind="assessment.exempt"][value="No"]').check();
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('[data-act="r-income"][data-id="employment"]').count(), 0, 'invalid 5-digit optional TIN blocks advancing from Assessment');
+  await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('123456789012');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(100);
 
@@ -1484,8 +1508,17 @@ try {
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'direct jump to Return View blocked while Income invalid');
 
-  // Fix vehicleMonths to 6 and verify advancing succeeds
+  // Fix vehicleMonths to 6, then verify Partner of a Firm share > 100% blocks advancing until corrected
   await indRegPage.locator('input[data-rbind="entries.employment.0.vehicleMonths"]').fill('6');
+  await indRegPage.locator('[data-act="r-income"][data-id="firm"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="firm"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="entries.firm.0.sharePercent"]').fill('150');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Firm sharePercent > 100 blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.firm.0.sharePercent"]').fill('50');
+  await indRegPage.locator('input[data-rbind="entries.firm.0.shareOfIncome"]').fill('90000');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
   assert.equal(await indRegPage.locator('.r-rebate-list').count(), 1, 'valid Income allows advancing to Rebate');
@@ -1501,9 +1534,12 @@ try {
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(100);
 
-  // Return View readiness panel must show 6 / 6 passed and allow Confirm local review
+  // Return View readiness panel must show 6 / 6 passed, reflect IT-10B selection and TIN, and allow Confirm local review
   await indRegPage.locator('.r-readiness-card').waitFor();
   assert.match(await indRegPage.locator('.r-readiness-card').innerText(), /6\s*\/\s*6\s*passed/i, 'all 6 stages pass in readiness panel');
+  const returnGridText = await indRegPage.locator('.r-return-grid').innerText();
+  assert.match(returnGridText, /IT-10B prompts selected[\s\S]*Motor car/i, 'Return View reflects selected IT-10B prompt');
+  assert.match(returnGridText, /Taxpayer TIN[\s\S]*123456789012/, 'Return View reflects entered individual TIN');
   await indRegPage.locator('[data-act="r-confirm-local"]').click();
   await indRegPage.waitForTimeout(80);
   assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local review confirmed');
@@ -1630,12 +1666,49 @@ try {
   await revPage.locator('.er-dashboard').waitFor();
   const corpShellBefore = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
 
+  // Seed local individual regular draft alongside a corporate draft to verify reconciled prefill & strict corporate exclusion
+  await revPage.evaluate(() => {
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify({
+      version: 2,
+      contexts: {
+        'padma|2026-2027': {
+          assessment: { year: '2026-2027', taxpayerName: 'Padma Corporate', tin: '999999999999' },
+          entries: { employment: [{ basicSalary: 999999 }] },
+        },
+        'individual|2026-2027': {
+          assessment: { year: '2026-2027', taxpayerName: 'Nadia Hasan', tin: '222233334444' },
+          entries: {
+            employment: [{ basicSalary: 520000, tds: 11000 }],
+            capitalGain: [{ type: 'Transfer of property (Land Only)', saleProceeds: 150000, acquisitionCost: 100000, excessAmount: 25000 }],
+          },
+          rebates: { '0': [{ depositAmount: 85000 }] },
+          expenditure: { personal: { food: { amount: 210000 } } },
+        },
+      },
+    }));
+  });
   await revPage.goto(base + 'revised-return');
   await revPage.getByRole('heading', { name: /Individual Revised Return/i }).waitFor();
   // Outside corporate shell
   assert.equal(await revPage.locator('.er-v13-sidebar').count(), 0, 'revised-return renders outside corporate sidebar shell');
 
+  // Only the individual local draft is offered for prefill (never Padma corporate)
+  const prefillSection = revPage.locator('section[aria-labelledby="ind-local-regular-heading"]');
+  await prefillSection.waitFor();
+  assert.match(await prefillSection.innerText(), /not fetched from or verified with NBR/i, 'prefill disclaimer states local-only boundary');
+  assert.equal(await prefillSection.getByRole('button', { name: /Load figures/i }).count(), 1, 'only individual regular draft is listed');
+  await prefillSection.getByRole('button', { name: /AY 2026-2027.*Load figures/i }).click();
+  await revPage.waitForTimeout(60);
+  assert.equal(await revPage.locator('#ind-orig-name').inputValue(), 'Nadia Hasan', 'prefill loads local taxpayerName');
+  assert.equal(await revPage.locator('#ind-orig-tin').inputValue(), '222233334444', 'prefill loads local TIN');
+  assert.equal(await revPage.locator('#ind-orig-head-employment').inputValue(), '520000', 'prefill loads Employment total');
+  assert.equal(await revPage.locator('#ind-orig-head-capitalGain').inputValue(), '75000', 'prefill computes Capital Gain Land Transfer total');
+  assert.equal(await revPage.locator('#ind-orig-tds').inputValue(), '11000', 'prefill loads TDS');
+  assert.equal(await revPage.locator('#ind-orig-rebate').inputValue(), '85000', 'prefill loads Rebate base');
+  assert.equal(await revPage.locator('#ind-orig-exp').inputValue(), '210000', 'prefill loads Expenditure total');
+
   // Empty submit shows validation errors
+  await revPage.locator('#ind-orig-name').fill('');
   await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await revPage.locator('#ind-orig-name.is-invalid').waitFor();
   assert.equal(await revPage.locator('#ind-orig-ref.is-invalid').count(), 1, 'empty original return ref flagged invalid');
@@ -1652,6 +1725,7 @@ try {
   // Valid original submission creates separate copy
   await revPage.locator('#ind-orig-head-employment').fill('600000');
   await revPage.locator('#ind-orig-head-rent').fill('150000');
+  await revPage.locator('#ind-orig-head-capitalGain').fill('0');
   await revPage.locator('#ind-orig-tds').fill('20000');
   await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
@@ -1701,10 +1775,27 @@ try {
   assert.match(await revPage.locator('main').innerText(), /Review confirmed \(local\)/i, 'local confirmation badge persists across reload');
   await revPage.getByRole('button', { name: /^View$/i }).click();
   await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
-  await revPage.getByRole('button', { name: /Done — Back to List/i }).click();
-  await revPage.locator('#ind-saved-drafts-heading').waitFor();
 
-  // Delete draft with confirmation
+  // Verify re-editing a confirmed draft resets status to draft upon review
+  await revPage.getByRole('button', { name: /Edit Draft/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  await revPage.locator('input[aria-label="Income from Employment revised amount"]').fill('660000');
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
+  await revPage.getByRole('button', { name: /Edit Draft/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+
+  // Verify Back button while dirty opens discard guard and Discard Changes navigates to /home
+  await revPage.locator('#ind-rev-reason').fill('Dirty edit before clicking Back');
+  await revPage.locator('.er-ind-back-btn').click();
+  await revPage.getByRole('heading', { name: /Discard unsaved revision changes/i }).waitFor();
+  await revPage.getByRole('button', { name: /Discard Changes/i }).click();
+  await revPage.waitForURL(/\/home$/);
+  await revPage.locator('.er-dashboard').waitFor();
+
+  // Return to revised-return and delete the draft with confirmation
+  await revPage.goto(base + 'revised-return');
+  await revPage.locator('#ind-saved-drafts-heading').waitFor();
   await revPage.getByRole('button', { name: /^Delete$/i }).click();
   await revPage.getByRole('heading', { name: /Delete individual revision draft/i }).waitFor();
   await revPage.getByRole('button', { name: /Delete Draft/i }).click();

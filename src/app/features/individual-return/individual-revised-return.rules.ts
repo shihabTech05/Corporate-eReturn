@@ -417,13 +417,86 @@ export function deleteIndividualRevisionDraft(
   }
 }
 
+function hasNonEmptyInput(value: unknown): boolean {
+  return (typeof value === 'number' && Number.isFinite(value)) || (typeof value === 'string' && value.trim() !== '');
+}
+
+function safeNum(value: unknown): number {
+  const parsed = sanitizeAmount(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Mirrors Rev10's declared draft amount across all 13 Capital Gain categories.
+ * Note: reflects user-entered local prototype values only — does NOT certify statutory tax treatment.
+ */
+function computeRev10CapitalGainDraftAmount(item: Record<string, unknown>): number {
+  const type = String(item['type'] ?? '');
+  if (type === 'Signing Money/Other benefits from the Developer' && hasNonEmptyInput(item['grossAmount'])) {
+    return safeNum(item['grossAmount']);
+  }
+  if (
+    type === 'Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.' &&
+    hasNonEmptyInput(item['propertyReceivedValue'])
+  ) {
+    return safeNum(item['propertyReceivedValue']) - safeNum(item['acquisitionCost']);
+  }
+  if (type === 'Gain subject to reduced tax rate' && hasNonEmptyInput(item['saleProceeds'])) {
+    return (
+      safeNum(item['saleProceeds']) -
+      safeNum(item['acquisitionCost']) -
+      safeNum(item['relatedExpenses']) -
+      safeNum(item['exemptIncome'])
+    );
+  }
+  if (
+    (type === 'Transfer of share of listed Company (Director/Sponsor/Placement Shareholder)' ||
+      type === 'Transfer of share of not-listed Company/Private Limited Company' ||
+      type === 'Transfer of business or undertaking' ||
+      type === 'Transfer of personal effects (Gold, Silver, Gems, Diamond, Coin, Metal, Ornament)' ||
+      type === 'Transfer of valuable assets (Painting, Antiques, Club Membership)' ||
+      type === 'Other capital gain') &&
+    hasNonEmptyInput(item['saleProceeds'])
+  ) {
+    return safeNum(item['saleProceeds']) - safeNum(item['acquisitionCost']) - safeNum(item['relatedExpenses']);
+  }
+  if (type === 'Transfer of share of listed Company (Individual)' && hasNonEmptyInput(item['grossRealized'])) {
+    return safeNum(item['grossRealized']) - safeNum(item['relatedExpenses']);
+  }
+  if (
+    type === 'Compensation against property acquisition' &&
+    (hasNonEmptyInput(item['saleProceeds']) || hasNonEmptyInput(item['acquisitionCost']))
+  ) {
+    return safeNum(item['saleProceeds']) - safeNum(item['acquisitionCost']);
+  }
+  if (
+    (type === 'Transfer of property (Land Only)' || type === 'Transfer of property (House/Apartment)') &&
+    (hasNonEmptyInput(item['saleProceeds']) || hasNonEmptyInput(item['acquisitionCost']) || hasNonEmptyInput(item['excessAmount']))
+  ) {
+    return safeNum(item['saleProceeds']) - safeNum(item['acquisitionCost']) + safeNum(item['excessAmount']);
+  }
+  const fallback = item['taxableIncome'] || item['gain'] || item['grossAmount'] || item['amount'];
+  return safeNum(fallback);
+}
+
+export interface LocalIndividualRegularSummary {
+  readonly contextKey: string;
+  readonly assessmentYear: string;
+  readonly taxpayerName: string;
+  readonly taxpayerTin: string;
+  readonly heads: IndividualHeadAmounts;
+  readonly tds: number;
+  readonly investmentRebateBase: number;
+  readonly expenditureTotal: number;
+}
+
 /**
  * Reads only individual-context drafts saved inside the standalone regular-return store (`individual|<AY>`).
  * Corporate company keys (`padma|2026-2027`, etc.) are strictly ignored.
  */
 export function loadLocalIndividualRegularRecords(
   storage: Pick<Storage, 'getItem'>,
-): readonly { readonly contextKey: string; readonly assessmentYear: string; readonly heads: IndividualHeadAmounts; readonly tds: number }[] {
+): readonly LocalIndividualRegularSummary[] {
   try {
     const raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
     if (!raw) {
@@ -432,14 +505,16 @@ export function loadLocalIndividualRegularRecords(
     const parsed = JSON.parse(raw) as {
       version?: number;
       contexts?: Record<string, {
-        assessment?: { year?: string; heads?: string[] };
+        assessment?: { year?: string; heads?: string[]; taxpayerName?: string; tin?: string };
         entries?: Record<string, Array<Record<string, unknown>>>;
+        rebates?: Record<string, Array<Record<string, unknown>>>;
+        expenditure?: Record<string, Record<string, { amount?: unknown }>>;
       }>;
     };
     if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object') {
       return [];
     }
-    const records: { contextKey: string; assessmentYear: string; heads: IndividualHeadAmounts; tds: number }[] = [];
+    const records: LocalIndividualRegularSummary[] = [];
     for (const [contextKey, ctx] of Object.entries(parsed.contexts)) {
       if (!isIndividualRegularContextKey(contextKey) || !ctx || typeof ctx !== 'object') {
         continue;
@@ -447,6 +522,8 @@ export function loadLocalIndividualRegularRecords(
       const ay = typeof ctx.assessment?.year === 'string' && isValidAssessmentYear(ctx.assessment.year)
         ? ctx.assessment.year
         : contextKey.slice(INDIVIDUAL_REGULAR_CONTEXT_PREFIX.length);
+      const taxpayerName = typeof ctx.assessment?.taxpayerName === 'string' ? ctx.assessment.taxpayerName.trim() : '';
+      const taxpayerTin = typeof ctx.assessment?.tin === 'string' ? ctx.assessment.tin.replace(/\D/g, '') : '';
       const heads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
       let tds = 0;
       const entries = ctx.entries ?? {};
@@ -459,53 +536,42 @@ export function loadLocalIndividualRegularRecords(
           }
           let entryTotal = 0;
           if (def.key === 'employment') {
-            const num = (v: unknown) => {
-              const parsed = sanitizeAmount(v);
-              return Number.isFinite(parsed) ? parsed : 0;
-            };
             const allowanceRows = Array.isArray(item['addMoreAllowances']) ? item['addMoreAllowances'] : [];
             const allowanceTotal = allowanceRows.reduce(
-              (sum: number, row: unknown) => sum + num((row as Record<string, unknown> | null)?.['amount']),
+              (sum: number, row: unknown) => sum + safeNum((row as Record<string, unknown> | null)?.['amount']),
               0,
             );
             const nonCashTotal =
-              (item['nonCashRentFree'] ? num(item['rentFreeValue']) : 0) +
+              (item['nonCashRentFree'] ? safeNum(item['rentFreeValue']) : 0) +
               (item['nonCashConcessional']
-                ? Math.max(0, num(item['concessionalValue']) - num(item['concessionalRentPaid']))
+                ? Math.max(0, safeNum(item['concessionalValue']) - safeNum(item['concessionalRentPaid']))
                 : 0) +
-              (item['nonCashOther'] ? num(item['otherNonCashValue']) : 0);
+              (item['nonCashOther'] ? safeNum(item['otherNonCashValue']) : 0);
             const empTotal =
-              num(item['basicSalary']) +
-              num(item['houseRentAllowance']) +
-              num(item['medicalAllowance']) +
-              num(item['conveyanceAllowance']) +
-              num(item['festivalBonus']) +
-              num(item['salaryParticularsAmount']) +
+              safeNum(item['basicSalary']) +
+              safeNum(item['houseRentAllowance']) +
+              safeNum(item['medicalAllowance']) +
+              safeNum(item['conveyanceAllowance']) +
+              safeNum(item['festivalBonus']) +
+              safeNum(item['salaryParticularsAmount']) +
               allowanceTotal +
               nonCashTotal;
-            entryTotal = empTotal > 0 ? empTotal : Math.max(0, num(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
+            entryTotal = empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
           } else if (def.key === 'rent') {
             const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
-            const parsed = sanitizeAmount(first);
-            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            entryTotal = Math.max(0, safeNum(first));
           } else if (def.key === 'agriculture') {
             const first = item['netIncome'] || item['agriculturalIncome'] || item['salesProceed'] || item['amount'];
-            const parsed = sanitizeAmount(first);
-            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            entryTotal = Math.max(0, safeNum(first));
           } else if (def.key === 'business') {
             const first = item['netIncome'] || item['businessIncome'] || item['grossAmount'] || item['amount'];
-            const parsed = sanitizeAmount(first);
-            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            entryTotal = Math.max(0, safeNum(first));
           } else if (def.key === 'capitalGain') {
-            const first = item['taxableIncome'] || item['gain'] || item['grossAmount'] || item['amount'];
-            const parsed = sanitizeAmount(first);
-            entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            entryTotal = Math.max(0, computeRev10CapitalGainDraftAmount(item));
           } else {
-            // financialAssets / otherSources
             const netRaw = item['netIncome'];
-            if (typeof netRaw === 'number' || (typeof netRaw === 'string' && netRaw.trim() !== '')) {
-              const parsed = sanitizeAmount(netRaw);
-              entryTotal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            if (hasNonEmptyInput(netRaw)) {
+              entryTotal = Math.max(0, safeNum(netRaw));
             } else {
               const grossRaw =
                 item['grossInterest'] ??
@@ -517,10 +583,7 @@ export function loadLocalIndividualRegularRecords(
                 item['relatedFeesCharges'] ??
                 item['relatedExpenses'] ??
                 item['relatedExpense'];
-              const gross = sanitizeAmount(grossRaw);
-              const exp = sanitizeAmount(expRaw);
-              const net = (Number.isFinite(gross) ? gross : 0) - (Number.isFinite(exp) ? exp : 0);
-              entryTotal = net > 0 ? net : 0;
+              entryTotal = Math.max(0, safeNum(grossRaw) - safeNum(expRaw));
             }
           }
           if (entryTotal > 0) {
@@ -536,7 +599,48 @@ export function loadLocalIndividualRegularRecords(
         }
         heads[def.key] = headTotal;
       }
-      records.push({ contextKey, assessmentYear: ay, heads, tds });
+
+      let investmentRebateBase = 0;
+      if (ctx.rebates && typeof ctx.rebates === 'object') {
+        for (const rows of Object.values(ctx.rebates)) {
+          if (!Array.isArray(rows)) continue;
+          for (const row of rows) {
+            if (!row || typeof row !== 'object') continue;
+            const rawAmt =
+              row['allowableAmount'] ??
+              row['investmentAmount'] ??
+              row['depositAmount'] ??
+              row['premiumPaid'] ??
+              row['contribution'] ??
+              row['contributionAmount'] ??
+              row['amount'];
+            const amt = safeNum(rawAmt);
+            if (amt > 0) investmentRebateBase += amt;
+          }
+        }
+      }
+
+      let expenditureTotal = 0;
+      if (ctx.expenditure && typeof ctx.expenditure === 'object') {
+        for (const group of Object.values(ctx.expenditure)) {
+          if (!group || typeof group !== 'object') continue;
+          for (const row of Object.values(group)) {
+            const amt = safeNum(row?.amount);
+            if (amt > 0) expenditureTotal += amt;
+          }
+        }
+      }
+
+      records.push({
+        contextKey,
+        assessmentYear: ay,
+        taxpayerName,
+        taxpayerTin,
+        heads,
+        tds,
+        investmentRebateBase,
+        expenditureTotal,
+      });
     }
     return records;
   } catch {

@@ -65,6 +65,7 @@ export class IndividualRevisedReturnComponent {
   protected readonly dirty = signal<boolean>(false);
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
   protected readonly discardDialogOpen = signal<boolean>(false);
+  private discardTarget: 'select' | 'home' = 'select';
   protected readonly deleteTargetKey = signal<string | null>(null);
 
   // Original submitted individual return identification form fields (never auto-seeded with fake company data)
@@ -149,6 +150,7 @@ export class IndividualRevisedReturnComponent {
 
   protected goBack(): void {
     if (this.dirty()) {
+      this.discardTarget = 'home';
       this.discardDialogOpen.set(true);
       return;
     }
@@ -178,17 +180,25 @@ export class IndividualRevisedReturnComponent {
     }
     this.origAssessmentYear = record.assessmentYear;
     this.origSource = 'individual-local-draft';
+    if (record.taxpayerName && !this.origTaxpayerName.trim()) {
+      this.origTaxpayerName = record.taxpayerName;
+    }
+    if (record.taxpayerTin && !this.origTaxpayerTin.trim()) {
+      this.origTaxpayerTin = record.taxpayerTin;
+    }
     for (const def of this.headDefs) {
       this.origHeads[def.key] = String(record.heads[def.key] ?? 0);
     }
     this.origTds = String(record.tds ?? 0);
+    this.origRebate = String(record.investmentRebateBase ?? 0);
+    this.origExpenditure = String(record.expenditureTotal ?? 0);
     this.markOriginalChanged();
     this.toast.show(
-      this.txt('Loaded individual local figures', 'স্থানীয় ব্যক্তিগত খসড়ার তথ্য যুক্ত হয়েছে'),
+      this.txt('Loaded local individual draft figures', 'স্থানীয় ব্যক্তিগত খসড়ার তথ্য যুক্ত হয়েছে'),
       'info',
       this.txt(
-        'Enter your original return reference, filing date, and taxpayer details to confirm before revising.',
-        'সংশোধন শুরু করার আগে মূল রিটার্নের রেফারেন্স, দাখিলের তারিখ এবং করদাতার তথ্য দিন।',
+        'Loaded from local browser storage only (not fetched from NBR). Enter your original return reference and filing date to continue.',
+        'শুধুমাত্র স্থানীয় ব্রাউজার খসড়া থেকে লোড হয়েছে (এনবিআর থেকে নয়)। এগিয়ে যেতে মূল রিটার্নের রেফারেন্স ও দাখিলের তারিখ দিন।',
       ),
     );
   }
@@ -252,7 +262,7 @@ export class IndividualRevisedReturnComponent {
       return;
     }
     this.errors.set({});
-    this.activeDraft.set(draft);
+    this.activeDraft.set(this.dirty() ? { ...draft, status: 'draft' } : draft);
     this.step.set('review');
   }
 
@@ -350,6 +360,7 @@ export class IndividualRevisedReturnComponent {
 
   protected cancelEdit(): void {
     if (this.dirty()) {
+      this.discardTarget = 'select';
       this.discardDialogOpen.set(true);
       return;
     }
@@ -357,9 +368,15 @@ export class IndividualRevisedReturnComponent {
   }
 
   protected confirmDiscard(): void {
+    const target = this.discardTarget;
+    this.discardTarget = 'select';
     this.discardDialogOpen.set(false);
     this.dirty.set(false);
     this.errors.set({});
+    if (target === 'home') {
+      void this.router.navigate(['/home']);
+      return;
+    }
     this.step.set('select');
   }
 

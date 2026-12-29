@@ -233,6 +233,67 @@ describe('individual-revised-return.rules', () => {
     assert.equal(rec.tds, 23000);
   });
 
+  it('reconciles all 13 Rev10 Capital Gain branches plus taxpayerName, TIN, rebate base, and expenditure total', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'padma|2026-2027': {
+            assessment: { year: '2026-2027', taxpayerName: 'Padma Ltd', tin: '999999999999' },
+            entries: {
+              capitalGain: [{ type: 'Signing Money/Other benefits from the Developer', grossAmount: 900000 }],
+            },
+            rebates: { '0': [{ allowableAmount: 500000 }] },
+            expenditure: { personal: { food: { amount: 400000 } } },
+          },
+          'individual|2026-2027': {
+            assessment: { year: '2026-2027', taxpayerName: 'Farhana Kabir', tin: '1234-5678-9012' },
+            entries: {
+              capitalGain: [
+                { type: 'Transfer of property (Land Only)', saleProceeds: 1000, acquisitionCost: 400, excessAmount: 250 }, // 850
+                { type: 'Transfer of property (House/Apartment)', saleProceeds: 1000, acquisitionCost: 1200, excessAmount: 250 }, // 50
+                { type: 'Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.', propertyReceivedValue: 1000, acquisitionCost: 400 }, // 600
+                { type: 'Signing Money/Other benefits from the Developer', grossAmount: 1000, claim: { claimedAmount: 75 } }, // 1000 (+75 tds)
+                { type: 'Compensation against property acquisition', saleProceeds: 1000, acquisitionCost: 400 }, // 600
+                { type: 'Transfer of share of listed Company (Individual)', grossRealized: 1000, relatedExpenses: 100 }, // 900
+                { type: 'Transfer of share of listed Company (Director/Sponsor/Placement Shareholder)', saleProceeds: 1000, acquisitionCost: 400, relatedExpenses: 100 }, // 500
+                { type: 'Transfer of share of not-listed Company/Private Limited Company', saleProceeds: 1000, acquisitionCost: 1200, relatedExpenses: 100 }, // -300 -> clamped 0
+                { type: 'Transfer of business or undertaking', saleProceeds: 1000, acquisitionCost: 400, relatedExpenses: 100 }, // 500
+                { type: 'Transfer of personal effects (Gold, Silver, Gems, Diamond, Coin, Metal, Ornament)', saleProceeds: 1000, acquisitionCost: 400, relatedExpenses: 100 }, // 500
+                { type: 'Transfer of valuable assets (Painting, Antiques, Club Membership)', saleProceeds: 1000, acquisitionCost: 400, relatedExpenses: 100 }, // 500
+                { type: 'Other capital gain', saleProceeds: 1000, acquisitionCost: 400, relatedExpenses: 100 }, // 500
+                { type: 'Gain subject to reduced tax rate', saleProceeds: 1000, acquisitionCost: 400, relatedExpenses: 100, exemptIncome: 100 }, // 400
+              ],
+            },
+            rebates: {
+              '0': [{ premiumPaid: 60000 }, { depositAmount: 120000 }],
+              '3': [{ investmentAmount: 50000 }],
+            },
+            expenditure: {
+              household: {
+                food: { amount: 180000 },
+                utility: { amount: 42000 },
+              },
+              education: {
+                tuition: { amount: 78000 },
+              },
+            },
+          },
+        },
+      }),
+    });
+
+    const records = loadLocalIndividualRegularRecords(storage);
+    assert.equal(records.length, 1);
+    const [rec] = records;
+    assert.equal(rec.taxpayerName, 'Farhana Kabir');
+    assert.equal(rec.taxpayerTin, '123456789012');
+    assert.equal(rec.heads.capitalGain, 850 + 50 + 600 + 1000 + 600 + 900 + 500 + 0 + 500 + 500 + 500 + 500 + 400);
+    assert.equal(rec.tds, 75);
+    assert.equal(rec.investmentRebateBase, 230000);
+    assert.equal(rec.expenditureTotal, 300000);
+  });
+
   it('never leaks non-individual keys injected into storage', () => {
     const storage = createMemoryStorage({
       [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: JSON.stringify({
