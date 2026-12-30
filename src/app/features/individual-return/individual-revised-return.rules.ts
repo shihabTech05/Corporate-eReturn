@@ -340,6 +340,28 @@ interface PersistedIndividualRevisionStore {
   readonly drafts: Readonly<Record<string, IndividualRevisionDraft>>;
 }
 
+type RevisionStoreForMutation = {
+  version: 1;
+  drafts: Record<string, unknown>;
+  [key: string]: unknown;
+};
+
+function readRevisionStoreForMutation(storage: Pick<Storage, 'getItem'>): RevisionStoreForMutation {
+  const raw = storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY);
+  if (raw === null) {
+    return { version: 1, drafts: {} };
+  }
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Unrecognized revision storage');
+  }
+  const store = parsed as Record<string, unknown>;
+  if (store['version'] !== 1 || !store['drafts'] || typeof store['drafts'] !== 'object' || Array.isArray(store['drafts'])) {
+    throw new Error('Unrecognized revision storage');
+  }
+  return store as RevisionStoreForMutation;
+}
+
 function isIndividualDraftShape(value: unknown): value is IndividualRevisionDraft {
   if (!value || typeof value !== 'object') {
     return false;
@@ -356,6 +378,14 @@ function isIndividualDraftShape(value: unknown): value is IndividualRevisionDraf
     !!obj.amendedHeads &&
     typeof obj.amendedHeads === 'object'
   );
+}
+
+function hasUnrecognizedRevisionAtKey(drafts: Record<string, unknown>, key: string): boolean {
+  if (!Object.hasOwn(drafts, key)) {
+    return false;
+  }
+  const existing = drafts[key];
+  return !isIndividualDraftShape(existing) || existing.key !== key;
 }
 
 export function loadIndividualRevisionDrafts(
@@ -390,18 +420,21 @@ export function saveIndividualRevisionDraft(
     return { ok: false, error: 'Invalid individual revision storage key.' };
   }
   try {
-    const existing = loadIndividualRevisionDrafts(storage);
-    const next: PersistedIndividualRevisionStore = {
-      version: 1,
+    const existing = readRevisionStoreForMutation(storage);
+    if (hasUnrecognizedRevisionAtKey(existing.drafts, draft.key)) {
+      return { ok: false, error: 'The existing revision draft is unrecognized and was preserved.' };
+    }
+    const next: RevisionStoreForMutation = {
+      ...existing,
       drafts: {
-        ...existing,
+        ...existing.drafts,
         [draft.key]: draft,
       },
     };
     storage.setItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY, JSON.stringify(next));
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Could not save revision draft to browser storage.' };
+    return { ok: false, error: 'Could not save revision draft. Existing browser storage was preserved.' };
   }
 }
 
@@ -413,17 +446,20 @@ export function deleteIndividualRevisionDraft(
     return { ok: false, error: 'Only individual revision drafts can be removed here.' };
   }
   try {
-    const existing = loadIndividualRevisionDrafts(storage);
-    const nextDrafts = { ...existing };
+    const existing = readRevisionStoreForMutation(storage);
+    if (hasUnrecognizedRevisionAtKey(existing.drafts, key)) {
+      return { ok: false, error: 'The existing revision draft is unrecognized and was preserved.' };
+    }
+    const nextDrafts = { ...existing.drafts };
     delete nextDrafts[key];
-    const next: PersistedIndividualRevisionStore = {
-      version: 1,
+    const next: RevisionStoreForMutation = {
+      ...existing,
       drafts: nextDrafts,
     };
     storage.setItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY, JSON.stringify(next));
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Could not delete revision draft from browser storage.' };
+    return { ok: false, error: 'Could not delete revision draft. Existing browser storage was preserved.' };
   }
 }
 

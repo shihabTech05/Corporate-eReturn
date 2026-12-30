@@ -167,6 +167,74 @@ describe('individual-revised-return.rules', () => {
     assert.equal(storage.getItem('er_v13_shell'), legacyShellPayload);
   });
 
+  it('does not overwrite malformed or unsupported revision storage when saving or deleting', () => {
+    const draft = createRevisionDraftFromOriginal(sampleOriginal());
+    const invalidStores = [
+      '{corrupted-json',
+      '',
+      JSON.stringify({ version: 2, drafts: { future: { value: 1 } } }),
+      JSON.stringify({ version: 1, drafts: [] }),
+      JSON.stringify({ version: 1, drafts: null }),
+    ];
+    for (const raw of invalidStores) {
+      const storage = createMemoryStorage({ [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: raw });
+      assert.equal(saveIndividualRevisionDraft(storage, draft).ok, false);
+      assert.equal(storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY), raw);
+      assert.equal(deleteIndividualRevisionDraft(storage, draft.key).ok, false);
+      assert.equal(storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY), raw);
+    }
+  });
+
+  it('preserves unrelated and unrecognized entries when saving and deleting a revision', () => {
+    const draft = createRevisionDraftFromOriginal(sampleOriginal());
+    const other = { note: 'retain this unrecognized record', nested: { value: 42 } };
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: JSON.stringify({
+        version: 1,
+        metadata: { source: 'existing' },
+        drafts: { 'legacy-corporate-key': other },
+      }),
+    });
+    assert.equal(saveIndividualRevisionDraft(storage, draft).ok, true);
+    let saved = JSON.parse(storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY)!);
+    assert.deepEqual(saved.drafts['legacy-corporate-key'], other);
+    assert.deepEqual(saved.metadata, { source: 'existing' });
+    assert.equal(deleteIndividualRevisionDraft(storage, draft.key).ok, true);
+    saved = JSON.parse(storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY)!);
+    assert.deepEqual(saved.drafts['legacy-corporate-key'], other);
+    assert.deepEqual(saved.metadata, { source: 'existing' });
+  });
+
+  it('does not replace or delete an unrecognized record at the selected revision key', () => {
+    const draft = createRevisionDraftFromOriginal(sampleOriginal());
+    for (const entry of [{ unrecognized: true }, { ...draft, key: 'individual::other::2026-2027' }]) {
+      const raw = JSON.stringify({ version: 1, drafts: { [draft.key]: entry } });
+      const storage = createMemoryStorage({ [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: raw });
+      assert.equal(saveIndividualRevisionDraft(storage, draft).ok, false);
+      assert.equal(deleteIndividualRevisionDraft(storage, draft.key).ok, false);
+      assert.equal(storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY), raw);
+    }
+  });
+
+  it('reports read or write failures without changing the saved revision store', () => {
+    const draft = createRevisionDraftFromOriginal(sampleOriginal());
+    const raw = JSON.stringify({ version: 1, drafts: { [draft.key]: draft } });
+    const cannotRead = {
+      getItem: (_key: string): string | null => { throw new Error('unavailable'); },
+      setItem: (_key: string, _value: string): void => { assert.fail('must not write after read failure'); },
+    };
+    assert.equal(saveIndividualRevisionDraft(cannotRead, draft).ok, false);
+    assert.equal(deleteIndividualRevisionDraft(cannotRead, draft.key).ok, false);
+
+    const cannotWrite = {
+      getItem: (_key: string): string | null => raw,
+      setItem: (_key: string, _value: string): void => { throw new Error('quota'); },
+    };
+    assert.equal(saveIndividualRevisionDraft(cannotWrite, draft).ok, false);
+    assert.equal(deleteIndividualRevisionDraft(cannotWrite, draft.key).ok, false);
+    assert.equal(cannotWrite.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY), raw);
+  });
+
   it('ignores corporate regular-return drafts when loading local individual regular records', () => {
     const storage = createMemoryStorage({
       [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
