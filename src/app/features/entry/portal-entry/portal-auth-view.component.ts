@@ -69,32 +69,32 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
 
   readonly slides: PortalSlide[] = [
     {
-      image: 'assets/images/slide_file_returns_1798574293833.jpg',
+      image: 'assets/images/slide_file_returns_1798575757312.jpg',
       title: 'File Returns Online',
       bnTitle: 'অনলাইনে রিটার্ন দাখিল করুন',
-      subtitle: 'Review and prepare your income tax return from one unified portal.',
-      bnSubtitle: 'একটি পোর্টাল থেকেই আপনার আয়কর রিটার্ন প্রস্তুত ও পর্যালোচনা করুন।',
+      subtitle: 'Prepare and submit your income tax return from one portal.',
+      bnSubtitle: 'একটি পোর্টাল থেকেই আপনার আয়কর রিটার্ন প্রস্তুত ও দাখিল করুন।',
     },
     {
-      image: 'assets/images/slide_tax_certificate_1798574292714.jpg',
+      image: 'assets/images/slide_tax_certificate_1798575758988.jpg',
       title: 'Instant Tax Certificate',
       bnTitle: 'তাৎক্ষণিক কর সনদপত্র',
-      subtitle: 'Access acknowledgements and proof of submission after filing.',
-      bnSubtitle: 'রিটার্ন দাখিলের পর প্রাপ্তি স্বীকার ও দাখিলের প্রমাণ দেখুন।',
+      subtitle: 'Download acknowledgements and proof of submission anytime.',
+      bnSubtitle: 'রিটার্ন দাখিলের পর প্রাপ্তি স্বীকার ও সনদপত্র ডাউনলোড করুন।',
     },
     {
-      image: 'assets/images/slide_mobile_security_1798574293144.jpg',
+      image: 'assets/images/slide_mobile_security_1798575760537.jpg',
       title: 'Verified Mobile Security',
       bnTitle: 'যাচাইকৃত মোবাইল নিরাপত্তা',
-      subtitle: 'Use a registered mobile number for taxpayer account access.',
-      bnSubtitle: 'করদাতা অ্যাকাউন্ট ব্যবহারে নিবন্ধিত মোবাইল নম্বর ব্যবহার করুন।',
+      subtitle: 'Protect taxpayer access with a biometric-verified SIM.',
+      bnSubtitle: 'বায়োমেট্রিক যাচাইকৃত সিমের মাধ্যমে আপনার অ্যাকাউন্ট সুরক্ষিত রাখুন।',
     },
   ];
 
   readonly officeLoginImages: readonly string[] = [
-    'assets/images/slide_file_returns_1798574293833.jpg',
-    'assets/images/slide_tax_certificate_1798574292714.jpg',
-    'assets/images/slide_mobile_security_1798574293144.jpg',
+    'assets/images/slide_file_returns_1798575757312.jpg',
+    'assets/images/slide_tax_certificate_1798575758988.jpg',
+    'assets/images/slide_mobile_security_1798575760537.jpg',
   ];
 
   readonly authPageBanners: Record<'individual' | 'company' | 'change-mobile' | 'forgot-password' | 'nrb', {
@@ -106,67 +106,67 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     points: readonly { icon: string; en: string; bn: string }[];
   }> = {
     individual: {
-      image: 'assets/images/banner_register_individual_1798574294357.jpg',
+      image: 'assets/images/banner_register_individual_1798575759341.jpg',
       titleEn: 'Individual Account Setup',
       titleBn: 'ব্যক্তিগত অ্যাকাউন্ট নিবন্ধন',
-      subtitleEn: 'Register securely using your 12-digit TIN and a biometric-verified mobile number.',
-      subtitleBn: '১২ ডিজিটের টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিয়ে নিরাপদে নিবন্ধন করুন।',
+      subtitleEn: 'Register with your 12-digit eTIN and verified local SIM.',
+      subtitleBn: '১২ ডিজিটের ই-টিআইএন ও যাচাইকৃত মোবাইল নম্বর দিয়ে নিবন্ধন করুন।',
       points: [
-        { icon: 'bi-person-vcard', en: '12-digit eTIN verification', bn: '১২ ডিজিটের ই-টিআইএন যাচাই' },
-        { icon: 'bi-shield-check', en: 'Biometric SIM & OTP activation', bn: 'বায়োমেট্রিক সিম ও ওটিপি যাচাই' },
+        { icon: 'bi-person-vcard', en: '12-digit eTIN', bn: '১২ ডিজিটের ই-টিআইএন' },
+        { icon: 'bi-shield-check', en: 'Biometric SIM OTP', bn: 'বায়োমেট্রিক ওটিপি' },
       ],
     },
     company: {
-      image: 'assets/images/banner_register_company_1798574294158.jpg',
+      image: 'assets/images/banner_register_company_1798575762117.jpg',
       titleEn: 'Company Account Setup',
       titleBn: 'কোম্পানি অ্যাকাউন্ট নিবন্ধন',
-      subtitleEn: "Verify your Company TIN alongside the authorized Director's TIN for unified corporate filing.",
-      subtitleBn: 'কোম্পানি টিআইএন ও অনুমোদিত পরিচালকের টিআইএন দিয়ে কর্পোরেট অ্যাকাউন্ট চালু করুন।',
+      subtitleEn: "Verify Company TIN and authorized Director's TIN together.",
+      subtitleBn: 'কোম্পানি টিআইএন ও পরিচালকের টিআইএন দিয়ে কর্পোরেট নিবন্ধন করুন।',
       points: [
-        { icon: 'bi-building-check', en: 'Company & Director TIN check', bn: 'কোম্পানি ও পরিচালকের টিআইএন যাচাই' },
-        { icon: 'bi-file-earmark-check', en: 'Unified corporate eReturn access', bn: 'একীভূত কর্পোরেট ই-রিটার্ন সেবা' },
+        { icon: 'bi-building-check', en: 'Company & Director TIN', bn: 'কোম্পানি ও পরিচালকের টিআইএন' },
+        { icon: 'bi-file-earmark-check', en: 'Corporate eReturn access', bn: 'কর্পোরেট ই-রিটার্ন সেবা' },
       ],
     },
     'change-mobile': {
-      image: 'assets/images/banner_change_mobile_1798574295552.jpg',
-      titleEn: 'Update Your Mobile Number',
-      titleBn: 'মোবাইল নম্বর হালনাগাদ করুন',
-      subtitleEn: 'Switch to a new biometric-verified SIM securely with 6-digit OTP confirmation.',
-      subtitleBn: '৬ ডিজিটের ওটিপি নিশ্চিতকরণের মাধ্যমে নতুন বায়োমেট্রিক যাচাইকৃত সিম যুক্ত করুন।',
+      image: 'assets/images/banner_change_mobile_1798575761295.jpg',
+      titleEn: 'Update Mobile Number',
+      titleBn: 'মোবাইল নম্বর হালনাগাদ',
+      subtitleEn: 'Switch to a new biometric SIM via 6-digit OTP.',
+      subtitleBn: '৬ ডিজিটের ওটিপি নিশ্চিত করে নতুন মোবাইল নম্বর যুক্ত করুন।',
       points: [
-        { icon: 'bi-arrow-left-right', en: 'Seamless number transition', bn: 'সহজ ও নিরাপদ নম্বর পরিবর্তন' },
-        { icon: 'bi-phone', en: 'Check SIM status via *16001#', bn: 'সিম যাচাই করতে *১৬০০১# ডায়াল করুন' },
+        { icon: 'bi-arrow-left-right', en: 'Seamless SIM switch', bn: 'সহজ নম্বর পরিবর্তন' },
+        { icon: 'bi-phone', en: 'Check SIM via *16001#', bn: '*১৬০০১# ডায়াল করে যাচাই' },
       ],
     },
     'forgot-password': {
-      image: 'assets/images/slide_mobile_security_1798574293144.jpg',
+      image: 'assets/images/slide_mobile_security_1798575760537.jpg',
       titleEn: 'Recover Account Access',
-      titleBn: 'অ্যাকাউন্ট প্রবেশাধিকার পুনরুদ্ধার',
-      subtitleEn: 'Confirm your TIN and registered mobile number to reset your password safely.',
-      subtitleBn: 'নিরাপদে পাসওয়ার্ড রিসেট করতে আপনার টিআইএন ও নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।',
+      titleBn: 'পাসওয়ার্ড পুনরুদ্ধার',
+      subtitleEn: 'Reset credentials safely with TIN and mobile verification.',
+      subtitleBn: 'টিআইএন ও মোবাইল নম্বর যাচাই করে পাসওয়ার্ড রিসেট করুন।',
       points: [
-        { icon: 'bi-key', en: 'OTP-verified recovery', bn: 'ওটিপি যাচাইকৃত পুনরুদ্ধার' },
-        { icon: 'bi-shield-lock', en: 'Protected taxpayer credentials', bn: 'সুরক্ষিত করদাতা তথ্য' },
+        { icon: 'bi-key', en: 'OTP recovery', bn: 'ওটিপি পুনরুদ্ধার' },
+        { icon: 'bi-shield-lock', en: 'Protected access', bn: 'সুরক্ষিত প্রবেশাধিকার' },
       ],
     },
     nrb: {
-      image: 'assets/images/slide_tax_certificate_1798574292714.jpg',
+      image: 'assets/images/slide_tax_certificate_1798575758988.jpg',
       titleEn: 'Overseas Taxpayer Access',
       titleBn: 'প্রবাসী করদাতা সেবা',
-      subtitleEn: 'Apply with email verification when a Bangladesh biometric SIM is unavailable abroad.',
-      subtitleBn: 'বিদেশে বাংলাদেশি বায়োমেট্রিক সিম না থাকলে ইমেইল যাচাইয়ের মাধ্যমে আবেদন করুন।',
+      subtitleEn: 'Apply via email verification when residing abroad.',
+      subtitleBn: 'বিদেশে থাকলে ইমেইল যাচাইয়ের মাধ্যমে আবেদন করুন।',
       points: [
-        { icon: 'bi-envelope-check', en: 'Email-based verification', bn: 'ইমেইল ভিত্তিক যাচাইকরণ' },
-        { icon: 'bi-globe2', en: 'Guided official NRB portal flow', bn: 'সরকারি এনআরবি পোর্টাল নির্দেশিকা' },
+        { icon: 'bi-envelope-check', en: 'Email verification', bn: 'ইমেইল যাচাইকরণ' },
+        { icon: 'bi-globe2', en: 'Official NRB portal', bn: 'সরকারি এনআরবি পোর্টাল' },
       ],
     },
   };
 
   private readonly translations: Record<string, { en: string; bn: string }> = {
     backPortal: { en: 'Back', bn: 'ফিরে যান' },
-    signIn: { en: 'Sign in', bn: 'সাইন ইন করুন' },
-    signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন করুন' },
-    tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'করদাতা সনাক্তকরণ নম্বর (TIN)' },
+    signIn: { en: 'Sign in', bn: 'সাইন ইন' },
+    signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন' },
+    tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'টিআইএন নম্বর (TIN)' },
     tinPlaceholder: { en: 'Enter your 12-digit TIN', bn: '১২ ডিজিটের টিআইএন লিখুন' },
     password: { en: 'Password', bn: 'পাসওয়ার্ড' },
     remember: { en: 'Remember me', bn: 'মনে রাখুন' },
@@ -175,27 +175,21 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     hidePassword: { en: 'Hide password', bn: 'পাসওয়ার্ড লুকান' },
     noAccount: { en: "Don't have an account?", bn: 'অ্যাকাউন্ট নেই?' },
     register: { en: 'Register', bn: 'নিবন্ধন করুন' },
-    changeMobile: { en: 'Change mobile number', bn: 'মোবাইল নম্বর পরিবর্তন করুন' },
-    helpGuide: { en: 'Help & Guide', bn: 'সহায়তা ও নির্দেশিকা' },
+    changeMobile: { en: 'Change mobile number', bn: 'মোবাইল নম্বর পরিবর্তন' },
+    helpGuide: { en: 'Help & Guide', bn: 'সহায়তা' },
     forgotTitle: { en: 'Reset Password', bn: 'পাসওয়ার্ড রিসেট' },
-    forgotTinDescription: { en: 'Enter your TIN to locate your registered phone.', bn: 'নিবন্ধিত ফোন খুঁজতে আপনার টিআইএন লিখুন।' },
-    forgotMobileDescription: { en: 'Confirm your registered mobile number to send OTP.', bn: 'ওটিপি পাঠাতে নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।' },
-    forgotOtpDescription: { en: 'Enter the 6-digit OTP code sent to your phone.', bn: 'ফোনে পাঠানো ৬ ডিজিটের ওটিপি কোড লিখুন।' },
+    forgotTinDescription: { en: 'Enter your 12-digit TIN.', bn: 'আপনার ১২ ডিজিটের টিআইএন লিখুন।' },
+    forgotMobileDescription: { en: 'Confirm your registered mobile number.', bn: 'নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।' },
+    forgotOtpDescription: { en: 'Enter the 6-digit verification code.', bn: '৬ ডিজিটের যাচাইকরণ কোড লিখুন।' },
     resetNrb: { en: 'Reset Password for NRB', bn: 'প্রবাসীদের পাসওয়ার্ড রিসেট' },
     registeredMobile: { en: 'Registered Mobile Number', bn: 'নিবন্ধিত মোবাইল নম্বর' },
     sendOtp: { en: 'Send OTP', bn: 'ওটিপি পাঠান' },
-    verifyOtp: { en: 'Verify OTP', bn: 'ওটিপি যাচাই করুন' },
-    backSignIn: { en: 'Back to Sign in', bn: 'সাইন ইনে ফিরে যান' },
+    verifyOtp: { en: 'Verify OTP', bn: 'ওটিপি যাচাই' },
+    backSignIn: { en: 'Back to Sign in', bn: 'সাইন ইনে ফিরুন' },
     signUpTitle: { en: 'Create an eReturn account', bn: 'ই-রিটার্ন অ্যাকাউন্ট তৈরি করুন' },
-    signUpStep1Sub: { en: 'Select how you want to register.', bn: 'আপনি কীভাবে নিবন্ধন করতে চান তা নির্বাচন করুন।' },
-    signUpStep2Sub: { en: 'Enter your TIN and biometric-verified mobile number.', bn: 'আপনার টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিন।' },
-    signUpStep3Sub: { en: 'Enter the 6-digit OTP sent to your mobile number.', bn: 'আপনার মোবাইল নম্বরে পাঠানো ৬ ডিজিটের ওটিপি কোড দিন।' },
-    signupHowPrompt: { en: 'How would you like to create your account?', bn: 'আপনি কীভাবে অ্যাকাউন্ট তৈরি করতে চান?' },
-    individualDesc: { en: 'Personal 12-digit eTIN & mobile number', bn: 'ব্যক্তিগত ১২ ডিজিটের ই-টিআইএন ও মোবাইল' },
-    companyDesc: { en: 'Company TIN & authorized Director TIN', bn: 'কোম্পানি টিআইএন ও পরিচালকের টিআইএন' },
-    selectedSummaryIndividual: { en: 'Required: 12-digit eTIN + biometric-verified BD mobile', bn: 'প্রয়োজন: ১২ ডিজিটের ই-টিআইএন ও বায়োমেট্রিক মোবাইল' },
-    selectedSummaryCompany: { en: 'Required: Company TIN + Director TIN + corporate mobile', bn: 'প্রয়োজন: কোম্পানি টিআইএন + পরিচালকের টিআইএন + মোবাইল' },
-    changeType: { en: 'Change', bn: 'পরিবর্তন' },
+    signupHowPrompt: { en: 'Account type', bn: 'অ্যাকাউন্টের ধরন' },
+    individualDesc: { en: 'Personal eTIN', bn: 'ব্যক্তিগত ই-টিআইএন' },
+    companyDesc: { en: 'Corporate eTIN', bn: 'কোম্পানি ও পরিচালক' },
     accountType: { en: 'Account type', bn: 'অ্যাকাউন্টের ধরন' },
     individual: { en: 'Individual', bn: 'ব্যক্তিগত' },
     company: { en: 'Company', bn: 'কোম্পানি' },
@@ -205,28 +199,25 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     registeredMobilePlaceholder: { en: 'e.g. 1712345678', bn: 'যেমন: ১৭১২৩৪৫৬৭৮' },
     verify: { en: 'Verify', bn: 'যাচাই করুন' },
     continueBtn: { en: 'Continue', bn: 'পরবর্তী' },
-    prototypeOtp: { en: 'Enter any 6-digit verification code to continue.', bn: 'এগিয়ে যেতে যেকোনো ৬ ডিজিটের যাচাইকরণ কোড লিখুন।' },
-    otpTimerWait: { en: 'Resend OTP in', bn: 'পুনরায় ওটিপি পাঠানো যাবে' },
-    otpExpiredPrompt: { en: "Didn't receive the code?", bn: 'কোড পাননি?' },
+    otpHint: { en: 'Enter the 6-digit code sent to your phone (any 6 digits accepted).', bn: 'ফোনে পাঠানো ৬ ডিজিটের কোডটি লিখুন।' },
+    otpTimerWait: { en: 'Resend in', bn: 'পুনরায় পাঠান' },
+    otpExpiredPrompt: { en: 'Code expired?', bn: 'কোড পাননি?' },
     resendOtp: { en: 'Resend OTP', bn: 'পুনরায় ওটিপি পাঠান' },
-    otpResentMsg: { en: 'A new 6-digit verification code has been sent.', bn: 'নতুন ৬ ডিজিটের যাচাইকরণ কোড পাঠানো হয়েছে।' },
+    otpResentMsg: { en: 'New verification code sent.', bn: 'নতুন কোড পাঠানো হয়েছে।' },
     confirmRegistration: { en: 'Confirm Registration', bn: 'নিবন্ধন নিশ্চিত করুন' },
     registrationDone: { en: 'Registration complete', bn: 'নিবন্ধন সম্পন্ন' },
-    noAccountCreated: { en: 'Continue to the eReturn dashboard to begin preparing your return.', bn: 'আপনার রিটার্ন প্রস্তুত শুরু করতে ই-রিটার্ন ড্যাশবোর্ডে যান।' },
+    noAccountCreated: { en: 'Continue to the eReturn dashboard to begin preparing your return.', bn: 'রিটার্ন প্রস্তুত করতে ই-রিটার্ন ড্যাশবোর্ডে যান।' },
     continueDashboard: { en: 'Continue to dashboard', bn: 'ড্যাশবোর্ডে যান' },
     alreadyAccount: { en: 'Already registered?', bn: 'ইতিমধ্যে নিবন্ধিত?' },
     changeTitle: { en: 'Change Mobile Number', bn: 'মোবাইল নম্বর পরিবর্তন' },
-    changeDescription: { en: 'Update your account with a new registered mobile number.', bn: 'নতুন নিবন্ধিত মোবাইল নম্বর দিয়ে আপনার অ্যাকাউন্ট আপডেট করুন।' },
-    changeOtpDescription: { en: 'Confirm the 6-digit OTP sent to your new mobile number.', bn: 'আপনার নতুন মোবাইল নম্বরে পাঠানো ৬ ডিজিটের ওটিপি কোড দিন।' },
     newMobile: { en: 'New Mobile Number', bn: 'নতুন মোবাইল নম্বর' },
     confirmNewMobile: { en: 'Confirm New Number', bn: 'নতুন নম্বর নিশ্চিত করুন' },
     mobileUpdatedTitle: { en: 'Mobile number updated', bn: 'মোবাইল নম্বর হালনাগাদ সম্পন্ন' },
-    noAccountChanged: { en: 'Your account has been updated with your new registered mobile number.', bn: 'আপনার অ্যাকাউন্টে নতুন নিবন্ধিত মোবাইল নম্বর হালনাগাদ হয়েছে।' },
+    noAccountChanged: { en: 'Your account has been updated with the new mobile number.', bn: 'আপনার অ্যাকাউন্টে নতুন মোবাইল নম্বর যুক্ত হয়েছে।' },
     nrbTitle: { en: 'Special Registration for NRB', bn: 'প্রবাসীদের বিশেষ নিবন্ধন' },
-    nrbDescription: { en: 'For Non-Resident Bangladeshis without a local biometric SIM card.', bn: 'বাংলাদেশি বায়োমেট্রিক সিম ব্যবহার করতে অক্ষম প্রবাসী করদাতাদের জন্য।' },
     email: { en: 'Email Address', bn: 'ইমেইল ঠিকানা' },
-    continueEmail: { en: 'Continue with Email Verification', bn: 'ইমেইল যাচাই চালিয়ে যান' },
-    nrbReady: { en: 'Ready for Official NRB Application', bn: 'সরকারি প্রবাসী আবেদনের জন্য প্রস্তুত' },
+    continueEmail: { en: 'Continue with Email', bn: 'ইমেইল দিয়ে এগিয়ে যান' },
+    nrbReady: { en: 'Ready for NRB Application', bn: 'প্রবাসী আবেদনের জন্য প্রস্তুত' },
     openOfficial: { en: 'Open Official NRB Portal', bn: 'সরকারি প্রবাসী পোর্টাল খুলুন' },
     officialInstructions: { en: 'Official instructions', bn: 'সরকারি নির্দেশিকা' },
     nrbCallout: { en: 'Living abroad without a Bangladesh SIM?', bn: 'বিদেশে আছেন ও লোকাল সিম নেই?' },
@@ -306,28 +297,28 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   signupStepItems(): readonly AssessmentStepNavItem[] {
     if (this.language === 'bn') {
       return [
-        { step: 1, label: 'ধরন' },
-        { step: 2, label: 'তথ্য' },
-        { step: 3, label: 'ওটিপি যাচাই' },
+        { step: 1, label: 'ধরন', ariaLabel: 'ধাপ ১: ধরন' },
+        { step: 2, label: 'তথ্য', ariaLabel: 'ধাপ ২: তথ্য' },
+        { step: 3, label: 'যাচাই', ariaLabel: 'ধাপ ৩: যাচাই' },
       ];
     }
     return [
-      { step: 1, label: 'Type' },
-      { step: 2, label: 'Details' },
-      { step: 3, label: 'Verify OTP' },
+      { step: 1, label: 'Account', ariaLabel: 'Step 1: Account' },
+      { step: 2, label: 'Details', ariaLabel: 'Step 2: Details' },
+      { step: 3, label: 'Verify', ariaLabel: 'Step 3: Verify' },
     ];
   }
 
   changeStepItems(): readonly AssessmentStepNavItem[] {
     if (this.language === 'bn') {
       return [
-        { step: 1, label: 'নতুন তথ্য' },
-        { step: 2, label: 'ওটিপি যাচাই' },
+        { step: 1, label: 'তথ্য', ariaLabel: 'ধাপ ১: তথ্য' },
+        { step: 2, label: 'যাচাই', ariaLabel: 'ধাপ ২: যাচাই' },
       ];
     }
     return [
-      { step: 1, label: 'Details' },
-      { step: 2, label: 'Verify OTP' },
+      { step: 1, label: 'Details', ariaLabel: 'Step 1: Details' },
+      { step: 2, label: 'Verify', ariaLabel: 'Step 2: Verify' },
     ];
   }
 
@@ -347,42 +338,33 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   currentHeadingSubtitle(): string | null {
-    if (this.authView === 'signin') return null;
-    if (this.authView === 'signup') {
-      if (this.signupStep === 1) return this.t('signUpStep1Sub');
-      if (this.signupStep === 2) return this.t('signUpStep2Sub');
-      return this.t('signUpStep3Sub');
-    }
-    if (this.authView === 'change-mobile') {
-      return this.changeStep === 1 ? this.t('changeDescription') : this.t('changeOtpDescription');
-    }
     if (this.authView === 'forgot-password') {
       if (this.forgotStep === 1) return this.t('forgotTinDescription');
       if (this.forgotStep === 2) return this.t('forgotMobileDescription');
       return this.t('forgotOtpDescription');
     }
-    return this.t('nrbDescription');
+    return null;
   }
 
   cardBackLabel(): string {
     if (this.authView === 'signin') {
-      return this.language === 'bn' ? 'কর সেবা পোর্টালে ফিরে যান' : 'Back to Taxpayer Services';
+      return this.language === 'bn' ? 'পোর্টালে ফিরে যান' : 'Back to Portal';
     }
     if (this.authView === 'signup') {
-      if (this.signupStep === 3) return this.language === 'bn' ? 'তথ্য ধাপে ফিরে যান' : 'Back to details';
-      if (this.signupStep === 2) return this.language === 'bn' ? 'অ্যাকাউন্টের ধরনে ফিরে যান' : 'Back to account type';
+      if (this.signupStep === 3) return this.language === 'bn' ? 'তথ্য ধাপে ফিরুন' : 'Back to details';
+      if (this.signupStep === 2) return this.language === 'bn' ? 'আগের ধাপে ফিরুন' : 'Back to account type';
       return this.t('backSignIn');
     }
     if (this.authView === 'change-mobile') {
-      if (this.changeStep === 2) return this.language === 'bn' ? 'তথ্য ধাপে ফিরে যান' : 'Back to details';
+      if (this.changeStep === 2) return this.language === 'bn' ? 'তথ্য ধাপে ফিরুন' : 'Back to details';
       return this.t('backSignIn');
     }
     if (this.authView === 'forgot-password') {
-      if (this.forgotStep > 1) return this.language === 'bn' ? 'আগের ধাপে ফিরে যান' : 'Back to previous step';
+      if (this.forgotStep > 1) return this.language === 'bn' ? 'আগের ধাপে ফিরুন' : 'Back to previous step';
       return this.t('backSignIn');
     }
     if (this.nrbSubmitted) {
-      return this.language === 'bn' ? 'আগের ধাপে ফিরে যান' : 'Back to NRB form';
+      return this.language === 'bn' ? 'আগের ধাপে ফিরুন' : 'Back to NRB form';
     }
     return this.t('backSignIn');
   }
@@ -480,6 +462,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   advanceFromAccountType(): void {
     this.errors = {};
     this.signupStep = 2;
+    this.cdr.detectChanges();
     window.setTimeout(() => {
       const targetId = this.accountType === 'company' ? 'signup-company-tin' : 'signup-tin';
       document.getElementById(targetId)?.focus();

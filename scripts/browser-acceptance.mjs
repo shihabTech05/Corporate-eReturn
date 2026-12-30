@@ -197,7 +197,7 @@ try {
     assert.ok((await entryPage.locator('#signin-tin').boundingBox()).height >= 48);
     assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
     await entryPage.locator('.tp-auth-card .tp-language').click();
-    await entryPage.getByLabel('করদাতা সনাক্তকরণ নম্বর (TIN)').waitFor();
+    await entryPage.getByLabel('টিআইএন নম্বর (TIN)').waitFor();
     assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
     if (width === 390 && process.env.LOGIN_PARITY_ARTIFACTS) {
       await entryPage.screenshot({ path: join(process.env.LOGIN_PARITY_ARTIFACTS, 'login-mobile-bn.png'), fullPage: true });
