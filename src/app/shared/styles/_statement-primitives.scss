@@ -571,19 +571,91 @@
   }
 }
 
-// Desktop docked right-side split panel alignment
+// Desktop container-aware statement cards (>= 1024px)
+// Responds cleanly to side-by-side Detail Drawer width without shrinking behind floating drawers.
 @media (min-width: 1024px) {
-  html.er-has-right-panel .er-stmt-period-cols {
-    grid-template-columns: 168px 168px;
-    gap: 0.5rem;
+  .er-bs-workspace > section.er-card,
+  .er-is-workspace > section.er-card,
+  .er-cf-workspace > section.er-card {
+    container-type: inline-size;
+    container-name: er-stmt-card;
   }
 
-  html.er-has-right-panel .er-stmt-row-desktop {
-    grid-template-columns: minmax(150px, 1fr) 76px 168px 168px;
-    gap: 0.5rem;
+  @container er-stmt-card (max-width: 859px) {
+    .er-stmt-period-cols {
+      grid-template-columns: 160px 160px;
+      gap: 0.5rem;
+    }
+
+    .er-stmt-row-desktop {
+      grid-template-columns: minmax(180px, 1fr) 74px 160px 160px;
+      gap: 0.5rem;
+
+      > div:first-child {
+        flex-wrap: wrap;
+        row-gap: 0.2rem;
+      }
+
+      .er-row-label-btn {
+        max-width: 100%;
+      }
+    }
   }
 
-  html.er-has-right-panel .er-stmt-group {
+  @container er-stmt-card (max-width: 719px) {
+    .er-stmt-head-bar {
+      flex-wrap: wrap;
+
+      > .er-stmt-period-cols {
+        display: none !important;
+      }
+
+      > span.d-lg-none {
+        display: inline !important;
+      }
+    }
+
+    .er-stmt-group-bar {
+      flex-wrap: wrap;
+
+      > .er-stmt-period-cols {
+        display: none !important;
+      }
+
+      > div.d-lg-none {
+        display: flex !important;
+      }
+    }
+
+    .er-stmt-row-desktop {
+      display: none !important;
+    }
+
+    article.er-stmt-mobile-card {
+      display: block !important;
+
+      > .d-flex:first-child {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+    }
+
+    .er-total-bar {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+
+      > .er-stmt-period-cols {
+        display: none !important;
+      }
+
+      > div.d-lg-none {
+        display: flex !important;
+      }
+    }
+  }
+
+  html.er-has-right-panel:not(.er-right-panel-floating) .er-stmt-group {
     overflow-x: auto;
   }
 }
+

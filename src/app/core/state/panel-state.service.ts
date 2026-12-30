@@ -253,8 +253,8 @@ export class PanelStateService {
       }
     }
 
-    let bottomOffset = 18;
-    if (footer) {
+    let bottomOffset = 16;
+    if (!this.hasDockedPanel() && footer) {
       const fRect = footer.getBoundingClientRect();
       if (fRect.height > 0 && fRect.top < window.innerHeight) {
         bottomOffset = Math.max(16, Math.round(window.innerHeight - fRect.top) + 12);

@@ -20,7 +20,7 @@ export const MOBILE_PANEL_MAX_WIDTH = 760;
 export const DRAWER_MIN_WIDTH = 380;
 export const DRAWER_RIGHT_GAP = 18;
 export const DRAWER_VIEWPORT_MIN_LEFT_GUTTER = 24;
-export const DRAWER_COMFORTABLE_WORKSPACE_MIN = 520;
+export const DRAWER_COMFORTABLE_WORKSPACE_MIN = 560;
 export const DRAWER_DEFAULT_SIDEBAR_WIDTH = 252;
 
 const DRAWER_SIZE_BASELINES: Readonly<Record<DrawerSize, number>> = {

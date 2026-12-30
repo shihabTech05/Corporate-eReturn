@@ -208,6 +208,8 @@
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--er-border);
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.16s ease;
 }
 
 .er-workspace-footer-inner,
