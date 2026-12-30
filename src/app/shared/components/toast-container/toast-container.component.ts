@@ -44,19 +44,21 @@ import { ToastService } from '../../../core/state/toast.service';
       .er-toast-stack {
         position: fixed;
         bottom: 5rem;
-        left: 50%;
-        transform: translateX(-50%);
+        right: 1.25rem;
+        left: auto;
+        transform: none;
         z-index: var(--er-z-toast);
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        width: min(380px, calc(100vw - 2rem));
+        width: min(380px, calc(100vw - 2.5rem));
         pointer-events: none;
       }
 
       :host-context(.er-has-right-panel) .er-toast-stack {
-        left: calc((100vw - var(--er-panel-push-width, 0px)) / 2);
-        width: min(380px, calc(100vw - var(--er-panel-push-width, 0px) - 3rem));
+        right: calc(var(--er-panel-push-width, 0px) + 1.25rem);
+        left: auto;
+        width: min(380px, calc(100vw - var(--er-panel-push-width, 0px) - 2.5rem));
       }
 
       .er-toast {
@@ -71,6 +73,9 @@ import { ToastService } from '../../../core/state/toast.service';
 
       @media (max-width: 760px) {
         .er-toast-stack {
+          right: auto;
+          left: 50%;
+          transform: translateX(-50%);
           bottom: calc(74px + env(safe-area-inset-bottom, 0px));
           width: calc(100vw - 24px);
           max-width: 380px;
