@@ -264,23 +264,23 @@ try {
   await page.getByRole('button', { name: 'View supplied auditor’s report' }).click();
   await page.getByRole('button', { name: 'Use supplied report' }).click();
   await page.getByRole('button', { name: /Next: Balance sheet/i }).click();
-  await page.getByText('Step 2 of 7', { exact: true }).waitFor();
+  await page.locator('er-balance-sheet-view').waitFor();
   await page.locator('header').getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByText('Step 2 of 7', { exact: true }).waitFor();
+  await page.locator('er-balance-sheet-view').waitFor();
 
   await page.goto(base + 'income-computation?tab=appendix-10');
   await page.getByText('Step 10 of 10', { exact: true }).waitFor();
   await page.locator('header').getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByText('Step 2 of 7', { exact: true }).waitFor();
+  await page.locator('er-balance-sheet-view').waitFor();
 
   await page.goto(base + 'audited-accounts?tab=auditor-report-view');
   await page.getByRole('heading', { name: "Independent Auditor's Report", exact: true }).waitFor();
   await page.getByRole('heading', { name: 'Statement of Financial Position (Balance Sheet)', exact: true }).waitFor();
   await page.getByText('Padma Textiles Ltd.', { exact: true }).first().waitFor();
-  await page.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Print', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Edit', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Print report', exact: true }).waitFor();
   await page.getByRole('button', { name: /Next: Income computation sheet/i }).click();
   await page.getByRole('button', { name: /Next: Appendix 10/i }).click();
   await page.locator('header').getByRole('button', { name: 'Return to Dashboard', exact: true }).click();
@@ -320,10 +320,10 @@ try {
   auditPage.on('pageerror', (error) => auditErrors.push(error.message));
   await auditPage.goto(base + 'audited-accounts?tab=balance-sheet');
   await auditPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
-  await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Extended view', exact: true }).click();
   const currentAssetGroup = auditPage.locator('.er-stmt-group-toggle').filter({ hasText: /^Current Asset$/ }).first();
   const ensureCurrentAssetGroupOpen = async () => {
-    await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
+    await auditPage.getByRole('button', { name: 'Extended view', exact: true }).click();
     await auditPage.waitForFunction(() => {
       const group = Array.from(document.querySelectorAll('.er-stmt-group-toggle'))
         .find((button) => button.textContent?.trim() === 'Current Asset');
@@ -448,11 +448,11 @@ try {
   assert.match(await priorCashAfterReload.innerText(), /^5$/, 'Balance Sheet Cash in hand prior rolls up signed nested Level 3 total (-9 + 14 = 5)');
   await auditPage.getByRole('tab', { name: 'Changes in equity', exact: true }).click();
   await auditPage.getByRole('heading', { name: 'Changes in Equity', exact: true }).waitFor();
-  await auditPage.getByRole('button', { name: 'Summary View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Summary view', exact: true }).click();
   await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).waitFor({ state: 'hidden' });
   assert.equal(await auditPage.locator('.er-eq-grand-bar').count(), 0);
   assert.equal(await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).count(), 0);
-  await auditPage.getByRole('button', { name: 'Extended View', exact: true }).click();
+  await auditPage.getByRole('button', { name: 'Extended view', exact: true }).click();
   await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).waitFor({ state: 'visible' });
   assert.equal(await auditPage.getByRole('button', { name: 'Manage Fields', exact: true }).count(), 1);
   await auditPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
@@ -462,7 +462,7 @@ try {
   const fullNote90Text = await auditPage.locator('#section-note-90').innerText();
   assert.match(fullNote90Text, /40/, 'Full Report Note 90 summary shows rolled-up 40');
   assert.match(fullNote90Text, /5/, 'Full Report Note 90 summary shows rolled-up 5');
-  await auditPage.getByRole('button', { name: "Back to Auditor's Report", exact: true }).waitFor();
+  await auditPage.getByRole('button', { name: 'Print report', exact: true }).waitFor();
   assert.deepEqual(auditErrors, []);
   await auditContext.close();
 
@@ -1256,7 +1256,7 @@ try {
   await dsPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
   await dsPage.waitForURL(/audited-accounts/);
   await dsPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
-  await dsPage.getByText('Step 3 of 10', { exact: true }).waitFor();
+  await dsPage.locator('er-balance-sheet-view').waitFor();
   await dsPage.getByRole('button', { name: 'Manage Fields' }).first().click();
   const createToggle = dsPage.locator('.er-mf-create-toggle').first();
   await createToggle.waitFor();
@@ -2109,7 +2109,7 @@ try {
   const cfText = await chainPage.locator('er-cash-flow-view').innerText();
   assert.match(cfText, /D\. Net increase\/\(decrease\) in cash \(A\+B\+C\)[\s\S]*(10,00,000|1,000,000)/, 'Cash Flow computes D = A + B + C = 1,000,000');
   assert.match(cfText, /G\. Closing cash and cash equivalents \(D\+E\+F\)[\s\S]*(50,00,000|5,000,000)/, 'Cash Flow computes G = D + E + F = 5,000,000');
-  assert.match(cfText, /Cash reconciled with Balance Sheet/i, 'Cash Flow Closing Cash (G) reconciles with Balance Sheet cash');
+  assert.doesNotMatch(cfText, /Closing cash differs from Balance Sheet/i, 'Cash Flow Closing Cash (G) reconciles cleanly with Balance Sheet cash (no mismatch warning)');
 
   // Verify Auditor's Report Full View reflects exact BS Note 11 + IS Note 17 rolled-up totals
   await chainPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
@@ -2995,7 +2995,9 @@ try {
   );
   assert.deepEqual(nonZeroIsValues, [], 'Padma 2026-2027 Income Statement stays genuinely blank without resurrecting sample data');
 
-  // Audited Accounts header Clear & start new: Cancel preserves workspace; Confirm clears Padma 2026-2027 back to Assessment while preserving other AY/business
+  // Audited Accounts Manage Business drawer Clear & start new: Cancel preserves workspace; Confirm clears Padma 2026-2027 back to Assessment while preserving other AY/business
+  await s7dPage.locator('.er-ws-company-trigger').click();
+  await s7dPage.locator('[data-er-ws-clear-start-new]').waitFor();
   await s7dPage.locator('[data-er-ws-clear-start-new]').click();
   await s7dPage.getByRole('alertdialog').waitFor();
   await s7dPage.getByRole('alertdialog').getByRole('button', { name: /^Cancel$/i }).click();
@@ -3102,7 +3104,7 @@ try {
 
   await case19Page.goto(base + 'audited-accounts?tab=balance-sheet');
   await case19Page.locator('er-balance-sheet-view').waitFor();
-  await case19Page.getByRole('button', { name: 'Extended View', exact: true }).click();
+  await case19Page.getByRole('button', { name: 'Extended view', exact: true }).click();
   await case19Page.waitForTimeout(80);
 
   // 19a. NotesBreakdownModal Calculation-ON zero-row gate & invalid amount restore

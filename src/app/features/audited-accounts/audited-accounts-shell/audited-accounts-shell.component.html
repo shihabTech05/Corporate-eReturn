@@ -22,9 +22,9 @@
         (click)="manageDrawerOpen.set(true)"
       >
         @if (activeBusiness(); as biz) {
-          <span class="er-ws-company text-truncate d-inline-flex align-items-center gap-1">
-            <span>{{ biz.name }}</span>
-            <i class="bi bi-chevron-down er-ws-company-caret" aria-hidden="true"></i>
+          <span class="er-ws-company d-inline-flex align-items-center justify-content-center gap-1 mw-100">
+            <span class="text-truncate">{{ biz.name }}</span>
+            <i class="bi bi-chevron-down er-ws-company-caret flex-shrink-0" aria-hidden="true"></i>
           </span>
           <span class="er-ws-meta">
             <span class="d-none d-md-inline">{{ biz.categories.join(', ') }}</span>
@@ -34,9 +34,9 @@
             <span class="d-none d-lg-inline">FY end {{ effectivePeriod().toDate }}</span>
           </span>
         } @else {
-          <span class="er-ws-company d-inline-flex align-items-center gap-1">
-            <span>Audited Accounts</span>
-            <i class="bi bi-chevron-down er-ws-company-caret" aria-hidden="true"></i>
+          <span class="er-ws-company d-inline-flex align-items-center justify-content-center gap-1 mw-100">
+            <span class="text-truncate">Audited Accounts</span>
+            <i class="bi bi-chevron-down er-ws-company-caret flex-shrink-0" aria-hidden="true"></i>
           </span>
           <span class="er-ws-meta">AY {{ shell.selectedAssessmentYear() }}</span>
         }
@@ -156,7 +156,7 @@
   <!-- Sticky Workspace Footer -->
   <footer class="er-workspace-footer er-shell-print-hide">
     <div class="er-workspace-footer-inner">
-      <div class="d-flex align-items-center gap-2 min-w-0">
+      <div class="er-ws-footer-left d-flex align-items-center gap-2 min-w-0">
         <button
           type="button"
           class="er-ws-action-btn er-ws-action-btn--save"
@@ -165,14 +165,14 @@
           (click)="saveDraft()"
         >
           <i class="bi bi-bookmark-check" aria-hidden="true"></i>
-          <span>Save draft</span>
+          <span class="d-none d-sm-inline">Save draft</span>
         </button>
         @if (shell.lastDraftSavedAt(); as savedAt) {
           <span class="er-ws-step-context d-none d-md-inline text-muted text-truncate">{{ savedAt }}</span>
         }
       </div>
 
-      <div class="d-flex align-items-center gap-2 ms-auto">
+      <div class="er-ws-footer-right d-flex align-items-center gap-2 ms-auto">
         <button
           type="button"
           class="er-ws-foot-btn er-ws-foot-btn--prev"

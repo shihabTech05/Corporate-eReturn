@@ -14,7 +14,10 @@
   @let report = reportState.activeReport();
   @let supplied = reportState.activeSuppliedReport();
 
-  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+  <div
+    class="er-ar-toolbar d-flex align-items-center justify-content-between gap-2 mb-3"
+    [class.er-stmt-title-only-row]="!report?.hasReport"
+  >
     <h1 class="er-stmt-page-title mb-0">Auditor's report</h1>
 
     @if (report?.hasReport) {

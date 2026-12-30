@@ -325,16 +325,37 @@
 @media (max-width: 760px) {
   .er-workspace-topbar,
   .er-ic-topbar {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
 
   .er-workspace-topbar-inner,
   .er-ic-topbar-inner {
-    min-height: 54px;
+    min-height: 52px;
     padding: calc(6px + env(safe-area-inset-top, 0px)) var(--er-layout-gutter) 6px;
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .er-ws-topbar-grid {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 6px;
+  }
+
+  .er-ws-company-trigger {
+    min-height: 44px;
+    padding: 4px 6px;
+    border-radius: 12px;
+    width: 100%;
+  }
+
+  .er-ws-company {
+    font-size: 0.9375rem;
+    max-width: 100%;
+  }
+
+  .er-ws-meta {
+    font-size: 0.72rem;
   }
 
   .er-ws-back-btn,
@@ -347,12 +368,14 @@
     border-radius: 12px;
   }
 
+  .er-ws-back-btn,
   .er-ws-close-btn {
+    width: 44px;
     padding: 0;
   }
 
   .er-workspace-tabs {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .er-workspace-body,
@@ -362,8 +385,8 @@
 
   .er-ws-mobile-select {
     border-radius: 12px;
-    min-height: 42px;
-    font-size: 0.9rem;
+    min-height: 44px;
+    font-size: 0.9375rem;
   }
 
   .er-ic-pill-strip {
@@ -400,21 +423,50 @@
 
   .er-workspace-footer-inner,
   .er-ic-footer-inner {
-    padding: 8px var(--er-layout-gutter) calc(10px + env(safe-area-inset-bottom, 0px));
-    gap: 10px;
+    padding: 8px var(--er-layout-gutter) calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
   }
 
-  .er-workspace-footer-inner .d-flex,
   .er-ic-footer-inner .d-flex {
     width: 100%;
   }
 
+  .er-ws-footer-left {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .er-ws-footer-right {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  .er-workspace-footer-inner .er-ws-action-btn--save {
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+  }
+
   .er-ws-foot-btn {
     flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
-    min-height: 48px;
-    padding: 0 14px;
+    min-height: 44px;
+    padding: 0 12px;
     border-radius: 12px;
+    font-size: 0.875rem;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .er-workspace-footer-inner .er-ws-action-btn--save {
+    width: 44px;
+    padding: 0;
   }
 }
 

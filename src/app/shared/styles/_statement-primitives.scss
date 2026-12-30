@@ -384,36 +384,66 @@
 }
 
 @media (max-width: 760px) {
-  .er-stmt-toolbar {
+  .er-stmt-page-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .er-stmt-title-only-row {
+    display: none !important;
+  }
+
+  .er-stmt-toolbar,
+  .er-ar-toolbar,
+  .er-full-view-actions {
     flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
     gap: 8px !important;
     margin-bottom: 10px !important;
-
-    .er-stmt-page-title {
-      font-size: 1rem;
-    }
   }
 
   .er-view-segmented--icons {
     display: inline-flex;
     width: auto;
-    border-radius: var(--er-radius-sm);
+    border-radius: 12px;
     padding: 3px;
   }
 
   .er-view-segmented-btn--icon {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
-    border-radius: 6px;
+    width: 40px;
+    min-width: 40px;
+    height: 38px;
+    min-height: 38px;
+    border-radius: 9px;
+    font-size: 1.05rem;
   }
 
   .er-icon-tool-btn {
-    width: 42px;
-    min-width: 42px;
-    height: 42px;
-    min-height: 42px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 1.05rem;
+  }
+
+  .er-ar-toolbar er-button button,
+  .er-full-view-actions er-button button {
+    min-height: 44px;
+    border-radius: 12px;
+    padding: 0 14px;
+  }
+
+  .er-mobile-index-select {
+    min-height: 44px;
+    border-radius: 12px;
   }
 
   .er-stmt-head-bar {
@@ -437,10 +467,10 @@
     }
 
     er-button button {
-      min-height: 34px;
-      padding: 0 10px;
-      border-radius: 9px;
-      font-size: 0.75rem;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      font-size: 0.78rem;
       white-space: nowrap;
     }
   }

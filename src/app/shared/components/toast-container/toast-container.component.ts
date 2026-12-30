@@ -71,7 +71,7 @@ import { ToastService } from '../../../core/state/toast.service';
 
       @media (max-width: 760px) {
         .er-toast-stack {
-          bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+          bottom: calc(74px + env(safe-area-inset-bottom, 0px));
           width: calc(100vw - 24px);
           max-width: 380px;
         }
