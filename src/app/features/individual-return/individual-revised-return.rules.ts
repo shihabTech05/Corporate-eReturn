@@ -99,6 +99,16 @@ export function makeIndividualRevisionKey(taxpayerTin: string, assessmentYear: s
   return `individual::${cleanTin}::${assessmentYear.trim()}`;
 }
 
+// New drafts need their own identity even when they share a taxpayer and year.
+// The existing key format remains valid for drafts saved by earlier versions.
+let revisionDraftSequence = 0;
+const revisionDraftSession = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+function makeNewRevisionDraftKey(taxpayerTin: string, assessmentYear: string): string {
+  const id = globalThis.crypto?.randomUUID?.() ?? `${revisionDraftSession}-${++revisionDraftSequence}`;
+  return `${makeIndividualRevisionKey(taxpayerTin, assessmentYear)}::draft::${id}`;
+}
+
 /**
  * Distinguishes individual revision keys from legacy corporate keys (`businessId::AY`).
  */
@@ -212,7 +222,7 @@ export function createRevisionDraftFromOriginal(
     heads: { ...original.heads },
   };
   return {
-    key: makeIndividualRevisionKey(cleanTin, clonedOriginal.assessmentYear),
+    key: makeNewRevisionDraftKey(cleanTin, clonedOriginal.assessmentYear),
     assessmentYear: clonedOriginal.assessmentYear,
     original: clonedOriginal,
     reason: '',
@@ -423,6 +433,14 @@ export function saveIndividualRevisionDraft(
     const existing = readRevisionStoreForMutation(storage);
     if (hasUnrecognizedRevisionAtKey(existing.drafts, draft.key)) {
       return { ok: false, error: 'The existing revision draft is unrecognized and was preserved.' };
+    }
+    const prior = existing.drafts[draft.key];
+    if (isIndividualDraftShape(prior) && (
+      prior.assessmentYear !== draft.assessmentYear ||
+      prior.original.originalReturnRef !== draft.original.originalReturnRef ||
+      prior.original.taxpayerTin !== draft.original.taxpayerTin
+    )) {
+      return { ok: false, error: 'A different revision draft already uses this key and was preserved.' };
     }
     const next: RevisionStoreForMutation = {
       ...existing,

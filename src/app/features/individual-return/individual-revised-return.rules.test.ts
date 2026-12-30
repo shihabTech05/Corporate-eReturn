@@ -70,6 +70,40 @@ describe('individual-revised-return.rules', () => {
     assert.equal(isIndividualRegularContextKey('padma|2026-2027'), false);
   });
 
+  it('retains separate revision drafts for the same taxpayer and year', () => {
+    const storage = createMemoryStorage();
+    const now = new Date('2026-12-28T10:00:00Z');
+    const a = createRevisionDraftFromOriginal(sampleOriginal({ originalReturnRef: 'ORIGINAL-A' }), now);
+    const b = createRevisionDraftFromOriginal(sampleOriginal({ originalReturnRef: 'ORIGINAL-B' }), now);
+    const sameOriginalNewDraft = createRevisionDraftFromOriginal(sampleOriginal({ originalReturnRef: 'ORIGINAL-A' }), now);
+    assert.equal(new Set([a.key, b.key, sameOriginalNewDraft.key]).size, 3);
+    assert.equal(saveIndividualRevisionDraft(storage, a).ok, true);
+    assert.equal(saveIndividualRevisionDraft(storage, b).ok, true);
+    assert.equal(saveIndividualRevisionDraft(storage, sameOriginalNewDraft).ok, true);
+    assert.equal(Object.keys(loadIndividualRevisionDrafts(storage)).length, 3);
+    assert.equal(deleteIndividualRevisionDraft(storage, b.key).ok, true);
+    const retained = loadIndividualRevisionDrafts(storage);
+    assert.ok(retained[a.key]);
+    assert.ok(retained[sameOriginalNewDraft.key]);
+    assert.equal(retained[b.key], undefined);
+  });
+
+  it('preserves legacy-key drafts and prevents a different original from replacing one', () => {
+    const legacyKey = makeIndividualRevisionKey('123456789012', '2026-2027');
+    const legacy = { ...createRevisionDraftFromOriginal(sampleOriginal({ originalReturnRef: 'ORIGINAL-A' })), key: legacyKey };
+    const raw = JSON.stringify({ version: 1, drafts: { [legacyKey]: legacy } });
+    const storage = createMemoryStorage({ [INDIVIDUAL_REVISED_RETURN_STORAGE_KEY]: raw });
+    const different = { ...createRevisionDraftFromOriginal(sampleOriginal({ originalReturnRef: 'ORIGINAL-B' })), key: legacyKey };
+    assert.equal(saveIndividualRevisionDraft(storage, different).ok, false);
+    assert.equal(storage.getItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY), raw);
+    assert.ok(loadIndividualRevisionDrafts(storage)[legacyKey]);
+    const independent = createRevisionDraftFromOriginal(sampleOriginal({ originalReturnRef: 'ORIGINAL-B' }));
+    assert.equal(saveIndividualRevisionDraft(storage, independent).ok, true);
+    const saved = loadIndividualRevisionDrafts(storage);
+    assert.equal(saved[legacyKey].original.originalReturnRef, 'ORIGINAL-A');
+    assert.equal(saved[independent.key].original.originalReturnRef, 'ORIGINAL-B');
+  });
+
   it('validates original individual return identity fields before starting revision', () => {
     const invalid = sampleOriginal({
       taxpayerName: '',
