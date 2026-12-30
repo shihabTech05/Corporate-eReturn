@@ -2296,6 +2296,30 @@ try {
   await revPage.waitForTimeout(80);
   assert.match(await revPage.locator('main').innerText(), /No individual revision drafts yet/i, 'draft removed after delete confirmation');
 
+  // Separate originals for one taxpayer/year remain independent through reload and deletion.
+  for (const reference of ['TEST-ORIGINAL-A', 'TEST-ORIGINAL-B']) {
+    await revPage.locator('#ind-orig-name').fill('Synthetic Taxpayer');
+    await revPage.locator('#ind-orig-tin').fill('123456789012');
+    await revPage.locator('#ind-orig-ref').fill(reference);
+    await revPage.locator('#ind-orig-date').fill('2026-11-15');
+    await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+    await revPage.locator('#ind-rev-reason').fill(`Test revision ${reference}`);
+    await revPage.getByRole('button', { name: /Save Draft/i }).click();
+    await revPage.reload();
+  }
+  const savedRevisions = revPage.locator('section[aria-labelledby="ind-saved-drafts-heading"]');
+  assert.equal(await savedRevisions.locator('.list-group-item').count(), 2, 'same taxpayer and year retain both revision drafts');
+  await savedRevisions.locator('.list-group-item').filter({ hasText: 'TEST-ORIGINAL-B' }).getByRole('button', { name: /^Delete$/i }).click();
+  await revPage.getByRole('button', { name: /Delete Draft/i }).click();
+  await revPage.reload();
+  assert.equal(await savedRevisions.locator('.list-group-item').count(), 1, 'deletion removes only the selected revision');
+  assert.match(await savedRevisions.innerText(), /TEST-ORIGINAL-A/, 'other revision remains after deletion');
+  await savedRevisions.getByRole('button', { name: /^Resume$/i }).click();
+  assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Test revision TEST-ORIGINAL-A', 'remaining revision resumes with its own content');
+  await revPage.getByRole('button', { name: /^Cancel$/i }).click();
+  await savedRevisions.getByRole('button', { name: /^Delete$/i }).click();
+  await revPage.getByRole('button', { name: /Delete Draft/i }).click();
+
   // EN/BN toggle works cleanly
   await revPage.locator('.er-ind-lang-btn').click();
   await revPage.waitForTimeout(80);
