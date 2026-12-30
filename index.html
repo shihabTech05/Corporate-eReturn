@@ -16,7 +16,7 @@
       // Restore a known client route after a GitHub Pages 404 redirect.
       (() => {
         const target = new URLSearchParams(location.search).get('__er_route');
-        const allowed = /^\/(home|businesses|audited-accounts|income-computation|regular-return|revised-return|tax-record|design-system)(?:\?[^#]*)?(?:#.*)?$/;
+        const allowed = /^\/(home|businesses|audited-accounts|income-computation|regular-return|revised-return|tax-record|notifications|profile|design-system)(?:\?[^#]*)?(?:#.*)?$/;
         if (target && allowed.test(target)) {
           const base = document.querySelector('base').getAttribute('href');
           history.replaceState(null, '', base.replace(/\/$/, '') + target);

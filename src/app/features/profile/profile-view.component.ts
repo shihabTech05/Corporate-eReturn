@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AccountSessionService } from '../../core/state/account-session.service';
 import { AppLanguage } from '../../core/state/language.rules';
 import { LanguageService } from '../../core/state/language.service';
 import { ProfileValidationErrors } from '../../core/state/profile.rules';
@@ -31,20 +32,43 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 {{ profileService.profile().designation }} · eTIN {{ profileService.profile().eTin }}
               </p>
               <p class="er-profile-company mb-0">
-                {{ i18n.t('profile.activeCompany') }}:
-                <strong>{{ activeBusinessName() }}</strong>
+                @if (accountSession.isIndividual()) {
+                  <span>{{ i18n.isBangla() ? 'ব্যক্তিগত অ্যাকাউন্ট' : 'Individual Account' }}</span>
+                  @if (accountSession.activeIndividualTin(); as indTin) {
+                    · <span class="er-tabular" data-er-profile-individual-tin>TIN {{ indTin }}</span>
+                  }
+                } @else {
+                  {{ i18n.t('profile.activeCompany') }}:
+                  <strong>{{ activeBusinessName() }}</strong>
+                  @if (accountSession.activeCompanyTin(); as cTin) {
+                    · <span class="er-tabular" data-er-profile-company-tin>Company TIN {{ cTin }}</span>
+                  }
+                  @if (accountSession.activeDirectorTin(); as dTin) {
+                    · <span class="er-tabular" data-er-profile-director-tin>Director TIN {{ dTin }}</span>
+                  }
+                }
                 · AY {{ shell.selectedAssessmentYear() }}
               </p>
             </div>
           </div>
 
-          <er-button
-            [label]="i18n.t('profile.manageBusiness')"
-            variant="secondary"
-            size="md"
-            icon="bi-building"
-            (clicked)="openManageBusiness()"
-          />
+          @if (accountSession.isIndividual()) {
+            <er-button
+              [label]="i18n.isBangla() ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to Dashboard'"
+              variant="secondary"
+              size="md"
+              icon="bi-arrow-left"
+              (clicked)="goHome()"
+            />
+          } @else {
+            <er-button
+              [label]="i18n.t('profile.manageBusiness')"
+              variant="secondary"
+              size="md"
+              icon="bi-building"
+              (clicked)="openManageBusiness()"
+            />
+          }
         </div>
       </header>
 
@@ -550,6 +574,7 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
   ],
 })
 export class ProfileViewComponent {
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly profileService = inject(ProfileService);
   protected readonly i18n = inject(LanguageService);
   protected readonly shell = inject(ShellStateService);
@@ -632,9 +657,15 @@ export class ProfileViewComponent {
     void this.router.navigate(['/businesses']);
   }
 
+  goHome(): void {
+    this.shell.setActiveSidebar('home');
+    void this.router.navigate(['/home']);
+  }
+
   confirmLogout(): void {
     this.logoutDialogOpen.set(false);
     this.shell.closeMobileSidebar();
+    this.accountSession.clear();
     this.toast.show(
       this.i18n.t('logout.toastTitle'),
       'info',
