@@ -3942,6 +3942,70 @@ try {
   await simPage.locator('.er-dashboard').waitFor();
   assert.match(await simPage.locator('.er-dashboard').innerText(), /656543432121/, 'Gap A: Individual TIN persists on Dashboard after reload');
 
+  // Non-destructive Individual head/toggle round-trip (Cancel keeps active; Confirm excludes & preserves across reload; re-enable restores)
+  await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-nondestruct-04#/regular');
+  await simPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Preserve Toggle User');
+  await simPage.locator('[data-rbind="assessment.tin"]').fill('787865654343');
+  await simPage.locator('input[data-rhead="employment"]').check();
+  await simPage.locator('input[data-rhead="financialAssets"]').check();
+  await simPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
+  await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('420000');
+  await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').dispatchEvent('change');
+  await simPage.locator('[data-act="ext-add-source"][data-id="employment|0"]').click();
+  await simPage.locator('[data-rbind="entries.employment.0.ledgerClaims.0.draft.authority"]').fill('Preserve Org');
+  await simPage.locator('[data-rbind="entries.employment.0.ledgerClaims.0.draft.documentType"]').selectOption('Certificate');
+  await simPage.locator('[data-rbind="entries.employment.0.ledgerClaims.0.draft.reference"]').fill('CERT-KEEP-01');
+  await simPage.locator('[data-rbind="entries.employment.0.ledgerClaims.0.draft.date"]').fill('2026-06-15');
+  await simPage.locator('[data-rbind="entries.employment.0.ledgerClaims.0.draft.documentAmount"]').fill('3500');
+  await simPage.locator('[data-rbind="entries.employment.0.ledgerClaims.0.draft.amount"]').fill('3500');
+  await simPage.locator('[data-act="ext-save-source"][data-id="employment|0|0"]').click();
+  await simPage.locator('[data-ext-source-summary]').waitFor();
+  assert.match(await simPage.locator('[data-ext-source-summary]').innerText(), /Saved documents:\s*1.*3,500/);
+  await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('0');
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+
+  await simPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await simPage.locator('input[data-rhead="employment"]').click();
+  await simPage.locator('#r-confirm-modal-backdrop').waitFor();
+  const toggleDialogText = await simPage.locator('#r-confirm-modal-backdrop').innerText();
+  assert.match(toggleDialogText, /exclude and hide/i, 'confirm dialog truthfully states data is excluded & hidden');
+  assert.equal(/\b(delete|clear|remove)\b/i.test(toggleDialogText), false, 'confirm dialog does not claim deletion');
+  await simPage.locator('#r-confirm-cancel-btn').click();
+  assert.equal(await simPage.locator('input[data-rhead="employment"]').isChecked(), true, 'Cancel keeps employment head checked');
+
+  await simPage.locator('input[data-rhead="employment"]').click();
+  await simPage.locator('#r-confirm-ok-btn').click();
+  await simPage.waitForTimeout(60);
+  assert.equal(await simPage.locator('input[data-rhead="employment"]').isChecked(), false, 'Hide & uncheck sets employment unchecked');
+
+  // Verify Ledger and Return View exclude CERT-KEEP-01 and 420,000 while storage retains them intact
+  await simPage.locator('[data-act="r-step"][data-id="ledger"]').click();
+  assert.equal((await simPage.locator('.ledger-table').innerText()).includes('CERT-KEEP-01'), false, 'Ledger hides claim of unchecked head');
+  await simPage.locator('[data-act="r-step"][data-id="return"]').click();
+  assert.equal((await simPage.locator('.main-pane').innerText()).includes('4,20,000'), false, 'Return View excludes unchecked head subtotal');
+
+  // Switch taxable = No (Confirm) -> Yes -> reload -> re-check employment -> verify 420,000 + CERT-KEEP-01 restored 100%
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
+  await simPage.locator('input[data-rbind="assessment.taxable"][value="No"]').click();
+  await simPage.locator('#r-confirm-modal-backdrop').waitFor();
+  assert.match(await simPage.locator('#r-confirm-modal-backdrop').innerText(), /exclude and hide/i, 'taxable-no dialog truthfully states exclusion without deletion');
+  await simPage.locator('#r-confirm-ok-btn').click();
+  await simPage.locator('input[data-rhead="financialAssets"]').waitFor({ state: 'visible' });
+  await simPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  assert.equal(await simPage.locator('input[data-rhead="financialAssets"]').isChecked(), true, 'taxable No -> Yes preserves financialAssets check state');
+  await simPage.reload();
+  await simPage.locator('input[data-rhead="employment"]').check();
+  await simPage.locator('[data-act="r-step"][data-id="ledger"]').click();
+  const restoredLedger = await simPage.locator('.ledger-table').innerText();
+  assert.equal(restoredLedger.includes('CERT-KEEP-01'), true, 're-checking head restores saved source-tax claim in Ledger after reload');
+  assert.equal(restoredLedger.includes('3,500'), true, 're-checking head restores exact claimed TDS amount');
+  await simPage.locator('[data-act="r-step"][data-id="return"]').click();
+  assert.equal((await simPage.locator('.main-pane').innerText()).includes('4,20,000'), true, 're-checking head restores 4,20,000 declared income in Return View');
+
   assert.deepEqual(simErrors, [], 'No pageerrors across Suite 20 simulated payment E2E checks');
   await simCtx.close();
 

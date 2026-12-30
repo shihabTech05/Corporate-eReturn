@@ -1081,6 +1081,31 @@ export function extractIndividualSummaryFromRegularContext(
     headLosses[def.key] = Object.is(lossTotal, -0) ? 0 : lossTotal;
   }
 
+  // Active supplementary individual heads (firm, aop, spouseMinor, foreign when Resident, voluntary)
+  // exclude their TDS when taxable === 'No' or when their toggle is unchecked.
+  if (!isNonTaxable) {
+    const assessmentObj = ctx.assessment as Record<string, unknown> | undefined;
+    const isNonResident = assessmentObj?.['resident'] === 'Non Resident';
+    const activeSupplementaryHeads: Array<[string, boolean]> = [
+      ['firm', Boolean(assessmentObj?.['firm'])],
+      ['aop', Boolean(assessmentObj?.['aop'])],
+      ['spouseMinor', Boolean(assessmentObj?.['spouseMinor'])],
+      ['foreign', Boolean(assessmentObj?.['foreign']) && !isNonResident],
+      ['voluntary', Boolean(assessmentObj?.['voluntary'])],
+    ];
+    for (const [supKey, isEnabled] of activeSupplementaryHeads) {
+      if (!isEnabled) continue;
+      const list = Array.isArray(entries[supKey]) ? entries[supKey] : [];
+      for (const item of list) {
+        if (!item || typeof item !== 'object') continue;
+        const entryTds = computeRev10EntryCreditableTds(supKey, item);
+        if (Number.isFinite(entryTds) && entryTds > 0) {
+          tds += entryTds;
+        }
+      }
+    }
+  }
+
   tds += computeRev10PaymentSourceTax(ctx.payment);
 
   let investmentRebateBase = 0;

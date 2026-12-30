@@ -1304,7 +1304,72 @@ describe('individual-revised-return.rules', () => {
     // 500,000 + 100,000 + 18,000 + 80,000 + 16,000 = 714,000; SRO = 97,000 + 7,600 = 104,600; total = 818,600
     assert.equal(summary.heads.employment, 818600);
   });
+
+  it('excludes inactive heads, Non-Resident foreign income, and taxable=No entries while summing active supplementary TDS cleanly', () => {
+    const baseCtx: Record<string, unknown> = {
+      assessment: {
+        year: '2026-2027',
+        taxpayerName: 'Toggle Filter User',
+        tin: '334455667788',
+        resident: 'Non Resident',
+        taxable: 'Yes',
+        exempt: 'No',
+        heads: ['financialAssets'],
+        firm: true,
+        foreign: true,
+      },
+      entries: {
+        employment: [{ basicSalary: 500000, tds: 4000, nonCashVehicle: true }],
+        agriculture: [
+          {
+            type: 'Special Agricultural Income',
+            specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]',
+            tdsApplicableAmount: 2000,
+          },
+        ],
+        financialAssets: [{ type: 'Interest/Profit (Bank/FI)', grossInterest: 10000, tds: 1000 }],
+        firm: [{ shareOfIncome: 40000, tds: 500 }],
+        foreign: [{ country: 'UK', grossForeignIncome: 25000 }],
+        exempt: [{ type: 'Income from Old Home', grossIncome: 15000 }],
+      },
+      payment: {
+        grossTaxBeforeRebate: 8000,
+      },
+    };
+
+    const summary = extractIndividualSummaryFromRegularContext('individual|2026-2027|toggle-1', baseCtx);
+    assert.equal(summary.heads.employment, 0, 'unchecked employment excluded');
+    assert.equal(summary.heads.agriculture, 0, 'unchecked agriculture excluded');
+    assert.equal(summary.heads.financialAssets, 10000);
+    assert.equal(summary.tds, 1500, 'sums active financialAssets TDS (1000) + active firm TDS (500), excluding unchecked employment TDS (4000)');
+
+    // Also add TDS to foreign to confirm Non Resident excludes foreign TDS when foreign=true
+    (baseCtx['entries'] as Record<string, Array<Record<string, unknown>>>)['foreign'][0]['tds'] = 900;
+    const nonResWithForeignTds = extractIndividualSummaryFromRegularContext('individual|2026-2027|toggle-1', baseCtx);
+    assert.equal(nonResWithForeignTds.tds, 1500, 'Non Resident excludes foreign TDS even when foreign=true');
+
+    const resWithForeignTds = extractIndividualSummaryFromRegularContext('individual|2026-2027|toggle-1', {
+      ...baseCtx,
+      assessment: { ...(baseCtx['assessment'] as Record<string, unknown>), resident: 'Resident' },
+    });
+    assert.equal(resWithForeignTds.tds, 2400, 'Resident includes active foreign TDS (1500 + 900)');
+
+    const taxSummary = extractRev10TaxPaymentSummary('individual|2026-2027|toggle-1', baseCtx);
+    assert.equal(taxSummary.hasUnknownVehicleValuation, false, 'inactive employment vehicle facility does not trigger unknown block');
+    assert.equal(taxSummary.u41Liability, 0, 'inactive agriculture excludes u/s 41(6) liability');
+    assert.equal(taxSummary.sourceTaxCredit, 1500);
+    assert.equal(taxSummary.netPayable, 6500);
+
+    const nilTaxCtx = {
+      ...baseCtx,
+      assessment: { ...(baseCtx['assessment'] as Record<string, unknown>), taxable: 'No', exempt: 'Yes' },
+    };
+    const nilSummary = extractIndividualSummaryFromRegularContext('individual|2026-2027|toggle-1', nilTaxCtx);
+    assert.equal(nilSummary.heads.financialAssets, 0);
+    assert.equal(nilSummary.tds, 0);
+  });
 });
+
 
 
 

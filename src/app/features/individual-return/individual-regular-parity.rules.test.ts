@@ -66,6 +66,8 @@ function loadRev10IndividualRuntime(options?: {
   const draftPart = options?.draftId ? `&draft=${encodeURIComponent(options.draftId)}` : '';
   const search = `?context=individual&year=${encodeURIComponent(year)}${draftPart}`;
 
+  const docListeners: Record<string, Array<(e: unknown) => void>> = {};
+
   const sandbox: Record<string, unknown> = {
     console,
     URLSearchParams,
@@ -118,7 +120,10 @@ function loadRev10IndividualRuntime(options?: {
       querySelector: () => makeEl(),
       querySelectorAll: () => [],
       createElement: () => makeEl(),
-      addEventListener: noop,
+      addEventListener: (type: string, fn: (e: unknown) => void) => {
+        if (!docListeners[type]) docListeners[type] = [];
+        docListeners[type].push(fn);
+      },
       removeEventListener: noop,
     },
   };
@@ -132,6 +137,9 @@ function loadRev10IndividualRuntime(options?: {
     ctx,
     mem,
     run: <T = unknown>(code: string): T => vm.runInContext(code, ctx) as T,
+    emitDocEvent: (type: string, ev: unknown) => {
+      for (const fn of docListeners[type] ?? []) fn(ev);
+    },
   };
 }
 
@@ -1368,5 +1376,188 @@ test('Gap D: Rev10 never downgrades or overwrites a locally submitted original w
   assert.equal(panel.includes('data-er-sim-original-immutable-note'), true);
   assert.equal(panel.includes('data-er-sim-open-revision'), true);
 });
+
+test('Non-destructive Individual head/toggle changes preserve entries, claims, losses, and donations while excluding inactive items until re-enabled', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-nondestructive' });
+
+  rt.run(`
+    Object.assign(regularState.assessment, {
+      scheme: 'Self',
+      period: 'July-June',
+      resident: 'Resident',
+      location: 'Dhaka North City Corporation',
+      taxpayerName: 'Toggle Parity Taxpayer',
+      tin: '223344556677',
+      taxable: 'Yes',
+      exempt: 'Yes',
+      donation6: 'Yes',
+      heads: ['employment', 'agriculture', 'financialAssets'],
+      firm: true,
+      foreign: true,
+    });
+    regularState.entries.employment = [
+      {
+        type: 'Private/Other than Government Pay Scale',
+        employerName: 'Alpha Ltd',
+        basicSalary: 500000,
+        nonCashVehicle: true,
+        vehicleMonths: 14, // invalid while employment is active
+        ledgerClaims: [
+          { saved: { amount: 800, documentType: 'Challan', reference: 'EMP-CH-1', sourceType: 'Private/Other than Government Pay Scale' } },
+        ],
+      },
+    ];
+    regularState.entries.agriculture = [
+      {
+        type: 'Special Agricultural Income',
+        specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]',
+        tdsApplicableAmount: 2000, // u41Liability = 3000 while agriculture is active
+      },
+      {
+        type: 'Income from Farming',
+        salesProceed: 50000,
+        costOfProduction: 80000, // loss = 30,000 while agriculture is active
+      },
+    ];
+    regularState.entries.financialAssets = [
+      {
+        type: 'Dividend (Any kind)',
+        grossDividendAmount: 10000,
+        claim: {
+          purpose: 'Dividend [ Section-117]',
+          incomeType: 'Dividend (Any kind)',
+          documentType: 'Certificate',
+          reference: 'FIN-INLINE-1',
+          documentAmount: 4000,
+          claimedAmount: 1200,
+        },
+      },
+    ];
+    regularState.entries.firm = [{ shareOfIncome: 40000, tds: 500 }];
+    regularState.entries.foreign = [{ country: 'Canada', grossForeignIncome: 25000, foreignTaxPaid: 300 }];
+    regularState.entries.exempt = [{ type: 'Income from Old Home', grossIncome: 15000, relatedExpenses: 0 }];
+    regularState.lossSetOff.agriculture = { broughtForward: 5000, setOffCurrentYear: 90000 }; // invalid > 35000 while agriculture active
+    regularState.donations = [{ category: 'As-Sunnah Foundation', institute: 'As-Sunnah Foundation', amount: 12000 }];
+    regularState.payment.grossTaxBeforeRebate = 15000;
+    saveRegular();
+  `);
+
+  // Baseline assertions with everything active
+  assert.equal(rt.run<number>(`rSummary().income`), 500000 - 30000 + 10000 + 40000 + 25000 + 15000);
+  assert.equal(rt.run<number>(`rSummary().tds`), 800 + 1200 + 500);
+  assert.equal(rt.run<number>(`rAgriU41LiabilityTotal()`), 3000);
+  assert.equal(rt.run<boolean>(`rHasUnknownEmploymentValuation()`), true);
+  assert.equal(rt.run<number>(`rDonationTotal()`), 12000);
+  assert.equal(rt.run<boolean>(`rValidateIncome().valid`), false);
+
+  // 1a. Unchecking 'employment' -> confirm copy is non-destructive -> Cancel changes nothing
+  rt.emitDocEvent('change', { target: { dataset: { rhead: 'employment' }, checked: false } });
+  const empConfirm = rt.run<{ kind: string; title: string; message: string; confirmLabel: string }>(`ui.rConfirm`);
+  assert.equal(empConfirm.kind, 'uncheck-head');
+  assert.match(empConfirm.message, /exclude and hide/i);
+  assert.match(empConfirm.message, /remain saved/i);
+  assert.equal(/\b(remove|clear|delete)\b/i.test(empConfirm.message + ' ' + empConfirm.confirmLabel), false);
+  rt.run(`regularClick('r-confirm-cancel', '')`);
+  assert.equal(rt.run<boolean>(`regularState.assessment.heads.includes('employment')`), true, 'Cancel preserves checked head');
+  assert.equal(rt.run<number>(`regularState.entries.employment.length`), 1);
+
+  // 1b. Confirm 'Hide & uncheck' for employment & agriculture -> entries + claims + loss preserved, totals/validation exclude them
+  rt.emitDocEvent('change', { target: { dataset: { rhead: 'employment' }, checked: false } });
+  rt.run(`regularClick('r-confirm-ok', '')`);
+  rt.emitDocEvent('change', { target: { dataset: { rhead: 'agriculture' }, checked: false } });
+  rt.run(`regularClick('r-confirm-ok', '')`);
+
+  assert.deepEqual(Array.from(rt.run<string[]>(`regularState.assessment.heads`)), ['financialAssets']);
+  assert.equal(rt.run<number>(`regularState.entries.employment.length`), 1, 'employment entry preserved in draft');
+  assert.equal(rt.run<number>(`regularState.entries.financialAssets[0].claim.claimedAmount`), 1200, 'inline claim preserved');
+  assert.equal(rt.run<number>(`regularState.entries.employment[0].ledgerClaims[0].saved.amount`), 800, 'ledgerClaim preserved');
+  assert.equal(rt.run<number>(`regularState.entries.agriculture.length`), 2, 'agriculture entries preserved');
+  assert.equal(rt.run<number>(`regularState.lossSetOff.agriculture.setOffCurrentYear`), 90000, 'agriculture lossSetOff preserved');
+
+  assert.equal(rt.run<number>(`rHeadSignedTotal('employment')`), 0, 'inactive employment excluded from signed total');
+  assert.equal(rt.run<number>(`rAgriU41LiabilityTotal()`), 0, 'inactive agriculture excludes u/s 41(6) liability');
+  assert.equal(rt.run<boolean>(`rHasUnknownEmploymentValuation()`), false, 'inactive employment clears unknown vehicle valuation block');
+  assert.equal(rt.run<number>(`rLossTotals().currentLoss`), 0, 'inactive agriculture excluded from rLossTotals');
+  assert.equal(rt.run<number>(`rLossTotals().setOff`), 0);
+  assert.equal(rt.run<boolean>(`rLossTotals().hasInvalidSetOff`), false);
+  assert.equal(rt.run<boolean>(`rValidateIncome().valid`), true, 'inactive invalid employment/agriculture issues excluded from rValidateIncome');
+  assert.equal(rt.run<number>(`rSummary().income`), 10000 + 40000 + 25000 + 15000);
+  assert.equal(rt.run<number>(`rSummary().tds`), 1200 + 500);
+  assert.equal(rt.run<boolean>(`rLedgerRows().some(r => r.cat === 'employment' || r.cat === 'agriculture')`), false, 'Ledger hides inactive head claims');
+  assert.equal(rt.run<string>(`rReturnPage()`).includes('EMP-CH-1'), false);
+
+  // 2. Uncheck supplementary 'firm' (Cancel -> Confirm), switch resident='Non Resident' (foreign), exempt='No', donation6='No'
+  rt.emitDocEvent('change', { target: { dataset: { rbool: 'firm' }, checked: false } });
+  rt.run(`regularClick('r-confirm-cancel', '')`);
+  assert.equal(rt.run<boolean>(`regularState.assessment.firm`), true);
+
+  rt.emitDocEvent('change', { target: { dataset: { rbool: 'firm' }, checked: false } });
+  rt.run(`regularClick('r-confirm-ok', '')`);
+  rt.run(`regularInputChange({ dataset: { rbind: 'assessment.resident' }, value: 'Non Resident', type: 'select-one', tagName: 'SELECT' })`);
+  rt.run(`regularState.assessment.country = 'Canada';`);
+  rt.run(`regularInputChange({ dataset: { rbind: 'assessment.exempt' }, value: 'No', type: 'radio', tagName: 'INPUT' })`);
+  rt.run(`regularClick('r-confirm-ok', '')`);
+  rt.run(`regularInputChange({ dataset: { rbind: 'assessment.donation6' }, value: 'No', type: 'radio', tagName: 'INPUT' })`);
+
+  assert.equal(rt.run<boolean>(`regularState.assessment.foreign`), false, 'Resident->Non Resident clears stale foreign toggle while preserving entries');
+  assert.equal(rt.run<boolean>(`rHeadKeys().includes('foreign')`), false, 'Non Resident excludes foreign from active rHeadKeys');
+  assert.equal(rt.run<number>(`rDonationTotal()`), 0, 'donation6=No excludes donations from rDonationTotal');
+  assert.equal(rt.run<string>(`rReturnPage()`).includes('Not claimed in Assessment'), true, 'Return View shows Not claimed in Assessment for donation6=No');
+  assert.equal(rt.run<number>(`rSummary().income`), 10000);
+  assert.equal(rt.run<number>(`rSummary().tds`), 1200);
+  assert.equal(rt.run<number>(`regularState.entries.firm.length`), 1, 'firm entry preserved');
+  assert.equal(rt.run<number>(`regularState.entries.foreign.length`), 1, 'foreign entry preserved');
+  assert.equal(rt.run<number>(`regularState.entries.exempt.length`), 1, 'exempt entry preserved');
+  assert.equal(rt.run<number>(`regularState.donations.length`), 1, 'donation entry preserved');
+
+  // 3. Switch taxable='Yes' -> 'No': Cancel preserves Yes; Confirm sets taxable='No' while preserving heads, bools & all entries
+  rt.run(`regularInputChange({ dataset: { rbind: 'assessment.taxable' }, value: 'No', type: 'radio', tagName: 'INPUT' })`);
+  const taxNoConfirm = rt.run<{ kind: string; message: string; confirmLabel: string }>(`ui.rConfirm`);
+  assert.equal(taxNoConfirm.kind, 'taxable-no');
+  assert.match(taxNoConfirm.message, /exclude and hide/i);
+  assert.equal(/\b(remove|clear|delete)\b/i.test(taxNoConfirm.message + ' ' + taxNoConfirm.confirmLabel), false);
+  rt.run(`regularClick('r-confirm-cancel', '')`);
+  assert.equal(rt.run<string>(`regularState.assessment.taxable`), 'Yes');
+
+  rt.run(`regularInputChange({ dataset: { rbind: 'assessment.taxable' }, value: 'No', type: 'radio', tagName: 'INPUT' })`);
+  rt.run(`regularClick('r-confirm-ok', '')`);
+  assert.equal(rt.run<string>(`regularState.assessment.taxable`), 'No');
+  assert.deepEqual(Array.from(rt.run<string[]>(`regularState.assessment.heads`)), ['financialAssets']);
+  assert.equal(rt.run<number>(`rSummary().income`), 0);
+  assert.equal(rt.run<number>(`rSummary().tds`), 0);
+  assert.equal(rt.run<boolean>(`rValidateAssessment().valid`), true);
+
+  // 4. Reload persisted storage and re-enable all switches -> 100% restoration!
+  const persistedReg = rt.mem.get('corporate-ereturn-regular-v2')!;
+  const rtReload = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-nondestructive',
+    initialStorage: { 'corporate-ereturn-regular-v2': persistedReg },
+  });
+  rtReload.run(`
+    regularInputChange({ dataset: { rbind: 'assessment.taxable' }, value: 'Yes', type: 'radio', tagName: 'INPUT' });
+    regularInputChange({ dataset: { rbind: 'assessment.exempt' }, value: 'Yes', type: 'radio', tagName: 'INPUT' });
+    regularInputChange({ dataset: { rbind: 'assessment.donation6' }, value: 'Yes', type: 'radio', tagName: 'INPUT' });
+    regularInputChange({ dataset: { rbind: 'assessment.resident' }, value: 'Resident', type: 'select-one', tagName: 'SELECT' });
+  `);
+  rtReload.emitDocEvent('change', { target: { dataset: { rhead: 'employment' }, checked: true } });
+  rtReload.emitDocEvent('change', { target: { dataset: { rhead: 'agriculture' }, checked: true } });
+  rtReload.emitDocEvent('change', { target: { dataset: { rbool: 'firm' }, checked: true } });
+  rtReload.emitDocEvent('change', { target: { dataset: { rbool: 'foreign' }, checked: true } });
+
+  assert.equal(rtReload.run<number>(`rSummary().income`), 500000 - 30000 + 10000 + 40000 + 25000 + 15000, 'full income restored after reload + re-enable');
+  assert.equal(rtReload.run<number>(`rSummary().tds`), 800 + 1200 + 500, 'full inline + ledgerClaims + firm TDS restored');
+  assert.equal(rtReload.run<number>(`rAgriU41LiabilityTotal()`), 3000, 'u/s 41(6) liability restored');
+  assert.equal(rtReload.run<boolean>(`rHasUnknownEmploymentValuation()`), true, 'vehicle flag restored');
+  assert.equal(rtReload.run<number>(`rDonationTotal()`), 12000, 'donation total restored');
+  assert.equal(rtReload.run<number>(`rLossTotals().setOff`), 90000, 'lossSetOff restored');
+
+  // 5. Explicit Remove button still removes only the targeted entry index
+  rtReload.run(`regularClick('r-remove-entry', 'agriculture|0')`);
+  assert.equal(rtReload.run<number>(`regularState.entries.agriculture.length`), 1);
+  assert.equal(rtReload.run<number>(`rAgriU41LiabilityTotal()`), 0);
+  assert.equal(rtReload.run<number>(`regularState.entries.agriculture[0].salesProceed`), 50000);
+});
+
 
 
