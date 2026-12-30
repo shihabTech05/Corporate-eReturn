@@ -4,6 +4,7 @@ import { computeRevisionAdditionalPayable } from '../../core/state/simulated-pay
 import {
   computeRev10AgricultureDraftAmount,
   computeRev10EntryCreditableTds,
+  computeRev10ExemptDraftAmount,
   computeRev10NetAssetsTotal,
   computeRev10RentDraftAmount,
   computeRevisionDiff,
@@ -15,9 +16,11 @@ import {
   deleteIndividualRevisionDraft,
   extractIndividualSummaryFromRegularContext,
   extractRev10TaxPaymentSummary,
+  hasLinkedRevisionCopySummaryChanged,
   INDIVIDUAL_INCOME_HEAD_DEFS,
   INDIVIDUAL_REGULAR_STORAGE_KEY,
   INDIVIDUAL_REVISED_RETURN_STORAGE_KEY,
+  INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS,
   isIndividualRegularContextKey,
   isIndividualRevisionKey,
   isLinkedFullRevisionDraft,
@@ -1366,7 +1369,232 @@ describe('individual-revised-return.rules', () => {
     };
     const nilSummary = extractIndividualSummaryFromRegularContext('individual|2026-2027|toggle-1', nilTaxCtx);
     assert.equal(nilSummary.heads.financialAssets, 0);
+    assert.equal(nilSummary.supplementaryHeads.firm, 0);
+    assert.equal(nilSummary.exemptIncome, 15000, 'exempt remains active when exempt===Yes even if taxable===No');
     assert.equal(nilSummary.tds, 0);
+  });
+
+  it('extracts supplementary taxable heads, separate foreignTaxPaid, and separate tax-exempt income 1:1 with Rev10', () => {
+    assert.equal(INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS.length, 5);
+    assert.equal(
+      computeRev10ExemptDraftAmount({ type: 'Income from Old Home', grossIncome: 25000, relatedExpenses: 5000 }),
+      20000,
+    );
+    assert.equal(
+      computeRev10ExemptDraftAmount({ type: 'Universal Pension Scheme', grossInterest: 12000, relatedExpenses: 2000 }),
+      10000,
+    );
+    assert.equal(
+      computeRev10ExemptDraftAmount({ type: 'Foreign Remittance', amount: 50000 }),
+      50000,
+    );
+
+    const ctx: Record<string, unknown> = {
+      assessment: {
+        year: '2026-2027',
+        taxpayerName: 'Nadia Karim',
+        tin: '445566778899',
+        resident: 'Resident',
+        taxable: 'Yes',
+        exempt: 'Yes',
+        heads: ['employment'],
+        firm: true,
+        aop: true,
+        spouseMinor: true,
+        foreign: true,
+        voluntary: true,
+      },
+      entries: {
+        employment: [{ basicSalary: 600000, tds: 2000 }],
+        firm: [{ firmName: 'K&N Associates', shareOfIncome: 40000, tds: 500 }],
+        aop: [{ aopName: 'Joint Forum', shareOfIncome: 30000 }],
+        spouseMinor: [{ relation: 'Spouse', amount: 20000 }],
+        foreign: [{ country: 'United Kingdom', grossForeignIncome: 50000, foreignTaxPaid: 7500, tds: 1200 }],
+        voluntary: [{ amountDisclosed: 100000 }],
+        exempt: [
+          { type: 'Income from Old Home', grossIncome: 18000, relatedExpenses: 3000 },
+          { type: 'Universal Pension Scheme', grossInterest: 12000, relatedExpenses: 2000 },
+          { type: 'Foreign Remittance', amount: 5000 },
+        ],
+      },
+    };
+
+    const summary = extractIndividualSummaryFromRegularContext('individual|2026-2027|sup-1', ctx);
+    assert.equal(summary.heads.employment, 600000);
+    assert.equal(summary.supplementaryHeads.firm, 40000);
+    assert.equal(summary.supplementaryHeads.aop, 30000);
+    assert.equal(summary.supplementaryHeads.spouseMinor, 20000);
+    assert.equal(summary.supplementaryHeads.foreign, 50000);
+    assert.equal(summary.supplementaryHeads.voluntary, 100000);
+    assert.equal(summary.foreignTaxPaid, 7500, 'foreignTaxPaid tracked on its own field');
+    assert.equal(summary.tds, 3700, 'domestic TDS = 2000 + 500 + 1200 without merging foreignTaxPaid (7500)');
+    assert.equal(summary.exemptIncome, 30000, 'exempt income = 15000 + 10000 + 5000, separate from taxable heads');
+
+    // Non-Resident excludes foreign & foreignTaxPaid + foreign TDS even when foreign=true
+    const nonRes = extractIndividualSummaryFromRegularContext('individual|2026-2027|sup-1', {
+      ...ctx,
+      assessment: { ...(ctx['assessment'] as Record<string, unknown>), resident: 'Non Resident' },
+    });
+    assert.equal(nonRes.supplementaryHeads.foreign, 0);
+    assert.equal(nonRes.foreignTaxPaid, 0);
+    assert.equal(nonRes.tds, 2500);
+
+    // Turning exempt=No excludes exemptIncome even when entries.exempt exists (preserving entries in draft)
+    const exemptOff = extractIndividualSummaryFromRegularContext('individual|2026-2027|sup-1', {
+      ...ctx,
+      assessment: { ...(ctx['assessment'] as Record<string, unknown>), exempt: 'No' },
+    });
+    assert.equal(exemptOff.exemptIncome, 0);
+    assert.equal(exemptOff.supplementaryHeads.firm, 40000);
+  });
+
+  it('tracks Firm 40,000 -> 80,000 revision with unchanged TDS, preserves immutable original, and keeps exempt/foreignTaxPaid separate in diff', () => {
+    const immutableSnapshot: Record<string, unknown> = {
+      assessment: {
+        year: '2026-2027',
+        taxpayerName: 'Kamrul Hasan',
+        tin: '667788990011',
+        resident: 'Resident',
+        taxable: 'Yes',
+        exempt: 'Yes',
+        heads: ['employment'],
+        firm: true,
+        foreign: true,
+      },
+      entries: {
+        employment: [{ basicSalary: 500000, tds: 1000 }],
+        firm: [{ firmName: 'Delta Associates', shareOfIncome: 40000, tds: 500 }],
+        foreign: [{ country: 'Singapore', grossForeignIncome: 25000, foreignTaxPaid: 4000 }],
+        exempt: [{ type: 'Income from Old Home', grossIncome: 20000, relatedExpenses: 5000 }],
+      },
+      payment: {
+        taxRegular: 6000,
+      },
+    };
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({ version: 2, contexts: {} }),
+    });
+    const submittedOriginal = {
+      key: 'individual-regular::667788990011::2026-2027::orig-firm',
+      context: 'individual-regular' as const,
+      entityId: '667788990011',
+      entityName: 'Kamrul Hasan',
+      assessmentYear: '2026-2027',
+      returnId: 'orig-firm',
+      currency: 'BDT' as const,
+      amountDue: 4500,
+      settledAmount: 4500,
+      method: 'Card' as const,
+      transactionId: 'SIM-PAY-FIRM-1',
+      paymentOutcome: 'success' as const,
+      paymentAtIso: '2026-12-30T08:00:00.000Z',
+      settledAmountFingerprint: 'BDT:4500.00',
+      submissionStatus: 'submitted' as const,
+      submissionRef: 'SIM-SUB-FIRM-1',
+      submittedAtIso: '2026-12-30T08:05:00.000Z',
+      immutableOriginalSnapshot: immutableSnapshot,
+      attempts: [],
+      updatedAtIso: '2026-12-30T08:05:00.000Z',
+    };
+
+    const created = createLinkedRevisionDraftFromSubmittedOriginal(
+      storage,
+      submittedOriginal,
+      undefined,
+      new Date('2026-12-30T09:00:00.000Z'),
+    );
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+
+    assert.equal(created.draft.original.supplementaryHeads?.firm, 40000);
+    assert.equal(created.draft.original.supplementaryHeads?.foreign, 25000);
+    assert.equal(created.draft.original.exemptIncome, 15000);
+    assert.equal(created.draft.original.foreignTaxPaid, 4000);
+    assert.equal(created.draft.original.sourceTaxTds, 1500);
+
+    // Edit Firm shareOfIncome 40,000 -> 80,000 inside rvr-* copy without changing TDS, plus increase taxRegular 6,000 -> 9,000
+    const regStore = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY)!);
+    const revCtx = regStore.contexts[created.draft.revisionContextKey!];
+    revCtx.entries.firm[0].shareOfIncome = 80000;
+    revCtx.entries.foreign[0].foreignTaxPaid = 5500;
+    revCtx.entries.exempt[0].grossIncome = 28000; // net exempt becomes 23,000
+    revCtx.payment.taxRegular = 9000;
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(regStore));
+
+    const live = extractIndividualSummaryFromRegularContext(created.draft.revisionContextKey!, revCtx);
+    assert.equal(hasLinkedRevisionCopySummaryChanged(created.draft, live), true);
+
+    const refreshed = refreshLinkedRevisionFromCopy(
+      storage,
+      { ...created.draft, status: 'review-confirmed', reason: 'Updated partner firm share & exempt maintenance.' },
+      new Date('2026-12-30T09:30:00.000Z'),
+    );
+    assert.equal(refreshed.ok, true);
+    if (!refreshed.ok) return;
+
+    assert.equal(refreshed.draft.status, 'draft');
+    assert.equal(refreshed.draft.amendedSupplementaryHeads?.firm, 80000);
+    assert.equal(refreshed.draft.amendedForeignTaxPaid, 5500);
+    assert.equal(refreshed.draft.amendedExemptIncome, 23000);
+    assert.equal(refreshed.draft.amendedSourceTaxTds, 1500, 'TDS remains unchanged at 1500');
+    assert.equal(refreshed.draft.original.supplementaryHeads?.firm, 40000, 'immutable original preserved');
+    assert.equal(hasLinkedRevisionCopySummaryChanged(refreshed.draft, live), false);
+
+    const diff = computeRevisionDiff(refreshed.draft);
+    assert.equal(diff.primaryIncomeBefore, 500000);
+    assert.equal(diff.primaryIncomeAfter, 500000);
+    assert.equal(diff.supplementaryIncomeBefore, 65000);
+    assert.equal(diff.supplementaryIncomeAfter, 105000);
+    assert.equal(diff.supplementaryIncomeDelta, 40000);
+    assert.equal(diff.totalIncomeBefore, 565000, 'taxable total excludes exemptIncome (15,000)');
+    assert.equal(diff.totalIncomeAfter, 605000, 'taxable total excludes exemptIncome (23,000)');
+    assert.equal(diff.totalIncomeDelta, 40000);
+    assert.equal(diff.exemptIncomeBefore, 15000);
+    assert.equal(diff.exemptIncomeAfter, 23000);
+    assert.equal(diff.exemptIncomeDelta, 8000);
+    assert.equal(diff.rows.find((r) => r.id === 'firm')?.delta, 40000);
+    assert.equal(diff.rows.find((r) => r.id === 'foreignTaxPaid')?.delta, 1500);
+    assert.equal(diff.rows.find((r) => r.id === 'sourceTaxTds')?.delta, 0);
+
+    const paySummary = extractRev10TaxPaymentSummary(created.draft.revisionContextKey!, revCtx);
+    assert.equal(paySummary.netPayable, 7500); // 9000 - 1500
+    assert.equal(computeRevisionAdditionalPayable(4500, paySummary.netPayable!).additionalDue, 3000);
+  });
+
+  it('maintains backward compatibility for legacy drafts and rejects negative supplementary/exempt/foreignTaxPaid values', () => {
+    const legacyDraft = {
+      key: 'individual::123456789012::2026-2027::draft::legacy-no-sup',
+      assessmentYear: '2026-2027',
+      original: sampleOriginal(),
+      reason: 'Legacy draft without supplementary fields',
+      amendedHeads: { ...createZeroIndividualHeads(), employment: 700000 },
+      amendedSourceTaxTds: 12000,
+      amendedInvestmentRebateBase: 100000,
+      amendedExpenditureTotal: 320000,
+      amendedNetAssetsTotal: 2500000,
+      status: 'draft' as const,
+      savedAtIso: '2026-12-30T00:00:00.000Z',
+      updatedAtLabel: 'Saved earlier',
+    };
+    assert.equal(validateIndividualRevisionDraft(legacyDraft).valid, true);
+    const diff = computeRevisionDiff(legacyDraft);
+    assert.equal(diff.supplementaryIncomeBefore, 0);
+    assert.equal(diff.supplementaryIncomeAfter, 0);
+    assert.equal(diff.exemptIncomeBefore, 0);
+    assert.equal(diff.exemptIncomeAfter, 0);
+    assert.equal(diff.totalIncomeBefore, 695000);
+    assert.equal(diff.totalIncomeAfter, 700000);
+
+    const badSup = validateIndividualRevisionDraft({
+      ...legacyDraft,
+      amendedSupplementaryHeads: { firm: -100, aop: 0, spouseMinor: 0, foreign: 0, voluntary: 0 },
+      amendedExemptIncome: -50,
+      amendedForeignTaxPaid: -20,
+    });
+    assert.equal(badSup.valid, false);
+    assert.ok(badSup.errors['amended_firm']);
+    assert.ok(badSup.errors['amended_exemptIncome']);
+    assert.ok(badSup.errors['amended_foreignTaxPaid']);
   });
 });
 

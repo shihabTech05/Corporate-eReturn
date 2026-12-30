@@ -177,8 +177,13 @@
                 {{ txt('Original Submitted Return', 'মূল দাখিলকৃত রিটার্ন') }}
               </h2>
               <span class="small text-muted er-tabular">
-                {{ txt('Total:', 'মোট:') }}
+                {{ txt('Taxable total:', 'করযোগ্য মোট:') }}
                 <strong class="text-dark ms-1">{{ totalOriginalFromForm() | bdCurrency }}</strong>
+                @if (totalOriginalExemptFromForm() > 0) {
+                  <span class="ms-2">· {{ txt('Exempt (separate):', 'অব্যাহতিপ্রাপ্ত (পৃথক):') }}
+                    <strong class="text-dark">{{ totalOriginalExemptFromForm() | bdCurrency }}</strong>
+                  </span>
+                }
               </span>
             </div>
 
@@ -317,8 +322,73 @@
                 }
               </div>
 
+              <h3 class="h6 fw-semibold mb-3">
+                {{ txt('Supplementary Taxable Sources (BDT — Immutable Snapshot)', 'সম্পূরক করযোগ্য উৎস (অপরিবর্তনীয় স্ন্যাপশট)') }}
+              </h3>
+              <div class="row g-3 mb-4">
+                @for (sup of supplementaryDefs; track sup.key) {
+                  <div class="col-12 col-sm-6 col-lg-4">
+                    <label class="form-label small fw-medium" [for]="'ind-orig-sup-' + sup.key">
+                      {{ supplementaryLabel(sup.key) }}
+                    </label>
+                    <input
+                      [id]="'ind-orig-sup-' + sup.key"
+                      type="number"
+                      readonly
+                      min="0"
+                      step="any"
+                      class="form-control text-end er-tabular bg-light"
+                      [class.is-invalid]="!!errors()['orig_' + sup.key]"
+                      [name]="'origSup_' + sup.key"
+                      [(ngModel)]="origSupplementaryHeads[sup.key]"
+                    >
+                    @if (errors()['orig_' + sup.key]) {
+                      <div class="invalid-feedback">{{ errors()['orig_' + sup.key] }}</div>
+                    }
+                  </div>
+                }
+              </div>
+
               <div class="row g-3 pt-3 border-top">
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label class="form-label small fw-medium" for="ind-orig-exempt">
+                    {{ txt('Tax-Exempt Income (Separate)', 'কর অব্যাহতিপ্রাপ্ত আয় (পৃথক)') }}
+                  </label>
+                  <input
+                    id="ind-orig-exempt"
+                    type="number"
+                    readonly
+                    min="0"
+                    step="any"
+                    class="form-control text-end er-tabular bg-light"
+                    [class.is-invalid]="!!errors()['orig_exemptIncome']"
+                    name="origExemptIncome"
+                    [(ngModel)]="origExemptIncome"
+                  >
+                  @if (errors()['orig_exemptIncome']) {
+                    <div class="invalid-feedback">{{ errors()['orig_exemptIncome'] }}</div>
+                  }
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label class="form-label small fw-medium" for="ind-orig-foreign-tax">
+                    {{ txt('Foreign Tax Paid (Separate from TDS)', 'বিদেশে পরিশোধিত কর (টিডিএস থেকে পৃথক)') }}
+                  </label>
+                  <input
+                    id="ind-orig-foreign-tax"
+                    type="number"
+                    readonly
+                    min="0"
+                    step="any"
+                    class="form-control text-end er-tabular bg-light"
+                    [class.is-invalid]="!!errors()['orig_foreignTaxPaid']"
+                    name="origForeignTaxPaid"
+                    [(ngModel)]="origForeignTaxPaid"
+                  >
+                  @if (errors()['orig_foreignTaxPaid']) {
+                    <div class="invalid-feedback">{{ errors()['orig_foreignTaxPaid'] }}</div>
+                  }
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
                   <label class="form-label small fw-medium" for="ind-orig-tds">
                     {{ txt('Source Tax / TDS Claimed', 'উৎস কর / টিডিএস দাবি') }}
                   </label>
@@ -337,7 +407,7 @@
                     <div class="invalid-feedback">{{ errors()['orig_sourceTaxTds'] }}</div>
                   }
                 </div>
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-4">
                   <label class="form-label small fw-medium" for="ind-orig-rebate">
                     {{ txt('Rebate / Investment Base', 'কর রেয়াত / বিনিয়োগ ভিত্তি') }}
                   </label>
@@ -356,7 +426,7 @@
                     <div class="invalid-feedback">{{ errors()['orig_investmentRebateBase'] }}</div>
                   }
                 </div>
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-4">
                   <label class="form-label small fw-medium" for="ind-orig-exp">
                     {{ txt('Declared Expenditure', 'ঘোষিত মোট ব্যয়') }}
                   </label>
@@ -375,7 +445,7 @@
                     <div class="invalid-feedback">{{ errors()['orig_expenditureTotal'] }}</div>
                   }
                 </div>
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-4">
                   <label class="form-label small fw-medium" for="ind-orig-assets">
                     {{ txt('Net Assets / Wealth', 'নিট পরিসম্পদ') }}
                   </label>
@@ -479,7 +549,7 @@
                 <tbody>
                   @for (head of headDefs; track head.key) {
                     @let beforeVal = draft.original.heads[head.key];
-                    @let deltaVal = (diffSummary()?.rows?.[$index]?.delta ?? 0);
+                    @let deltaVal = diffDeltaFor(head.key);
                     <tr
                       [class.is-changed]="deltaVal !== 0"
                       [class.is-selected]="activeHeadDrawerKey() === head.key"
@@ -538,8 +608,89 @@
                       </td>
                     </tr>
                   }
+                  <tr class="table-light fw-medium">
+                    <td>{{ txt('Subtotal — Primary Income (7 Heads)', 'উপমোট — প্রাথমিক আয় (৭টি খাত)') }}</td>
+                    <td class="text-end er-tabular" [attr.data-label]="txt('Original', 'মূল')">
+                      {{ (diffSummary()?.primaryIncomeBefore ?? 0) | bdCurrency }}
+                    </td>
+                    <td class="text-end er-tabular" [attr.data-label]="txt('Revised (BDT)', 'সংশোধিত (টাকা)')">
+                      {{ (diffSummary()?.primaryIncomeAfter ?? 0) | bdCurrency }}
+                    </td>
+                    <td
+                      class="text-end er-tabular"
+                      [attr.data-label]="txt('Change', 'পার্থক্য')"
+                      [class.text-success]="(diffSummary()?.primaryIncomeDelta ?? 0) > 0"
+                      [class.text-danger]="(diffSummary()?.primaryIncomeDelta ?? 0) < 0"
+                    >
+                      {{ (diffSummary()?.primaryIncomeDelta ?? 0) > 0 ? '+' : '' }}{{ (diffSummary()?.primaryIncomeDelta ?? 0) | bdCurrency }}
+                    </td>
+                    <td class="er-ind-col-action"></td>
+                  </tr>
+                  <tr class="er-ind-group-row">
+                    <th scope="colgroup" colspan="5" class="text-uppercase py-2">
+                      {{ txt('Supplementary Taxable Sources', 'সম্পূরক করযোগ্য উৎস') }}
+                    </th>
+                  </tr>
+                  @for (sup of supplementaryDefs; track sup.key) {
+                    @let origSupVal = (draft.original.supplementaryHeads?.[sup.key] ?? 0);
+                    @let supDelta = diffDeltaFor(sup.key);
+                    <tr [class.is-changed]="supDelta !== 0">
+                      <td class="fw-medium">{{ supplementaryLabel(sup.key) }}</td>
+                      <td
+                        class="text-end er-tabular text-secondary"
+                        [attr.data-label]="txt('Original', 'মূল')"
+                      >
+                        {{ origSupVal | bdCurrency }}
+                      </td>
+                      <td
+                        class="er-ind-cell-input"
+                        [attr.data-label]="txt('Revised (BDT)', 'সংশোধিত (টাকা)')"
+                      >
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          class="form-control form-control-sm text-end er-tabular"
+                          [class.is-invalid]="!!errors()['amended_' + sup.key]"
+                          [attr.aria-label]="supplementaryLabel(sup.key) + ' revised amount'"
+                          [(ngModel)]="amendedSupplementaryHeads[sup.key]"
+                          (ngModelChange)="markFormChanged()"
+                        >
+                        @if (errors()['amended_' + sup.key]) {
+                          <div class="invalid-feedback text-start">{{ errors()['amended_' + sup.key] }}</div>
+                        }
+                      </td>
+                      <td
+                        class="text-end er-tabular fw-medium"
+                        [attr.data-label]="txt('Change', 'পার্থক্য')"
+                        [class.text-success]="supDelta > 0"
+                        [class.text-danger]="supDelta < 0"
+                      >
+                        {{ supDelta > 0 ? '+' : '' }}{{ supDelta | bdCurrency }}
+                      </td>
+                      <td class="er-ind-col-action"></td>
+                    </tr>
+                  }
+                  <tr class="table-light fw-medium">
+                    <td>{{ txt('Subtotal — Supplementary Taxable Sources', 'উপমোট — সম্পূরক করযোগ্য উৎস') }}</td>
+                    <td class="text-end er-tabular" [attr.data-label]="txt('Original', 'মূল')">
+                      {{ (diffSummary()?.supplementaryIncomeBefore ?? 0) | bdCurrency }}
+                    </td>
+                    <td class="text-end er-tabular" [attr.data-label]="txt('Revised (BDT)', 'সংশোধিত (টাকা)')">
+                      {{ (diffSummary()?.supplementaryIncomeAfter ?? 0) | bdCurrency }}
+                    </td>
+                    <td
+                      class="text-end er-tabular"
+                      [attr.data-label]="txt('Change', 'পার্থক্য')"
+                      [class.text-success]="(diffSummary()?.supplementaryIncomeDelta ?? 0) > 0"
+                      [class.text-danger]="(diffSummary()?.supplementaryIncomeDelta ?? 0) < 0"
+                    >
+                      {{ (diffSummary()?.supplementaryIncomeDelta ?? 0) > 0 ? '+' : '' }}{{ (diffSummary()?.supplementaryIncomeDelta ?? 0) | bdCurrency }}
+                    </td>
+                    <td class="er-ind-col-action"></td>
+                  </tr>
                   <tr class="er-ind-total-row fw-semibold">
-                    <td>{{ txt('Total Declared Income (7 Heads)', 'মোট ঘোষিত আয় (৭টি খাত)') }}</td>
+                    <td>{{ txt('Total Taxable Declared Income (Primary + Supplementary)', 'মোট করযোগ্য ঘোষিত আয় (প্রাথমিক + সম্পূরক)') }}</td>
                     <td class="text-end er-tabular" [attr.data-label]="txt('Original', 'মূল')">
                       {{ (diffSummary()?.totalIncomeBefore ?? 0) | bdCurrency }}
                     </td>
@@ -561,10 +712,52 @@
             </div>
 
             <h3 class="h6 fw-semibold mb-3">
-              {{ txt('Tax Credit, Rebate, Expenditure & Assets', 'কর ক্রেডিট, রেয়াত, ব্যয় ও পরিসম্পদ') }}
+              {{ txt('Tax Credit, Separate Disclosures, Rebate, Expenditure & Assets', 'কর ক্রেডিট, পৃথক ঘোষণা, রেয়াত, ব্যয় ও পরিসম্পদ') }}
             </h3>
             <div class="row g-3">
-              <div class="col-12 col-sm-6 col-lg-3">
+              <div class="col-12 col-sm-6 col-lg-4">
+                <label class="form-label small fw-medium" for="ind-am-exempt">
+                  {{ txt('Tax-Exempt Income (Separate)', 'কর অব্যাহতিপ্রাপ্ত আয় (পৃথক)') }}
+                </label>
+                <input
+                  id="ind-am-exempt"
+                  type="number"
+                  min="0"
+                  step="any"
+                  class="form-control text-end er-tabular"
+                  [class.is-invalid]="!!errors()['amended_exemptIncome']"
+                  [(ngModel)]="amendedExemptIncome"
+                  (ngModelChange)="markFormChanged()"
+                >
+                <div class="form-text small">
+                  {{ txt('Excluded from taxable declared income total.', 'করযোগ্য ঘোষিত আয়ের মোটে যুক্ত হয় না।') }}
+                </div>
+                @if (errors()['amended_exemptIncome']) {
+                  <div class="invalid-feedback d-block">{{ errors()['amended_exemptIncome'] }}</div>
+                }
+              </div>
+              <div class="col-12 col-sm-6 col-lg-4">
+                <label class="form-label small fw-medium" for="ind-am-foreign-tax">
+                  {{ txt('Foreign Tax Paid (Separate from TDS)', 'বিদেশে পরিশোধিত কর (টিডিএস থেকে পৃথক)') }}
+                </label>
+                <input
+                  id="ind-am-foreign-tax"
+                  type="number"
+                  min="0"
+                  step="any"
+                  class="form-control text-end er-tabular"
+                  [class.is-invalid]="!!errors()['amended_foreignTaxPaid']"
+                  [(ngModel)]="amendedForeignTaxPaid"
+                  (ngModelChange)="markFormChanged()"
+                >
+                <div class="form-text small">
+                  {{ txt('Tracked separately from domestic source tax / TDS.', 'দেশীয় উৎস কর / টিডিএস থেকে পৃথক রাখা হয়।') }}
+                </div>
+                @if (errors()['amended_foreignTaxPaid']) {
+                  <div class="invalid-feedback d-block">{{ errors()['amended_foreignTaxPaid'] }}</div>
+                }
+              </div>
+              <div class="col-12 col-sm-6 col-lg-4">
                 <label class="form-label small fw-medium" for="ind-am-tds">
                   {{ txt('Source Tax / TDS Claimed', 'উৎস কর / টিডিএস দাবি') }}
                 </label>
@@ -582,7 +775,7 @@
                   <div class="invalid-feedback">{{ errors()['amended_sourceTaxTds'] }}</div>
                 }
               </div>
-              <div class="col-12 col-sm-6 col-lg-3">
+              <div class="col-12 col-sm-6 col-lg-4">
                 <label class="form-label small fw-medium" for="ind-am-rebate">
                   {{ txt('Rebate / Investment Base', 'কর রেয়াত / বিনিয়োগ ভিত্তি') }}
                 </label>
@@ -600,7 +793,7 @@
                   <div class="invalid-feedback">{{ errors()['amended_investmentRebateBase'] }}</div>
                 }
               </div>
-              <div class="col-12 col-sm-6 col-lg-3">
+              <div class="col-12 col-sm-6 col-lg-4">
                 <label class="form-label small fw-medium" for="ind-am-exp">
                   {{ txt('Declared Expenditure', 'ঘোষিত মোট ব্যয়') }}
                 </label>
@@ -618,7 +811,7 @@
                   <div class="invalid-feedback">{{ errors()['amended_expenditureTotal'] }}</div>
                 }
               </div>
-              <div class="col-12 col-sm-6 col-lg-3">
+              <div class="col-12 col-sm-6 col-lg-4">
                 <label class="form-label small fw-medium" for="ind-am-assets">
                   {{ txt('Net Assets / Wealth', 'নিট পরিসম্পদ') }}
                 </label>
@@ -734,6 +927,54 @@
                       </tr>
                     }
                   </tbody>
+                  <tfoot>
+                    <tr class="er-ind-total-row fw-semibold" data-er-rev-taxable-total-row>
+                      <td>{{ txt('Total Taxable Declared Income (Primary + Supplementary)', 'মোট করযোগ্য ঘোষিত আয় (প্রাথমিক + সম্পূরক)') }}</td>
+                      <td class="text-end er-tabular" [attr.data-label]="txt('Before (Original)', 'পূর্বে (মূল)')">
+                        {{ diff.totalIncomeBefore | bdCurrency }}
+                      </td>
+                      <td class="text-end er-tabular" [attr.data-label]="txt('After (Revised)', 'পরে (সংশোধিত)')">
+                        {{ diff.totalIncomeAfter | bdCurrency }}
+                      </td>
+                      <td
+                        class="text-end er-tabular"
+                        [attr.data-label]="txt('Delta', 'পার্থক্য')"
+                        [class.text-success]="diff.totalIncomeDelta > 0"
+                        [class.text-danger]="diff.totalIncomeDelta < 0"
+                      >
+                        {{ diff.totalIncomeDelta > 0 ? '+' : '' }}{{ diff.totalIncomeDelta | bdCurrency }}
+                      </td>
+                      <td class="text-center" [attr.data-label]="txt('Status', 'অবস্থা')">
+                        <er-status-badge
+                          [label]="diff.totalIncomeDelta !== 0 ? txt('Changed', 'পরিবর্তিত') : txt('Unchanged', 'অপরিবর্তিত')"
+                          [variant]="diff.totalIncomeDelta !== 0 ? 'info' : 'neutral'"
+                        />
+                      </td>
+                    </tr>
+                    <tr class="table-light fw-medium" data-er-rev-exempt-total-row>
+                      <td>{{ txt('Tax-Exempt Income (Separate — Not in Taxable Total)', 'কর অব্যাহতিপ্রাপ্ত আয় (পৃথক)') }}</td>
+                      <td class="text-end er-tabular" [attr.data-label]="txt('Before (Original)', 'পূর্বে (মূল)')">
+                        {{ diff.exemptIncomeBefore | bdCurrency }}
+                      </td>
+                      <td class="text-end er-tabular" [attr.data-label]="txt('After (Revised)', 'পরে (সংশোধিত)')">
+                        {{ diff.exemptIncomeAfter | bdCurrency }}
+                      </td>
+                      <td
+                        class="text-end er-tabular"
+                        [attr.data-label]="txt('Delta', 'পার্থক্য')"
+                        [class.text-success]="diff.exemptIncomeDelta > 0"
+                        [class.text-danger]="diff.exemptIncomeDelta < 0"
+                      >
+                        {{ diff.exemptIncomeDelta > 0 ? '+' : '' }}{{ diff.exemptIncomeDelta | bdCurrency }}
+                      </td>
+                      <td class="text-center" [attr.data-label]="txt('Status', 'অবস্থা')">
+                        <er-status-badge
+                          [label]="diff.exemptIncomeDelta !== 0 ? txt('Changed', 'পরিবর্তিত') : txt('Unchanged', 'অপরিবর্তিত')"
+                          [variant]="diff.exemptIncomeDelta !== 0 ? 'info' : 'neutral'"
+                        />
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             }

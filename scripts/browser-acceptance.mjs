@@ -4009,6 +4009,155 @@ try {
   assert.deepEqual(simErrors, [], 'No pageerrors across Suite 20 simulated payment E2E checks');
   await simCtx.close();
 
+  // 21. Individual Revised Return — Supplementary Taxable Sources (Firm 40k -> 80k), Separate Foreign Tax Paid & Tax-Exempt Income
+  const supCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const supPage = await supCtx.newPage();
+  const supErrors = [];
+  supPage.on('pageerror', (error) => supErrors.push(error.message));
+
+  await supPage.addInitScript(() => {
+    if (localStorage.getItem('__suite21_seeded') === '1') {
+      return;
+    }
+    localStorage.setItem('__suite21_seeded', '1');
+    const nowIso = new Date().toISOString();
+    localStorage.setItem('ereturn-account-session-v1', JSON.stringify({
+      version: 1,
+      accountType: 'individual',
+      taxpayerName: 'Kamrul Hasan',
+      taxpayerTin: '667788990011',
+      updatedAtIso: nowIso,
+    }));
+    const origKey = 'individual-regular::667788990011::2026-2027::orig-sup-01';
+    localStorage.setItem('ereturn-simulated-payment-v1', JSON.stringify({
+      version: 1,
+      records: {
+        [origKey]: {
+          key: origKey,
+          context: 'individual-regular',
+          entityId: '667788990011',
+          entityName: 'Kamrul Hasan',
+          assessmentYear: '2026-2027',
+          returnId: 'orig-sup-01',
+          currency: 'BDT',
+          amountDue: 10500,
+          settledAmount: 10500,
+          method: 'Card',
+          transactionId: 'SIM-PAY-SUP-ORIG',
+          paymentOutcome: 'success',
+          paymentAtIso: nowIso,
+          settledAmountFingerprint: 'BDT:10500.00',
+          submissionStatus: 'submitted',
+          submissionRef: 'SIM-SUB-SUP-ORIG',
+          submittedAtIso: nowIso,
+          immutableOriginalSnapshot: {
+            assessment: {
+              year: '2026-2027',
+              taxpayerName: 'Kamrul Hasan',
+              tin: '667788990011',
+              resident: 'Resident',
+              taxable: 'Yes',
+              exempt: 'Yes',
+              heads: ['employment'],
+              firm: true,
+              foreign: true,
+            },
+            entries: {
+              employment: [{ basicSalary: 600000, tds: 1000 }],
+              firm: [{ firmName: 'Delta Partners', shareOfIncome: 40000, tds: 500 }],
+              foreign: [{ country: 'United Kingdom', grossForeignIncome: 50000, foreignTaxPaid: 6000 }],
+              exempt: [{ type: 'Income from Old Home', grossIncome: 25000, relatedExpenses: 5000 }],
+            },
+            payment: {
+              taxRegular: 12000,
+            },
+          },
+          attempts: [],
+          updatedAtIso: nowIso,
+        },
+      },
+    }));
+  });
+
+  await supPage.goto(base + 'revised-return?year=2026-2027&tin=667788990011&origKey=' + encodeURIComponent('individual-regular::667788990011::2026-2027::orig-sup-01'));
+  await supPage.locator('#ind-orig-sup-firm').waitFor();
+  assert.equal(await supPage.locator('#ind-orig-sup-firm').inputValue(), '40000', 'Step 1 hydrates original Firm income');
+  assert.equal(await supPage.locator('#ind-orig-sup-foreign').inputValue(), '50000', 'Step 1 hydrates original Foreign income');
+  assert.equal(await supPage.locator('#ind-orig-exempt').inputValue(), '20000', 'Step 1 hydrates separate Tax-Exempt income');
+  assert.equal(await supPage.locator('#ind-orig-foreign-tax').inputValue(), '6000', 'Step 1 hydrates separate Foreign Tax Paid');
+  assert.equal(await supPage.locator('#ind-orig-tds').inputValue(), '1500', 'Step 1 keeps domestic TDS separate from Foreign Tax Paid');
+
+  await supPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+  await supPage.locator('#ind-rev-reason').waitFor();
+  await supPage.locator('#ind-rev-reason').fill('Revised Partner of a Firm share, foreign tax paid, and old-home exempt net income.');
+  await supPage.getByRole('button', { name: /Save Draft/i }).click();
+  await supPage.waitForTimeout(80);
+
+  // Open linked rvr-* copy and edit Firm (40,000 -> 80,000), Foreign Tax Paid (6,000 -> 8,500), Exempt (25k-5k -> 35k-5k = 30k), taxRegular (12,000 -> 15,000)
+  await supPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await supPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await supPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await supPage.locator('[data-act="r-income"][data-id="firm"]').click();
+  await supPage.locator('[data-rbind="entries.firm.0.shareOfIncome"]').fill('80000');
+  await supPage.locator('[data-rbind="entries.firm.0.shareOfIncome"]').dispatchEvent('change');
+  await supPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await supPage.locator('[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('8500');
+  await supPage.locator('[data-rbind="entries.foreign.0.foreignTaxPaid"]').dispatchEvent('change');
+  await supPage.locator('[data-act="r-income"][data-id="exempt"]').click();
+  await supPage.locator('[data-rbind="entries.exempt.0.grossIncome"]').fill('35000');
+  await supPage.locator('[data-rbind="entries.exempt.0.grossIncome"]').dispatchEvent('change');
+  await supPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await supPage.locator('[data-rbind="payment.taxRegular"]').fill('15000');
+  await supPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
+  await supPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  await supPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await supPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
+
+  await supPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(await supPage.locator('input[aria-label="Partner of a Firm revised amount"]').inputValue(), '80000', 'Auto-refresh loads updated Firm 80,000');
+  assert.equal(await supPage.locator('#ind-am-foreign-tax').inputValue(), '8500', 'Auto-refresh loads updated Foreign Tax Paid 8,500');
+  assert.equal(await supPage.locator('#ind-am-exempt').inputValue(), '30000', 'Auto-refresh loads updated Tax-Exempt income 30,000');
+  assert.equal(await supPage.locator('#ind-am-tds').inputValue(), '1500', 'Domestic TDS remains unchanged at 1,500');
+  await supPage.reload();
+  await supPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(await supPage.locator('input[aria-label="Partner of a Firm revised amount"]').inputValue(), '80000', 'Updated Firm amount persists across reload');
+
+  await supPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await supPage.locator('[data-er-rev-taxable-total-row]').waitFor();
+  const taxableFooterText = await supPage.locator('[data-er-rev-taxable-total-row]').innerText();
+  const exemptFooterText = await supPage.locator('[data-er-rev-exempt-total-row]').innerText();
+  assert.match(taxableFooterText, /6,90,000.*7,30,000.*\+.*40,000/, 'Taxable declared total goes 6,90,000 -> 7,30,000 (+40,000) excluding Exempt');
+  assert.match(exemptFooterText, /20,000.*30,000.*\+.*10,000/, 'Exempt income stays separate 20k -> 30k (+10k)');
+  assert.match(await supPage.locator('[data-er-rev-additional-due]').innerText(), /3,000/, 'Additional payable derives exact 3,000 (13,500 - 10,500)');
+
+  // Settle additional 3,000 -> edit linked copy taxRegular to 16,000 -> verify mutable revision settlement invalidates cleanly while original remains intact
+  await supPage.locator('[data-er-rev-sim-payment-btn]').click();
+  const supPayDlg = supPage.locator('er-simulated-payment-dialog [role="dialog"]');
+  await supPayDlg.waitFor();
+  await supPayDlg.getByRole('button', { name: /Simulate Payment Success/i }).click();
+  await supPayDlg.getByRole('button', { name: /Close/i }).first().click();
+  await supPage.getByRole('button', { name: /Edit Draft/i }).click();
+  await supPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await supPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await supPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await supPage.locator('[data-rbind="payment.taxRegular"]').fill('16000');
+  await supPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
+  await supPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  await supPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await supPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
+  await supPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await supPage.locator('[data-er-rev-settlement-card]').waitFor();
+  assert.match(await supPage.locator('[data-er-rev-additional-due]').innerText(), /4,000/, 'Additional payable updates to 4,000 (14,500 - 10,500)');
+  const supStoreCheck = await supPage.evaluate(() => JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}'));
+  const origSupRec = Object.values(supStoreCheck.records || {}).find((r) => r.returnId === 'orig-sup-01');
+  const revSupRec = Object.values(supStoreCheck.records || {}).find((r) => r.context === 'individual-revised' && r.entityId === '667788990011');
+  assert.equal(origSupRec?.submissionStatus, 'submitted', 'Original submitted status stays intact');
+  assert.equal(origSupRec?.settledAmount, 10500, 'Original settled amount stays intact at 10,500');
+  assert.equal(revSupRec?.paymentOutcome, 'none', 'Stale mutable revision settlement invalidates to none when due changes');
+
+  assert.deepEqual(supErrors, [], 'No pageerrors across Suite 21 supplementary revised-return E2E checks');
+  await supCtx.close();
+
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {
   await browser?.close();

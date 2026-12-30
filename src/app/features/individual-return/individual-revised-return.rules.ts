@@ -31,6 +31,29 @@ export const INDIVIDUAL_INCOME_HEAD_DEFS: readonly IndividualIncomeHeadDef[] = [
 
 export type IndividualHeadAmounts = Readonly<Record<IndividualIncomeHeadKey, number>>;
 
+export type IndividualSupplementaryHeadKey =
+  | 'firm'
+  | 'aop'
+  | 'spouseMinor'
+  | 'foreign'
+  | 'voluntary';
+
+export interface IndividualSupplementaryHeadDef {
+  readonly key: IndividualSupplementaryHeadKey;
+  readonly labelEn: string;
+  readonly labelBn: string;
+}
+
+export const INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS: readonly IndividualSupplementaryHeadDef[] = [
+  { key: 'firm', labelEn: 'Partner of a Firm', labelBn: 'ফার্মের অংশীদার হতে আয়' },
+  { key: 'aop', labelEn: 'Member of an AoP', labelBn: 'সংঘের (AoP) সদস্য হতে আয়' },
+  { key: 'spouseMinor', labelEn: 'Spouse / Minor Children Income', labelBn: 'স্বামী/স্ত্রী ও অপ্রাপ্তবয়স্ক সন্তানের আয়' },
+  { key: 'foreign', labelEn: 'Foreign Income', labelBn: 'বিদেশি আয়' },
+  { key: 'voluntary', labelEn: 'Voluntary Disclosure', labelBn: 'স্বেচ্ছায় ঘোষণা' },
+];
+
+export type IndividualSupplementaryAmounts = Readonly<Record<IndividualSupplementaryHeadKey, number>>;
+
 export interface OriginalIndividualReturnRecord {
   readonly id: string;
   readonly assessmentYear: string;
@@ -42,6 +65,9 @@ export interface OriginalIndividualReturnRecord {
   readonly sourceContextKey?: string;
   readonly sourceSnapshot?: Readonly<Record<string, unknown>>;
   readonly heads: IndividualHeadAmounts;
+  readonly supplementaryHeads?: IndividualSupplementaryAmounts;
+  readonly exemptIncome?: number;
+  readonly foreignTaxPaid?: number;
   readonly sourceTaxTds: number;
   readonly investmentRebateBase: number;
   readonly expenditureTotal: number;
@@ -57,6 +83,9 @@ export interface IndividualRevisionDraft {
   readonly originalSubmissionRef?: string;
   readonly reason: string;
   readonly amendedHeads: IndividualHeadAmounts;
+  readonly amendedSupplementaryHeads?: IndividualSupplementaryAmounts;
+  readonly amendedExemptIncome?: number;
+  readonly amendedForeignTaxPaid?: number;
   readonly amendedSourceTaxTds: number;
   readonly amendedInvestmentRebateBase: number;
   readonly amendedExpenditureTotal: number;
@@ -90,9 +119,18 @@ export interface RevisionFieldDiff {
 
 export interface RevisionDiffSummary {
   readonly rows: readonly RevisionFieldDiff[];
+  readonly primaryIncomeBefore: number;
+  readonly primaryIncomeAfter: number;
+  readonly primaryIncomeDelta: number;
+  readonly supplementaryIncomeBefore: number;
+  readonly supplementaryIncomeAfter: number;
+  readonly supplementaryIncomeDelta: number;
   readonly totalIncomeBefore: number;
   readonly totalIncomeAfter: number;
   readonly totalIncomeDelta: number;
+  readonly exemptIncomeBefore: number;
+  readonly exemptIncomeAfter: number;
+  readonly exemptIncomeDelta: number;
   readonly changedCount: number;
 }
 
@@ -111,6 +149,48 @@ export function createZeroIndividualHeads(): IndividualHeadAmounts {
     financialAssets: 0,
     otherSources: 0,
   };
+}
+
+export function createZeroIndividualSupplementaryHeads(): IndividualSupplementaryAmounts {
+  return {
+    firm: 0,
+    aop: 0,
+    spouseMinor: 0,
+    foreign: 0,
+    voluntary: 0,
+  };
+}
+
+export function normalizeSupplementaryHeads(
+  raw?: Partial<Record<IndividualSupplementaryHeadKey, unknown>> | null,
+): IndividualSupplementaryAmounts {
+  const base: Record<IndividualSupplementaryHeadKey, number> = {
+    ...createZeroIndividualSupplementaryHeads(),
+  };
+  if (!raw || typeof raw !== 'object') {
+    return base;
+  }
+  for (const def of INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS) {
+    const val = sanitizeAmount(raw[def.key]);
+    base[def.key] = Number.isFinite(val) ? val : 0;
+  }
+  return base;
+}
+
+export function sumSupplementaryHeads(
+  heads?: Partial<Record<IndividualSupplementaryHeadKey, unknown>> | null,
+): number {
+  if (!heads || typeof heads !== 'object') {
+    return 0;
+  }
+  let total = 0;
+  for (const def of INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS) {
+    const val = sanitizeAmount(heads[def.key]);
+    if (Number.isFinite(val)) {
+      total += val;
+    }
+  }
+  return Object.is(total, -0) ? 0 : total;
 }
 
 export function makeIndividualRevisionKey(taxpayerTin: string, assessmentYear: string): string {
@@ -213,6 +293,18 @@ export function validateIndividualOriginalRecord(
         : `${def.labelEn} must be a non-negative number.`;
     }
   }
+  for (const def of INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS) {
+    const val = record.supplementaryHeads ? record.supplementaryHeads[def.key] : 0;
+    if (!Number.isFinite(val) || val < 0) {
+      errors[`orig_${def.key}`] = `${def.labelEn} must be a non-negative number.`;
+    }
+  }
+  if (record.exemptIncome !== undefined && (!Number.isFinite(record.exemptIncome) || record.exemptIncome < 0)) {
+    errors['orig_exemptIncome'] = 'Tax-exempt income must be a non-negative number.';
+  }
+  if (record.foreignTaxPaid !== undefined && (!Number.isFinite(record.foreignTaxPaid) || record.foreignTaxPaid < 0)) {
+    errors['orig_foreignTaxPaid'] = 'Foreign tax paid must be a non-negative number.';
+  }
   if (!Number.isFinite(record.sourceTaxTds) || record.sourceTaxTds < 0) {
     errors['orig_sourceTaxTds'] = 'Source tax (TDS) must be a non-negative number.';
   }
@@ -233,12 +325,18 @@ export function createRevisionDraftFromOriginal(
   now = new Date(),
 ): IndividualRevisionDraft {
   const cleanTin = original.taxpayerTin.replace(/\D/g, '');
+  const supplementaryHeads = normalizeSupplementaryHeads(original.supplementaryHeads);
+  const exemptIncome = Number.isFinite(original.exemptIncome) ? Math.max(0, original.exemptIncome!) : 0;
+  const foreignTaxPaid = Number.isFinite(original.foreignTaxPaid) ? Math.max(0, original.foreignTaxPaid!) : 0;
   const clonedOriginal: OriginalIndividualReturnRecord = {
     ...original,
     taxpayerName: original.taxpayerName.trim(),
     taxpayerTin: cleanTin,
     originalReturnRef: original.originalReturnRef.trim(),
     heads: { ...original.heads },
+    supplementaryHeads,
+    exemptIncome,
+    foreignTaxPaid,
   };
   return {
     key: makeNewRevisionDraftKey(cleanTin, clonedOriginal.assessmentYear),
@@ -246,6 +344,9 @@ export function createRevisionDraftFromOriginal(
     original: clonedOriginal,
     reason: '',
     amendedHeads: { ...clonedOriginal.heads },
+    amendedSupplementaryHeads: { ...supplementaryHeads },
+    amendedExemptIncome: exemptIncome,
+    amendedForeignTaxPaid: foreignTaxPaid,
     amendedSourceTaxTds: clonedOriginal.sourceTaxTds,
     amendedInvestmentRebateBase: clonedOriginal.investmentRebateBase,
     amendedExpenditureTotal: clonedOriginal.expenditureTotal,
@@ -273,6 +374,24 @@ export function validateIndividualRevisionDraft(
         ? `${def.labelEn} must be a valid number (negative values represent a loss).`
         : `${def.labelEn} must be a non-negative number.`;
     }
+  }
+  for (const def of INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS) {
+    const val = draft.amendedSupplementaryHeads ? draft.amendedSupplementaryHeads[def.key] : 0;
+    if (!Number.isFinite(val) || val < 0) {
+      errors[`amended_${def.key}`] = `${def.labelEn} must be a non-negative number.`;
+    }
+  }
+  if (
+    draft.amendedExemptIncome !== undefined &&
+    (!Number.isFinite(draft.amendedExemptIncome) || draft.amendedExemptIncome < 0)
+  ) {
+    errors['amended_exemptIncome'] = 'Tax-exempt income must be a non-negative number.';
+  }
+  if (
+    draft.amendedForeignTaxPaid !== undefined &&
+    (!Number.isFinite(draft.amendedForeignTaxPaid) || draft.amendedForeignTaxPaid < 0)
+  ) {
+    errors['amended_foreignTaxPaid'] = 'Foreign tax paid must be a non-negative number.';
   }
   if (!Number.isFinite(draft.amendedSourceTaxTds) || draft.amendedSourceTaxTds < 0) {
     errors['amended_sourceTaxTds'] = 'Source tax (TDS) must be a non-negative number.';
@@ -307,7 +426,43 @@ export function computeRevisionDiff(draft: IndividualRevisionDraft): RevisionDif
     });
   }
 
+  const origSup = normalizeSupplementaryHeads(draft.original.supplementaryHeads);
+  const amendedSup = normalizeSupplementaryHeads(draft.amendedSupplementaryHeads);
+  for (const def of INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS) {
+    const before = origSup[def.key];
+    const after = amendedSup[def.key];
+    const delta = after - before;
+    rows.push({
+      id: def.key,
+      labelEn: def.labelEn,
+      labelBn: def.labelBn,
+      before,
+      after,
+      delta,
+      changed: delta !== 0,
+    });
+  }
+
+  const exemptIncomeBefore = Number.isFinite(draft.original.exemptIncome) ? Math.max(0, draft.original.exemptIncome!) : 0;
+  const exemptIncomeAfter = Number.isFinite(draft.amendedExemptIncome) ? Math.max(0, draft.amendedExemptIncome!) : 0;
+  const foreignTaxBefore = Number.isFinite(draft.original.foreignTaxPaid) ? Math.max(0, draft.original.foreignTaxPaid!) : 0;
+  const foreignTaxAfter = Number.isFinite(draft.amendedForeignTaxPaid) ? Math.max(0, draft.amendedForeignTaxPaid!) : 0;
+
   const extras: readonly { id: string; labelEn: string; labelBn: string; before: number; after: number }[] = [
+    {
+      id: 'exemptIncome',
+      labelEn: 'Tax-exempt income (separate from taxable total)',
+      labelBn: 'কর অব্যাহতিপ্রাপ্ত আয় (করযোগ্য মোট থেকে পৃথক)',
+      before: exemptIncomeBefore,
+      after: exemptIncomeAfter,
+    },
+    {
+      id: 'foreignTaxPaid',
+      labelEn: 'Foreign tax paid (separate from domestic TDS)',
+      labelBn: 'বিদেশে পরিশোধিত কর (দেশীয় টিডিএস থেকে পৃথক)',
+      before: foreignTaxBefore,
+      after: foreignTaxAfter,
+    },
     {
       id: 'sourceTaxTds',
       labelEn: 'Source tax / TDS claimed (reference)',
@@ -351,15 +506,28 @@ export function computeRevisionDiff(draft: IndividualRevisionDraft): RevisionDif
     });
   }
 
-  const totalIncomeBefore = sumIndividualHeads(draft.original.heads);
-  const totalIncomeAfter = sumIndividualHeads(draft.amendedHeads);
+  const primaryIncomeBefore = sumIndividualHeads(draft.original.heads);
+  const primaryIncomeAfter = sumIndividualHeads(draft.amendedHeads);
+  const supplementaryIncomeBefore = sumSupplementaryHeads(origSup);
+  const supplementaryIncomeAfter = sumSupplementaryHeads(amendedSup);
+  const totalIncomeBefore = primaryIncomeBefore + supplementaryIncomeBefore;
+  const totalIncomeAfter = primaryIncomeAfter + supplementaryIncomeAfter;
   const changedCount = rows.filter((row) => row.changed).length;
 
   return {
     rows,
+    primaryIncomeBefore,
+    primaryIncomeAfter,
+    primaryIncomeDelta: primaryIncomeAfter - primaryIncomeBefore,
+    supplementaryIncomeBefore,
+    supplementaryIncomeAfter,
+    supplementaryIncomeDelta: supplementaryIncomeAfter - supplementaryIncomeBefore,
     totalIncomeBefore,
     totalIncomeAfter,
     totalIncomeDelta: totalIncomeAfter - totalIncomeBefore,
+    exemptIncomeBefore,
+    exemptIncomeAfter,
+    exemptIncomeDelta: exemptIncomeAfter - exemptIncomeBefore,
     changedCount,
   };
 }
@@ -680,6 +848,28 @@ export function computeRev10RentDraftAmount(item: Record<string, unknown>): numb
 }
 
 
+const REV10_EXEMPT_NET_CALC_TYPES = new Set<string>([
+  'Income from Old Home',
+  'Universal Pension Scheme',
+  'Other Exemption under 6th Schedule Part 1',
+  'Exemption by SRO',
+]);
+
+/**
+ * Mirrors Rev10 `rEntryGross('exempt', e)` 1:1.
+ */
+export function computeRev10ExemptDraftAmount(item: Record<string, unknown>): number {
+  const type = typeof item['type'] === 'string' && item['type'].trim() ? item['type'] : 'Foreign Remittance';
+  if (REV10_EXEMPT_NET_CALC_TYPES.has(type)) {
+    const grossKey = type === 'Universal Pension Scheme' ? 'grossInterest' : 'grossIncome';
+    if (hasNonEmptyInput(item[grossKey]) || hasNonEmptyInput(item['relatedExpenses'])) {
+      const net = safeNum(item[grossKey]) - safeNum(item['relatedExpenses']);
+      return Object.is(net, -0) ? 0 : net;
+    }
+  }
+  return safeNum(item['amount']);
+}
+
 export interface LocalIndividualRegularSummary {
   readonly contextKey: string;
   readonly assessmentYear: string;
@@ -690,6 +880,12 @@ export interface LocalIndividualRegularSummary {
   readonly signedHeads: IndividualHeadAmounts;
   /** Positive loss magnitudes recorded per head (0 when no loss entry exists). */
   readonly headLosses: IndividualHeadAmounts;
+  /** Active supplementary taxable heads (`firm`, `aop`, `spouseMinor`, Resident `foreign`, `voluntary`). */
+  readonly supplementaryHeads: IndividualSupplementaryAmounts;
+  /** Active tax-exempt income (`exempt === 'Yes'`), strictly separate from taxable heads. */
+  readonly exemptIncome: number;
+  /** Foreign tax paid reported under active Resident foreign income, kept separate from domestic TDS. */
+  readonly foreignTaxPaid: number;
   readonly tds: number;
   readonly investmentRebateBase: number;
   readonly expenditureTotal: number;
@@ -1081,12 +1277,18 @@ export function extractIndividualSummaryFromRegularContext(
     headLosses[def.key] = Object.is(lossTotal, -0) ? 0 : lossTotal;
   }
 
-  // Active supplementary individual heads (firm, aop, spouseMinor, foreign when Resident, voluntary)
-  // exclude their TDS when taxable === 'No' or when their toggle is unchecked.
+  // Active supplementary taxable heads (firm, aop, spouseMinor, foreign when Resident, voluntary)
+  // exclude their amounts and TDS when taxable === 'No' or when their toggle is unchecked.
+  const supplementaryHeads: Record<IndividualSupplementaryHeadKey, number> = {
+    ...createZeroIndividualSupplementaryHeads(),
+  };
+  let foreignTaxPaid = 0;
+  let exemptIncome = 0;
+  const assessmentObj = ctx.assessment as Record<string, unknown> | undefined;
+  const isNonResident = assessmentObj?.['resident'] === 'Non Resident';
+
   if (!isNonTaxable) {
-    const assessmentObj = ctx.assessment as Record<string, unknown> | undefined;
-    const isNonResident = assessmentObj?.['resident'] === 'Non Resident';
-    const activeSupplementaryHeads: Array<[string, boolean]> = [
+    const activeSupplementaryHeads: Array<[IndividualSupplementaryHeadKey, boolean]> = [
       ['firm', Boolean(assessmentObj?.['firm'])],
       ['aop', Boolean(assessmentObj?.['aop'])],
       ['spouseMinor', Boolean(assessmentObj?.['spouseMinor'])],
@@ -1096,12 +1298,48 @@ export function extractIndividualSummaryFromRegularContext(
     for (const [supKey, isEnabled] of activeSupplementaryHeads) {
       if (!isEnabled) continue;
       const list = Array.isArray(entries[supKey]) ? entries[supKey] : [];
+      let supTotal = 0;
       for (const item of list) {
         if (!item || typeof item !== 'object') continue;
+        let entryGross = 0;
+        if (supKey === 'firm' || supKey === 'aop') {
+          entryGross = safeNum(item['shareOfIncome']);
+        } else if (supKey === 'spouseMinor') {
+          entryGross = safeNum(item['amount']);
+        } else if (supKey === 'foreign') {
+          entryGross = safeNum(item['grossForeignIncome']);
+          const fxTax = safeNum(item['foreignTaxPaid']);
+          if (Number.isFinite(fxTax) && fxTax > 0) {
+            foreignTaxPaid += fxTax;
+          }
+        } else if (supKey === 'voluntary') {
+          entryGross = safeNum(item['amountDisclosed']);
+        }
+        if (Number.isFinite(entryGross)) {
+          supTotal += entryGross;
+        }
         const entryTds = computeRev10EntryCreditableTds(supKey, item);
         if (Number.isFinite(entryTds) && entryTds > 0) {
           tds += entryTds;
         }
+      }
+      supplementaryHeads[supKey] = Object.is(supTotal, -0) ? 0 : supTotal;
+    }
+  }
+
+  // Tax-exempt income (`exempt`) is gated strictly by assessment.exempt === 'Yes'
+  // (independent of assessment.taxable === 'No') and kept strictly separate from taxable totals.
+  if (assessmentObj?.['exempt'] === 'Yes') {
+    const exemptList = Array.isArray(entries['exempt']) ? entries['exempt'] : [];
+    for (const item of exemptList) {
+      if (!item || typeof item !== 'object') continue;
+      const exAmt = computeRev10ExemptDraftAmount(item);
+      if (Number.isFinite(exAmt)) {
+        exemptIncome += exAmt;
+      }
+      const entryTds = computeRev10EntryCreditableTds('exempt', item);
+      if (Number.isFinite(entryTds) && entryTds > 0) {
+        tds += entryTds;
       }
     }
   }
@@ -1155,6 +1393,9 @@ export function extractIndividualSummaryFromRegularContext(
     heads,
     signedHeads,
     headLosses,
+    supplementaryHeads,
+    exemptIncome: Object.is(exemptIncome, -0) ? 0 : exemptIncome,
+    foreignTaxPaid: Object.is(foreignTaxPaid, -0) ? 0 : foreignTaxPaid,
     tds: Object.is(tds, -0) ? 0 : tds,
     investmentRebateBase,
     expenditureTotal,
@@ -1172,6 +1413,51 @@ function summaryToRevisionHeads(summary: LocalIndividualRegularSummary): Individ
     financialAssets: summary.heads.financialAssets,
     otherSources: summary.heads.otherSources,
   };
+}
+
+function summaryToRevisionSupplementaryHeads(
+  summary: LocalIndividualRegularSummary,
+): IndividualSupplementaryAmounts {
+  return normalizeSupplementaryHeads(summary.supplementaryHeads);
+}
+
+export function hasLinkedRevisionCopySummaryChanged(
+  draft: IndividualRevisionDraft,
+  liveSummary: LocalIndividualRegularSummary,
+): boolean {
+  for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
+    const liveVal = isLossCapableHead(def.key)
+      ? liveSummary.signedHeads[def.key]
+      : liveSummary.heads[def.key];
+    const draftVal = Number.isFinite(draft.amendedHeads[def.key]) ? draft.amendedHeads[def.key] : 0;
+    if (liveVal !== draftVal) {
+      return true;
+    }
+  }
+  const draftSup = normalizeSupplementaryHeads(draft.amendedSupplementaryHeads);
+  const liveSup = normalizeSupplementaryHeads(liveSummary.supplementaryHeads);
+  for (const def of INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS) {
+    if (liveSup[def.key] !== draftSup[def.key]) {
+      return true;
+    }
+  }
+  const draftExempt = Number.isFinite(draft.amendedExemptIncome) ? draft.amendedExemptIncome! : 0;
+  if (liveSummary.exemptIncome !== draftExempt) {
+    return true;
+  }
+  const draftForeignTax = Number.isFinite(draft.amendedForeignTaxPaid) ? draft.amendedForeignTaxPaid! : 0;
+  if (liveSummary.foreignTaxPaid !== draftForeignTax) {
+    return true;
+  }
+  if (
+    liveSummary.tds !== draft.amendedSourceTaxTds ||
+    liveSummary.investmentRebateBase !== draft.amendedInvestmentRebateBase ||
+    liveSummary.expenditureTotal !== draft.amendedExpenditureTotal ||
+    liveSummary.netAssetsTotal !== draft.amendedNetAssetsTotal
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -1256,8 +1542,18 @@ export function createLinkedRevisionDraftFromLocal(
     const headsMismatch = INDIVIDUAL_INCOME_HEAD_DEFS.some(
       (def) => liveHeads[def.key] !== original.heads[def.key],
     );
+    const origSup = normalizeSupplementaryHeads(original.supplementaryHeads);
+    const liveSup = summaryToRevisionSupplementaryHeads(liveSummary);
+    const supplementaryMismatch = INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS.some(
+      (def) => liveSup[def.key] !== origSup[def.key],
+    );
+    const origExempt = Number.isFinite(original.exemptIncome) ? original.exemptIncome! : 0;
+    const origForeignTax = Number.isFinite(original.foreignTaxPaid) ? original.foreignTaxPaid! : 0;
     if (
       headsMismatch ||
+      supplementaryMismatch ||
+      liveSummary.exemptIncome !== origExempt ||
+      liveSummary.foreignTaxPaid !== origForeignTax ||
       liveSummary.tds !== original.sourceTaxTds ||
       liveSummary.investmentRebateBase !== original.investmentRebateBase ||
       liveSummary.expenditureTotal !== original.expenditureTotal ||
@@ -1368,6 +1664,9 @@ export function refreshLinkedRevisionFromCopy(
     const updated: IndividualRevisionDraft = {
       ...draft,
       amendedHeads: summaryToRevisionHeads(summary),
+      amendedSupplementaryHeads: summaryToRevisionSupplementaryHeads(summary),
+      amendedExemptIncome: summary.exemptIncome,
+      amendedForeignTaxPaid: summary.foreignTaxPaid,
       amendedSourceTaxTds: summary.tds,
       amendedInvestmentRebateBase: summary.investmentRebateBase,
       amendedExpenditureTotal: summary.expenditureTotal,
@@ -1717,6 +2016,9 @@ export function createLinkedRevisionDraftFromSubmittedOriginal(
       sourceContextKey: snapshotSourceKey,
       sourceSnapshot: snapshot,
       heads: summaryToRevisionHeads(snapSummary),
+      supplementaryHeads: summaryToRevisionSupplementaryHeads(snapSummary),
+      exemptIncome: snapSummary.exemptIncome,
+      foreignTaxPaid: snapSummary.foreignTaxPaid,
       sourceTaxTds: snapSummary.tds,
       investmentRebateBase: snapSummary.investmentRebateBase,
       expenditureTotal: snapSummary.expenditureTotal,

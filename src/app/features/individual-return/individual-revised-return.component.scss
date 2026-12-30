@@ -24,8 +24,19 @@
     white-space: nowrap;
   }
 
-  tbody td {
+  tbody td,
+  tfoot td {
     border-color: var(--er-border);
+  }
+
+  tbody tr.er-ind-group-row th {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--er-ink-muted);
+    background: var(--er-bg-subtle);
+    border-top: 1px solid var(--er-border-strong);
+    border-bottom: 1px solid var(--er-border);
   }
 
   tbody tr.is-changed td {
@@ -36,7 +47,8 @@
     background: var(--er-primary-tint);
   }
 
-  tbody tr.er-ind-total-row td {
+  tbody tr.er-ind-total-row td,
+  tfoot tr.er-ind-total-row td {
     background: var(--er-bg-subtle);
     border-top: 1px solid var(--er-border-strong);
   }
@@ -130,13 +142,19 @@
       display: none;
     }
 
-    tbody {
+    tbody,
+    tfoot {
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    tbody tr {
+    tfoot {
+      margin-top: 10px;
+    }
+
+    tbody tr,
+    tfoot tr {
       position: relative;
       display: block;
       border: 1px solid var(--er-border);
@@ -145,17 +163,37 @@
       padding: 12px;
     }
 
+    tbody tr.er-ind-group-row {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 6px 2px 2px;
+
+      th {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--er-ink-muted);
+      }
+    }
+
     tbody tr.is-changed {
       background: var(--er-primary-soft);
       border-color: var(--er-info-border);
     }
 
-    tbody tr.er-ind-total-row {
+    tbody tr.er-ind-total-row,
+    tfoot tr.er-ind-total-row {
       background: var(--er-bg-subtle);
       border-color: var(--er-border-strong);
     }
 
-    tbody td {
+    tbody td,
+    tfoot td {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -166,7 +204,8 @@
       text-align: right;
     }
 
-    tbody td:first-child {
+    tbody td:first-child,
+    tfoot td:first-child {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -180,11 +219,13 @@
       border-bottom: 1px solid var(--er-border);
     }
 
-    tbody tr.er-ind-total-row td:first-child {
+    tbody tr.er-ind-total-row td:first-child,
+    tfoot tr td:first-child {
       padding-right: 0;
     }
 
-    tbody td[data-label]::before {
+    tbody td[data-label]::before,
+    tfoot td[data-label]::before {
       content: attr(data-label);
       font-size: 0.8125rem;
       font-weight: 500;

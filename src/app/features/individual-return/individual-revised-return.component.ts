@@ -30,15 +30,20 @@ import {
   computeRevisionDiff,
   createLinkedRevisionDraftFromSubmittedOriginal,
   createZeroIndividualHeads,
+  createZeroIndividualSupplementaryHeads,
   deleteIndividualRevisionDraft,
   extractIndividualSummaryFromRegularContext,
   extractRev10TaxPaymentSummary,
+  hasLinkedRevisionCopySummaryChanged,
   INDIVIDUAL_INCOME_HEAD_DEFS,
+  INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS,
   IndividualIncomeHeadKey,
   IndividualRevisionDraft,
+  IndividualSupplementaryHeadKey,
   isLinkedFullRevisionDraft,
   isLossCapableHead,
   loadIndividualRevisionDrafts,
+  normalizeSupplementaryHeads,
   OriginalIndividualReturnRecord,
   readLinkedRevisionCopyContext,
   refreshLinkedRevisionFromCopy,
@@ -46,6 +51,7 @@ import {
   sanitizeAmount,
   saveIndividualRevisionDraft,
   sumIndividualHeads,
+  sumSupplementaryHeads,
   validateIndividualOriginalRecord,
   validateIndividualRevisionDraft,
 } from './individual-revised-return.rules';
@@ -82,6 +88,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
 
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly headDefs = INDIVIDUAL_INCOME_HEAD_DEFS;
+  protected readonly supplementaryDefs = INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS;
   protected readonly isLossCapableHead = isLossCapableHead;
   protected readonly isLinkedFullRevisionDraft = isLinkedFullRevisionDraft;
 
@@ -255,6 +262,10 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected origSource: 'user-entered' | 'individual-local-draft' = 'user-entered';
   protected origSourceContextKey: string | null = null;
   protected origHeads: Record<IndividualIncomeHeadKey, string> = this.zeroHeadInputs();
+  protected origSupplementaryHeads: Record<IndividualSupplementaryHeadKey, string> =
+    this.zeroSupplementaryInputs();
+  protected origExemptIncome = '0';
+  protected origForeignTaxPaid = '0';
   protected origTds = '0';
   protected origRebate = '0';
   protected origExpenditure = '0';
@@ -281,6 +292,10 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   // Editable amended values (kept strictly separate from original snapshot)
   protected amendedReason = '';
   protected amendedHeads: Record<IndividualIncomeHeadKey, string> = this.zeroHeadInputs();
+  protected amendedSupplementaryHeads: Record<IndividualSupplementaryHeadKey, string> =
+    this.zeroSupplementaryInputs();
+  protected amendedExemptIncome = '0';
+  protected amendedForeignTaxPaid = '0';
   protected amendedTds = '0';
   protected amendedRebate = '0';
   protected amendedExpenditure = '0';
@@ -389,6 +404,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       ...base,
       reason: this.amendedReason,
       amendedHeads: parsedHeads,
+      amendedSupplementaryHeads: this.parseSupplementaryInputs(this.amendedSupplementaryHeads),
+      amendedExemptIncome: sanitizeAmount(this.amendedExemptIncome),
+      amendedForeignTaxPaid: sanitizeAmount(this.amendedForeignTaxPaid),
       amendedSourceTaxTds: sanitizeAmount(this.amendedTds),
       amendedInvestmentRebateBase: sanitizeAmount(this.amendedRebate),
       amendedExpenditureTotal: sanitizeAmount(this.amendedExpenditure),
@@ -405,7 +423,14 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected readonly totalOriginalFromForm = computed(() => {
     this.formVersion();
     const heads = this.parseHeadInputs(this.origHeads);
-    return sumIndividualHeads(heads);
+    const sup = this.parseSupplementaryInputs(this.origSupplementaryHeads);
+    return sumIndividualHeads(heads) + sumSupplementaryHeads(sup);
+  });
+
+  protected readonly totalOriginalExemptFromForm = computed(() => {
+    this.formVersion();
+    const val = sanitizeAmount(this.origExemptIncome);
+    return Number.isFinite(val) ? val : 0;
   });
 
   protected get lang(): 'en' | 'bn' {
@@ -422,6 +447,19 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       return key;
     }
     return this.lang === 'bn' ? def.labelBn : def.labelEn;
+  }
+
+  protected supplementaryLabel(key: IndividualSupplementaryHeadKey): string {
+    const def = this.supplementaryDefs.find((d) => d.key === key);
+    if (!def) {
+      return key;
+    }
+    return this.lang === 'bn' ? def.labelBn : def.labelEn;
+  }
+
+  protected diffDeltaFor(rowId: string): number {
+    const row = this.diffSummary()?.rows.find((r) => r.id === rowId);
+    return row?.delta ?? 0;
   }
 
   protected toggleLanguage(): void {
@@ -539,6 +577,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.origReturnRef = '';
     this.origFiledDate = '';
     this.origHeads = this.zeroHeadInputs();
+    this.origSupplementaryHeads = this.zeroSupplementaryInputs();
+    this.origExemptIncome = '0';
+    this.origForeignTaxPaid = '0';
     this.origTds = '0';
     this.origRebate = '0';
     this.origExpenditure = '0';
@@ -570,6 +611,11 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
           : (snapSummary.heads[def.key] ?? 0);
         this.origHeads[def.key] = String(val);
       }
+      for (const def of this.supplementaryDefs) {
+        this.origSupplementaryHeads[def.key] = String(snapSummary.supplementaryHeads[def.key] ?? 0);
+      }
+      this.origExemptIncome = String(snapSummary.exemptIncome ?? 0);
+      this.origForeignTaxPaid = String(snapSummary.foreignTaxPaid ?? 0);
       this.origTds = String(snapSummary.tds ?? 0);
       this.origRebate = String(snapSummary.investmentRebateBase ?? 0);
       this.origExpenditure = String(snapSummary.expenditureTotal ?? 0);
@@ -579,6 +625,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       this.origAssessmentYear = orig.assessmentYear;
       this.origTaxpayerName = orig.entityName;
       this.origTaxpayerTin = cleanTin;
+      this.origSupplementaryHeads = this.zeroSupplementaryInputs();
+      this.origExemptIncome = '0';
+      this.origForeignTaxPaid = '0';
       this.hydratedFromImmutableSnapshot.set(false);
     }
     this.origReturnRef = orig.submissionRef || `LOCAL-SUB-${orig.returnId}`;
@@ -642,6 +691,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       filedDate: this.origFiledDate,
       source: 'individual-local-draft',
       heads: this.parseHeadInputs(this.origHeads),
+      supplementaryHeads: this.parseSupplementaryInputs(this.origSupplementaryHeads),
+      exemptIncome: sanitizeAmount(this.origExemptIncome),
+      foreignTaxPaid: sanitizeAmount(this.origForeignTaxPaid),
       sourceTaxTds: sanitizeAmount(this.origTds),
       investmentRebateBase: sanitizeAmount(this.origRebate),
       expenditureTotal: sanitizeAmount(this.origExpenditure),
@@ -944,6 +996,12 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     for (const def of this.headDefs) {
       this.amendedHeads[def.key] = String(draft.amendedHeads[def.key] ?? 0);
     }
+    const normSup = normalizeSupplementaryHeads(draft.amendedSupplementaryHeads);
+    for (const def of this.supplementaryDefs) {
+      this.amendedSupplementaryHeads[def.key] = String(normSup[def.key] ?? 0);
+    }
+    this.amendedExemptIncome = String(draft.amendedExemptIncome ?? 0);
+    this.amendedForeignTaxPaid = String(draft.amendedForeignTaxPaid ?? 0);
     this.amendedTds = String(draft.amendedSourceTaxTds ?? 0);
     this.amendedRebate = String(draft.amendedInvestmentRebateBase ?? 0);
     this.amendedExpenditure = String(draft.amendedExpenditureTotal ?? 0);
@@ -962,6 +1020,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       ...base,
       reason: this.amendedReason,
       amendedHeads: this.parseHeadInputs(this.amendedHeads),
+      amendedSupplementaryHeads: this.parseSupplementaryInputs(this.amendedSupplementaryHeads),
+      amendedExemptIncome: sanitizeAmount(this.amendedExemptIncome),
+      amendedForeignTaxPaid: sanitizeAmount(this.amendedForeignTaxPaid),
       amendedSourceTaxTds: sanitizeAmount(this.amendedTds),
       amendedInvestmentRebateBase: sanitizeAmount(this.amendedRebate),
       amendedExpenditureTotal: sanitizeAmount(this.amendedExpenditure),
@@ -977,6 +1038,16 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     return result;
   }
 
+  private parseSupplementaryInputs(
+    source: Record<IndividualSupplementaryHeadKey, string>,
+  ): Record<IndividualSupplementaryHeadKey, number> {
+    const result = { ...createZeroIndividualSupplementaryHeads() };
+    for (const def of this.supplementaryDefs) {
+      result[def.key] = sanitizeAmount(source[def.key]);
+    }
+    return result;
+  }
+
   private zeroHeadInputs(): Record<IndividualIncomeHeadKey, string> {
     return {
       employment: '0',
@@ -986,6 +1057,16 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       capitalGain: '0',
       financialAssets: '0',
       otherSources: '0',
+    };
+  }
+
+  private zeroSupplementaryInputs(): Record<IndividualSupplementaryHeadKey, string> {
+    return {
+      firm: '0',
+      aop: '0',
+      spouseMinor: '0',
+      foreign: '0',
+      voluntary: '0',
     };
   }
 
@@ -1208,30 +1289,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
         return;
       }
       if (decision.mode === 'existing-revision' && decision.draft) {
-        const existing = decision.draft;
-        let active = existing;
-        if (isLinkedFullRevisionDraft(existing) && existing.revisionContextKey) {
-          const copyCtx = readLinkedRevisionCopyContext(window.localStorage, existing.revisionContextKey);
-          if (copyCtx) {
-            const live = extractIndividualSummaryFromRegularContext(existing.revisionContextKey, copyCtx);
-            const changed =
-              this.headDefs.some((d) => {
-                const val = isLossCapableHead(d.key) ? live.signedHeads[d.key] : live.heads[d.key];
-                return val !== existing.amendedHeads[d.key];
-              }) ||
-              live.tds !== existing.amendedSourceTaxTds ||
-              live.investmentRebateBase !== existing.amendedInvestmentRebateBase ||
-              live.expenditureTotal !== existing.amendedExpenditureTotal ||
-              live.netAssetsTotal !== existing.amendedNetAssetsTotal;
-            if (changed) {
-              const refreshed = refreshLinkedRevisionFromCopy(window.localStorage, existing);
-              if (refreshed.ok) {
-                active = refreshed.draft;
-                this.savedDrafts.set(this.readSavedDrafts());
-              }
-            }
-          }
-        }
+        let active = this.syncLinkedDraftWithCopy(decision.draft);
         this.loadDraftIntoEditor(active, false);
         this.syncStaleRevisionSettlementIfNeeded();
         this.step.set(active.status === 'review-confirmed' ? 'confirmed' : 'edit');
@@ -1249,6 +1307,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
         );
         if (matchingDraft) {
           this.loadDraftIntoEditor(matchingDraft, false);
+          this.syncStaleRevisionSettlementIfNeeded();
           this.step.set(matchingDraft.status === 'review-confirmed' ? 'confirmed' : 'edit');
           return;
         }
@@ -1268,5 +1327,29 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     } catch {
       // Ignore malformed query string
     }
+  }
+
+  private syncLinkedDraftWithCopy(existing: IndividualRevisionDraft): IndividualRevisionDraft {
+    if (!isLinkedFullRevisionDraft(existing) || !existing.revisionContextKey) {
+      return existing;
+    }
+    const copyCtx = readLinkedRevisionCopyContext(window.localStorage, existing.revisionContextKey);
+    if (!copyCtx) {
+      return existing;
+    }
+    const copyUpdatedAt = typeof copyCtx['updatedAt'] === 'string' ? copyCtx['updatedAt'] : '';
+    if (copyUpdatedAt && existing.savedAtIso && copyUpdatedAt <= existing.savedAtIso) {
+      return existing;
+    }
+    const live = extractIndividualSummaryFromRegularContext(existing.revisionContextKey, copyCtx);
+    if (!hasLinkedRevisionCopySummaryChanged(existing, live)) {
+      return existing;
+    }
+    const refreshed = refreshLinkedRevisionFromCopy(window.localStorage, existing);
+    if (!refreshed.ok) {
+      return existing;
+    }
+    this.savedDrafts.set(this.readSavedDrafts());
+    return refreshed.draft;
   }
 }
