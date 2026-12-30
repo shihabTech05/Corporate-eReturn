@@ -996,11 +996,18 @@ export function extractIndividualSummaryFromRegularContext(
           safeNum(item['medicalAllowance']) +
           safeNum(item['conveyanceAllowance']) +
           safeNum(item['festivalBonus']) +
+          safeNum(item['banglaNewYearAllowance']) +
           safeNum(item['salaryParticularsAmount']) +
           allowanceTotal +
           nonCashTotal;
-        rawEntryTotal =
-          empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
+        if (item['type'] === 'Salary Subject to Reduced Tax Rate' && empTotal === 0) {
+          rawEntryTotal = Math.max(0, safeNum(item['taxableIncome']) + safeNum(item['exemptIncome']));
+        } else {
+          rawEntryTotal =
+            empTotal > 0
+              ? empTotal
+              : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
+        }
       } else if (def.key === 'rent') {
         rawEntryTotal = computeRev10RentDraftAmount(item);
       } else if (def.key === 'agriculture') {

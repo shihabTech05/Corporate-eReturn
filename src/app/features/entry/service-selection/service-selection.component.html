@@ -109,6 +109,14 @@
       } @else if (businessState.selectedBusiness(); as active) {
         <div class="er-dash-meta d-flex flex-wrap align-items-center gap-2" data-er-company-meta>
           <span class="fw-semibold text-dark">{{ active.name }}</span>
+          @if (accountSession.activeCompanyTin(); as companyTin) {
+            <span aria-hidden="true">·</span>
+            <span class="er-tabular" data-er-company-tin>Company TIN {{ companyTin }}</span>
+          }
+          @if (accountSession.activeDirectorTin(); as directorTin) {
+            <span aria-hidden="true">·</span>
+            <span class="er-tabular" data-er-director-tin>Director TIN {{ directorTin }}</span>
+          }
           <span aria-hidden="true">·</span>
           <span>{{ primaryCategory() }}</span>
           <span aria-hidden="true">·</span>

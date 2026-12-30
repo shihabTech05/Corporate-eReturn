@@ -106,7 +106,7 @@
                         {{ txt('Ref:', 'রেফারেন্স:') }}
                         <span class="text-dark fw-medium">{{ item.original.originalReturnRef }}</span>
                         · AY {{ item.assessmentYear }}
-                        · {{ isLinkedFullRevisionDraft(item) ? txt('Linked full copy', 'সংযুক্ত পূর্ণ কপি') : txt('Summary only', 'শুধু সারসংক্ষেপ') }}
+                        · {{ isLinkedFullRevisionDraft(item) ? txt('Linked full copy', 'সংযুক্ত পূর্ণ কপি') : txt('Legacy summary-only (recovery — not submitted)', 'পূর্ববর্তী সারসংক্ষেপ খসড়া (পুনরুদ্ধার — দাখিলকৃত নয়)') }}
                         · {{ item.updatedAtLabel }}
                       </div>
                     </div>
@@ -133,8 +133,8 @@
               <er-empty-state
                 [title]="txt('No individual revision drafts yet', 'এখনো কোনো ব্যক্তিগত সংশোধনী খসড়া নেই')"
                 [description]="txt(
-                  'Enter original submitted return figures below to begin a separate revision copy.',
-                  'আলাদা সংশোধনী কপি তৈরি করতে নিচে মূল রিটার্নের তথ্য লিখুন।'
+                  'Select a locally submitted original return below to create an independent editable full revision copy.',
+                  'আলাদা পূর্ণ সংশোধনী কপি তৈরি করতে নিচে স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।'
                 )"
                 icon="bi-file-earmark-diff"
               />
@@ -170,33 +170,6 @@
             </section>
           }
 
-          @if (localRegularRecords().length > 0) {
-            <section class="er-card p-3 p-md-4 mb-3" aria-labelledby="ind-local-regular-heading">
-              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                <h2 id="ind-local-regular-heading" class="h6 fw-semibold mb-0">
-                  {{ txt('Prefill from Saved Individual Regular Return Draft', 'সংরক্ষিত ব্যক্তিগত নিয়মিত রিটার্ন থেকে তথ্য নিন') }}
-                </h2>
-              </div>
-              <p class="small text-muted mb-3">
-                {{ txt(
-                  'Local browser individual drafts only — not fetched from or verified with NBR. Corporate drafts are excluded.',
-                  'শুধুমাত্র স্থানীয় ব্রাউজারের ব্যক্তিগত খসড়া — এনবিআর থেকে প্রাপ্ত নয়।'
-                ) }}
-              </p>
-              <div class="d-flex flex-wrap gap-2">
-                @for (rec of localRegularRecords(); track rec.contextKey) {
-                  <er-button
-                    [label]="'AY ' + rec.assessmentYear + (rec.taxpayerName ? ' (' + rec.taxpayerName + ')' : '') + ' · ' + txt('Load figures', 'তথ্য লোড করুন')"
-                    icon="bi-download"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="applyLocalIndividualDraft(rec.contextKey)"
-                  />
-                }
-              </div>
-            </section>
-          }
-
           <!-- Identify Original Submitted Individual Return -->
           <section class="er-card p-3 p-md-4" aria-labelledby="ind-orig-heading">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -210,36 +183,18 @@
             </div>
 
             @if (selectedSubmittedOriginalKey() && hydratedFromImmutableSnapshot()) {
-              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 small mb-3" role="status" data-er-immutable-snapshot-banner>
-                <span>
-                  {{ txt(
-                    'Seeded from exact immutable submitted snapshot. Starting revision builds an independent editable full copy directly from this snapshot.',
-                    'দাখিলকৃত অপরিবর্তনীয় স্ন্যাপশট থেকে লোড হয়েছে। শুরু করলে এই স্ন্যাপশট থেকে আলাদা পূর্ণ সম্পাদনাযোগ্য কপি তৈরি হবে।'
-                  ) }}
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-link btn-sm p-0 text-decoration-underline"
-                  (click)="detachLinkedSource()"
-                >
-                  {{ txt('Use summary-only instead', 'শুধু সারসংক্ষেপ ব্যবহার করুন') }}
-                </button>
+              <div class="alert alert-info py-2 px-3 small mb-3" role="status" data-er-immutable-snapshot-banner>
+                {{ txt(
+                  'Seeded from exact immutable submitted snapshot. Starting revision builds an independent editable full copy directly from this snapshot; the original submitted return remains permanently locked.',
+                  'দাখিলকৃত অপরিবর্তনীয় স্ন্যাপশট থেকে লোড হয়েছে। শুরু করলে এই স্ন্যাপশট থেকে আলাদা পূর্ণ সম্পাদনাযোগ্য কপি তৈরি হবে; মূল দাখিলকৃত রিটার্ন অপরিবর্তিত থাকবে।'
+                ) }}
               </div>
-            } @else if (origSourceContextKey) {
-              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 small mb-3" role="status">
-                <span>
-                  {{ txt(
-                    'Linked to local individual draft. Starting revision saves an immutable snapshot and creates a separate editable full copy.',
-                    'স্থানীয় ব্যক্তিগত খসড়ার সাথে সংযুক্ত। শুরু করলে মূল স্ন্যাপশট অপরিবর্তিত রেখে একটি আলাদা পূর্ণ কপি তৈরি হবে।'
-                  ) }}
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-link btn-sm p-0 text-decoration-underline"
-                  (click)="detachLinkedSource()"
-                >
-                  {{ txt('Use summary-only instead', 'শুধু সারসংক্ষেপ ব্যবহার করুন') }}
-                </button>
+            } @else {
+              <div class="alert alert-warning py-2 px-3 small mb-3" role="alert" data-er-no-submitted-original-banner>
+                {{ errors()['originalSelection'] || txt(
+                  'No locally submitted original return with an immutable snapshot was found for this assessment year and active TIN. Complete Regular eReturn simulated payment (or valid zero-due) and local submission first to start a new revision.',
+                  'এই করবর্ষ এবং সক্রিয় টিআইএন-এর জন্য কোনো স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন পাওয়া যায়নি। নতুন সংশোধনী শুরু করতে প্রথমে নিয়মিত ই-রিটার্নের সিমুলেটেড পেমেন্ট ও স্থানীয় দাখিল সম্পন্ন করুন।'
+                ) }}
               </div>
             }
 
@@ -254,7 +209,7 @@
                     class="form-select"
                     name="origAssessmentYear"
                     [(ngModel)]="origAssessmentYear"
-                    (ngModelChange)="markOriginalChanged()"
+                    (ngModelChange)="onAssessmentYearChanged()"
                   >
                     @for (ay of assessmentYears; track ay) {
                       <option [value]="ay">{{ ay }}</option>
@@ -268,11 +223,11 @@
                   <input
                     id="ind-orig-name"
                     type="text"
-                    class="form-control"
+                    readonly
+                    class="form-control bg-light"
                     [class.is-invalid]="!!errors()['taxpayerName']"
                     name="origTaxpayerName"
                     [(ngModel)]="origTaxpayerName"
-                    (ngModelChange)="markOriginalChanged()"
                     [placeholder]="txt('Full legal name', 'পূর্ণ নাম')"
                   >
                   @if (errors()['taxpayerName']) {
@@ -287,7 +242,8 @@
                     id="ind-orig-tin"
                     type="text"
                     inputmode="numeric"
-                    class="form-control er-tabular"
+                    readonly
+                    class="form-control er-tabular bg-light"
                     [class.is-invalid]="!!errors()['taxpayerTin']"
                     name="origTaxpayerTin"
                     [(ngModel)]="origTaxpayerTin"
@@ -304,7 +260,8 @@
                   <input
                     id="ind-orig-ref"
                     type="text"
-                    class="form-control"
+                    readonly
+                    class="form-control bg-light"
                     [class.is-invalid]="!!errors()['originalReturnRef']"
                     name="origReturnRef"
                     [(ngModel)]="origReturnRef"
@@ -321,7 +278,8 @@
                   <input
                     id="ind-orig-date"
                     type="date"
-                    class="form-control"
+                    readonly
+                    class="form-control bg-light"
                     [class.is-invalid]="!!errors()['filedDate']"
                     name="origFiledDate"
                     [(ngModel)]="origFiledDate"
@@ -333,7 +291,7 @@
               </div>
 
               <h3 class="h6 fw-semibold mb-3">
-                {{ txt('Income by Head (BDT)', 'খাতভিত্তিক মূল ঘোষিত আয় (টাকা)') }}
+                {{ txt('Income by Head (BDT — Immutable Original Snapshot)', 'খাতভিত্তিক মূল ঘোষিত আয় (অপরিবর্তনীয় স্ন্যাপশট)') }}
               </h3>
               <div class="row g-3 mb-4">
                 @for (head of headDefs; track head.key) {
@@ -344,13 +302,13 @@
                     <input
                       [id]="'ind-orig-head-' + head.key"
                       type="number"
+                      readonly
                       [attr.min]="isLossCapableHead(head.key) ? null : 0"
                       step="any"
-                      class="form-control text-end er-tabular"
+                      class="form-control text-end er-tabular bg-light"
                       [class.is-invalid]="!!errors()['orig_' + head.key]"
                       [name]="'origHead_' + head.key"
                       [(ngModel)]="origHeads[head.key]"
-                      (ngModelChange)="markOriginalChanged()"
                     >
                     @if (errors()['orig_' + head.key]) {
                       <div class="invalid-feedback">{{ errors()['orig_' + head.key] }}</div>
@@ -367,9 +325,10 @@
                   <input
                     id="ind-orig-tds"
                     type="number"
+                    readonly
                     min="0"
                     step="any"
-                    class="form-control text-end er-tabular"
+                    class="form-control text-end er-tabular bg-light"
                     [class.is-invalid]="!!errors()['orig_sourceTaxTds']"
                     name="origTds"
                     [(ngModel)]="origTds"
@@ -385,9 +344,10 @@
                   <input
                     id="ind-orig-rebate"
                     type="number"
+                    readonly
                     min="0"
                     step="any"
-                    class="form-control text-end er-tabular"
+                    class="form-control text-end er-tabular bg-light"
                     [class.is-invalid]="!!errors()['orig_investmentRebateBase']"
                     name="origRebate"
                     [(ngModel)]="origRebate"
@@ -403,9 +363,10 @@
                   <input
                     id="ind-orig-exp"
                     type="number"
+                    readonly
                     min="0"
                     step="any"
-                    class="form-control text-end er-tabular"
+                    class="form-control text-end er-tabular bg-light"
                     [class.is-invalid]="!!errors()['orig_expenditureTotal']"
                     name="origExpenditure"
                     [(ngModel)]="origExpenditure"
@@ -421,8 +382,9 @@
                   <input
                     id="ind-orig-assets"
                     type="number"
+                    readonly
                     step="any"
-                    class="form-control text-end er-tabular"
+                    class="form-control text-end er-tabular bg-light"
                     [class.is-invalid]="!!errors()['orig_netAssetsTotal']"
                     name="origNetAssets"
                     [(ngModel)]="origNetAssets"
@@ -474,11 +436,11 @@
                 </div>
               </div>
             } @else {
-              <p class="small text-muted mb-3">
+              <p class="small text-muted mb-3" data-er-legacy-summary-only-notice>
                 <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
                 {{ txt(
-                  'Summary-only draft — original form details unavailable.',
-                  'শুধুমাত্র সারসংক্ষেপ খসড়া — মূল ফর্মের বিস্তারিত তথ্য উপলব্ধ নয়।'
+                  'Legacy summary-only draft (recovery only — not submitted and missing full form schedules). New revisions require a locally submitted original return with an immutable snapshot.',
+                  'পূর্ববর্তী সারসংক্ষেপ খসড়া (শুধু পুনরুদ্ধারের জন্য — দাখিলকৃত নয় এবং পূর্ণ ফর্ম নেই)।'
                 ) }}
               </p>
             }

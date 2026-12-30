@@ -419,3 +419,83 @@ test('Finding 6: corrupt simulated-payment bytes are preserved on all writes and
   assert.equal(afterRead.ok, true);
 });
 
+test('Gap D: submitted original is permanently immutable — invalidateStaleSettlement and recordSimulatedPaymentAttempt never downgrade or overwrite it', () => {
+  const storage = createMemoryStorage();
+  const snap = {
+    assessment: { year: '2026-2027', taxpayerName: 'Immutable Original', tin: '123456789012' },
+    entries: { employment: [{ basicSalary: 600000 }] },
+    payment: { grossTaxBeforeRebate: 1000 },
+  };
+  const pay = recordSimulatedPaymentAttempt(
+    storage,
+    {
+      context: 'individual-regular',
+      entityId: '123456789012',
+      entityName: 'Immutable Original',
+      assessmentYear: '2026-2027',
+      returnId: 'orig-imm-1',
+      amountDue: 1000,
+      method: 'Internet Banking',
+    },
+    'success',
+  );
+  assert.equal(pay.ok, true);
+  const sub = completeSimulatedSubmission(
+    storage,
+    'individual-regular',
+    '123456789012',
+    '2026-2027',
+    'orig-imm-1',
+    1000,
+    snap,
+  );
+  assert.equal(sub.ok, true);
+  if (!sub.ok) return;
+  const origSubRef = sub.record.submissionRef;
+  const origSubmittedAt = sub.record.submittedAtIso;
+
+  // Attempting to invalidate stale settlement after working draft changes due from 1000 -> 2500 MUST NOT downgrade
+  const inv = invalidateStaleSettlement(
+    storage,
+    'individual-regular',
+    '123456789012',
+    '2026-2027',
+    'orig-imm-1',
+    2500,
+  );
+  assert.equal(inv.ok, true);
+  if (inv.ok) {
+    assert.equal(inv.record.submissionStatus, 'submitted');
+    assert.equal(inv.record.submissionRef, origSubRef);
+    assert.equal(inv.record.submittedAtIso, origSubmittedAt);
+    assert.equal(inv.record.settledAmount, 1000);
+    assert.deepEqual(inv.record.immutableOriginalSnapshot, snap);
+  }
+
+  // Attempting to record another payment on the already-submitted original MUST be refused
+  const repay = recordSimulatedPaymentAttempt(
+    storage,
+    {
+      context: 'individual-regular',
+      entityId: '123456789012',
+      entityName: 'Immutable Original',
+      assessmentYear: '2026-2027',
+      returnId: 'orig-imm-1',
+      amountDue: 2500,
+      method: 'Card',
+    },
+    'success',
+  );
+  assert.equal(repay.ok, false);
+
+  // Storage remains 100% intact and unlocked for Revised Return
+  assert.equal(isIndividualRevisionUnlocked(storage, '2026-2027', '123456789012'), true);
+  const storeAfter = loadSimulatedPaymentStore(storage);
+  const persisted = Object.values(storeAfter.records)[0];
+  assert.equal(persisted.submissionStatus, 'submitted');
+  assert.equal(persisted.submissionRef, origSubRef);
+  assert.equal(persisted.settledAmount, 1000);
+  assert.deepEqual(persisted.immutableOriginalSnapshot, snap);
+});
+
+

@@ -337,6 +337,14 @@ export function recordSimulatedPaymentAttempt(
   const existing = store.records[key] ?? null;
   const fingerprint = computeAmountFingerprint(input.amountDue);
 
+  // Gap D: Submitted returns are permanently immutable and can never be overwritten or downgraded.
+  if (existing && existing.submissionStatus === 'submitted') {
+    return {
+      ok: false,
+      error: 'This return has already been submitted locally and is permanently preserved.',
+    };
+  }
+
   // Guard duplicate clicks when already settled for the exact same amount due.
   if (
     existing &&
@@ -430,6 +438,10 @@ export function invalidateStaleSettlement(
   if (!existing) {
     return { ok: false, error: 'No settlement record found for this return.' };
   }
+  // Gap D: Never downgrade or clear a locally submitted original or submitted revision.
+  if (existing.submissionStatus === 'submitted') {
+    return { ok: true, record: existing };
+  }
   if (!isSettlementStale(existing, newAmountDue)) {
     return { ok: true, record: existing };
   }
@@ -480,7 +492,7 @@ export function completeSimulatedSubmission(
       error: 'Complete simulated payment (or record zero due) before simulated local submission.',
     };
   }
-  if (existing.submissionStatus === 'submitted' && !isSettlementStale(existing, currentAmountDue)) {
+  if (existing.submissionStatus === 'submitted') {
     return { ok: true, record: existing, duplicateIgnored: true };
   }
   if (!isSettlementComplete(existing)) {

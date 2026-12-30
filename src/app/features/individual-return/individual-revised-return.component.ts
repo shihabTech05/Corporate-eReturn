@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../core/models/ui.models';
 import { AccountSessionService } from '../../core/state/account-session.service';
 import { LanguageService } from '../../core/state/language.service';
+import { evaluateRevisionRouteAccess } from '../../core/state/revision-access.rules';
 import {
   computeRevisionAdditionalPayable,
   SimulatedPaymentMethod,
@@ -27,9 +28,7 @@ import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
 import { buildRegularReturnPrototypeUrl } from '../entry/service-selection/regular-return-prototype-url.rules';
 import {
   computeRevisionDiff,
-  createLinkedRevisionDraftFromLocal,
   createLinkedRevisionDraftFromSubmittedOriginal,
-  createRevisionDraftFromOriginal,
   createZeroIndividualHeads,
   deleteIndividualRevisionDraft,
   extractIndividualSummaryFromRegularContext,
@@ -40,7 +39,6 @@ import {
   isLinkedFullRevisionDraft,
   isLossCapableHead,
   loadIndividualRevisionDrafts,
-  loadLocalIndividualRegularRecords,
   OriginalIndividualReturnRecord,
   readLinkedRevisionCopyContext,
   refreshLinkedRevisionFromCopy,
@@ -91,7 +89,6 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected readonly savedDrafts = signal<Readonly<Record<string, IndividualRevisionDraft>>>(
     this.readSavedDrafts(),
   );
-  protected readonly localRegularRecords = signal(this.readLocalRegularRecords());
 
   protected readonly activeDraft = signal<IndividualRevisionDraft | null>(null);
   protected readonly dirty = signal<boolean>(false);
@@ -113,12 +110,12 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected readonly activeHeadDrawerKey = signal<IndividualIncomeHeadKey | null>(null);
 
   /**
-   * Lists all locally submitted Individual Regular originals for the active taxpayer TIN + AY
-   * so same-taxpayer multiple originals can be chosen explicitly by exact key/ref.
+   * Lists all locally submitted Individual Regular originals strictly for the active Individual session TIN + AY
+   * so same-taxpayer multiple originals can be chosen explicitly by exact key/ref without cross-taxpayer leakage.
    */
   protected readonly submittedOriginalsForActiveAccount = computed<readonly SimulatedSettlementRecord[]>(() => {
     this.formVersion();
-    const activeTin = this.accountSession.activeIndividualTin() || this.origTaxpayerTin.replace(/\D/g, '');
+    const activeTin = this.accountSession.activeIndividualTin();
     if (!activeTin || activeTin.length !== 12) {
       return [];
     }
@@ -127,10 +124,15 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
 
   protected readonly selectedSubmittedOriginalRecord = computed<SimulatedSettlementRecord | null>(() => {
     const key = this.selectedSubmittedOriginalKey();
-    if (!key) {
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (!key || !activeTin) {
       return null;
     }
-    return this.simulatedPayment.getSubmittedOriginalByKey(key);
+    const rec = this.simulatedPayment.getSubmittedOriginalByKey(key);
+    if (!rec || rec.entityId.replace(/\D/g, '') !== activeTin) {
+      return null;
+    }
+    return rec;
   });
 
   /**
@@ -260,7 +262,6 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
 
   private readonly storageListener = (): void => {
     this.savedDrafts.set(this.readSavedDrafts());
-    this.localRegularRecords.set(this.readLocalRegularRecords());
     this.copyRefreshTick.update((v) => v + 1);
   };
 
@@ -514,8 +515,44 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.formVersion.update((v) => v + 1);
   }
 
+  protected onAssessmentYearChanged(): void {
+    this.formVersion.update((v) => v + 1);
+    this.syncDefaultSubmittedOriginalSelection();
+  }
+
+  private syncDefaultSubmittedOriginalSelection(): void {
+    const list = this.submittedOriginalsForActiveAccount();
+    const currentKey = this.selectedSubmittedOriginalKey();
+    const existingMatch = currentKey ? list.find((o) => o.key === currentKey) : null;
+    if (existingMatch) {
+      this.applySubmittedOriginalSnapshot(existingMatch);
+      return;
+    }
+    if (list.length > 0) {
+      this.applySubmittedOriginalSnapshot(list[0]);
+      return;
+    }
+    this.selectedSubmittedOriginalKey.set(null);
+    this.hydratedFromImmutableSnapshot.set(false);
+    this.origTaxpayerName = '';
+    this.origTaxpayerTin = this.accountSession.activeIndividualTin() || '';
+    this.origReturnRef = '';
+    this.origFiledDate = '';
+    this.origHeads = this.zeroHeadInputs();
+    this.origTds = '0';
+    this.origRebate = '0';
+    this.origExpenditure = '0';
+    this.origNetAssets = '0';
+    this.errors.set({});
+    this.markOriginalChanged();
+  }
+
   protected applySubmittedOriginalSnapshot(orig: SimulatedSettlementRecord): void {
+    const activeTin = this.accountSession.activeIndividualTin();
     const cleanTin = orig.entityId.replace(/\D/g, '');
+    if (activeTin && cleanTin !== activeTin) {
+      return;
+    }
     this.selectedSubmittedOriginalKey.set(orig.key);
     this.origSource = 'individual-local-draft';
     this.origSourceContextKey = null;
@@ -546,70 +583,18 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     }
     this.origReturnRef = orig.submissionRef || `LOCAL-SUB-${orig.returnId}`;
     this.origFiledDate = orig.submittedAtIso ? orig.submittedAtIso.slice(0, 10) : '';
+    this.errors.set({});
     this.markOriginalChanged();
-  }
-
-  protected applyLocalIndividualDraft(contextKey: string): void {
-    const record = this.localRegularRecords().find((r) => r.contextKey === contextKey);
-    if (!record) {
-      return;
-    }
-    this.selectedSubmittedOriginalKey.set(null);
-    this.hydratedFromImmutableSnapshot.set(false);
-    this.origAssessmentYear = record.assessmentYear;
-    this.origSource = 'individual-local-draft';
-    this.origSourceContextKey = record.contextKey;
-    this.origTaxpayerName = record.taxpayerName || '';
-    this.origTaxpayerTin = record.taxpayerTin || '';
-    this.origReturnRef = '';
-    this.origFiledDate = '';
-    for (const def of this.headDefs) {
-      const value = isLossCapableHead(def.key)
-        ? (record.signedHeads[def.key] ?? 0)
-        : (record.heads[def.key] ?? 0);
-      this.origHeads[def.key] = String(value);
-    }
-    this.origTds = String(record.tds ?? 0);
-    this.origRebate = String(record.investmentRebateBase ?? 0);
-    this.origExpenditure = String(record.expenditureTotal ?? 0);
-    this.origNetAssets = String(record.netAssetsTotal ?? 0);
-    this.markOriginalChanged();
-    this.manageDrawerOpen.set(false);
-    this.toast.show(
-      this.txt('Loaded local individual draft figures', 'স্থানীয় ব্যক্তিগত খসড়ার তথ্য যুক্ত হয়েছে'),
-      'info',
-      this.txt(
-        'Loaded from local browser storage only (not fetched from NBR). Enter your original return reference and filing date to continue.',
-        'শুধুমাত্র স্থানীয় ব্রাউজার খসড়া থেকে লোড হয়েছে (এনবিআর থেকে নয়)। এগিয়ে যেতে মূল রিটার্নের রেফারেন্স ও দাখিলের তারিখ দিন।',
-      ),
-    );
   }
 
   protected resetOriginalForm(): void {
     this.origAssessmentYear = '2026-2027';
-    this.origTaxpayerName = '';
-    this.origTaxpayerTin = '';
-    this.origReturnRef = '';
-    this.origFiledDate = '';
-    this.origSource = 'user-entered';
+    this.origSource = 'individual-local-draft';
     this.origSourceContextKey = null;
     this.selectedSubmittedOriginalKey.set(null);
-    this.origHeads = this.zeroHeadInputs();
-    this.origTds = '0';
-    this.origRebate = '0';
-    this.origExpenditure = '0';
-    this.origNetAssets = '0';
     this.errors.set({});
-    this.hydratedFromImmutableSnapshot.set(false);
-    this.markOriginalChanged();
-  }
-
-  protected detachLinkedSource(): void {
-    this.origSourceContextKey = null;
-    this.selectedSubmittedOriginalKey.set(null);
-    this.hydratedFromImmutableSnapshot.set(false);
-    this.origSource = 'user-entered';
-    this.markOriginalChanged();
+    this.formVersion.update((v) => v + 1);
+    this.syncDefaultSubmittedOriginalSelection();
   }
 
   protected startAnotherRevision(): void {
@@ -622,14 +607,40 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   }
 
   protected startRevisionFromOriginal(): void {
+    const activeTin = this.accountSession.activeIndividualTin();
+    const submittedOrig = this.selectedSubmittedOriginalRecord();
+    if (
+      !activeTin ||
+      !submittedOrig ||
+      submittedOrig.submissionStatus !== 'submitted' ||
+      !submittedOrig.immutableOriginalSnapshot ||
+      submittedOrig.entityId.replace(/\D/g, '') !== activeTin
+    ) {
+      this.errors.set({
+        originalSelection: this.txt(
+          'Select a locally submitted original return with an immutable snapshot for your active TIN and assessment year before starting a new revision.',
+          'নতুন সংশোধনী শুরু করার আগে আপনার সক্রিয় টিআইএন ও করবর্ষের একটি স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।',
+        ),
+      });
+      this.toast.show(
+        this.txt('Submitted original required', 'দাখিলকৃত মূল রিটার্ন প্রয়োজন'),
+        'warning',
+        this.txt(
+          'New revisions must start from an exact locally submitted original return with an immutable snapshot. Unsubmitted drafts and manual summary-only figures cannot seed a new revision.',
+          'নতুন সংশোধনী অবশ্যই স্থানীয়ভাবে দাখিলকৃত মূল রিটার্নের অপরিবর্তনীয় স্ন্যাপশট থেকে শুরু করতে হবে।',
+        ),
+      );
+      return;
+    }
+
     const record: OriginalIndividualReturnRecord = {
       id: `orig-${Date.now()}`,
       assessmentYear: this.origAssessmentYear,
       taxpayerName: this.origTaxpayerName,
-      taxpayerTin: this.origTaxpayerTin,
+      taxpayerTin: activeTin,
       originalReturnRef: this.origReturnRef,
       filedDate: this.origFiledDate,
-      source: this.origSource,
+      source: 'individual-local-draft',
       heads: this.parseHeadInputs(this.origHeads),
       sourceTaxTds: sanitizeAmount(this.origTds),
       investmentRebateBase: sanitizeAmount(this.origRebate),
@@ -649,74 +660,36 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       );
       return;
     }
-    // Finding 3: When a submitted original with an immutable snapshot is selected,
-    // ALWAYS build both sourceSnapshot and editable rvr-* copy directly from immutableOriginalSnapshot.
-    const submittedOrig = this.selectedSubmittedOriginalRecord();
-    if (submittedOrig && submittedOrig.immutableOriginalSnapshot) {
-      const linked = createLinkedRevisionDraftFromSubmittedOriginal(
-        window.localStorage,
-        submittedOrig,
-        {
-          taxpayerName: this.origTaxpayerName,
-          originalReturnRef: this.origReturnRef,
-          filedDate: this.origFiledDate,
-        },
-      );
-      if (!linked.ok) {
-        this.toast.show(
-          this.txt('Could not build revision copy from submitted snapshot', 'জমাকৃত স্ন্যাপশট থেকে কপি তৈরি করা যায়নি'),
-          'warning',
-          linked.error,
-        );
-        return;
-      }
-      this.savedDrafts.set(this.readSavedDrafts());
-      this.errors.set({});
-      this.loadDraftIntoEditor(linked.draft, false);
-      this.step.set('edit');
-      this.toast.show(
-        this.txt('Immutable-snapshot revision copy created', 'অপরিবর্তনীয় স্ন্যাপশট থেকে সংশোধনী কপি তৈরি হয়েছে'),
-        'success',
-        this.txt(
-          'Built directly from your submitted original snapshot with a separate editable full copy.',
-          'আপনার জমাকৃত মূল স্ন্যাপশট থেকে সরাসরি একটি আলাদা সম্পাদনাযোগ্য পূর্ণ কপি তৈরি হয়েছে।',
-        ),
-      );
-      return;
-    }
 
-    if (this.origSourceContextKey) {
-      const linked = createLinkedRevisionDraftFromLocal(
-        window.localStorage,
-        this.origSourceContextKey,
-        record,
-      );
-      if (!linked.ok) {
-        this.toast.show(
-          this.txt('Could not link original draft', 'মূল খসড়া লিঙ্ক করা যায়নি'),
-          'warning',
-          linked.error,
-        );
-        return;
-      }
-      this.savedDrafts.set(this.readSavedDrafts());
-      this.errors.set({});
-      this.loadDraftIntoEditor(linked.draft, false);
-      this.step.set('edit');
+    const linked = createLinkedRevisionDraftFromSubmittedOriginal(
+      window.localStorage,
+      submittedOrig,
+      {
+        taxpayerName: this.origTaxpayerName,
+        originalReturnRef: this.origReturnRef,
+        filedDate: this.origFiledDate,
+      },
+    );
+    if (!linked.ok) {
       this.toast.show(
-        this.txt('Linked revision copy created', 'সংযুক্ত সংশোধনী কপি তৈরি হয়েছে'),
-        'success',
-        this.txt(
-          'An immutable original snapshot was saved alongside a separate editable full copy.',
-          'মূল খসড়ার অপরিবর্তনীয় স্ন্যাপশট ও আলাদা সম্পাদনাযোগ্য কপি সংরক্ষিত হয়েছে।',
-        ),
+        this.txt('Could not build revision copy from submitted snapshot', 'জমাকৃত স্ন্যাপশট থেকে কপি তৈরি করা যায়নি'),
+        'warning',
+        linked.error,
       );
       return;
     }
-    const draft = createRevisionDraftFromOriginal(record);
+    this.savedDrafts.set(this.readSavedDrafts());
     this.errors.set({});
-    this.loadDraftIntoEditor(draft, false);
+    this.loadDraftIntoEditor(linked.draft, false);
     this.step.set('edit');
+    this.toast.show(
+      this.txt('Immutable-snapshot revision copy created', 'অপরিবর্তনীয় স্ন্যাপশট থেকে সংশোধনী কপি তৈরি হয়েছে'),
+      'success',
+      this.txt(
+        'Built directly from your submitted original snapshot with a separate editable full copy.',
+        'আপনার জমাকৃত মূল স্ন্যাপশট থেকে সরাসরি একটি আলাদা সম্পাদনাযোগ্য পূর্ণ কপি তৈরি হয়েছে।',
+      ),
+    );
   }
 
   protected openLinkedRevisionCopy(): void {
@@ -1024,14 +997,6 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     }
   }
 
-  private readLocalRegularRecords() {
-    try {
-      return loadLocalIndividualRegularRecords(window.localStorage);
-    } catch {
-      return [];
-    }
-  }
-
   private writeDraft(draft: IndividualRevisionDraft): { ok: boolean; error?: string } {
     try {
       return saveIndividualRevisionDraft(window.localStorage, draft);
@@ -1222,48 +1187,58 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   private resumeFromQueryParam(): void {
     try {
       const params = new URLSearchParams(window.location.search);
-      const revKey = params.get('revision');
-      if (revKey) {
-        const existing = this.savedDrafts()[revKey];
-        if (existing) {
-          let active = existing;
-          if (isLinkedFullRevisionDraft(existing) && existing.revisionContextKey) {
-            const copyCtx = readLinkedRevisionCopyContext(window.localStorage, existing.revisionContextKey);
-            if (copyCtx) {
-              const live = extractIndividualSummaryFromRegularContext(existing.revisionContextKey, copyCtx);
-              const changed =
-                this.headDefs.some((d) => {
-                  const val = isLossCapableHead(d.key) ? live.signedHeads[d.key] : live.heads[d.key];
-                  return val !== existing.amendedHeads[d.key];
-                }) ||
-                live.tds !== existing.amendedSourceTaxTds ||
-                live.investmentRebateBase !== existing.amendedInvestmentRebateBase ||
-                live.expenditureTotal !== existing.amendedExpenditureTotal ||
-                live.netAssetsTotal !== existing.amendedNetAssetsTotal;
-              if (changed) {
-                const refreshed = refreshLinkedRevisionFromCopy(window.localStorage, existing);
-                if (refreshed.ok) {
-                  active = refreshed.draft;
-                  this.savedDrafts.set(this.readSavedDrafts());
-                }
+      const decision = evaluateRevisionRouteAccess(
+        window.localStorage,
+        this.accountSession.session(),
+        {
+          revision: params.get('revision'),
+          origKey: params.get('origKey'),
+          tin: params.get('tin'),
+          year: params.get('year'),
+        },
+        this.origAssessmentYear,
+      );
+      if (!decision.allowed) {
+        this.toast.show(
+          this.txt('Revised Return unavailable', 'সংশোধিত রিটার্ন অনুপলব্ধ'),
+          'warning',
+          decision.reason,
+        );
+        void this.router.navigate(['/home']);
+        return;
+      }
+      if (decision.mode === 'existing-revision' && decision.draft) {
+        const existing = decision.draft;
+        let active = existing;
+        if (isLinkedFullRevisionDraft(existing) && existing.revisionContextKey) {
+          const copyCtx = readLinkedRevisionCopyContext(window.localStorage, existing.revisionContextKey);
+          if (copyCtx) {
+            const live = extractIndividualSummaryFromRegularContext(existing.revisionContextKey, copyCtx);
+            const changed =
+              this.headDefs.some((d) => {
+                const val = isLossCapableHead(d.key) ? live.signedHeads[d.key] : live.heads[d.key];
+                return val !== existing.amendedHeads[d.key];
+              }) ||
+              live.tds !== existing.amendedSourceTaxTds ||
+              live.investmentRebateBase !== existing.amendedInvestmentRebateBase ||
+              live.expenditureTotal !== existing.amendedExpenditureTotal ||
+              live.netAssetsTotal !== existing.amendedNetAssetsTotal;
+            if (changed) {
+              const refreshed = refreshLinkedRevisionFromCopy(window.localStorage, existing);
+              if (refreshed.ok) {
+                active = refreshed.draft;
+                this.savedDrafts.set(this.readSavedDrafts());
               }
             }
           }
-          this.loadDraftIntoEditor(active, false);
-          this.syncStaleRevisionSettlementIfNeeded();
-          this.step.set(active.status === 'review-confirmed' ? 'confirmed' : 'edit');
-          return;
         }
+        this.loadDraftIntoEditor(active, false);
+        this.syncStaleRevisionSettlementIfNeeded();
+        this.step.set(active.status === 'review-confirmed' ? 'confirmed' : 'edit');
+        return;
       }
-      const origKey = params.get('origKey');
-      const year = params.get('year');
-      const tin = params.get('tin') || this.accountSession.activeIndividualTin();
-      const orig = origKey
-        ? this.simulatedPayment.getSubmittedOriginalByKey(origKey)
-        : year && tin
-          ? this.simulatedPayment.getSubmittedOriginal(year, tin)
-          : null;
-      if (orig) {
+      if (decision.mode === 'exact-original' && decision.original) {
+        const orig = decision.original;
         const cleanTin = orig.entityId.replace(/\D/g, '');
         const matchingDraft = Object.values(this.savedDrafts()).find(
           (d) =>
@@ -1277,10 +1252,19 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
           this.step.set(matchingDraft.status === 'review-confirmed' ? 'confirmed' : 'edit');
           return;
         }
-        // Finding 3: Always hydrate directly from the exact submitted original's immutable snapshot
-        // (never from the mutable regular draft which may have been edited or deleted).
         this.applySubmittedOriginalSnapshot(orig);
+        return;
       }
+      const yearParam = (params.get('year') ?? '').trim();
+      if (yearParam) {
+        this.origAssessmentYear = yearParam;
+      }
+      const activeTin = this.accountSession.activeIndividualTin();
+      if (activeTin) {
+        this.origTaxpayerTin = activeTin;
+      }
+      this.formVersion.update((v) => v + 1);
+      this.syncDefaultSubmittedOriginalSelection();
     } catch {
       // Ignore malformed query string
     }

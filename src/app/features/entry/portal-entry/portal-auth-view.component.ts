@@ -515,6 +515,9 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   emitSignupContinue(): void {
     this.continueDashboard.emit({
       accountType: this.accountType,
+      taxpayerTin: this.accountType === 'individual' ? this.signUpTin : undefined,
+      companyTin: this.accountType === 'company' ? this.companyTinValue : undefined,
+      directorTin: this.accountType === 'company' ? this.directorTinValue : undefined,
     });
   }
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { computeRevisionAdditionalPayable } from '../../core/state/simulated-payment.rules.ts';
 import {
   computeRev10AgricultureDraftAmount,
   computeRev10EntryCreditableTds,
@@ -12,6 +13,7 @@ import {
   createRevisionDraftFromOriginal,
   createZeroIndividualHeads,
   deleteIndividualRevisionDraft,
+  extractIndividualSummaryFromRegularContext,
   extractRev10TaxPaymentSummary,
   INDIVIDUAL_INCOME_HEAD_DEFS,
   INDIVIDUAL_REGULAR_STORAGE_KEY,
@@ -1238,7 +1240,72 @@ describe('individual-revised-return.rules', () => {
     assert.equal(manualFallback.totalCredits, 3250);
     assert.equal(manualFallback.netPayable, 6750);
   });
+
+  it('Gap E: synthetic double-count fixture derives revised incremental due without double-counting credits or original settlement', () => {
+    // Original: gross tax 1,000 - source tax credit 200 = 800 settled
+    const origSummary = extractRev10TaxPaymentSummary('individual|2026-2027|orig-e', {
+      assessment: { year: '2026-2027', taxable: 'Yes', heads: ['employment'] },
+      entries: { employment: [{ basicSalary: 500000, tds: 200 }] },
+      payment: { taxRegular: 1000 },
+    });
+    assert.equal(origSummary.netPayable, 800);
+    const originalSettled = origSummary.netPayable!;
+
+    // Case 1: Revised gross tax 1,500 with unchanged 200 credit -> revised net payable 1,300 -> additional due = 1,300 - 800 = 500
+    const rev1 = extractRev10TaxPaymentSummary('individual|2026-2027|rvr-e-1', {
+      assessment: { year: '2026-2027', taxable: 'Yes', heads: ['employment'] },
+      entries: { employment: [{ basicSalary: 600000, tds: 200 }] },
+      payment: { taxRegular: 1500 },
+    });
+    assert.equal(rev1.netPayable, 1300);
+    const comp1 = computeRevisionAdditionalPayable(originalSettled, rev1.netPayable!);
+    assert.equal(comp1.additionalDue, 500);
+    assert.equal(comp1.hasAdditionalDue, true);
+
+    // Case 2: Revised gross tax 1,500 with revised valid credits 300 -> revised net payable 1,200 -> additional due = 1,200 - 800 = 400 (no double-count!)
+    const rev2 = extractRev10TaxPaymentSummary('individual|2026-2027|rvr-e-2', {
+      assessment: { year: '2026-2027', taxable: 'Yes', heads: ['employment'] },
+      entries: { employment: [{ basicSalary: 600000, tds: 300 }] },
+      payment: { taxRegular: 1500 },
+    });
+    assert.equal(rev2.netPayable, 1200);
+    const comp2 = computeRevisionAdditionalPayable(originalSettled, rev2.netPayable!);
+    assert.equal(comp2.additionalDue, 400);
+    assert.equal(comp2.hasAdditionalDue, true);
+  });
+
+  it('Gap F: includes Bangla New Year Allowance on Govt Pay Scale and reconciles SRO Reduced Tax Rate (taxableIncome + exemptIncome) parity', () => {
+    const summary = extractIndividualSummaryFromRegularContext('individual|2026-2027|emp-f', {
+      assessment: {
+        year: '2026-2027',
+        taxpayerName: 'Govt Officer',
+        tin: '112233445566',
+        taxable: 'Yes',
+        heads: ['employment'],
+      },
+      entries: {
+        employment: [
+          {
+            type: 'Government Pay Scale (Payment through iBAS++)',
+            basicSalary: 500000,
+            houseRentAllowance: 100000,
+            medicalAllowance: 18000,
+            festivalBonus: 80000,
+            banglaNewYearAllowance: 16000,
+          },
+          {
+            type: 'Salary Subject to Reduced Tax Rate',
+            taxableIncome: 97000,
+            exemptIncome: 7600,
+          },
+        ],
+      },
+    });
+    // 500,000 + 100,000 + 18,000 + 80,000 + 16,000 = 714,000; SRO = 97,000 + 7,600 = 104,600; total = 818,600
+    assert.equal(summary.heads.employment, 818600);
+  });
 });
+
 
 
 

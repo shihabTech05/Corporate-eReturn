@@ -1174,6 +1174,7 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
         medicalAllowance: 18000,
         conveyanceAllowance: 12000,
         festivalBonus: 80000,
+        banglaNewYearAllowance: 16000,
         addMoreAllowances: [{ particular: 'Special Allowance', amount: 15000 }],
         nonCashConcessional: true,
         concessionalValue: 7878,
@@ -1196,7 +1197,7 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
   assert.equal(rt.run<number>(`rEmploymentNonCashTotal(regularState.entries.employment[0])`), 7801);
 
   // 5d: SRO 97,000 taxable + 7,600 exempt -> total income 104,600, taxable 97,000, exempt 7,600
-  const regEmpGross = 500000 + 200000 + 18000 + 12000 + 80000 + 15000 + 7801; // 832801
+  const regEmpGross = 500000 + 200000 + 18000 + 12000 + 80000 + 16000 + 15000 + 7801; // 848801
   assert.equal(rt.run<number>(`rEntryGross('employment', regularState.entries.employment[0])`), regEmpGross);
   assert.equal(rt.run<number>(`rEntryGross('employment', regularState.entries.employment[1])`), 104600);
   const sum = rt.run<{ income: number; taxableIncome: number; exemptIncome: number; hasUnknownEmploymentValuation: boolean }>(`rSummary()`);
@@ -1205,18 +1206,19 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
   assert.equal(sum.exemptIncome, 7600);
   assert.equal(sum.hasUnknownEmploymentValuation, false);
 
-  // 5b: 57-row structured Employment Summary + honest PDF p. 334 notice
+  // 5b: 58-row structured Employment Summary (including Bangla New Year Allowance) + honest PDF p. 334 notice
   const empData = rt.run<{ rows: Array<{ key: string; amount: number | null; isUnknownVehicle: boolean }>; regAmt: number; sroAmt: number; sroExempt: number; sroTaxable: number; hasUnknownVehicle: boolean }>(
     `rEmploymentSummaryData(regularState.entries.employment)`,
   );
-  assert.equal(empData.rows.length, 57);
+  assert.equal(empData.rows.length, 58);
+  assert.equal(empData.rows.find((r) => r.key === 'banglaNewYearAllowance')?.amount, 16000);
   assert.equal(empData.regAmt, regEmpGross);
   assert.equal(empData.sroAmt, 104600);
   assert.equal(empData.sroExempt, 7600);
   assert.equal(empData.sroTaxable, 97000);
   assert.equal(empData.hasUnknownVehicle, false);
   const summaryHtml = rt.run<string>(`rEmploymentSummaryPanel(regularState.entries.employment)`);
-  assert.equal(summaryHtml.includes('data-er-employment-summary-rows="57"'), true);
+  assert.equal(summaryHtml.includes('data-er-employment-summary-rows="58"'), true);
   assert.equal(summaryHtml.includes('500,000'), true);
   assert.equal(summaryHtml.includes('p. 334'), true);
 
@@ -1318,4 +1320,53 @@ test('Finding 6: Rev10 preserves corrupt simulated payment storage, supports exp
   assert.equal(rtRollback.run<boolean>(`Boolean(regularState.localConfirmed)`), false, 'localConfirmed rolls back when draft save fails');
   assert.equal(rtRollback.mem.get('corporate-ereturn-regular-v2'), '{corrupt-regular-storage', 'corrupt regular draft storage remains untouched');
 });
+
+test('Gap D: Rev10 never downgrades or overwrites a locally submitted original when working draft is edited later', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-imm-orig' });
+  rt.run(`
+    Object.assign(regularState.assessment, {
+      scheme: 'Self',
+      period: 'July-June',
+      resident: 'Resident',
+      location: 'Dhaka North City Corporation',
+      taxpayerName: 'Immutable Rev10 User',
+      tin: '112233445566',
+      taxable: 'Yes',
+      exempt: 'No',
+      donation6: 'No',
+      heads: ['employment'],
+    });
+    regularState.entries.employment = [{ employerName: 'Acme', basicSalary: 600000 }];
+    regularState.payment.grossTaxBeforeRebate = 5000;
+    regularState.assets = { cash: [{ cashInHand: 1000 }] };
+    regularState.previousNetWealth = 1000;
+    rSimRecordAttempt('success');
+    rSimCompleteSubmit();
+  `);
+  const before = rt.run<{ submissionStatus: string; submissionRef: string; settledAmount: number; snapGross: number }>(
+    `(() => { const r = rSimGetRecord(); return { submissionStatus: r.submissionStatus, submissionRef: r.submissionRef, settledAmount: r.settledAmount, snapGross: r.immutableOriginalSnapshot.payment.grossTaxBeforeRebate }; })()`,
+  );
+  assert.equal(before.submissionStatus, 'submitted');
+  assert.equal(before.settledAmount, 5000);
+  assert.equal(before.snapGross, 5000);
+
+  // Now edit working draft tax due to 9,000 and trigger invalidation + attempted re-payment
+  rt.run(`
+    regularState.payment.grossTaxBeforeRebate = 9000;
+    rInvalidateLocalConfirm();
+    rSimRecordAttempt('success');
+  `);
+  const after = rt.run<{ submissionStatus: string; submissionRef: string; settledAmount: number; snapGross: number }>(
+    `(() => { const r = rSimGetRecord(); return { submissionStatus: r.submissionStatus, submissionRef: r.submissionRef, settledAmount: r.settledAmount, snapGross: r.immutableOriginalSnapshot.payment.grossTaxBeforeRebate }; })()`,
+  );
+  assert.equal(after.submissionStatus, 'submitted');
+  assert.equal(after.submissionRef, before.submissionRef);
+  assert.equal(after.settledAmount, 5000);
+  assert.equal(after.snapGross, 5000);
+  const panel = rt.run<string>(`rSimPanelHtml(rValidateAllStages(), rPaymentTotals())`);
+  assert.equal(panel.includes('Submitted locally (simulated)'), true);
+  assert.equal(panel.includes('data-er-sim-original-immutable-note'), true);
+  assert.equal(panel.includes('data-er-sim-open-revision'), true);
+});
+
 

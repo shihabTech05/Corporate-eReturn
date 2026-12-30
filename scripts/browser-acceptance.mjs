@@ -184,8 +184,12 @@ try {
   await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('.er-dashboard').waitFor();
+  const registrationSession = await entryPage.evaluate(() =>
+    JSON.parse(localStorage.getItem('ereturn-account-session-v1') || 'null'),
+  );
+  assert.equal(registrationSession?.accountType, 'individual');
+  assert.equal(registrationSession?.taxpayerTin, '123456789012');
   const registrationStorage = await entryPage.evaluate(() => Object.values(localStorage).join('\n'));
-  assert.equal(registrationStorage.includes('123456789012'), false);
   assert.equal(registrationStorage.includes('1712345678'), false);
   assert.deepEqual(entryErrors, []);
 
@@ -225,8 +229,13 @@ try {
   await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('.er-dashboard').waitFor();
+  const companyRegistrationSession = await entryPage.evaluate(() =>
+    JSON.parse(localStorage.getItem('ereturn-account-session-v1') || 'null'),
+  );
+  assert.equal(companyRegistrationSession?.accountType, 'company');
+  assert.equal(companyRegistrationSession?.companyTin, '123456789012');
+  assert.equal(companyRegistrationSession?.directorTin, '210987654321');
   const companyRegistrationStorage = await entryPage.evaluate(() => Object.values(localStorage).join('\n'));
-  assert.equal(companyRegistrationStorage.includes('210987654321'), false);
   assert.equal(companyRegistrationStorage.includes('1812345678'), false);
   assert.deepEqual(entryErrors, []);
   await entryContext.close();
@@ -2243,36 +2252,105 @@ try {
     assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, `state ${stateCase.outcome}/${stateCase.submissionStatus} must keep revision locked`);
   }
 
-  // Completing simulated payment + explicit simulated local submission WITH immutable snapshot unlocks Apply for Revised Return
+  // Completing simulated payment + explicit simulated local submission WITH immutable snapshot unlocks Apply for Revised Return.
+  // Seed TWO submitted immutable originals (A with negative business loss -25,000, and B) plus ONE legacy summary-only draft for recovery testing.
   await revPage.evaluate(() => {
-    const key = 'individual-regular::222233334444::2026-2027::default';
+    const keyA = 'individual-regular::222233334444::2026-2027::orig-a';
+    const keyB = 'individual-regular::222233334444::2026-2027::orig-b';
+    const nowIso = new Date().toISOString();
     localStorage.setItem('ereturn-simulated-payment-v1', JSON.stringify({
       version: 1,
       records: {
-        [key]: {
-          key,
+        [keyA]: {
+          key: keyA,
           context: 'individual-regular',
           entityId: '222233334444',
-          entityName: 'Nadia Hasan',
+          entityName: 'Ayesha Rahman',
           assessmentYear: '2026-2027',
-          returnId: 'default',
+          returnId: 'orig-a',
           currency: 'BDT',
           amountDue: 5000,
           settledAmount: 5000,
           method: 'Internet Banking',
-          transactionId: 'SIM-PAY-20261230-OK',
+          transactionId: 'SIM-PAY-20261230-A',
           paymentOutcome: 'success',
-          paymentAtIso: new Date().toISOString(),
+          paymentAtIso: nowIso,
           settledAmountFingerprint: 'BDT:5000.00',
           submissionStatus: 'submitted',
-          submissionRef: 'SIM-SUB-20261230-OK',
-          submittedAtIso: new Date().toISOString(),
+          submissionRef: 'SIM-SUB-ORIG-A',
+          submittedAtIso: nowIso,
           immutableOriginalSnapshot: {
-            assessment: { year: '2026-2027', taxpayerName: 'Nadia Hasan', tin: '222233334444' },
-            entries: { employment: [{ basicSalary: 520000, tds: 11000 }] },
+            assessment: { year: '2026-2027', taxpayerName: 'Ayesha Rahman', tin: '222233334444', taxable: 'Yes', heads: ['employment', 'rent', 'business'] },
+            entries: {
+              employment: [{ basicSalary: 600000, tds: 20000 }],
+              rent: [{ propertyType: 'House Property', residentialRentReceived: 150000 }],
+              business: [{ turnover: 100000, costOfGoodsSold: 125000 }],
+            },
+            payment: { grossTaxBeforeRebate: 25000 },
           },
           attempts: [],
-          updatedAtIso: new Date().toISOString(),
+          updatedAtIso: nowIso,
+        },
+        [keyB]: {
+          key: keyB,
+          context: 'individual-regular',
+          entityId: '222233334444',
+          entityName: 'Ayesha Rahman',
+          assessmentYear: '2026-2027',
+          returnId: 'orig-b',
+          currency: 'BDT',
+          amountDue: 3000,
+          settledAmount: 3000,
+          method: 'Card',
+          transactionId: 'SIM-PAY-20261230-B',
+          paymentOutcome: 'success',
+          paymentAtIso: nowIso,
+          settledAmountFingerprint: 'BDT:3000.00',
+          submissionStatus: 'submitted',
+          submissionRef: 'SIM-SUB-ORIG-B',
+          submittedAtIso: nowIso,
+          immutableOriginalSnapshot: {
+            assessment: { year: '2026-2027', taxpayerName: 'Ayesha Rahman', tin: '222233334444', taxable: 'Yes', heads: ['employment'] },
+            entries: { employment: [{ basicSalary: 480000, tds: 5000 }] },
+            payment: { grossTaxBeforeRebate: 8000 },
+          },
+          attempts: [],
+          updatedAtIso: nowIso,
+        },
+      },
+    }));
+    // Pre-existing legacy summary-only draft for recovery check (never presented as submitted or full-detail)
+    const legacyKey = 'individual::2026-2027::222233334444::legacy-summary-1';
+    localStorage.setItem('ereturn-individual-revised-return-v1', JSON.stringify({
+      version: 1,
+      drafts: {
+        [legacyKey]: {
+          key: legacyKey,
+          schemaVersion: 1,
+          assessmentYear: '2026-2027',
+          status: 'draft',
+          savedAtIso: nowIso,
+          updatedAtLabel: 'Saved earlier',
+          reason: 'Legacy recovery note',
+          original: {
+            id: 'legacy-summary-1',
+            assessmentYear: '2026-2027',
+            taxpayerName: 'Ayesha Rahman',
+            taxpayerTin: '222233334444',
+            originalReturnRef: 'LEGACY-SUM-REF-01',
+            filedDate: '2026-10-01',
+            source: 'user-entered',
+            heads: { employment: 400000, rent: 0, agriculture: 0, business: 0, capitalGain: 0, financialAssets: 0, otherSources: 0 },
+            sourceTaxTds: 0,
+            investmentRebateBase: 0,
+            expenditureTotal: 0,
+            netAssetsTotal: 0,
+          },
+          amendedHeads: { employment: 420000, rent: 0, agriculture: 0, business: 0, capitalGain: 0, financialAssets: 0, otherSources: 0 },
+          amendedSourceTaxTds: 0,
+          amendedInvestmentRebateBase: 0,
+          amendedExpenditureTotal: 0,
+          amendedNetAssetsTotal: 0,
         },
       },
     }));
@@ -2321,49 +2399,39 @@ try {
   assert.equal(/Legacy corporate draft sentinel/i.test(revInitialBodyText), false, 'legacy corporate revisionDrafts must never render on /revised-return');
   assert.equal(/Padma Corporate/i.test(revInitialBodyText), false, 'corporate regular draft must never render on /revised-return');
 
-  // Only the individual local draft is offered for prefill (never Padma corporate), and loading overwrites pre-typed different taxpayer identity cleanly
-  const prefillSection = revPage.locator('section[aria-labelledby="ind-local-regular-heading"]');
-  await prefillSection.waitFor();
-  assert.match(await prefillSection.innerText(), /not fetched from or verified with NBR/i, 'prefill disclaimer states local-only boundary');
-  assert.equal(await prefillSection.getByRole('button', { name: /Load figures/i }).count(), 1, 'only individual regular draft is listed');
-  await revPage.locator('#ind-orig-name').fill('Pre-Typed Different Person');
-  await revPage.locator('#ind-orig-tin').fill('999888777666');
-  await revPage.locator('#ind-orig-ref').fill('STALE-REF-99');
-  await prefillSection.getByRole('button', { name: /AY 2026-2027.*Load figures/i }).click();
+  // Gap C: Unsubmitted local drafts and "Use summary-only instead" MUST NOT be offered for NEW revisions
+  assert.equal(await revPage.locator('section[aria-labelledby="ind-local-regular-heading"]').count(), 0, 'unsubmitted local regular drafts must not seed new revisions');
+  assert.equal(await revPage.getByRole('button', { name: /Use summary-only instead/i }).count(), 0, 'manual summary-only creation loophole must be removed for new revisions');
+
+  // Legacy summary-only draft stays recoverable, clearly labeled, resumable, and deletable
+  const savedSectionInit = revPage.locator('section[aria-labelledby="ind-saved-drafts-heading"]');
+  assert.match(await savedSectionInit.innerText(), /Legacy summary-only \(recovery — not submitted\)/i, 'legacy summary-only draft clearly labeled for recovery');
+  await savedSectionInit.locator('.list-group-item').filter({ hasText: 'LEGACY-SUM-REF-01' }).getByRole('button', { name: /^Resume$/i }).click();
+  await revPage.locator('[data-er-legacy-summary-only-notice]').waitFor();
+  await revPage.getByRole('button', { name: /^Cancel$/i }).click();
+  await savedSectionInit.locator('.list-group-item').filter({ hasText: 'LEGACY-SUM-REF-01' }).getByRole('button', { name: /^Delete$/i }).click();
+  await revPage.getByRole('button', { name: /Delete Draft/i }).click();
+  await revPage.waitForTimeout(80);
+
+  // Submitted Local Originals selector shows both immutable originals for active TIN 222233334444; pick SIM-SUB-ORIG-A
+  const subList = revPage.locator('[data-er-submitted-originals-list]');
+  await subList.waitFor();
+  await subList.locator('[data-er-pick-submitted-orig="individual-regular::222233334444::2026-2027::orig-a"]').click();
   await revPage.waitForTimeout(60);
-  assert.equal(await revPage.locator('#ind-orig-name').inputValue(), 'Nadia Hasan', 'prefill overwrites pre-typed taxpayerName with draft identity');
-  assert.equal(await revPage.locator('#ind-orig-tin').inputValue(), '222233334444', 'prefill overwrites pre-typed TIN with draft TIN');
-  assert.equal(await revPage.locator('#ind-orig-ref').inputValue(), '', 'prefill clears stale return reference when loading local draft');
-  assert.equal(await revPage.locator('#ind-orig-head-employment').inputValue(), '520000', 'prefill loads Employment total');
-  assert.equal(await revPage.locator('#ind-orig-head-capitalGain').inputValue(), '75000', 'prefill computes Capital Gain Land Transfer total');
-  assert.equal(await revPage.locator('#ind-orig-tds').inputValue(), '11000', 'prefill loads TDS');
-  assert.equal(await revPage.locator('#ind-orig-rebate').inputValue(), '85000', 'prefill loads Rebate base');
-  assert.equal(await revPage.locator('#ind-orig-exp').inputValue(), '210000', 'prefill loads Expenditure total');
-  assert.equal(await revPage.locator('#ind-orig-assets').inputValue(), '350000', 'prefill computes Net Assets (400,000 - 50,000)');
+  assert.equal(await revPage.locator('#ind-orig-name').inputValue(), 'Ayesha Rahman', 'immutable snapshot hydrates taxpayer name');
+  assert.equal(await revPage.locator('#ind-orig-tin').inputValue(), '222233334444', 'immutable snapshot hydrates TIN');
+  assert.equal(await revPage.locator('#ind-orig-ref').inputValue(), 'SIM-SUB-ORIG-A', 'immutable snapshot hydrates submission ref');
+  assert.equal(await revPage.locator('#ind-orig-head-employment').inputValue(), '600000', 'immutable snapshot hydrates Employment total');
+  assert.equal(await revPage.locator('#ind-orig-head-rent').inputValue(), '150000', 'immutable snapshot hydrates Rent total');
+  assert.equal(await revPage.locator('#ind-orig-head-business').inputValue(), '-25000', 'immutable snapshot preserves negative business loss');
+  assert.equal(await revPage.locator('#ind-orig-tds').inputValue(), '20000', 'immutable snapshot hydrates TDS');
 
-  // Empty submit shows validation errors
-  await revPage.locator('#ind-orig-name').fill('');
-  await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
-  await revPage.locator('#ind-orig-name.is-invalid').waitFor();
-  assert.equal(await revPage.locator('#ind-orig-ref.is-invalid').count(), 1, 'empty original return ref flagged invalid');
+  // Immutable original snapshot fields are strictly readOnly (cannot be tampered with before creating revision copy)
+  assert.equal(await revPage.locator('#ind-orig-name').evaluate((el) => el.readOnly), true, 'immutable original taxpayer name is readonly');
+  assert.equal(await revPage.locator('#ind-orig-tin').evaluate((el) => el.readOnly), true, 'immutable original TIN is readonly');
+  assert.equal(await revPage.locator('#ind-orig-ref').evaluate((el) => el.readOnly), true, 'immutable original ref is readonly');
 
-  // Negative income head flagged invalid (using active individual TIN 222233334444)
-  await revPage.locator('#ind-orig-name').fill('Ayesha Rahman');
-  await revPage.locator('#ind-orig-tin').fill('222233334444');
-  await revPage.locator('#ind-orig-ref').fill('IND-RET-2026-00981');
-  await revPage.locator('#ind-orig-date').fill('2026-11-15');
-  await revPage.locator('#ind-orig-head-employment').fill('-100');
-  await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
-  await revPage.locator('#ind-orig-head-employment.is-invalid').waitFor();
-
-  // Valid original submission creates separate summary-only copy after detaching prefilled local draft
-  // (and loss-capable head accepts legitimate negative business loss)
-  await revPage.getByRole('button', { name: /Use summary-only instead/i }).click();
-  await revPage.locator('#ind-orig-head-employment').fill('600000');
-  await revPage.locator('#ind-orig-head-rent').fill('150000');
-  await revPage.locator('#ind-orig-head-business').fill('-25000');
-  await revPage.locator('#ind-orig-head-capitalGain').fill('0');
-  await revPage.locator('#ind-orig-tds').fill('20000');
+  // Start full immutable-snapshot revision copy (preserving -25,000 business loss)
   await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
   assert.equal(
@@ -2385,11 +2453,10 @@ try {
   assert.match(editTableText, /\+50,000/, 'live signed positive delta shown');
   assert.match(editTableText, /\(20,000\)|-20,000/, 'live signed negative delta shown');
 
-  // Save draft, reload, and resume
+  // Save draft, reload (origKey auto-resumes saved revision draft directly into edit), and verify persistence
   await revPage.getByRole('button', { name: /Save Draft/i }).click();
   await revPage.waitForTimeout(80);
   await revPage.reload();
-  await revPage.getByRole('button', { name: /Resume/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
   assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Corrected employment allowance and rental deduction', 'saved reason persisted across reload');
   assert.equal(await revPage.locator('input[aria-label="Income from Employment revised amount"]').inputValue(), '650000', 'saved revised employment amount persisted');
@@ -2405,7 +2472,7 @@ try {
   await revPage.getByRole('button', { name: /Discard Changes/i }).click();
   await revPage.locator('#ind-saved-drafts-heading').waitFor();
 
-  // Verify Review Before / After -> Confirm Local Review -> reload -> View persistence + print media formatting
+  // Verify Review Before / After -> Confirm Local Review -> reload (auto-resumes confirmed) -> plain /revised-return badge + View + print media formatting
   await revPage.getByRole('button', { name: /Resume/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
@@ -2414,6 +2481,9 @@ try {
   await revPage.getByRole('button', { name: /Confirm Local Review/i }).click();
   await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
   await revPage.reload();
+  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.goto(base + 'revised-return');
+  await revPage.locator('#ind-saved-drafts-heading').waitFor();
   assert.match(await revPage.locator('main').innerText(), /Review confirmed \(local\)/i, 'local confirmation badge persists across reload');
   await revPage.getByRole('button', { name: /^View$/i }).click();
   await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
@@ -2459,29 +2529,27 @@ try {
   await revPage.waitForTimeout(80);
   assert.match(await revPage.locator('main').innerText(), /No individual revision drafts yet/i, 'draft removed after delete confirmation');
 
-  // Separate originals for one taxpayer/year remain independent through reload and deletion.
-  for (const reference of ['TEST-ORIGINAL-A', 'TEST-ORIGINAL-B']) {
-    await revPage.locator('#ind-orig-name').fill('Synthetic Taxpayer');
-    await revPage.locator('#ind-orig-tin').fill('222233334444');
-    await revPage.locator('#ind-orig-ref').fill(reference);
-    await revPage.locator('#ind-orig-date').fill('2026-11-15');
-    if (await revPage.getByRole('button', { name: /Use summary-only instead/i }).count()) {
-      await revPage.getByRole('button', { name: /Use summary-only instead/i }).click();
-    }
+  // Separate immutable originals for one taxpayer/year remain independent through reload and deletion.
+  for (const [origKey, refLabel] of [
+    ['individual-regular::222233334444::2026-2027::orig-a', 'SIM-SUB-ORIG-A'],
+    ['individual-regular::222233334444::2026-2027::orig-b', 'SIM-SUB-ORIG-B'],
+  ]) {
+    await revPage.locator(`[data-er-pick-submitted-orig="${origKey}"]`).click();
+    await revPage.waitForTimeout(40);
     await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
-    await revPage.locator('#ind-rev-reason').fill(`Test revision ${reference}`);
+    await revPage.locator('#ind-rev-reason').fill(`Test revision ${refLabel}`);
     await revPage.getByRole('button', { name: /Save Draft/i }).click();
     await revPage.reload();
   }
   const savedRevisions = revPage.locator('section[aria-labelledby="ind-saved-drafts-heading"]');
-  assert.equal(await savedRevisions.locator('.list-group-item').count(), 2, 'same taxpayer and year retain both revision drafts');
-  await savedRevisions.locator('.list-group-item').filter({ hasText: 'TEST-ORIGINAL-B' }).getByRole('button', { name: /^Delete$/i }).click();
+  assert.equal(await savedRevisions.locator('.list-group-item').count(), 2, 'same taxpayer and year retain both linked revision drafts');
+  await savedRevisions.locator('.list-group-item').filter({ hasText: 'SIM-SUB-ORIG-B' }).getByRole('button', { name: /^Delete$/i }).click();
   await revPage.getByRole('button', { name: /Delete Draft/i }).click();
   await revPage.reload();
   assert.equal(await savedRevisions.locator('.list-group-item').count(), 1, 'deletion removes only the selected revision');
-  assert.match(await savedRevisions.innerText(), /TEST-ORIGINAL-A/, 'other revision remains after deletion');
+  assert.match(await savedRevisions.innerText(), /SIM-SUB-ORIG-A/, 'other revision remains after deletion');
   await savedRevisions.getByRole('button', { name: /^Resume$/i }).click();
-  assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Test revision TEST-ORIGINAL-A', 'remaining revision resumes with its own content');
+  assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Test revision SIM-SUB-ORIG-A', 'remaining revision resumes with its own content');
   await revPage.getByRole('button', { name: /^Cancel$/i }).click();
   await savedRevisions.getByRole('button', { name: /^Delete$/i }).click();
   await revPage.getByRole('button', { name: /Delete Draft/i }).click();
@@ -3500,9 +3568,10 @@ try {
   await simPage.locator('[data-rbind="entries.employment.0.designation"]').fill('Engineer');
   await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('600000');
 
-  // Verify 57-row Employment Summary renders Regular Income roll-up & SRO Reduced Rate (PDF pp. 327-328, 334: 97,000 + 7,600 = 104,600)
+  // Verify 58-row Employment Summary (incl. Bangla New Year Allowance) renders Regular Income roll-up & SRO Reduced Rate (PDF pp. 327-328, 334: 97,000 + 7,600 = 104,600)
   await simPage.locator('[data-er-employment-summary]').waitFor();
-  assert.equal(await simPage.locator('[data-er-employment-summary]').getAttribute('data-er-employment-summary-rows'), '57', 'Employment Summary exposes all 57 particulars');
+  assert.equal(await simPage.locator('[data-er-employment-summary]').getAttribute('data-er-employment-summary-rows'), '58', 'Employment Summary exposes all 58 particulars including Bangla New Year Allowance');
+  assert.equal(await simPage.locator('[data-er-emp-summary-row="banglaNewYearAllowance"]').count(), 1, 'Employment Summary exposes dedicated Bangla New Year Allowance row');
   assert.match(await simPage.locator('[data-er-employment-summary]').innerText(), /Total Regular Income[\s\S]*6,00,000/);
   await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
   await simPage.locator('select[data-rbind="entries.employment.1.type"]').selectOption('Salary Subject to Reduced Tax Rate');
@@ -3519,6 +3588,17 @@ try {
   assert.equal(sroSplitCheck.income, 704600, 'rSummary total income = 704,600');
   assert.equal(sroSplitCheck.taxableIncome, 697000, 'rSummary taxable income splits out 7,600 SRO exempt');
   assert.equal(sroSplitCheck.exemptIncome, 7600, 'rSummary exempt income captures 7,600 SRO exempt');
+
+  // Gap F: Verify Bangla New Year Allowance base field on Govt Pay Scale (iBAS++) sums into declared income & summary row
+  await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
+  await simPage.locator('select[data-rbind="entries.employment.2.type"]').selectOption('Government Pay Scale (Payment through iBAS++)');
+  await simPage.locator('[data-rbind="entries.employment.2.banglaNewYearAllowance"]').waitFor();
+  await simPage.locator('[data-rbind="entries.employment.2.banglaNewYearAllowance"]').fill('16000');
+  await simPage.locator('[data-rbind="entries.employment.2.banglaNewYearAllowance"]').dispatchEvent('change');
+  await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  assert.match(await simPage.locator('[data-er-emp-summary-row="banglaNewYearAllowance"]').innerText(), /16,000/, 'Bangla New Year Allowance rolls into Employment Summary row');
+  // Remove temporary 3rd entry so downstream totals remain exact
+  await simPage.evaluate(() => { regularState.entries.employment.splice(2, 1); saveRegular(); ui.rEntrySelection.employment = 0; render(false, true); });
 
   // Switch back to first employment entry to attach Section 86 document
   await simPage.locator('[data-act="r-select-entry"][data-id="employment|0"]').click().catch(() => {});
@@ -3585,6 +3665,20 @@ try {
   assert.ok(savedRec?.submissionRef?.startsWith('SIM-SUB-'), 'persisted simulated submission ref');
   assert.ok(savedRec?.immutableOriginalSnapshot, 'persisted immutable original snapshot');
 
+  // Gap D: Editing the working regular draft AFTER local submission MUST NOT downgrade or alter the submitted original
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('15000');
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Submitted locally \(simulated\)/, 'Gap D: editing working draft never downgrades submitted original');
+  await simPage.locator('[data-er-sim-original-immutable-note]').waitFor();
+  assert.equal(await simPage.locator('[data-er-sim-open-revision]').count(), 1, 'Gap D: Apply for Revised Return remains active on submitted original');
+  const savedRecAfterEdit = await simPage.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}').records || {}).find((r) => r.returnId === 'e2e-sim-01'));
+  assert.equal(savedRecAfterEdit?.submissionStatus, 'submitted', 'Gap D: persisted submissionStatus stays submitted');
+  assert.equal(savedRecAfterEdit?.submissionRef, savedRec?.submissionRef, 'Gap D: persisted submissionRef unchanged');
+  assert.equal(savedRecAfterEdit?.settledAmount, 7500, 'Gap D: persisted settledAmount stays 7,500');
+  assert.equal(savedRecAfterEdit?.immutableOriginalSnapshot?.payment?.grossTaxBeforeRebate, 10000, 'Gap D: immutableOriginalSnapshot preserves original 10,000 grossTaxBeforeRebate');
+
   // Stale-payment invalidation check on a separate throwaway draft
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-stale-03#/regular');
   await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Stale Test');
@@ -3624,6 +3718,42 @@ try {
   await simPage.reload();
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
   assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'unlocked state survives reload');
+
+  // Gap B: Cross-taxpayer ?origKey= and tampered ?tin= deep links MUST redirect to /home even when active Individual is unlocked
+  await simPage.evaluate(() => {
+    const raw = localStorage.getItem('ereturn-simulated-payment-v1');
+    const parsed = raw ? JSON.parse(raw) : { version: 1, records: {} };
+    const otherKey = 'individual-regular::888877776666::2026-2027::orig-other-b';
+    const nowIso = new Date().toISOString();
+    parsed.records[otherKey] = {
+      key: otherKey,
+      context: 'individual-regular',
+      entityId: '888877776666',
+      entityName: 'Other Taxpayer B',
+      assessmentYear: '2026-2027',
+      returnId: 'orig-other-b',
+      currency: 'BDT',
+      amountDue: 4000,
+      settledAmount: 4000,
+      method: 'Card',
+      transactionId: 'SIM-PAY-OTHER-B',
+      paymentOutcome: 'success',
+      paymentAtIso: nowIso,
+      settledAmountFingerprint: 'BDT:4000.00',
+      submissionStatus: 'submitted',
+      submissionRef: 'SIM-SUB-OTHER-B',
+      submittedAtIso: nowIso,
+      immutableOriginalSnapshot: { assessment: { year: '2026-2027', taxpayerName: 'Other Taxpayer B', tin: '888877776666' }, entries: {} },
+      attempts: [],
+      updatedAtIso: nowIso,
+    };
+    localStorage.setItem('ereturn-simulated-payment-v1', JSON.stringify(parsed));
+  });
+  await simPage.goto(base + 'revised-return?year=2026-2027&origKey=individual-regular%3A%3A888877776666%3A%3A2026-2027%3A%3Aorig-other-b');
+  await simPage.waitForURL(/\/home$/);
+  await simPage.goto(base + 'revised-return?year=2026-2027&tin=888877776666&origKey=individual-regular%3A%3A333344445555%3A%3A2026-2027%3A%3Ae2e-sim-01');
+  await simPage.waitForURL(/\/home$/);
+  await simPage.locator('[data-er-desktop-primary-1]').waitFor();
 
   // Finding 3: Delete the mutable original draft in corporate-ereturn-regular-v2 BEFORE starting revision;
   // revision MUST still hydrate and copy directly from immutableOriginalSnapshot!
@@ -3760,6 +3890,57 @@ try {
     return { count: keys.length, preserved: keys.some((k) => localStorage.getItem(k) === '{corrupt-e2e-bytes') };
   });
   assert.equal(backupCheck.count >= 1 && backupCheck.preserved, true, 'explicit recovery archives exact corrupt bytes to backup key before reset');
+
+  // Gap A: Signup persists Company TIN + Director TIN AND Individual TIN through completion modal, Dashboard, and reload
+  await simPage.goto(base);
+  await simPage.locator('.tp-service--lead').click();
+  await simPage.getByRole('button', { name: 'I am not yet registered' }).click();
+  await simPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
+  await simPage.locator('#signup-type-company').click();
+  await simPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await simPage.locator('#signup-company-tin').fill('777788889999');
+  await simPage.locator('#signup-director-tin').fill('121234345656');
+  await simPage.locator('#signup-mobile').fill('1711223344');
+  await simPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  await simPage.getByPlaceholder('••••••').waitFor();
+  await simPage.getByPlaceholder('••••••').fill('123456');
+  await simPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
+  await simPage.locator('.tp-auth-modal[role="dialog"]').waitFor();
+  await simPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
+  await simPage.waitForURL(/\/home$/);
+  await simPage.locator('[data-er-company-tin]').waitFor();
+  assert.match(await simPage.locator('[data-er-company-tin]').innerText(), /777788889999/, 'Gap A: Company signup persists Company TIN to Dashboard');
+  assert.match(await simPage.locator('[data-er-director-tin]').innerText(), /121234345656/, 'Gap A: Company signup persists Director TIN to Dashboard');
+  await simPage.reload();
+  await simPage.locator('[data-er-company-tin]').waitFor();
+  assert.match(await simPage.locator('[data-er-company-tin]').innerText(), /777788889999/, 'Gap A: Company TIN survives reload');
+  assert.match(await simPage.locator('[data-er-director-tin]').innerText(), /121234345656/, 'Gap A: Director TIN survives reload');
+
+  // Switch Account clears active session and Individual signup persists 12-digit Individual TIN through completion modal, Dashboard, and reload
+  await simPage.locator('[data-er-switch-account]').click();
+  await simPage.waitForURL(/\/sign-in/);
+  await simPage.goto(base);
+  await simPage.locator('.tp-service--lead').click();
+  await simPage.getByRole('button', { name: 'I am not yet registered' }).click();
+  await simPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
+  await simPage.locator('#signup-type-individual').click();
+  await simPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await simPage.locator('#signup-tin').fill('656543432121');
+  await simPage.locator('#signup-mobile').fill('1811223344');
+  await simPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  await simPage.getByPlaceholder('••••••').waitFor();
+  await simPage.getByPlaceholder('••••••').fill('654321');
+  await simPage.getByRole('button', { name: 'Confirm Registration', exact: true }).click();
+  await simPage.locator('.tp-auth-modal[role="dialog"]').waitFor();
+  await simPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Continue to dashboard', exact: true }).click();
+  await simPage.waitForURL(/\/home$/);
+  await simPage.locator('.er-dashboard').waitFor();
+  const indSignupSession = await simPage.evaluate(() => JSON.parse(localStorage.getItem('ereturn-account-session-v1') || '{}'));
+  assert.equal(indSignupSession.accountType, 'individual', 'Gap A: Individual signup persists accountType=individual');
+  assert.equal(indSignupSession.taxpayerTin, '656543432121', 'Gap A: Individual signup persists 12-digit taxpayerTin');
+  await simPage.reload();
+  await simPage.locator('.er-dashboard').waitFor();
+  assert.match(await simPage.locator('.er-dashboard').innerText(), /656543432121/, 'Gap A: Individual TIN persists on Dashboard after reload');
 
   assert.deepEqual(simErrors, [], 'No pageerrors across Suite 20 simulated payment E2E checks');
   await simCtx.close();

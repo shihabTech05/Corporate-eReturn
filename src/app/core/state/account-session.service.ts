@@ -37,6 +37,12 @@ export class AccountSessionService implements OnDestroy {
     return s.accountType === 'company' && isValidTwelveDigitTin(tin) ? tin : '';
   });
 
+  readonly activeDirectorTin = computed<string>(() => {
+    const s = this.sessionState();
+    const tin = s.directorTin || '';
+    return s.accountType === 'company' && isValidTwelveDigitTin(tin) ? tin : '';
+  });
+
   private readonly storageListener = (event: StorageEvent): void => {
     if (event.key === null || event.key === ACCOUNT_SESSION_STORAGE_KEY) {
       this.syncFromStorage();
