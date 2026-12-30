@@ -987,6 +987,17 @@ describe('individual-revised-return.rules', () => {
     const origEntryBeforeEdit = JSON.stringify(storeAfterCreate.contexts[sourceKey]);
     assert.equal(storeAfterCreate.contexts[created.draft.revisionContextKey!].localConfirmed, false);
 
+    // Repeated invocation reuses active linked revision copy with zero duplicate rvr-* contexts
+    const contextCountAfterFirst = Object.keys(storeAfterCreate.contexts).length;
+    const repeated = createLinkedRevisionDraftFromLocal(storage, sourceKey, originalRecord, new Date('2026-12-30T10:01:00.000Z'));
+    assert.equal(repeated.ok, true);
+    if (repeated.ok) {
+      assert.equal(repeated.reused, true);
+      assert.equal(repeated.draft.revisionDraftId, created.draft.revisionDraftId);
+    }
+    const storeAfterRepeat = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY) ?? '{}');
+    assert.equal(Object.keys(storeAfterRepeat.contexts).length, contextCountAfterFirst);
+
     // Edit the rvr-* copy and refresh
     storeAfterCreate.contexts[created.draft.revisionContextKey!].entries.financialAssets[0].tds = 100;
     storeAfterCreate.contexts[created.draft.revisionContextKey!].entries.employment[0].basicSalary = 650000;

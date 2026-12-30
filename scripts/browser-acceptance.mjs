@@ -3410,8 +3410,18 @@ try {
   const simDialogText = await simDialog.innerText();
   assert.match(simDialogText, /Local simulation only/i, 'corporate payment dialog clearly labels simulation-only status');
   assert.match(simDialogText, /does not certify an audit opinion/i, 'corporate dialog states non-certification boundary');
-  await case19Page.keyboard.press('Escape');
-  await case19Page.waitForTimeout(80);
+  await simDialog.locator('#er-sim-pay-amount').fill('2500');
+  await simDialog.getByRole('button', { name: /Simulate Failure/i }).click();
+  await simDialog.locator('[role="alert"]').waitFor();
+  assert.match(await simDialog.locator('[role="alert"]').innerText(), /Simulated payment failed/i, 'corporate failure preserves data and allows retry');
+  await simDialog.getByRole('button', { name: /Simulate Payment Success/i }).click();
+  await simDialog.getByRole('button', { name: /Complete Locally/i }).click();
+  await simDialog.getByRole('button', { name: /^Done$/i }).click();
+  await case19Page.locator('[data-er-corp-completion-banner]').waitFor();
+  assert.match(await case19Page.locator('[data-er-corp-completion-banner]').innerText(), /SIM-SUB-.*SIM-PAY-|SIM-PAY-.*SIM-SUB-/, 'corporate completion banner shows local refs');
+  await case19Page.reload();
+  await case19Page.locator('[data-er-corp-completion-banner]').waitFor();
+  assert.match(await case19Page.locator('[data-er-corp-completion-banner]').innerText(), /Not an official audit certification/i, 'corporate completion persists across reload with non-certification notice');
   await case19Page.setViewportSize({ width: 390, height: 844 });
   await case19Page.waitForTimeout(100);
   const case19Overflow = await case19Page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -3575,6 +3585,15 @@ try {
   assert.equal(await simPage.locator('#ind-orig-tin').inputValue(), '333344445555', 'Revised Return prefills submitted original TIN');
   assert.match(await simPage.locator('#ind-orig-ref').inputValue(), /^SIM-SUB-/, 'Revised Return prefills submitted original ref');
   await simPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+  await simPage.locator('#ind-rev-reason').waitFor();
+  // Verify Edit full revision copy -> Return View guard on rvr-* copy -> Return to Revised Return Review keeps /Corporate-eReturn/ base path
+  await simPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await simPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await simPage.locator('[data-act="r-step"][data-id="return"]').click();
+  await simPage.locator('[data-er-sim-rev-copy-panel]').waitFor();
+  assert.equal(await simPage.locator('[data-act="r-sim-pay-success"]').count(), 0, 'rvr-* linked copy never renders individual-regular settlement button');
+  await simPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await simPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
   await simPage.locator('#ind-rev-reason').waitFor();
   await simPage.locator('#ind-rev-reason').fill('Updated bonus income after local submission');
   await simPage.getByRole('button', { name: /Review Before \/ After/i }).click();

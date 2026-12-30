@@ -1178,7 +1178,7 @@ export function createLinkedRevisionDraftFromLocal(
   sourceContextKey: string,
   original: OriginalIndividualReturnRecord,
   now = new Date(),
-): { ok: true; draft: IndividualRevisionDraft } | { ok: false; error: string } {
+): { ok: true; draft: IndividualRevisionDraft; reused?: boolean } | { ok: false; error: string } {
   if (!isIndividualRegularContextKey(sourceContextKey)) {
     return { ok: false, error: 'Only individual local drafts can be linked for revision.' };
   }
@@ -1227,6 +1227,21 @@ export function createLinkedRevisionDraftFromLocal(
       liveSummary.netAssetsTotal !== original.netAssetsTotal
     ) {
       return { ok: false, error: 'The selected original draft changed. Reload its figures before starting the revision.' };
+    }
+
+    // Idempotency / duplicate-click guard: reuse the active linked revision copy for the same taxpayer, AY, source, and original ref.
+    const contexts = parsed.contexts;
+    const existingDraft = Object.values(loadIndividualRevisionDrafts(storage)).find(
+      (d) =>
+        isLinkedFullRevisionDraft(d) &&
+        d.assessmentYear === original.assessmentYear &&
+        d.original.taxpayerTin.replace(/\D/g, '') === cleanTin &&
+        d.original.sourceContextKey === sourceContextKey &&
+        d.original.originalReturnRef.trim() === original.originalReturnRef.trim() &&
+        Boolean(d.revisionContextKey && Object.hasOwn(contexts, d.revisionContextKey)),
+    );
+    if (existingDraft) {
+      return { ok: true, draft: existingDraft, reused: true };
     }
 
     const revSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

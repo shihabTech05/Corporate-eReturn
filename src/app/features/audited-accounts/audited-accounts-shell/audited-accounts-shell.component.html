@@ -98,6 +98,35 @@
             />
           }
           @case ('auditor-report-view') {
+            @if (activeSettlement(); as corpSet) {
+              @if (corpSet.submissionStatus === 'submitted') {
+                <div
+                  class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-shell-print-hide"
+                  role="status"
+                  data-er-corp-completion-banner
+                >
+                  <div class="small">
+                    <strong>Completed locally (simulated):</strong>
+                    @if (corpSet.submissionRef) {
+                      <span class="er-tabular ms-1">Ref {{ corpSet.submissionRef }}</span>
+                    }
+                    @if (corpSet.transactionId) {
+                      <span class="er-tabular ms-1">· Payment {{ corpSet.transactionId }}</span>
+                    } @else {
+                      <span class="ms-1">· Zero-due (no transaction)</span>
+                    }
+                    <span class="text-secondary ms-1">— Not an official audit certification or NBR filing.</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success"
+                    (click)="openPaymentDialog()"
+                  >
+                    View receipt
+                  </button>
+                </div>
+              }
+            }
             <er-auditor-report-full-view
               (editRequested)="openReportEditor()"
               (backToOverviewRequested)="selectTab('auditor-report')"
