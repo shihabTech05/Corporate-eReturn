@@ -4,11 +4,19 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../core/models/ui.models';
 import { LanguageService } from '../../core/state/language.service';
+import {
+  computeRevisionAdditionalPayable,
+  SimulatedPaymentMethod,
+  SimulatedPaymentOutcome,
+  SimulatedSettlementRecord,
+} from '../../core/state/simulated-payment.rules';
+import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { SimulatedPaymentDialogComponent } from '../../shared/components/simulated-payment-dialog/simulated-payment-dialog.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
@@ -22,6 +30,7 @@ import {
   createRevisionDraftFromOriginal,
   createZeroIndividualHeads,
   deleteIndividualRevisionDraft,
+  extractIndividualSummaryFromRegularContext,
   INDIVIDUAL_INCOME_HEAD_DEFS,
   IndividualIncomeHeadKey,
   IndividualRevisionDraft,
@@ -51,6 +60,7 @@ type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
+    SimulatedPaymentDialogComponent,
     StatusBadgeComponent,
     TabNavComponent,
     ToastContainerComponent,
@@ -63,6 +73,7 @@ type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
 export class IndividualRevisedReturnComponent {
   private readonly router = inject(Router);
   protected readonly i18n = inject(LanguageService);
+  protected readonly simulatedPayment = inject(SimulatedPaymentService);
   private readonly toast = inject(ToastService);
 
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
@@ -83,9 +94,41 @@ export class IndividualRevisedReturnComponent {
   private discardTarget: 'select' | 'home' = 'select';
   protected readonly deleteTargetKey = signal<string | null>(null);
 
+  // Shared simulated payment state for revised additional payable
+  protected readonly paymentDialogOpen = signal<boolean>(false);
+  protected readonly paymentError = signal<string>('');
+  protected readonly paymentBusy = signal<boolean>(false);
+  protected readonly revisedLiabilityEstimate = signal<number>(0);
+  protected readonly hydratedFromImmutableSnapshot = signal<boolean>(false);
+
   // Unified reusable detail drawers
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly activeHeadDrawerKey = signal<IndividualIncomeHeadKey | null>(null);
+
+  protected readonly originalSettlementRecord = computed<SimulatedSettlementRecord | null>(() => {
+    const draft = this.activeDraft();
+    if (!draft) return null;
+    return this.simulatedPayment.getSubmittedOriginal(
+      draft.assessmentYear,
+      draft.original.taxpayerTin,
+    );
+  });
+
+  protected readonly activeRevisionSettlement = computed<SimulatedSettlementRecord | null>(() => {
+    const draft = this.activeDraft();
+    if (!draft) return null;
+    return this.simulatedPayment.getRecord(
+      'individual-revised',
+      draft.original.taxpayerTin,
+      draft.assessmentYear,
+      draft.key,
+    );
+  });
+
+  protected readonly additionalPayableComparison = computed(() => {
+    const settled = this.originalSettlementRecord()?.settledAmount ?? 0;
+    return computeRevisionAdditionalPayable(settled, this.revisedLiabilityEstimate());
+  });
 
   protected readonly deleteTargetDraft = computed<IndividualRevisionDraft | null>(() => {
     const key = this.deleteTargetKey();
@@ -347,7 +390,16 @@ export class IndividualRevisedReturnComponent {
 
   protected markFormChanged(): void {
     this.dirty.set(true);
+    const current = this.activeDraft();
+    if (current?.status === 'review-confirmed') {
+      this.activeDraft.set({ ...current, status: 'draft' });
+    }
     this.formVersion.update((v) => v + 1);
+  }
+
+  protected onRevisedLiabilityEstimateChange(raw: unknown): void {
+    const num = Number(raw);
+    this.revisedLiabilityEstimate.set(Number.isFinite(num) && num >= 0 ? num : 0);
   }
 
   protected markOriginalChanged(): void {
@@ -402,6 +454,7 @@ export class IndividualRevisedReturnComponent {
     this.origExpenditure = '0';
     this.origNetAssets = '0';
     this.errors.set({});
+    this.hydratedFromImmutableSnapshot.set(false);
     this.markOriginalChanged();
   }
 
@@ -737,6 +790,19 @@ export class IndividualRevisedReturnComponent {
     this.amendedExpenditure = String(draft.amendedExpenditureTotal ?? 0);
     this.amendedNetAssets = String(draft.amendedNetAssetsTotal ?? 0);
     this.dirty.set(markDirty);
+    const settled = this.simulatedPayment.getSubmittedOriginal(
+      draft.assessmentYear,
+      draft.original.taxpayerTin,
+    )?.settledAmount ?? 0;
+    const revSettled = this.simulatedPayment.getRecord(
+      'individual-revised',
+      draft.original.taxpayerTin,
+      draft.assessmentYear,
+      draft.key,
+    );
+    this.revisedLiabilityEstimate.set(
+      revSettled && revSettled.amountDue > 0 ? settled + revSettled.amountDue : settled,
+    );
     this.formVersion.update((v) => v + 1);
   }
 
@@ -800,18 +866,195 @@ export class IndividualRevisedReturnComponent {
     }
   }
 
+  protected openRevisionPaymentDialog(): void {
+    const draft = this.activeDraft();
+    if (!draft) return;
+    this.paymentError.set('');
+    this.paymentDialogOpen.set(true);
+  }
+
+  protected onRevisionPaymentAction(event: {
+    outcome: Exclude<SimulatedPaymentOutcome, 'none'>;
+    method: SimulatedPaymentMethod;
+    amountDue: number;
+  }): void {
+    const draft = this.activeDraft();
+    if (!draft || this.paymentBusy()) return;
+    this.paymentBusy.set(true);
+    this.paymentError.set('');
+    const comp = this.additionalPayableComparison();
+    const effectiveDue = comp.additionalDue;
+    const effectiveOutcome: Exclude<SimulatedPaymentOutcome, 'none'> =
+      effectiveDue === 0 && event.outcome === 'success' ? 'no-payment-due' : event.outcome;
+    const res = this.simulatedPayment.recordAttempt(
+      {
+        context: 'individual-revised',
+        entityId: draft.original.taxpayerTin,
+        entityName: draft.original.taxpayerName,
+        assessmentYear: draft.assessmentYear,
+        returnId: draft.key,
+        amountDue: effectiveDue,
+        method: event.method,
+      },
+      effectiveOutcome,
+    );
+    this.paymentBusy.set(false);
+    if (!res.ok) {
+      this.paymentError.set(res.error);
+      return;
+    }
+    if (effectiveOutcome === 'failed') {
+      this.paymentError.set(
+        this.txt(
+          'Simulated payment failed. Your revision draft and original return remain intact.',
+          'সিমুলেটেড পেমেন্ট ব্যর্থ হয়েছে। আপনার সংশোধনী খসড়া ও মূল রিটার্ন নিরাপদ রয়েছে।',
+        ),
+      );
+    } else if (effectiveOutcome === 'cancelled') {
+      this.toast.show(this.txt('Payment cancelled', 'পেমেন্ট বাতিল'), 'info');
+      this.paymentDialogOpen.set(false);
+    } else {
+      this.toast.show(
+        effectiveOutcome === 'no-payment-due'
+          ? this.txt('No additional payment due recorded', 'অতিরিক্ত কোনো প্রদেয় নেই')
+          : this.txt('Additional simulated payment recorded', 'অতিরিক্ত সিমুলেটেড পেমেন্ট সংরক্ষিত হয়েছে'),
+        'success',
+      );
+    }
+  }
+
+  protected onRevisionSubmitRequested(_amountDue: number): void {
+    const draft = this.buildDraftFromForm();
+    if (!draft || this.paymentBusy()) return;
+    // Validate the revision draft BEFORE mutating simulated submission state.
+    const check = validateIndividualRevisionDraft(draft);
+    if (!check.valid) {
+      this.errors.set(check.errors);
+      this.paymentDialogOpen.set(false);
+      this.step.set('edit');
+      this.toast.show(
+        this.txt('Check revision details', 'সংশোধনের তথ্য যাচাই করুন'),
+        'warning',
+        this.txt(
+          'Provide a revision reason and valid amounts before submitting locally.',
+          'স্থানীয়ভাবে দাখিল করার আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
+        ),
+      );
+      return;
+    }
+    const comp = this.additionalPayableComparison();
+    this.paymentBusy.set(true);
+    this.paymentError.set('');
+    const res = this.simulatedPayment.submitLocally(
+      'individual-revised',
+      draft.original.taxpayerTin,
+      draft.assessmentYear,
+      draft.key,
+      comp.additionalDue,
+    );
+    this.paymentBusy.set(false);
+    if (!res.ok) {
+      this.paymentError.set(res.error);
+      return;
+    }
+    const now = new Date();
+    const confirmed: IndividualRevisionDraft = {
+      ...draft,
+      status: 'review-confirmed',
+      savedAtIso: now.toISOString(),
+      updatedAtLabel: `Confirmed locally at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+    };
+    const saveRes = this.writeDraft(confirmed);
+    if (!saveRes.ok) {
+      this.paymentError.set(
+        saveRes.error ?? this.txt('Could not persist revised draft confirmation.', 'সংশোধিত খসড়া নিশ্চিতকরণ সংরক্ষণ করা যায়নি।'),
+      );
+      return;
+    }
+    this.activeDraft.set(confirmed);
+    this.savedDrafts.set(this.readSavedDrafts());
+    this.dirty.set(false);
+    this.errors.set({});
+    this.step.set('confirmed');
+    this.toast.show(
+      this.txt('Revised return submitted locally', 'সংশোধিত রিটার্ন স্থানীয়ভাবে দাখিল হয়েছে'),
+      'success',
+      this.txt(
+        'Both original and revised versions are preserved locally (not submitted to NBR).',
+        'মূল এবং সংশোধিত উভয় সংস্করণ স্থানীয়ভাবে সংরক্ষিত হয়েছে।',
+      ),
+    );
+  }
+
   private resumeFromQueryParam(): void {
     try {
-      const revKey = new URLSearchParams(window.location.search).get('revision');
-      if (!revKey) {
-        return;
+      const params = new URLSearchParams(window.location.search);
+      const revKey = params.get('revision');
+      if (revKey) {
+        const existing = this.savedDrafts()[revKey];
+        if (existing) {
+          this.loadDraftIntoEditor(existing, false);
+          this.step.set(existing.status === 'review-confirmed' ? 'confirmed' : 'edit');
+          return;
+        }
       }
-      const existing = this.savedDrafts()[revKey];
-      if (!existing) {
-        return;
+      const year = params.get('year');
+      const tin = params.get('tin');
+      if (year) {
+        const orig = this.simulatedPayment.getSubmittedOriginal(year, tin);
+        if (orig) {
+          const cleanTin = orig.entityId.replace(/\D/g, '');
+          const matchingDraft = Object.values(this.savedDrafts()).find(
+            (d) =>
+              d.assessmentYear === orig.assessmentYear &&
+              d.original.taxpayerTin.replace(/\D/g, '') === cleanTin &&
+              (!orig.submissionRef || d.original.originalReturnRef === orig.submissionRef),
+          );
+          if (matchingDraft) {
+            this.loadDraftIntoEditor(matchingDraft, false);
+            this.step.set(matchingDraft.status === 'review-confirmed' ? 'confirmed' : 'edit');
+            return;
+          }
+          const matchedLocal = this.localRegularRecords().find(
+            (r) => r.assessmentYear === orig.assessmentYear && (!cleanTin || r.taxpayerTin === cleanTin),
+          );
+          if (matchedLocal) {
+            this.applyLocalIndividualDraft(matchedLocal.contextKey);
+            this.hydratedFromImmutableSnapshot.set(false);
+          } else if (orig.immutableOriginalSnapshot) {
+            const snapSummary = extractIndividualSummaryFromRegularContext(
+              `individual|${orig.assessmentYear}|${orig.returnId}`,
+              orig.immutableOriginalSnapshot as Record<string, unknown>,
+            );
+            this.origAssessmentYear = snapSummary.assessmentYear || orig.assessmentYear;
+            this.origTaxpayerName = snapSummary.taxpayerName || orig.entityName;
+            this.origTaxpayerTin = snapSummary.taxpayerTin || cleanTin;
+            for (const def of this.headDefs) {
+              const val = isLossCapableHead(def.key)
+                ? (snapSummary.signedHeads[def.key] ?? 0)
+                : (snapSummary.heads[def.key] ?? 0);
+              this.origHeads[def.key] = String(val);
+            }
+            this.origTds = String(snapSummary.tds ?? 0);
+            this.origRebate = String(snapSummary.investmentRebateBase ?? 0);
+            this.origExpenditure = String(snapSummary.expenditureTotal ?? 0);
+            this.origNetAssets = String(snapSummary.netAssetsTotal ?? 0);
+            this.hydratedFromImmutableSnapshot.set(true);
+          } else {
+            this.origAssessmentYear = orig.assessmentYear;
+            this.origTaxpayerName = orig.entityName;
+            this.origTaxpayerTin = cleanTin;
+            this.hydratedFromImmutableSnapshot.set(false);
+          }
+          if (orig.submissionRef) {
+            this.origReturnRef = orig.submissionRef;
+          }
+          if (orig.submittedAtIso) {
+            this.origFiledDate = orig.submittedAtIso.slice(0, 10);
+          }
+          this.markOriginalChanged();
+        }
       }
-      this.loadDraftIntoEditor(existing, false);
-      this.step.set(existing.status === 'review-confirmed' ? 'confirmed' : 'edit');
     } catch {
       // Ignore malformed query string
     }

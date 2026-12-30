@@ -74,13 +74,15 @@
         <button
           type="button"
           class="er-tray-btn er-tray-btn--secondary"
-          (click)="openRegularReturn()"
+          data-er-primary-journey-1
+          (click)="openPrimaryJourney()"
         >
-          Regular eReturn
+          {{ revisionUnlocked() ? 'Apply for Revised Return' : 'Regular eReturn' }}
         </button>
         <button
           type="button"
           class="er-tray-btn er-tray-btn--primary"
+          data-er-primary-journey-2
           (click)="openAuditedAccounts()"
         >
           <span>Audited Accounts</span>
@@ -192,42 +194,61 @@
     </div>
   </section>
 
-  <!-- Distinct Individual Taxpayer Journey (no company selection required) -->
-  <section class="er-card er-quick-card mt-3" aria-labelledby="er-individual-section-heading">
+  <!-- Primary Journey Pair (EXACTLY TWO primary buttons: Regular eReturn OR Apply for Revised Return + Audited Accounts) -->
+  <section
+    class="er-card er-quick-card mt-3"
+    aria-labelledby="er-individual-section-heading"
+    data-er-primary-journeys
+  >
     <div class="er-quick-head d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <h2 id="er-individual-section-heading" class="er-quick-title mb-0">Individual eReturn</h2>
-      <span class="small text-secondary">Separate from corporate accounts</span>
+      <h2 id="er-individual-section-heading" class="er-quick-title mb-0">Start a return</h2>
+      <span class="small text-secondary">AY {{ shell.selectedAssessmentYear() }}</span>
     </div>
 
-    <div class="er-quick-list">
+    <div class="p-3 p-md-4 er-primary-journeys-grid">
       <button
         type="button"
-        class="er-quick-row"
-        (click)="openIndividualRegularReturn()"
+        class="btn btn-er-secondary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
+        data-er-desktop-primary-1
+        (click)="openPrimaryJourney()"
       >
-        <span class="er-quick-icon">
-          <i class="bi bi-person-vcard" aria-hidden="true"></i>
+        <span class="d-flex align-items-center gap-3 min-w-0">
+          <i
+            class="bi fs-5 flex-shrink-0"
+            [class.bi-file-earmark-diff]="revisionUnlocked()"
+            [class.bi-file-earmark-text]="!revisionUnlocked()"
+            aria-hidden="true"
+          ></i>
+          <span class="min-w-0">
+            <span class="d-block fw-semibold text-truncate">
+              {{ revisionUnlocked() ? 'Apply for Revised Return' : 'Regular eReturn' }}
+            </span>
+            <span class="d-block small text-secondary text-truncate">
+              {{ revisionUnlocked()
+                ? 'Original submitted locally · revise connected copy'
+                : '8-step individual return & read-only Ledger' }}
+            </span>
+          </span>
         </span>
-        <span class="er-quick-body text-start">
-          <span class="er-quick-row-title d-block">Individual Regular eReturn</span>
-          <span class="er-quick-row-desc d-block">7-stage individual return including Employment income.</span>
-        </span>
-        <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
+        <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
       </button>
 
       <button
         type="button"
-        class="er-quick-row"
-        (click)="openIndividualRevisedReturn()"
+        class="btn btn-primary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
+        data-er-desktop-primary-2
+        (click)="openAuditedAccounts()"
       >
-        <span class="er-quick-icon">
-          <i class="bi bi-file-earmark-diff" aria-hidden="true"></i>
+        <span class="d-flex align-items-center gap-3 min-w-0">
+          <i class="bi bi-journal-check fs-5 flex-shrink-0" aria-hidden="true"></i>
+          <span class="min-w-0">
+            <span class="d-block fw-semibold text-truncate">Audited Accounts</span>
+            <span class="d-block small opacity-75 text-truncate">
+              {{ businessState.selectedBusiness()?.name || 'Corporate statements, notes & report' }}
+            </span>
+          </span>
         </span>
-        <span class="er-quick-body text-start">
-          <span class="er-quick-row-title d-block">Individual Revised Return (U/S-180(2))</span>
-          <span class="er-quick-row-desc d-block">Revise a previously submitted individual return with before/after review.</span>
-        </span>
-        <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
+        <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
       </button>
     </div>
   </section>

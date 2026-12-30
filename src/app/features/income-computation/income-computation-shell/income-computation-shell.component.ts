@@ -17,6 +17,8 @@ import { BusinessListComponent } from '../../business/business-list/business-lis
 import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
 import { JourneyGuideComponent } from '../../../shared/components/journey-guide/journey-guide.component';
+import { WorkspaceFooterComponent } from '../../../shared/components/workspace-footer/workspace-footer.component';
+import { WorkspaceHeaderComponent } from '../../../shared/components/workspace-header/workspace-header.component';
 import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
 import { Appendix10CertificateComponent } from '../appendix-10-certificate/appendix-10-certificate.component';
 import { IncomeComputationStateService } from '../income-computation-state.service';
@@ -36,6 +38,8 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
     IncomeComputationViewComponent,
     JourneyGuideComponent,
     TabNavComponent,
+    WorkspaceFooterComponent,
+    WorkspaceHeaderComponent,
   ],
   templateUrl: './income-computation-shell.component.html',
   styleUrl: './income-computation-shell.component.scss',

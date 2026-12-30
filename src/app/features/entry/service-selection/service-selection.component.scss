@@ -706,3 +706,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+.er-primary-journeys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  [data-er-primary-journeys] {
+    display: none;
+  }
+}
+
+

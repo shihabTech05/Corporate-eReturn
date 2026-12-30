@@ -129,7 +129,27 @@
     (saveDraftClicked)="saveDraft()"
     (previousClicked)="goPreviousStep()"
     (nextClicked)="goNextStep()"
-  />
+  >
+    @if (activeTabId() === 'auditor-report-view' && activeBusiness()) {
+      <button
+        footer-left-extra
+        type="button"
+        class="er-ws-action-btn"
+        data-er-corp-sim-payment-btn
+        (click)="openPaymentDialog()"
+      >
+        <i
+          class="bi"
+          [class.bi-check2-circle]="activeSettlement()?.submissionStatus === 'submitted'"
+          [class.bi-credit-card]="activeSettlement()?.submissionStatus !== 'submitted'"
+          aria-hidden="true"
+        ></i>
+        <span class="d-none d-sm-inline">
+          {{ activeSettlement()?.submissionStatus === 'submitted' ? 'Local completion receipt' : 'Simulated payment' }}
+        </span>
+      </button>
+    }
+  </er-workspace-footer>
 </div>
 
 <!-- 3-Step Add/Edit Audit Report Modal -->
@@ -202,5 +222,27 @@
     variant="destructive"
     (cancelled)="clearConfirmOpen.set(false)"
     (confirmed)="confirmClearWorkspace()"
+  />
+}
+
+@if (activeBusiness(); as biz) {
+  <er-simulated-payment-dialog
+    [open]="paymentDialogOpen()"
+    title="Audited Accounts — Simulated Completion Payment"
+    subtitle="Configurable local simulation amount (no official audit fee implied)"
+    entityLabel="Company"
+    [entityName]="biz.name"
+    [assessmentYear]="shell.selectedAssessmentYear()"
+    amountLabel="Local simulation amount (BDT)"
+    [amountDue]="activeSettlement()?.amountDue ?? 0"
+    [allowCustomAmount]="true"
+    note="This local completion step does not certify an audit opinion or submit anything to NBR."
+    [settlement]="activeSettlement()"
+    submitLabel="Complete Locally"
+    [busy]="paymentBusy()"
+    [errorMessage]="paymentError()"
+    (closed)="paymentDialogOpen.set(false)"
+    (paymentAction)="onCorporatePaymentAction($event)"
+    (submitRequested)="onCorporateSubmitRequested($event)"
   />
 }

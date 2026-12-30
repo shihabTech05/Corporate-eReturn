@@ -5,6 +5,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../../core/models/ui.models';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
+import { SimulatedPaymentMethod, SimulatedPaymentOutcome, SimulatedSettlementRecord } from '../../../core/state/simulated-payment.rules';
+import { SimulatedPaymentService } from '../../../core/state/simulated-payment.service';
 import { ToastService } from '../../../core/state/toast.service';
 import {
   aggregateSaveResults,
@@ -15,6 +17,7 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { SimulatedPaymentDialogComponent } from '../../../shared/components/simulated-payment-dialog/simulated-payment-dialog.component';
 import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { WorkspaceFooterComponent } from '../../../shared/components/workspace-footer/workspace-footer.component';
@@ -59,6 +62,7 @@ import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-reg
     EmptyStateComponent,
     IncomeStatementViewComponent,
     NotesViewComponent,
+    SimulatedPaymentDialogComponent,
     TabNavComponent,
     ValidationMessageComponent,
     WorkspaceFooterComponent,
@@ -78,6 +82,7 @@ export class AuditedAccountsShellComponent {
   protected readonly notesState = inject(NotesStateService);
   protected readonly noteRegistry = inject(AuditedAccountsNoteRegistryService);
   protected readonly recentWork = inject(RecentWorkService);
+  protected readonly simulatedPayment = inject(SimulatedPaymentService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -87,7 +92,21 @@ export class AuditedAccountsShellComponent {
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly reportEditorOpen = signal<boolean>(false);
   protected readonly clearConfirmOpen = signal<boolean>(false);
+  protected readonly paymentDialogOpen = signal<boolean>(false);
+  protected readonly paymentError = signal<string>('');
+  protected readonly paymentBusy = signal<boolean>(false);
   protected readonly activeTabId = signal<string>('auditor-report');
+
+  protected readonly activeSettlement = computed<SimulatedSettlementRecord | null>(() => {
+    const biz = this.activeBusiness();
+    if (!biz) return null;
+    return this.simulatedPayment.getRecord(
+      'corporate-audited',
+      biz.id,
+      this.shell.selectedAssessmentYear(),
+      biz.id,
+    );
+  });
 
   protected readonly tabs: readonly WorkspaceTabItem[] = [
     {
@@ -322,6 +341,79 @@ export class AuditedAccountsShellComponent {
       this.shell.selectedAssessmentYear(),
       active.name,
       true,
+    );
+  }
+
+  openPaymentDialog(): void {
+    if (!this.activeBusiness()) {
+      this.manageDrawerOpen.set(true);
+      return;
+    }
+    this.paymentError.set('');
+    this.paymentDialogOpen.set(true);
+  }
+
+  onCorporatePaymentAction(event: {
+    outcome: Exclude<SimulatedPaymentOutcome, 'none'>;
+    method: SimulatedPaymentMethod;
+    amountDue: number;
+  }): void {
+    const biz = this.activeBusiness();
+    if (!biz || this.paymentBusy()) return;
+    this.paymentBusy.set(true);
+    this.paymentError.set('');
+    const res = this.simulatedPayment.recordAttempt(
+      {
+        context: 'corporate-audited',
+        entityId: biz.id,
+        entityName: biz.name,
+        assessmentYear: this.shell.selectedAssessmentYear(),
+        returnId: biz.id,
+        amountDue: event.amountDue,
+        method: event.method,
+      },
+      event.outcome,
+    );
+    this.paymentBusy.set(false);
+    if (!res.ok) {
+      this.paymentError.set(res.error);
+      return;
+    }
+    if (event.outcome === 'failed') {
+      this.paymentError.set('Simulated payment failed. Corporate statements and notes are preserved — retry anytime.');
+    } else if (event.outcome === 'cancelled') {
+      this.toast.show('Payment cancelled', 'info', 'All corporate statements and notes remain intact.');
+      this.paymentDialogOpen.set(false);
+    } else {
+      this.toast.show(
+        event.outcome === 'no-payment-due' ? 'Zero-due recorded' : 'Simulated payment recorded',
+        'success',
+        'Complete local submission to save the local completion state.',
+      );
+    }
+  }
+
+  onCorporateSubmitRequested(amountDue: number): void {
+    const biz = this.activeBusiness();
+    if (!biz || this.paymentBusy()) return;
+    this.paymentBusy.set(true);
+    this.paymentError.set('');
+    const res = this.simulatedPayment.submitLocally(
+      'corporate-audited',
+      biz.id,
+      this.shell.selectedAssessmentYear(),
+      biz.id,
+      amountDue,
+    );
+    this.paymentBusy.set(false);
+    if (!res.ok) {
+      this.paymentError.set(res.error);
+      return;
+    }
+    this.toast.show(
+      'Local completion saved',
+      'success',
+      'Audited accounts marked complete locally (not an official audit certification or NBR filing).',
     );
   }
 

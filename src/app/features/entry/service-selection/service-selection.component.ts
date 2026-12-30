@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { RecentDraftEntry } from '../../../core/state/recent-drafts.rules';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
+import { SimulatedPaymentService } from '../../../core/state/simulated-payment.service';
 import { JOURNEY_LABELS } from '../../../core/state/journey-position.rules';
 import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
@@ -50,6 +51,7 @@ export class ServiceSelectionComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly recentWork = inject(RecentWorkService);
+  protected readonly simulatedPayment = inject(SimulatedPaymentService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -58,6 +60,12 @@ export class ServiceSelectionComponent {
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly pendingAction = signal<PendingDraftAction | null>(null);
+
+  protected readonly submittedIndividualOriginal = computed(() =>
+    this.simulatedPayment.getSubmittedOriginal(this.shell.selectedAssessmentYear()),
+  );
+
+  protected readonly revisionUnlocked = computed(() => Boolean(this.submittedIndividualOriginal()));
 
   protected readonly lastTabLabel = computed(() => {
     const activeId = this.businessState.selectedBusiness()?.id ?? null;
@@ -164,15 +172,38 @@ export class ServiceSelectionComponent {
     void this.router.navigate([service.route]);
   }
 
+  openPrimaryJourney(): void {
+    if (this.revisionUnlocked()) {
+      this.openIndividualRevisedReturn();
+      return;
+    }
+    this.openIndividualRegularReturn();
+  }
+
   openIndividualRegularReturn(): void {
     const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
     url.searchParams.set('context', 'individual');
+    url.searchParams.set('year', this.shell.selectedAssessmentYear());
     url.hash = '/regular';
     window.location.assign(url.toString());
   }
 
   openIndividualRevisedReturn(): void {
-    void this.router.navigate(['/revised-return']);
+    const orig = this.submittedIndividualOriginal();
+    if (!orig) {
+      this.toast.show(
+        'Revised Return locked',
+        'info',
+        `Complete simulated payment (or zero-due) and local submission for an AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn first.`,
+      );
+      return;
+    }
+    void this.router.navigate(['/revised-return'], {
+      queryParams: {
+        year: orig.assessmentYear,
+        tin: orig.entityId,
+      },
+    });
   }
 
   startNewIndividualReturn(): void {

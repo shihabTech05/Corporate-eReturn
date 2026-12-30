@@ -1,0 +1,508 @@
+export const SIMULATED_PAYMENT_STORAGE_KEY = 'ereturn-simulated-payment-v1';
+
+export type SimulatedPaymentContext =
+  | 'individual-regular'
+  | 'individual-revised'
+  | 'corporate-audited';
+
+export type SimulatedPaymentMethod = 'Internet Banking' | 'Card' | 'Mobile Banking';
+
+export const SIMULATED_PAYMENT_METHODS: readonly SimulatedPaymentMethod[] = [
+  'Internet Banking',
+  'Card',
+  'Mobile Banking',
+];
+
+export type SimulatedPaymentOutcome =
+  | 'none'
+  | 'success'
+  | 'failed'
+  | 'cancelled'
+  | 'no-payment-due';
+
+export type SimulatedSubmissionStatus = 'draft' | 'paid-not-submitted' | 'submitted';
+
+export interface SimulatedPaymentAttempt {
+  readonly transactionId: string | null;
+  readonly amount: number;
+  readonly currency: 'BDT';
+  readonly method: SimulatedPaymentMethod;
+  readonly outcome: Exclude<SimulatedPaymentOutcome, 'none'>;
+  readonly atIso: string;
+  readonly note: string;
+}
+
+export interface SimulatedSettlementRecord {
+  readonly key: string;
+  readonly context: SimulatedPaymentContext;
+  readonly entityId: string;
+  readonly entityName: string;
+  readonly assessmentYear: string;
+  readonly returnId: string;
+  readonly currency: 'BDT';
+  readonly amountDue: number;
+  readonly settledAmount: number;
+  readonly method: SimulatedPaymentMethod;
+  readonly transactionId: string | null;
+  readonly paymentOutcome: SimulatedPaymentOutcome;
+  readonly paymentAtIso: string | null;
+  readonly settledAmountFingerprint: string | null;
+  readonly submissionStatus: SimulatedSubmissionStatus;
+  readonly submissionRef: string | null;
+  readonly submittedAtIso: string | null;
+  readonly immutableOriginalSnapshot?: Readonly<Record<string, unknown>> | null;
+  readonly attempts: readonly SimulatedPaymentAttempt[];
+  readonly updatedAtIso: string;
+}
+
+export interface SimulatedPaymentStore {
+  readonly version: 1;
+  readonly records: Readonly<Record<string, SimulatedSettlementRecord>>;
+}
+
+export interface SimulatedSettlementInput {
+  readonly context: SimulatedPaymentContext;
+  readonly entityId: string;
+  readonly entityName: string;
+  readonly assessmentYear: string;
+  readonly returnId: string;
+  readonly amountDue: number;
+  readonly method: SimulatedPaymentMethod;
+}
+
+export type SettlementWriteResult =
+  | { readonly ok: true; readonly record: SimulatedSettlementRecord; readonly duplicateIgnored?: boolean }
+  | { readonly ok: false; readonly error: string };
+
+function normalizePart(value: string, fallback: string): string {
+  const cleaned = String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || fallback;
+}
+
+export function normalizeTinDigits(value: string): string {
+  return String(value ?? '').replace(/\D/g, '');
+}
+
+export function makeSimulatedPaymentKey(
+  context: SimulatedPaymentContext,
+  entityId: string,
+  assessmentYear: string,
+  returnId: string,
+): string {
+  return [
+    context,
+    normalizePart(entityId, 'unassigned'),
+    normalizePart(assessmentYear, 'unknown-ay'),
+    normalizePart(returnId, 'default'),
+  ].join('::');
+}
+
+export function computeAmountFingerprint(amountDue: number): string {
+  const safe = Number.isFinite(amountDue) && amountDue > 0 ? Math.round(amountDue * 100) / 100 : 0;
+  return `BDT:${safe.toFixed(2)}`;
+}
+
+export function isValidAmountDue(amount: unknown): amount is number {
+  return typeof amount === 'number' && Number.isFinite(amount) && amount >= 0;
+}
+
+export function isSettlementComplete(record: SimulatedSettlementRecord | null | undefined): boolean {
+  if (!record) return false;
+  return record.paymentOutcome === 'success' || record.paymentOutcome === 'no-payment-due';
+}
+
+export function isSettlementStale(
+  record: SimulatedSettlementRecord | null | undefined,
+  currentAmountDue: number,
+): boolean {
+  if (!record || !isSettlementComplete(record)) {
+    return false;
+  }
+  if (!record.settledAmountFingerprint) {
+    return true;
+  }
+  return record.settledAmountFingerprint !== computeAmountFingerprint(currentAmountDue);
+}
+
+export function canSubmitSimulatedReturn(
+  record: SimulatedSettlementRecord | null | undefined,
+  currentAmountDue: number,
+): boolean {
+  if (!record) {
+    return isValidAmountDue(currentAmountDue) && currentAmountDue === 0;
+  }
+  if (isSettlementStale(record, currentAmountDue)) {
+    return false;
+  }
+  if (record.submissionStatus === 'submitted') {
+    return false;
+  }
+  return isSettlementComplete(record);
+}
+
+function generateLocalId(prefix: string, now: Date): string {
+  const stamp = now.toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+  const rand =
+    typeof globalThis.crypto?.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID().slice(0, 8).toUpperCase()
+      : Math.random().toString(36).slice(2, 10).toUpperCase();
+  return `${prefix}-${stamp}-${rand}`;
+}
+
+function deepCloneSnapshot(
+  snapshot: Readonly<Record<string, unknown>> | null | undefined,
+): Readonly<Record<string, unknown>> | null {
+  if (!snapshot || typeof snapshot !== 'object') {
+    return null;
+  }
+  try {
+    return JSON.parse(JSON.stringify(snapshot)) as Readonly<Record<string, unknown>>;
+  } catch {
+    return null;
+  }
+}
+
+export function loadSimulatedPaymentStore(
+  storage: Pick<Storage, 'getItem'>,
+): SimulatedPaymentStore {
+  try {
+    const raw = storage.getItem(SIMULATED_PAYMENT_STORAGE_KEY);
+    if (!raw) {
+      return { version: 1, records: {} };
+    }
+    const parsed = JSON.parse(raw) as Partial<SimulatedPaymentStore> | null;
+    if (!parsed || parsed.version !== 1 || !parsed.records || typeof parsed.records !== 'object' || Array.isArray(parsed.records)) {
+      return { version: 1, records: {} };
+    }
+    const safe: Record<string, SimulatedSettlementRecord> = {};
+    for (const [key, value] of Object.entries(parsed.records)) {
+      if (!value || typeof value !== 'object') continue;
+      const rec = value as Partial<SimulatedSettlementRecord>;
+      if (
+        rec.key === key &&
+        (rec.context === 'individual-regular' ||
+          rec.context === 'individual-revised' ||
+          rec.context === 'corporate-audited') &&
+        typeof rec.assessmentYear === 'string' &&
+        typeof rec.entityId === 'string' &&
+        typeof rec.returnId === 'string' &&
+        isValidAmountDue(rec.amountDue) &&
+        isValidAmountDue(rec.settledAmount)
+      ) {
+        safe[key] = rec as SimulatedSettlementRecord;
+      }
+    }
+    return { version: 1, records: safe };
+  } catch {
+    return { version: 1, records: {} };
+  }
+}
+
+function persistStore(
+  storage: Pick<Storage, 'setItem'>,
+  store: SimulatedPaymentStore,
+): { ok: true } | { ok: false; error: string } {
+  try {
+    storage.setItem(SIMULATED_PAYMENT_STORAGE_KEY, JSON.stringify(store));
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: 'Browser storage could not save simulated payment state. Existing data was preserved.',
+    };
+  }
+}
+
+export function getSimulatedSettlement(
+  storage: Pick<Storage, 'getItem'>,
+  context: SimulatedPaymentContext,
+  entityId: string,
+  assessmentYear: string,
+  returnId: string,
+): SimulatedSettlementRecord | null {
+  const store = loadSimulatedPaymentStore(storage);
+  const key = makeSimulatedPaymentKey(context, entityId, assessmentYear, returnId);
+  return store.records[key] ?? null;
+}
+
+export function recordSimulatedPaymentAttempt(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  input: SimulatedSettlementInput,
+  outcome: Exclude<SimulatedPaymentOutcome, 'none'>,
+  now = new Date(),
+): SettlementWriteResult {
+  if (!isValidAmountDue(input.amountDue)) {
+    return { ok: false, error: 'Payment amount must be a valid non-negative number.' };
+  }
+  if (!input.assessmentYear.trim() || !input.entityId.trim() || !input.returnId.trim()) {
+    return { ok: false, error: 'Missing taxpayer/business identity, assessment year, or return ID.' };
+  }
+  if (outcome === 'no-payment-due' && input.amountDue !== 0) {
+    return { ok: false, error: 'Zero-due completion is only allowed when amount due is 0 BDT.' };
+  }
+  if (outcome === 'success' && input.amountDue === 0) {
+    return { ok: false, error: 'Use the zero-due path when amount due is 0 BDT; do not create a payment transaction.' };
+  }
+
+  const store = loadSimulatedPaymentStore(storage);
+  const key = makeSimulatedPaymentKey(input.context, input.entityId, input.assessmentYear, input.returnId);
+  const existing = store.records[key] ?? null;
+  const fingerprint = computeAmountFingerprint(input.amountDue);
+
+  // Guard duplicate clicks when already settled for the exact same amount due.
+  if (
+    existing &&
+    isSettlementComplete(existing) &&
+    existing.settledAmountFingerprint === fingerprint &&
+    (outcome === 'success' || outcome === 'no-payment-due')
+  ) {
+    return { ok: true, record: existing, duplicateIgnored: true };
+  }
+
+  const atIso = now.toISOString();
+  const isSettled = outcome === 'success' || outcome === 'no-payment-due';
+  const txId = outcome === 'success' ? generateLocalId('SIM-PAY', now) : null;
+  const attemptNote =
+    outcome === 'success'
+      ? 'Local simulated payment succeeded (not an NBR payment).'
+      : outcome === 'no-payment-due'
+        ? 'No payment due recorded locally (no transaction created).'
+        : outcome === 'failed'
+          ? 'Local simulated payment failed. Draft remains intact for retry.'
+          : 'Local simulated payment cancelled by user. Draft remains intact.';
+
+  const attempt: SimulatedPaymentAttempt = {
+    transactionId: txId,
+    amount: outcome === 'success' ? input.amountDue : 0,
+    currency: 'BDT',
+    method: input.method,
+    outcome,
+    atIso,
+    note: attemptNote,
+  };
+
+  const nextAttempts = [...(existing?.attempts ?? []).slice(-19), attempt];
+
+  const record: SimulatedSettlementRecord = {
+    key,
+    context: input.context,
+    entityId: input.entityId.trim(),
+    entityName: input.entityName.trim() || input.entityId.trim(),
+    assessmentYear: input.assessmentYear.trim(),
+    returnId: input.returnId.trim(),
+    currency: 'BDT',
+    amountDue: input.amountDue,
+    settledAmount: isSettled ? input.amountDue : existing?.settledAmount ?? 0,
+    method: input.method,
+    transactionId: txId ?? (isSettled ? null : existing?.transactionId ?? null),
+    paymentOutcome: isSettled ? outcome : outcome,
+    paymentAtIso: isSettled ? atIso : existing?.paymentAtIso ?? null,
+    settledAmountFingerprint: isSettled ? fingerprint : existing?.settledAmountFingerprint ?? null,
+    submissionStatus: isSettled
+      ? 'paid-not-submitted'
+      : existing?.submissionStatus === 'paid-not-submitted'
+        ? 'paid-not-submitted'
+        : 'draft',
+    submissionRef: isSettled ? null : existing?.submissionRef ?? null,
+    submittedAtIso: isSettled ? null : existing?.submittedAtIso ?? null,
+    immutableOriginalSnapshot: existing?.immutableOriginalSnapshot ?? null,
+    attempts: nextAttempts,
+    updatedAtIso: atIso,
+  };
+
+  const write = persistStore(storage, {
+    version: 1,
+    records: {
+      ...store.records,
+      [key]: record,
+    },
+  });
+  if (!write.ok) {
+    return write;
+  }
+  return { ok: true, record };
+}
+
+export function invalidateStaleSettlement(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  context: SimulatedPaymentContext,
+  entityId: string,
+  assessmentYear: string,
+  returnId: string,
+  newAmountDue: number,
+  now = new Date(),
+): SettlementWriteResult {
+  const store = loadSimulatedPaymentStore(storage);
+  const key = makeSimulatedPaymentKey(context, entityId, assessmentYear, returnId);
+  const existing = store.records[key];
+  if (!existing) {
+    return { ok: false, error: 'No settlement record found for this return.' };
+  }
+  if (!isSettlementStale(existing, newAmountDue)) {
+    return { ok: true, record: existing };
+  }
+  const updated: SimulatedSettlementRecord = {
+    ...existing,
+    amountDue: newAmountDue,
+    paymentOutcome: 'none',
+    settledAmountFingerprint: null,
+    submissionStatus: 'draft',
+    submissionRef: null,
+    submittedAtIso: null,
+    updatedAtIso: now.toISOString(),
+  };
+  const write = persistStore(storage, {
+    version: 1,
+    records: {
+      ...store.records,
+      [key]: updated,
+    },
+  });
+  if (!write.ok) {
+    return write;
+  }
+  return { ok: true, record: updated };
+}
+
+export function completeSimulatedSubmission(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  context: SimulatedPaymentContext,
+  entityId: string,
+  assessmentYear: string,
+  returnId: string,
+  currentAmountDue: number,
+  immutableSnapshot?: Readonly<Record<string, unknown>> | null,
+  now = new Date(),
+): SettlementWriteResult {
+  const store = loadSimulatedPaymentStore(storage);
+  const key = makeSimulatedPaymentKey(context, entityId, assessmentYear, returnId);
+  const existing = store.records[key] ?? null;
+
+  if (!existing) {
+    return {
+      ok: false,
+      error: 'Complete simulated payment (or record zero due) before simulated local submission.',
+    };
+  }
+  if (existing.submissionStatus === 'submitted' && !isSettlementStale(existing, currentAmountDue)) {
+    return { ok: true, record: existing, duplicateIgnored: true };
+  }
+  if (!isSettlementComplete(existing)) {
+    return {
+      ok: false,
+      error: 'Simulated payment has not succeeded yet. Retry payment before submitting locally.',
+    };
+  }
+  if (isSettlementStale(existing, currentAmountDue)) {
+    return {
+      ok: false,
+      error: 'Amount due changed after payment. Re-settle the updated amount before submitting locally.',
+    };
+  }
+
+  const cloned =
+    context === 'individual-regular'
+      ? deepCloneSnapshot(immutableSnapshot ?? existing.immutableOriginalSnapshot)
+      : null;
+
+  if (context === 'individual-regular' && !cloned) {
+    return {
+      ok: false,
+      error: 'An immutable snapshot of the original individual return is required before simulated local submission.',
+    };
+  }
+
+  const atIso = now.toISOString();
+  const updated: SimulatedSettlementRecord = {
+    ...existing,
+    submissionStatus: 'submitted',
+    submissionRef: generateLocalId('SIM-SUB', now),
+    submittedAtIso: atIso,
+    immutableOriginalSnapshot: cloned ?? existing.immutableOriginalSnapshot ?? null,
+    updatedAtIso: atIso,
+  };
+
+  const write = persistStore(storage, {
+    version: 1,
+    records: {
+      ...store.records,
+      [key]: updated,
+    },
+  });
+  if (!write.ok) {
+    return write;
+  }
+  return { ok: true, record: updated };
+}
+
+/**
+ * Finds the most recently submitted Individual Regular settlement record for the given
+ * assessment year (and optional TIN/entityId). Legacy drafts or paid-not-submitted records
+ * NEVER unlock the Revised Return journey.
+ */
+export function findSubmittedIndividualOriginal(
+  storage: Pick<Storage, 'getItem'>,
+  assessmentYear: string,
+  taxpayerTin?: string | null,
+): SimulatedSettlementRecord | null {
+  const store = loadSimulatedPaymentStore(storage);
+  const cleanTin = taxpayerTin ? normalizeTinDigits(taxpayerTin) : '';
+  const matches = Object.values(store.records).filter((rec) => {
+    if (rec.context !== 'individual-regular') return false;
+    if (rec.assessmentYear !== assessmentYear) return false;
+    if (rec.submissionStatus !== 'submitted') return false;
+    if (!isSettlementComplete(rec)) return false;
+    if (!rec.immutableOriginalSnapshot || typeof rec.immutableOriginalSnapshot !== 'object') {
+      return false;
+    }
+    if (cleanTin) {
+      return normalizeTinDigits(rec.entityId) === cleanTin;
+    }
+    return true;
+  });
+  if (!matches.length) {
+    return null;
+  }
+  matches.sort((a, b) => (b.submittedAtIso ?? b.updatedAtIso).localeCompare(a.submittedAtIso ?? a.updatedAtIso));
+  return matches[0];
+}
+
+export function isIndividualRevisionUnlocked(
+  storage: Pick<Storage, 'getItem'>,
+  assessmentYear: string,
+  taxpayerTin?: string | null,
+): boolean {
+  return findSubmittedIndividualOriginal(storage, assessmentYear, taxpayerTin) !== null;
+}
+
+/**
+ * Compares the settled amount on an original submitted return against a revised return's
+ * liability. Never fabricates a refund or credit when revised <= settled.
+ */
+export function computeRevisionAdditionalPayable(
+  originalSettledAmount: number,
+  revisedLiabilityAmount: number,
+): {
+  readonly additionalDue: number;
+  readonly hasAdditionalDue: boolean;
+  readonly lowerOrEqualNote: string | null;
+} {
+  const settled = isValidAmountDue(originalSettledAmount) ? originalSettledAmount : 0;
+  const revised = isValidAmountDue(revisedLiabilityAmount) ? revisedLiabilityAmount : 0;
+  const diff = Math.round((revised - settled) * 100) / 100;
+  if (diff > 0) {
+    return { additionalDue: diff, hasAdditionalDue: true, lowerOrEqualNote: null };
+  }
+  return {
+    additionalDue: 0,
+    hasAdditionalDue: false,
+    lowerOrEqualNote:
+      diff < 0
+        ? 'Revised amount is lower than original settled amount. No refund or credit is fabricated in this local simulation.'
+        : 'Revised amount matches the original settled amount. No additional simulated payment is due.',
+  };
+}

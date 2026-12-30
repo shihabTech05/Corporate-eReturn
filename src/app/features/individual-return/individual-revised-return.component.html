@@ -731,6 +731,73 @@
               </div>
             }
 
+            @if (originalSettlementRecord() || activeRevisionSettlement()) {
+              <div class="p-3 rounded-3 border bg-light mb-3" data-er-rev-settlement-card>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div class="fw-semibold text-dark small">
+                    {{ txt('Original vs Revised Settlement Position (Simulated)', 'মূল পরিশোধ বনাম সংশোধিত অবস্থা (সিমুলেটেড)') }}
+                  </div>
+                  @if (activeRevisionSettlement(); as revSet) {
+                    <er-status-badge
+                      [label]="revSet.submissionStatus === 'submitted'
+                        ? txt('Submitted locally', 'স্থানীয়ভাবে দাখিল')
+                        : (revSet.paymentOutcome === 'success' || revSet.paymentOutcome === 'no-payment-due')
+                          ? txt('Settled · Not submitted', 'পরিশোধিত · অদাখিলকৃত')
+                          : txt('Pending settlement', 'অপেক্ষমাণ')"
+                      [variant]="revSet.submissionStatus === 'submitted' ? 'success' : (revSet.paymentOutcome === 'success' || revSet.paymentOutcome === 'no-payment-due') ? 'info' : 'warning'"
+                    />
+                  }
+                </div>
+                <div class="row g-2 align-items-end">
+                  <div class="col-12 col-sm-4">
+                    <div class="small text-secondary">{{ txt('Original settled (preserved)', 'মূল পরিশোধ (অপরিবর্তিত)') }}</div>
+                    <div class="fw-semibold er-tabular text-dark" data-er-rev-orig-settled>
+                      {{ (originalSettlementRecord()?.settledAmount ?? 0) | bdCurrency }}
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-4">
+                    <label class="form-label small text-secondary mb-1" for="er-rev-liability-est">
+                      {{ txt('Revised liability estimate (BDT)', 'সংশোধিত কর দায় (টাকা)') }}
+                    </label>
+                    <input
+                      id="er-rev-liability-est"
+                      type="number"
+                      min="0"
+                      step="any"
+                      class="form-control form-control-sm text-end er-tabular"
+                      [ngModel]="revisedLiabilityEstimate()"
+                      (ngModelChange)="onRevisedLiabilityEstimateChange($event)"
+                      [disabled]="activeRevisionSettlement()?.submissionStatus === 'submitted'"
+                    >
+                  </div>
+                  <div class="col-12 col-sm-4 text-sm-end">
+                    <div class="small text-secondary">{{ txt('Additional payable', 'অতিরিক্ত প্রদেয়') }}</div>
+                    <div class="fw-semibold er-tabular fs-6 text-primary" data-er-rev-additional-due>
+                      {{ additionalPayableComparison().additionalDue | bdCurrency }}
+                    </div>
+                  </div>
+                </div>
+                @if (additionalPayableComparison().lowerOrEqualNote; as lowerNote) {
+                  <div class="small text-muted mt-2" data-er-rev-lower-note>{{ lowerNote }}</div>
+                }
+                @if (activeRevisionSettlement(); as revSet) {
+                  @if (revSet.transactionId || revSet.submissionRef) {
+                    <div class="small text-secondary mt-2 er-tabular">
+                      @if (revSet.transactionId) {
+                        <span>{{ txt('Payment ID:', 'পেমেন্ট আইডি:') }} <strong class="text-dark">{{ revSet.transactionId }}</strong></span>
+                      }
+                      @if (revSet.transactionId && revSet.submissionRef) {
+                        <span class="mx-1">·</span>
+                      }
+                      @if (revSet.submissionRef) {
+                        <span>{{ txt('Revision Ref:', 'সংশোধনী রেফারেন্স:') }} <strong class="text-dark">{{ revSet.submissionRef }}</strong></span>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+
             <p class="er-ind-quiet-note small text-muted mb-0">
               <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
               {{ txt(
@@ -799,7 +866,18 @@
       (saveDraftClicked)="saveDraft(true)"
       (previousClicked)="step.set('edit')"
       (nextClicked)="confirmLocalReview()"
-    />
+    >
+      <button
+        footer-left-extra
+        type="button"
+        class="er-ws-action-btn"
+        data-er-rev-sim-payment-btn
+        (click)="openRevisionPaymentDialog()"
+      >
+        <i class="bi bi-credit-card" aria-hidden="true"></i>
+        <span class="d-none d-sm-inline">{{ txt('Simulated payment', 'সিমুলেটেড পেমেন্ট') }}</span>
+      </button>
+    </er-workspace-footer>
   } @else {
     <er-workspace-footer
       [showSaveDraft]="false"
@@ -810,6 +888,16 @@
       (previousClicked)="step.set('edit')"
       (nextClicked)="step.set('select')"
     >
+      <button
+        footer-left-extra
+        type="button"
+        class="er-ws-action-btn"
+        data-er-rev-sim-payment-btn
+        (click)="openRevisionPaymentDialog()"
+      >
+        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <span class="d-none d-sm-inline">{{ txt('Settlement receipt', 'পেমেন্ট রসিদ') }}</span>
+      </button>
       <button
         footer-left-extra
         type="button"
@@ -1061,5 +1149,27 @@
   (confirmed)="confirmDeleteDraft()"
   (cancelled)="deleteTargetKey.set(null)"
 />
+
+@if (activeDraft(); as draft) {
+  <er-simulated-payment-dialog
+    [open]="paymentDialogOpen()"
+    [title]="txt('Revised Return — Simulated Settlement', 'সংশোধিত রিটার্ন — সিমুলেটেড পেমেন্ট')"
+    [subtitle]="txt('Original settled vs revised position (local simulation)', 'মূল পরিশোধ বনাম সংশোধিত অবস্থা')"
+    [entityLabel]="txt('Individual Taxpayer', 'ব্যক্তিগত করদাতা')"
+    [entityName]="draft.original.taxpayerName + ' · TIN ' + draft.original.taxpayerTin"
+    [assessmentYear]="draft.assessmentYear"
+    [amountLabel]="txt('Additional payable (if revised > original settled)', 'অতিরিক্ত প্রদেয় (যদি সংশোধিত > মূল পরিশোধ)')"
+    [amountDue]="additionalPayableComparison().additionalDue"
+    [allowCustomAmount]="false"
+    [note]="additionalPayableComparison().lowerOrEqualNote || txt('Original settled payment is preserved and never double-used.', 'মূল পরিশোধ সংরক্ষিত থাকে এবং পুনরায় ব্যবহৃত হয় না।')"
+    [settlement]="activeRevisionSettlement()"
+    [submitLabel]="txt('Submit Revised Return Locally', 'সংশোধিত রিটার্ন স্থানীয়ভাবে দাখিল করুন')"
+    [busy]="paymentBusy()"
+    [errorMessage]="paymentError()"
+    (closed)="paymentDialogOpen.set(false)"
+    (paymentAction)="onRevisionPaymentAction($event)"
+    (submitRequested)="onRevisionSubmitRequested($event)"
+  />
+}
 
 <er-toast-container />

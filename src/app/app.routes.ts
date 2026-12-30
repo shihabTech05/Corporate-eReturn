@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { PortalEntryComponent } from './features/entry/portal-entry/portal-entry.component';
 import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
+import { revisionUnlockedGuard } from './features/entry/revision-unlocked.guard';
 
 export const APP_ROUTES: Routes = [
   {
@@ -11,6 +12,7 @@ export const APP_ROUTES: Routes = [
   },
   {
     path: 'revised-return',
+    canActivate: [revisionUnlockedGuard],
     loadComponent: () =>
       import('./features/individual-return/individual-revised-return.component').then(
         (m) => m.IndividualRevisedReturnComponent,
