@@ -1,12 +1,15 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { SidebarNavItem } from '../../core/models/ui.models';
+import { AccountSessionService } from '../../core/state/account-session.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
+import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { ToastService } from '../../core/state/toast.service';
 import { PORTAL_NAV_ITEMS } from '../../features/design-system/design-system.mock-data';
-import { AppShellComponent } from './app-shell/app-shell.component';
+import { buildRegularReturnPrototypeUrl } from '../../features/entry/service-selection/regular-return-prototype-url.rules';
+import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.component';
 
 @Component({
   selector: 'er-app-shell-layout',
@@ -14,7 +17,9 @@ import { AppShellComponent } from './app-shell/app-shell.component';
   imports: [RouterOutlet, AppShellComponent],
   template: `
     <er-app-shell
-      [navItems]="navItems"
+      [navItems]="navItems()"
+      [accountType]="accountSession.accountType()"
+      [revisionUnlocked]="revisionUnlocked()"
       (navItemSelected)="onNavSelected($event)"
       (returnChoiceSelected)="onReturnChoiceSelected($event)"
       (assessmentYearChanged)="onYearChanged($event)"
@@ -25,18 +30,38 @@ import { AppShellComponent } from './app-shell/app-shell.component';
 })
 export class AppShellLayoutComponent {
   private readonly router = inject(Router);
+  protected readonly accountSession = inject(AccountSessionService);
   private readonly shell = inject(ShellStateService);
+  private readonly simulatedPayment = inject(SimulatedPaymentService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly navItems = PORTAL_NAV_ITEMS;
+  protected readonly navItems = computed<readonly SidebarNavItem[]>(() => {
+    if (this.accountSession.isIndividual()) {
+      return PORTAL_NAV_ITEMS.filter((item) => item.id !== 'income-computation');
+    }
+    return PORTAL_NAV_ITEMS;
+  });
+
+  protected readonly revisionUnlocked = computed<boolean>(() => {
+    if (!this.accountSession.isIndividual()) {
+      return false;
+    }
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (!activeTin) {
+      return false;
+    }
+    return Boolean(
+      this.simulatedPayment.getSubmittedOriginal(this.shell.selectedAssessmentYear(), activeTin),
+    );
+  });
 
   constructor() {
     this.syncSidebarWithUrl(this.router.url);
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((event) => {
         this.syncSidebarWithUrl(event.urlAfterRedirects);
@@ -44,6 +69,15 @@ export class AppShellLayoutComponent {
   }
 
   onNavSelected(item: SidebarNavItem): void {
+    if (this.accountSession.isIndividual() && (item.id === 'audited-accounts' || item.id === 'income-computation')) {
+      this.toast.show(
+        'Corporate-only workspace',
+        'info',
+        'Switch to a Company account to access Audited Accounts or Corporate Income Computation.',
+      );
+      void this.router.navigate(['/home']);
+      return;
+    }
     const routeMap: Record<string, string> = {
       home: '/home',
       'regular-return': '/regular-return',
@@ -58,10 +92,52 @@ export class AppShellLayoutComponent {
     void this.router.navigate([target]);
   }
 
-  onReturnChoiceSelected(choice: 'regular-return' | 'audited-accounts'): void {
+  onReturnChoiceSelected(choice: ReturnMenuChoice): void {
+    if (choice === 'revised-return') {
+      const activeTin = this.accountSession.activeIndividualTin();
+      const orig = this.accountSession.isIndividual() && activeTin
+        ? this.simulatedPayment.getSubmittedOriginal(this.shell.selectedAssessmentYear(), activeTin)
+        : null;
+      if (!orig) {
+        this.toast.show(
+          'Revised Return locked',
+          'info',
+          `Submit an AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn locally for your active TIN first.`,
+        );
+        return;
+      }
+      void this.router.navigate(['/revised-return'], {
+        queryParams: {
+          year: orig.assessmentYear,
+          tin: orig.entityId,
+          origKey: orig.key,
+        },
+      });
+      return;
+    }
     if (choice === 'regular-return') {
+      if (this.accountSession.isIndividual()) {
+        const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
+        url.searchParams.set('context', 'individual');
+        url.searchParams.set('year', this.shell.selectedAssessmentYear());
+        const activeTin = this.accountSession.activeIndividualTin();
+        if (activeTin) {
+          url.searchParams.set('tin', activeTin);
+        }
+        url.hash = '/regular';
+        window.location.assign(url.toString());
+        return;
+      }
       void this.router.navigate(['/regular-return']);
     } else {
+      if (this.accountSession.isIndividual()) {
+        this.toast.show(
+          'Corporate-only workspace',
+          'info',
+          'Audited Accounts is available under Company accounts only.',
+        );
+        return;
+      }
       void this.router.navigate(['/audited-accounts']);
     }
   }
@@ -70,7 +146,7 @@ export class AppShellLayoutComponent {
     this.toast.show(
       `Assessment Year ${year}`,
       'info',
-      'Portal updated for the selected assessment year.'
+      'Portal updated for the selected assessment year.',
     );
   }
 

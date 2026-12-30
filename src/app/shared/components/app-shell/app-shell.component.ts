@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { SidebarNavItem } from '../../../core/models/ui.models';
+import { PortalAccountType } from '../../../core/state/account-session.rules';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { LanguageService } from '../../../core/state/language.service';
 import { NotificationsService } from '../../../core/state/notifications.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
@@ -19,7 +21,7 @@ import { ToastService } from '../../../core/state/toast.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { ToastContainerComponent } from '../toast-container/toast-container.component';
 
-export type ReturnMenuChoice = 'regular-return' | 'audited-accounts';
+export type ReturnMenuChoice = 'regular-return' | 'audited-accounts' | 'revised-return';
 
 @Component({
   selector: 'er-app-shell',
@@ -30,6 +32,7 @@ export type ReturnMenuChoice = 'regular-return' | 'audited-accounts';
 })
 export class AppShellComponent {
   protected readonly shell = inject(ShellStateService);
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly i18n = inject(LanguageService);
   protected readonly notifications = inject(NotificationsService);
   private readonly toast = inject(ToastService);
@@ -41,6 +44,8 @@ export class AppShellComponent {
 
   @Input({ required: true }) navItems: readonly SidebarNavItem[] = [];
   @Input() assessmentYears: readonly string[] = ['2026-2027', '2025-2026', '2024-2025'];
+  @Input() accountType: PortalAccountType = 'unknown';
+  @Input() revisionUnlocked = false;
 
   @Output() navItemSelected = new EventEmitter<SidebarNavItem>();
   @Output() returnChoiceSelected = new EventEmitter<ReturnMenuChoice>();
@@ -93,12 +98,20 @@ export class AppShellComponent {
   confirmLogout(): void {
     this.logoutDialogOpen.set(false);
     this.shell.closeMobileSidebar();
+    this.accountSession.clear();
     this.toast.show(
       this.i18n.t('logout.toastTitle'),
       'info',
       this.i18n.t('logout.toastDetail'),
     );
     void this.router.navigate(['/']);
+  }
+
+  switchAccount(): void {
+    this.desktopMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
+    this.shell.closeMobileSidebar();
+    void this.router.navigate(['/'], { fragment: '/sign-in' });
   }
 
   goHome(): void {

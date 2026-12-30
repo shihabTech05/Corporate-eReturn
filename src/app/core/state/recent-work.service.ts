@@ -25,12 +25,14 @@ import {
   SHELL_STORAGE_KEY,
   STORAGE_PREFIX,
 } from './recent-drafts.rules';
+import { AccountSessionService } from './account-session.service';
 import { ShellStateService } from './shell-state.service';
 import { ToastService } from './toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class RecentWorkService implements OnDestroy {
   private readonly router = inject(Router);
+  private readonly accountSession = inject(AccountSessionService);
   private readonly shell = inject(ShellStateService);
   private readonly businessState = inject(BusinessStateService);
   private readonly balanceSheet = inject(BalanceSheetStateService);
@@ -103,14 +105,53 @@ export class RecentWorkService implements OnDestroy {
   readonly storageError = computed<string | null>(() => this.snapshot().error);
   readonly hiddenIds = computed<readonly string[]>(() => this.snapshot().hiddenIds);
 
+  /**
+   * Drafts visible for the active account context:
+   * - Individual account: only Individual Regular drafts (matching active 12-digit TIN if set, plus unassigned drafts).
+   * - Company account: only Corporate Audited Accounts drafts.
+   * - Unknown / legacy session: all drafts so legacy data stays accessible until account type is chosen.
+   */
+  readonly scopedDrafts = computed<readonly RecentDraftEntry[]>(() => {
+    const accountType = this.accountSession.accountType();
+    const activeTin = this.accountSession.activeIndividualTin();
+    return this.allDrafts().filter((draft) => {
+      if (accountType === 'individual') {
+        if (draft.journey !== 'individual-regular') {
+          return false;
+        }
+        if (activeTin && draft.taxpayerTin && draft.taxpayerTin !== activeTin) {
+          return false;
+        }
+        return true;
+      }
+      if (accountType === 'company') {
+        return draft.journey === 'corporate-audited';
+      }
+      return true;
+    });
+  });
+
+  readonly otherTaxpayerIndividualDraftCount = computed<number>(() => {
+    if (this.accountSession.accountType() !== 'individual') {
+      return 0;
+    }
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (!activeTin) {
+      return 0;
+    }
+    return this.allDrafts().filter(
+      (draft) => draft.journey === 'individual-regular' && Boolean(draft.taxpayerTin) && draft.taxpayerTin !== activeTin,
+    ).length;
+  });
+
   readonly visibleDrafts = computed<readonly RecentDraftEntry[]>(() => {
     const hidden = new Set(this.hiddenIds());
-    return this.allDrafts().filter((draft) => !hidden.has(draft.id));
+    return this.scopedDrafts().filter((draft) => !hidden.has(draft.id));
   });
 
   readonly hiddenDraftCount = computed<number>(() => {
     const hidden = new Set(this.hiddenIds());
-    return this.allDrafts().filter((draft) => hidden.has(draft.id)).length;
+    return this.scopedDrafts().filter((draft) => hidden.has(draft.id)).length;
   });
 
   refresh(): void {
@@ -152,6 +193,10 @@ export class RecentWorkService implements OnDestroy {
     const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
     url.searchParams.set('context', 'individual');
     url.searchParams.set('year', assessmentYear);
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (activeTin) {
+      url.searchParams.set('tin', activeTin);
+    }
     if (draftId) {
       url.searchParams.set('draft', draftId);
     }

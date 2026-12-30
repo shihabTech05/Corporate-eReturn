@@ -30,6 +30,7 @@ export interface RecentDraftEntry {
   readonly subtitle: string;
   readonly assessmentYear: string;
   readonly businessId?: string;
+  readonly taxpayerTin?: string;
   readonly draftId?: string | null;
   readonly statusLabel: string;
   readonly statusVariant: 'warning' | 'success' | 'info' | 'neutral';
@@ -385,6 +386,7 @@ export function enumerateIndividualRegularDrafts(
       title: taxpayerName,
       subtitle: subtitleParts.join(' · '),
       assessmentYear: ay,
+      taxpayerTin: cleanTin || undefined,
       draftId: keyMeta.draftId,
       statusLabel: isConfirmed ? 'Local review confirmed' : 'Draft',
       statusVariant: isConfirmed ? 'success' : 'warning',

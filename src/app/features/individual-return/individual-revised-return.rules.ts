@@ -1,3 +1,5 @@
+import type { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
+
 export const INDIVIDUAL_REVISED_RETURN_STORAGE_KEY = 'ereturn-individual-revised-return-v1';
 export const INDIVIDUAL_REGULAR_STORAGE_KEY = 'corporate-ereturn-regular-v2';
 export const INDIVIDUAL_REGULAR_CONTEXT_PREFIX = 'individual|';
@@ -50,6 +52,9 @@ export interface IndividualRevisionDraft {
   readonly key: string;
   readonly assessmentYear: string;
   readonly original: OriginalIndividualReturnRecord;
+  readonly originalSettlementKey?: string;
+  readonly originalReturnId?: string;
+  readonly originalSubmissionRef?: string;
   readonly reason: string;
   readonly amendedHeads: IndividualHeadAmounts;
   readonly amendedSourceTaxTds: number;
@@ -1346,6 +1351,299 @@ export function refreshLinkedRevisionFromCopy(
     return { ok: true, draft: updated };
   } catch {
     return { ok: false, error: 'Could not refresh from the linked revision copy.' };
+  }
+}
+
+export interface Rev10TaxPaymentSummary {
+  readonly grossTaxBeforeRebate: number | null;
+  readonly rebateClaimed: number;
+  readonly netTaxAfterRebate: number | null;
+  readonly minimumTax: number;
+  readonly surcharge: number;
+  readonly penaltyInterest: number;
+  readonly totalPayable: number | null;
+  readonly sourceTaxCredit: number;
+  readonly advanceTaxPaid: number;
+  readonly adjustmentTaxRefund: number;
+  readonly paidWithReturn: number;
+  readonly totalCredits: number;
+  readonly netPayable: number | null;
+  readonly hasUnknownVehicleValuation: boolean;
+  readonly hasUnknownTaxLiability: boolean;
+  readonly unknownReason: string | null;
+}
+
+/**
+ * Mirrors Rev10's Tax & Payment calculation pipeline (`rPaymentTotals()` + `rSummary().tds`)
+ * without fabricating statutory slab rates or vehicle CC benefit schedules.
+ * Marks `hasUnknownTaxLiability = true` whenever:
+ * - `payment.grossTaxBeforeRebate` is blank/unset, OR
+ * - any active Employment entry selects `nonCashVehicle` (valuation rule unverified).
+ */
+export function extractRev10TaxPaymentSummary(
+  contextKey: string,
+  rawCtx: Record<string, unknown>,
+): Rev10TaxPaymentSummary {
+  const summary = extractIndividualSummaryFromRegularContext(contextKey, rawCtx);
+  const assessment = (rawCtx['assessment'] && typeof rawCtx['assessment'] === 'object')
+    ? (rawCtx['assessment'] as Record<string, unknown>)
+    : {};
+  const entries = (rawCtx['entries'] && typeof rawCtx['entries'] === 'object')
+    ? (rawCtx['entries'] as Record<string, unknown>)
+    : {};
+  const isNonTaxable = assessment['taxable'] === 'No';
+  const activeHeadSet = Array.isArray(assessment['heads'])
+    ? new Set(assessment['heads'] as string[])
+    : null;
+  const employmentList =
+    !isNonTaxable && (!activeHeadSet || activeHeadSet.has('employment')) && Array.isArray(entries['employment'])
+      ? (entries['employment'] as Array<Record<string, unknown>>)
+      : [];
+  const hasUnknownVehicleValuation = employmentList.some(
+    (item) => Boolean(item && typeof item === 'object' && item['nonCashVehicle']),
+  );
+
+  const payment = (rawCtx['payment'] && typeof rawCtx['payment'] === 'object')
+    ? (rawCtx['payment'] as Record<string, unknown>)
+    : {};
+  const grossTaxBeforeRebate = hasNonEmptyInput(payment['grossTaxBeforeRebate'])
+    ? Math.max(0, safeNum(payment['grossTaxBeforeRebate']))
+    : null;
+  const rebateClaimed = Math.max(0, safeNum(payment['rebateClaimed']));
+  const netTaxAfterRebate =
+    grossTaxBeforeRebate !== null ? Math.max(0, grossTaxBeforeRebate - rebateClaimed) : null;
+  const minimumTax = Math.max(0, safeNum(payment['minimumTax']));
+  const surcharge = Math.max(0, safeNum(payment['surcharge']));
+  const penaltyInterest = Math.max(0, safeNum(payment['penaltyInterest']));
+  const totalPayable =
+    netTaxAfterRebate !== null ? Math.max(netTaxAfterRebate, minimumTax) + surcharge + penaltyInterest : null;
+
+  let advanceTaxPaid = 0;
+  const ledgerItems = Array.isArray(payment['ledgerItems']) ? payment['ledgerItems'] : [];
+  for (const rawItem of ledgerItems) {
+    if (!rawItem || typeof rawItem !== 'object') continue;
+    const item = rawItem as Record<string, unknown>;
+    if (String(item['kind'] ?? '') !== 'advanceTax') continue;
+    const saved = item['saved'];
+    if (!saved || typeof saved !== 'object') continue;
+    const amt = sanitizeAmount((saved as Record<string, unknown>)['amount']);
+    if (Number.isFinite(amt) && amt > 0) {
+      advanceTaxPaid += amt;
+    }
+  }
+  const adjustmentTaxRefund = Math.max(0, safeNum(payment['adjustmentTaxRefund']));
+  const paidWithReturn = Math.max(0, safeNum(payment['paidWithReturn']));
+  const sourceTaxCredit = Math.max(0, summary.tds);
+  const totalCredits = sourceTaxCredit + advanceTaxPaid + adjustmentTaxRefund + paidWithReturn;
+
+  let unknownReason: string | null = null;
+  if (hasUnknownVehicleValuation) {
+    unknownReason =
+      'Motor vehicle non-cash benefit is selected in Employment, and the statutory valuation rule is unverified in this prototype. Revised tax liability cannot be certified as zero or final.';
+  } else if (totalPayable === null) {
+    unknownReason =
+      'Tax liability is unknown because Gross Tax Before Rebate is blank in the amended full return copy. Open the full revision copy and enter evidenced tax figures under Tax & Payment, then refresh.';
+  }
+
+  const netPayable =
+    unknownReason === null && totalPayable !== null ? Math.max(0, totalPayable - totalCredits) : null;
+
+  return {
+    grossTaxBeforeRebate,
+    rebateClaimed,
+    netTaxAfterRebate,
+    minimumTax,
+    surcharge,
+    penaltyInterest,
+    totalPayable,
+    sourceTaxCredit,
+    advanceTaxPaid,
+    adjustmentTaxRefund,
+    paidWithReturn,
+    totalCredits,
+    netPayable,
+    hasUnknownVehicleValuation,
+    hasUnknownTaxLiability: netPayable === null,
+    unknownReason,
+  };
+}
+
+export function readLinkedRevisionCopyContext(
+  storage: Pick<Storage, 'getItem'>,
+  revisionContextKey: string,
+): Record<string, unknown> | null {
+  if (!isIndividualRegularContextKey(revisionContextKey)) {
+    return null;
+  }
+  try {
+    const raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as {
+      version?: number;
+      contexts?: Record<string, Record<string, unknown>>;
+    };
+    if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object') {
+      return null;
+    }
+    const ctx = parsed.contexts[revisionContextKey];
+    return ctx && typeof ctx === 'object' ? ctx : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Finding 3: Builds BOTH the immutable `sourceSnapshot` AND the separate editable `rvr-*`
+ * full revision copy DIRECTLY from `submittedRecord.immutableOriginalSnapshot` — NEVER from
+ * the mutable original draft in `corporate-ereturn-regular-v2`.
+ * Survives later edits to or deletion of the mutable original draft!
+ */
+export function createLinkedRevisionDraftFromSubmittedOriginal(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
+  submittedRecord: SimulatedSettlementRecord,
+  overrides?: Partial<Pick<OriginalIndividualReturnRecord, 'taxpayerName' | 'originalReturnRef' | 'filedDate'>>,
+  now = new Date(),
+): { ok: true; draft: IndividualRevisionDraft; reused?: boolean } | { ok: false; error: string } {
+  if (submittedRecord.context !== 'individual-regular' || submittedRecord.submissionStatus !== 'submitted') {
+    return { ok: false, error: 'Only a locally submitted Individual Regular return can seed a revision copy.' };
+  }
+  const snapRaw = submittedRecord.immutableOriginalSnapshot;
+  if (!snapRaw || typeof snapRaw !== 'object' || Array.isArray(snapRaw)) {
+    return { ok: false, error: 'The submitted original record does not contain an immutable original snapshot.' };
+  }
+  const cleanTin = submittedRecord.entityId.replace(/\D/g, '');
+  if (!/^\d{12}$/.test(cleanTin)) {
+    return { ok: false, error: 'Submitted original record is missing a valid 12-digit TIN.' };
+  }
+
+  try {
+    const originalRaw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+    let parsed: { version: 2; contexts: Record<string, Record<string, unknown>> };
+    if (originalRaw === null) {
+      parsed = { version: 2, contexts: {} };
+    } else {
+      const candidate = JSON.parse(originalRaw) as {
+        version?: number;
+        contexts?: Record<string, Record<string, unknown>>;
+      };
+      if (
+        candidate?.version !== 2 ||
+        !candidate.contexts ||
+        typeof candidate.contexts !== 'object' ||
+        Array.isArray(candidate.contexts)
+      ) {
+        return {
+          ok: false,
+          error: 'Regular return storage is unreadable and was preserved untouched.',
+        };
+      }
+      parsed = { version: 2, contexts: { ...candidate.contexts } };
+    }
+
+    // Idempotency: reuse active linked revision copy bound to this exact submitted original key
+    const existingDraft = Object.values(loadIndividualRevisionDrafts(storage)).find(
+      (d) =>
+        isLinkedFullRevisionDraft(d) &&
+        d.originalSettlementKey === submittedRecord.key &&
+        Boolean(d.revisionContextKey && Object.hasOwn(parsed.contexts, d.revisionContextKey)),
+    );
+    if (existingDraft) {
+      return { ok: true, draft: existingDraft, reused: true };
+    }
+
+    const snapshot = deepCloneJson(snapRaw as Record<string, unknown>);
+    const snapshotSourceKey = `individual|${submittedRecord.assessmentYear}|${submittedRecord.returnId}`;
+    const snapSummary = extractIndividualSummaryFromRegularContext(snapshotSourceKey, snapshot);
+    const taxpayerName =
+      (overrides?.taxpayerName ?? snapSummary.taxpayerName ?? submittedRecord.entityName ?? '').trim() ||
+      'Individual Taxpayer';
+    const originalReturnRef =
+      (overrides?.originalReturnRef ?? submittedRecord.submissionRef ?? '').trim() ||
+      `LOCAL-SUB-${submittedRecord.returnId}`;
+    const filedDate =
+      (overrides?.filedDate ?? (submittedRecord.submittedAtIso ? submittedRecord.submittedAtIso.slice(0, 10) : '')).trim() ||
+      now.toISOString().slice(0, 10);
+
+    const originalRecord: OriginalIndividualReturnRecord = {
+      id: `orig-${submittedRecord.returnId}`,
+      assessmentYear: submittedRecord.assessmentYear,
+      taxpayerName,
+      taxpayerTin: cleanTin,
+      originalReturnRef,
+      filedDate,
+      source: 'individual-local-draft',
+      sourceContextKey: snapshotSourceKey,
+      sourceSnapshot: snapshot,
+      heads: summaryToRevisionHeads(snapSummary),
+      sourceTaxTds: snapSummary.tds,
+      investmentRebateBase: snapSummary.investmentRebateBase,
+      expenditureTotal: snapSummary.expenditureTotal,
+      netAssetsTotal: snapSummary.netAssetsTotal,
+    };
+
+    const validation = validateIndividualOriginalRecord(originalRecord);
+    if (!validation.valid) {
+      return {
+        ok: false,
+        error: Object.values(validation.errors)[0] ?? 'Submitted snapshot is missing required identification fields.',
+      };
+    }
+
+    const revSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const revisionDraftId = `rvr-${revSuffix}`;
+    const revisionContextKey = `individual|${submittedRecord.assessmentYear}|${revisionDraftId}`;
+    if (Object.hasOwn(parsed.contexts, revisionContextKey)) {
+      return { ok: false, error: 'Revision identifier collision. Please try again.' };
+    }
+
+    const copy = deepCloneJson(snapshot);
+    copy['localConfirmed'] = false;
+    copy['localConfirmedAt'] = '';
+    copy['lastStep'] = 'assessment';
+    const copyAssessment = (copy['assessment'] && typeof copy['assessment'] === 'object')
+      ? (copy['assessment'] as Record<string, unknown>)
+      : {};
+    copyAssessment['year'] = submittedRecord.assessmentYear;
+    copyAssessment['taxpayerName'] = taxpayerName;
+    copyAssessment['tin'] = cleanTin;
+    copy['assessment'] = copyAssessment;
+
+    const draft: IndividualRevisionDraft = {
+      ...createRevisionDraftFromOriginal(originalRecord, now),
+      originalSettlementKey: submittedRecord.key,
+      originalReturnId: submittedRecord.returnId,
+      originalSubmissionRef: submittedRecord.submissionRef ?? originalReturnRef,
+      revisionContextKey,
+      revisionDraftId,
+    };
+
+    const nextRegular = {
+      ...parsed,
+      contexts: {
+        ...parsed.contexts,
+        [revisionContextKey]: copy,
+      },
+    };
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(nextRegular));
+
+    const revRes = saveIndividualRevisionDraft(storage, draft);
+    if (!revRes.ok) {
+      try {
+        if (originalRaw === null) {
+          storage.removeItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+        } else {
+          storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, originalRaw);
+        }
+      } catch {
+        return { ok: false, error: 'Could not save revision draft; the original snapshot was left untouched.' };
+      }
+      return { ok: false, error: revRes.error ?? 'Could not save linked revision draft.' };
+    }
+    return { ok: true, draft };
+  } catch {
+    return { ok: false, error: 'Could not create linked revision copy from immutable snapshot. Existing storage was preserved.' };
   }
 }
 

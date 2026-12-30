@@ -1,21 +1,34 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import {
   SettlementWriteResult,
   SimulatedPaymentContext,
   SimulatedPaymentOutcome,
   SimulatedSettlementInput,
   SimulatedSettlementRecord,
+  archiveAndResetCorruptPaymentStore,
   completeSimulatedSubmission,
   findSubmittedIndividualOriginal,
+  findSubmittedIndividualOriginalByKey,
   getSimulatedSettlement,
   invalidateStaleSettlement,
   isIndividualRevisionUnlocked,
+  listSubmittedIndividualOriginals,
+  readSimulatedPaymentStore,
   recordSimulatedPaymentAttempt,
 } from './simulated-payment.rules';
 
 @Injectable({ providedIn: 'root' })
 export class SimulatedPaymentService {
   private readonly version = signal<number>(0);
+
+  readonly corruptStorageError = computed<string | null>(() => {
+    this.version();
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const res = readSimulatedPaymentStore(window.localStorage);
+    return res.ok ? null : res.error;
+  });
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -53,12 +66,50 @@ export class SimulatedPaymentService {
   getSubmittedOriginal(
     assessmentYear: string,
     taxpayerTin?: string | null,
+    originalReturnId?: string | null,
+    submissionRef?: string | null,
   ): SimulatedSettlementRecord | null {
     this.version();
     if (typeof window === 'undefined') {
       return null;
     }
-    return findSubmittedIndividualOriginal(window.localStorage, assessmentYear, taxpayerTin);
+    return findSubmittedIndividualOriginal(
+      window.localStorage,
+      assessmentYear,
+      taxpayerTin,
+      originalReturnId,
+      submissionRef,
+    );
+  }
+
+  getSubmittedOriginalByKey(settlementKey: string | null | undefined): SimulatedSettlementRecord | null {
+    this.version();
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    return findSubmittedIndividualOriginalByKey(window.localStorage, settlementKey);
+  }
+
+  listSubmittedOriginals(
+    assessmentYear: string,
+    taxpayerTin?: string | null,
+  ): readonly SimulatedSettlementRecord[] {
+    this.version();
+    if (typeof window === 'undefined') {
+      return [];
+    }
+    return listSubmittedIndividualOriginals(window.localStorage, assessmentYear, taxpayerTin);
+  }
+
+  recoverCorruptStore(): { readonly ok: true; readonly backupKey: string | null } | { readonly ok: false; readonly error: string } {
+    if (typeof window === 'undefined') {
+      return { ok: false, error: 'Browser storage is unavailable.' };
+    }
+    const res = archiveAndResetCorruptPaymentStore(window.localStorage);
+    if (res.ok) {
+      this.version.update((v) => v + 1);
+    }
+    return res;
   }
 
   recordAttempt(

@@ -46,6 +46,13 @@ interface PortalSlide {
   bnSubtitle: string;
 }
 
+export interface AuthContinuePayload {
+  readonly accountType: AccountType;
+  readonly taxpayerTin?: string;
+  readonly companyTin?: string;
+  readonly directorTin?: string;
+}
+
 @Component({
   selector: 'er-portal-auth-view',
   standalone: true,
@@ -66,7 +73,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   @Output() toggleLanguageRequested = new EventEmitter<void>();
   @Output() authViewSelected = new EventEmitter<AuthView>();
   @Output() helpRequested = new EventEmitter<void>();
-  @Output() continueDashboard = new EventEmitter<void>();
+  @Output() continueDashboard = new EventEmitter<AuthContinuePayload>();
 
   readonly slides: PortalSlide[] = [
     {
@@ -498,7 +505,17 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
 
   submitSignIn(): void {
     this.errors = {};
-    this.continueDashboard.emit();
+    this.continueDashboard.emit({
+      accountType: this.accountType,
+      taxpayerTin: this.accountType === 'individual' ? this.signInTin : undefined,
+      companyTin: this.accountType === 'company' ? this.signInTin : undefined,
+    });
+  }
+
+  emitSignupContinue(): void {
+    this.continueDashboard.emit({
+      accountType: this.accountType,
+    });
   }
 
   submitSignUp(): void {

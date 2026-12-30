@@ -2279,7 +2279,26 @@ try {
   });
   await revPage.goto(base + 'home');
   await revPage.locator('.er-dashboard').waitFor();
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'button 1 flips to Apply for Revised Return once submitted locally with snapshot');
+  // Unknown account context MUST NOT unlock Individual Revised Return even with a submitted original in storage
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, 'unknown account session must keep revision locked');
+  // Company account context MUST NOT unlock Individual Revised Return and MUST block /revised-return
+  await revPage.locator('[data-er-choose-company]').click();
+  await revPage.waitForTimeout(60);
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, 'company account session must keep revision locked');
+  await revPage.goto(base + 'revised-return');
+  await revPage.waitForURL(/\/home/);
+  // Switch to Individual account with matching 12-digit TIN 222233334444 via Sign In
+  await revPage.locator('[data-er-switch-account]').click();
+  await revPage.locator('#signin-type-individual').waitFor();
+  await revPage.locator('#signin-type-individual').click();
+  await revPage.locator('#signin-tin').fill('222233334444');
+  await revPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await revPage.waitForURL(/\/home$/);
+  await revPage.locator('.er-dashboard').waitFor();
+  // Individual mode hides corporate Audited Accounts hero & Manage Business, exposes Tax Record on button 2, and unlocks Apply for Revised Return
+  assert.equal(await revPage.locator('[data-er-corporate-hero]').count(), 0, 'individual dashboard hides corporate Audited Accounts hero');
+  assert.match(await revPage.locator('[data-er-desktop-primary-2]').innerText(), /Tax Record/, 'individual dashboard button 2 is Tax Record');
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'button 1 flips to Apply for Revised Return once submitted locally with snapshot for matching Individual TIN');
   await revPage.reload();
   await revPage.locator('.er-dashboard').waitFor();
   assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'unlocked Apply for Revised Return persists across reload');
@@ -2328,9 +2347,9 @@ try {
   await revPage.locator('#ind-orig-name.is-invalid').waitFor();
   assert.equal(await revPage.locator('#ind-orig-ref.is-invalid').count(), 1, 'empty original return ref flagged invalid');
 
-  // Negative income head flagged invalid
+  // Negative income head flagged invalid (using active individual TIN 222233334444)
   await revPage.locator('#ind-orig-name').fill('Ayesha Rahman');
-  await revPage.locator('#ind-orig-tin').fill('123456789012');
+  await revPage.locator('#ind-orig-tin').fill('222233334444');
   await revPage.locator('#ind-orig-ref').fill('IND-RET-2026-00981');
   await revPage.locator('#ind-orig-date').fill('2026-11-15');
   await revPage.locator('#ind-orig-head-employment').fill('-100');
@@ -2443,9 +2462,12 @@ try {
   // Separate originals for one taxpayer/year remain independent through reload and deletion.
   for (const reference of ['TEST-ORIGINAL-A', 'TEST-ORIGINAL-B']) {
     await revPage.locator('#ind-orig-name').fill('Synthetic Taxpayer');
-    await revPage.locator('#ind-orig-tin').fill('123456789012');
+    await revPage.locator('#ind-orig-tin').fill('222233334444');
     await revPage.locator('#ind-orig-ref').fill(reference);
     await revPage.locator('#ind-orig-date').fill('2026-11-15');
+    if (await revPage.getByRole('button', { name: /Use summary-only instead/i }).count()) {
+      await revPage.getByRole('button', { name: /Use summary-only instead/i }).click();
+    }
     await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
     await revPage.locator('#ind-rev-reason').fill(`Test revision ${reference}`);
     await revPage.getByRole('button', { name: /Save Draft/i }).click();
@@ -3478,8 +3500,9 @@ try {
   await simPage.locator('[data-rbind="entries.employment.0.designation"]').fill('Engineer');
   await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('600000');
 
-  // Verify Employment Summary renders Regular Income roll-up & SRO Reduced Rate (PDF pp. 327-328, 334: 97,000 + 7,600 = 104,600)
+  // Verify 57-row Employment Summary renders Regular Income roll-up & SRO Reduced Rate (PDF pp. 327-328, 334: 97,000 + 7,600 = 104,600)
   await simPage.locator('[data-er-employment-summary]').waitFor();
+  assert.equal(await simPage.locator('[data-er-employment-summary]').getAttribute('data-er-employment-summary-rows'), '57', 'Employment Summary exposes all 57 particulars');
   assert.match(await simPage.locator('[data-er-employment-summary]').innerText(), /Total Regular Income[\s\S]*6,00,000/);
   await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
   await simPage.locator('select[data-rbind="entries.employment.1.type"]').selectOption('Salary Subject to Reduced Tax Rate');
@@ -3490,8 +3513,12 @@ try {
   await simPage.locator('[data-rbind="entries.employment.1.taxableIncome"]').dispatchEvent('change');
   await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
   const empSumText = await simPage.locator('[data-er-employment-summary]').innerText();
-  assert.match(empSumText, /Total SRO Income[\s\S]*1,04,600[\s\S]*7,600[\s\S]*97,000/, 'SRO summary reconciles 97,000 + 7,600 = 1,04,600');
+  assert.match(empSumText, /Total SRO Income[\s\S]*1,04,600[\s\S]*7,600[\s\S]*97,000/, 'SRO summary reconciles 97,000 + 7,600 = 104,600');
   assert.match(empSumText, /Total Amount[\s\S]*7,04,600/, 'Total Amount sums Regular + SRO');
+  const sroSplitCheck = await simPage.evaluate(() => rSummary());
+  assert.equal(sroSplitCheck.income, 704600, 'rSummary total income = 704,600');
+  assert.equal(sroSplitCheck.taxableIncome, 697000, 'rSummary taxable income splits out 7,600 SRO exempt');
+  assert.equal(sroSplitCheck.exemptIncome, 7600, 'rSummary exempt income captures 7,600 SRO exempt');
 
   // Switch back to first employment entry to attach Section 86 document
   await simPage.locator('[data-act="r-select-entry"][data-id="employment|0"]').click().catch(() => {});
@@ -3547,7 +3574,11 @@ try {
   await simPage.locator('[data-act="r-sim-submit"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Submitted locally \(simulated\)/);
   const revDeepLink = await simPage.locator('[data-er-sim-open-revision]').getAttribute('href');
-  assert.equal(revDeepLink, './revised-return?year=2026-2027&tin=333344445555', 'Return View deep-links Apply for Revised Return with taxpayer TIN and AY');
+  assert.equal(
+    revDeepLink,
+    './revised-return?year=2026-2027&tin=333344445555&origKey=individual-regular%3A%3A333344445555%3A%3A2026-2027%3A%3Ae2e-sim-01',
+    'Return View deep-links Apply for Revised Return with taxpayer TIN, AY, and exact origKey',
+  );
   const savedRec = await simPage.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}').records || {}).find((r) => r.returnId === 'e2e-sim-01'));
   assert.equal(savedRec?.amountDue, 7500, 'simulated payment settled exact net payable 7,500');
   assert.ok(savedRec?.transactionId?.startsWith('SIM-PAY-'), 'persisted simulated transaction ID');
@@ -3570,25 +3601,60 @@ try {
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Draft \(not paid\)/, 'changing net payable invalidates stale simulated payment');
 
-  // Dashboard now flips primary button #1 to Apply for Revised Return and survives reload
+  // Finding 2: Another Individual TIN (999988887777) in the SAME AY stays locked & blocked from /revised-return
   await simPage.goto(base + 'home');
+  await simPage.locator('[data-er-account-context-card]').waitFor();
+  await simPage.locator('#er-context-individual-tin').fill('999988887777');
+  await simPage.locator('[data-er-choose-individual]').click();
+  await simPage.waitForTimeout(80);
+  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, 'different Individual TIN in same AY keeps revision locked');
+  await simPage.goto(base + 'revised-return');
+  await simPage.waitForURL(/\/home/);
+
+  // Switch to the submitted Individual TIN (333344445555) via Sign In: Dashboard flips primary button #1 to Apply for Revised Return and survives reload
+  await simPage.locator('[data-er-switch-account]').click();
+  await simPage.locator('#signin-type-individual').waitFor();
+  await simPage.locator('#signin-type-individual').click();
+  await simPage.locator('#signin-tin').fill('333344445555');
+  await simPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await simPage.waitForURL(/\/home$/);
+  await simPage.locator('.er-dashboard').waitFor();
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'full UI simulated submit unlocks Revised Return on Dashboard');
+  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'full UI simulated submit unlocks Revised Return on Dashboard for exact matching TIN');
   await simPage.reload();
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
   assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'unlocked state survives reload');
 
-  // Exercise real Individual Revised Return settlement comparison & additional-payable dialog
+  // Finding 3: Delete the mutable original draft in corporate-ereturn-regular-v2 BEFORE starting revision;
+  // revision MUST still hydrate and copy directly from immutableOriginalSnapshot!
+  await simPage.evaluate(() => {
+    const raw = localStorage.getItem('corporate-ereturn-regular-v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.contexts) {
+        delete parsed.contexts['individual|2026-2027|e2e-sim-01'];
+        localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(parsed));
+      }
+    }
+  });
+
+  // Exercise real Individual Revised Return immutable snapshot hydration & derived settlement (Finding 3 & 4 — NO manual liability estimate!)
   await simPage.locator('[data-er-desktop-primary-1]').click();
   await simPage.waitForURL(/\/revised-return/);
   await simPage.locator('#ind-orig-tin').waitFor();
-  assert.equal(await simPage.locator('#ind-orig-tin').inputValue(), '333344445555', 'Revised Return prefills submitted original TIN');
+  assert.equal(await simPage.locator('#ind-orig-tin').inputValue(), '333344445555', 'Revised Return prefills submitted original TIN from immutable snapshot');
   assert.match(await simPage.locator('#ind-orig-ref').inputValue(), /^SIM-SUB-/, 'Revised Return prefills submitted original ref');
+  assert.equal(await simPage.locator('[data-er-submitted-originals-list]').count(), 1, 'Submitted Local Originals selector is rendered');
+  assert.equal(await simPage.locator('[data-er-immutable-snapshot-banner]').count(), 1, 'Immutable snapshot banner confirms snapshot-backed seeding');
   await simPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await simPage.locator('#ind-rev-reason').waitFor();
-  // Verify Edit full revision copy -> Return View guard on rvr-* copy -> Return to Revised Return Review keeps /Corporate-eReturn/ base path
+
+  // Edit linked rvr-* copy -> verify Return View guard on rvr-* copy -> set lower tax (7500 - 2500 TDS = 5000 net payable)
   await simPage.getByRole('button', { name: /Edit full revision copy/i }).click();
   await simPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('7500');
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
   await simPage.locator('[data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-er-sim-rev-copy-panel]').waitFor();
   assert.equal(await simPage.locator('[data-act="r-sim-pay-success"]').count(), 0, 'rvr-* linked copy never renders individual-regular settlement button');
@@ -3598,16 +3664,33 @@ try {
   await simPage.locator('#ind-rev-reason').fill('Updated bonus income after local submission');
   await simPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await simPage.locator('[data-er-rev-settlement-card]').waitFor();
+  // Manual #er-rev-liability-est input MUST NOT exist (Finding 4)
+  assert.equal(await simPage.locator('#er-rev-liability-est').count(), 0, 'manual revisedLiabilityEstimate override input is removed');
   assert.match(await simPage.locator('[data-er-rev-orig-settled]').innerText(), /7,500/, 'Original settled amount 7,500 displayed on Review');
-  await simPage.locator('#er-rev-liability-est').fill('5000');
-  assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /0/, 'Lower revised liability shows 0 additional payable');
-  assert.match(await simPage.locator('[data-er-rev-lower-note]').innerText(), /No refund or credit/i, 'Lower revised liability never fabricates refund or credit');
-  await simPage.locator('#er-rev-liability-est').fill('9000');
-  assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /1,500/, 'Higher revised liability (9,000 - 7,500) shows 1,500 additional payable');
+  assert.match(await simPage.locator('[data-er-rev-derived-liability]').innerText(), /5,000/, 'Derived revised liability 5,000 read directly from amended rvr-* copy');
+  assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /0/, 'Lower derived revised liability shows 0 additional payable');
+  assert.match(await simPage.locator('[data-er-rev-lower-note]').innerText(), /No refund or credit/i, 'Lower derived revised liability never fabricates refund or credit');
+
+  // Now amend linked rvr-* copy to higher gross tax (11500 - 2500 TDS = 9000 net payable -> 1,500 additional payable)
+  await simPage.getByRole('button', { name: /Edit Draft/i }).click();
+  await simPage.locator('#ind-rev-reason').waitFor();
+  await simPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await simPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('11500');
+  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  await simPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await simPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
+  await simPage.locator('#ind-rev-reason').waitFor();
+  await simPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await simPage.locator('[data-er-rev-settlement-card]').waitFor();
+  assert.match(await simPage.locator('[data-er-rev-derived-liability]').innerText(), /9,000/, 'Derived revised liability updates to 9,000 from amended rvr-* copy');
+  assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /1,500/, 'Higher derived revised liability (9,000 - 7,500) shows 1,500 additional payable');
   await simPage.locator('[data-er-rev-sim-payment-btn]').click();
   const revPayDialog = simPage.locator('er-simulated-payment-dialog [role="dialog"]');
   await revPayDialog.waitFor();
-  assert.match(await revPayDialog.innerText(), /1,500/, 'Payment dialog charges exact 1,500 additional payable');
+  assert.match(await revPayDialog.innerText(), /1,500/, 'Payment dialog charges exact 1,500 derived additional payable');
   await revPayDialog.getByRole('button', { name: /Simulate Payment Success/i }).click();
   await revPayDialog.getByRole('button', { name: /Submit Revised Return Locally/i }).click();
   await simPage.locator('[data-er-rev-settlement-card]').filter({ hasText: /SIM-SUB-/ }).waitFor({ timeout: 5000 });
@@ -3621,20 +3704,51 @@ try {
   assert.equal(revStored?.amountDue, 1500, 'Revised settlement record persisted exact 1,500 additional payable');
   assert.equal(revStored?.submissionStatus, 'submitted', 'Revised settlement record marked submitted locally');
 
-  // Zero-due path on separate draft creates no fictitious payment transaction ID
+  // Finding 5c: Vehicle Facility Provided blocks zero-due completion in Rev10 Return View; unchecking allows zero-due with no fake TX ID
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-zero-02#/regular');
   await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Zero Due Person');
   await simPage.locator('[data-rbind="assessment.tin"]').fill('444455556666');
-  await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('input[data-rhead="employment"]').check();
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
+  await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('300000');
+  await simPage.locator('input[data-rbind="entries.employment.0.nonCashVehicle"]').check();
+  await simPage.locator('[data-er-vehicle-unknown-notice]').waitFor();
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
   await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('0');
   await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
-  await simPage.locator('[data-act="r-step"][data-id="return"]').click();
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  await simPage.locator('[data-er-sim-unknown-warning]').waitFor();
+  assert.equal(await simPage.locator('[data-act="r-sim-pay-zero"]').isDisabled(), true, 'unknown vehicle facility valuation disables Record Zero-Due');
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await simPage.locator('input[data-rbind="entries.employment.0.nonCashVehicle"]').uncheck();
+  await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-act="r-sim-pay-zero"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Zero-due recorded/);
   await simPage.locator('[data-act="r-sim-submit"]').click();
   const zeroRec = await simPage.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}').records || {}).find((r) => r.returnId === 'e2e-zero-02'));
   assert.equal(zeroRec?.paymentOutcome, 'no-payment-due', 'zero-due outcome recorded');
   assert.equal(zeroRec?.transactionId, null, 'zero-due creates no fictitious payment transaction');
+
+  // Finding 6: Corrupt simulated-payment storage is preserved untouched with explicit Archive & Reset recovery
+  await simPage.evaluate(() => {
+    localStorage.setItem('ereturn-simulated-payment-v1', '{corrupt-e2e-bytes');
+  });
+  await simPage.goto(base + 'home');
+  await simPage.locator('[data-er-corrupt-payment-banner]').waitFor();
+  assert.equal(
+    await simPage.evaluate(() => localStorage.getItem('ereturn-simulated-payment-v1')),
+    '{corrupt-e2e-bytes',
+    'corrupt payment storage bytes preserved untouched on Dashboard load',
+  );
+  await simPage.locator('[data-er-recover-corrupt-payment]').click();
+  await simPage.waitForTimeout(80);
+  const backupCheck = await simPage.evaluate(() => {
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith('ereturn-simulated-payment-corrupt-backup-'));
+    return { count: keys.length, preserved: keys.some((k) => localStorage.getItem(k) === '{corrupt-e2e-bytes') };
+  });
+  assert.equal(backupCheck.count >= 1 && backupCheck.preserved, true, 'explicit recovery archives exact corrupt bytes to backup key before reset');
 
   assert.deepEqual(simErrors, [], 'No pageerrors across Suite 20 simulated payment E2E checks');
   await simCtx.close();

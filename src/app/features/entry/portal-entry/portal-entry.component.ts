@@ -1,6 +1,8 @@
 import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { LanguageService } from '../../../core/state/language.service';
+import { ToastService } from '../../../core/state/toast.service';
 import { handleFocusTrapKeydown } from '../../../shared/utils/focus-trap';
 import type { AuthView } from './portal-auth.validation';
 import { HERO_SLIDES, HERO_SLIDE_INTERVAL_MS, nextHeroSlideIndex, type HeroSlide } from './hero-slider';
@@ -10,7 +12,7 @@ import {
   type GridLayout,
   type PortalServiceId,
 } from './portal-layout';
-import { PortalAuthViewComponent } from './portal-auth-view.component';
+import { AuthContinuePayload, PortalAuthViewComponent } from './portal-auth-view.component';
 import { PortalHelpDrawerComponent } from './portal-help-drawer.component';
 import { ServiceLineArtComponent } from './service-line-art.component';
 
@@ -41,6 +43,8 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly languageService = inject(LanguageService);
+  private readonly accountSession = inject(AccountSessionService);
+  private readonly toast = inject(ToastService);
 
   @ViewChild('authChoiceDialog') private authChoiceDialog?: ElementRef<HTMLElement>;
   @ViewChild('biometricNoticeDialog') private biometricNoticeDialog?: ElementRef<HTMLElement>;
@@ -266,7 +270,20 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     this.restoreTriggerFocus();
   }
 
-  continueToDashboard(): void {
+  continueToDashboard(payload: AuthContinuePayload): void {
+    const res = this.accountSession.setSession({
+      accountType: payload.accountType,
+      taxpayerTin: payload.taxpayerTin,
+      companyTin: payload.companyTin,
+      directorTin: payload.directorTin,
+    });
+    if (!res.ok) {
+      this.toast.show(
+        'Account session storage warning',
+        'warning',
+        res.error,
+      );
+    }
     void this.router.navigateByUrl('/home');
   }
 

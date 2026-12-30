@@ -1,6 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { isValidTwelveDigitTin, normalizeSessionTin } from '../../../core/state/account-session.rules';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { RecentDraftEntry } from '../../../core/state/recent-drafts.rules';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
@@ -37,6 +40,7 @@ interface PendingDraftAction {
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     AppButtonComponent,
     BusinessListComponent,
     ConfirmDialogComponent,
@@ -48,6 +52,7 @@ interface PendingDraftAction {
   styleUrl: './service-selection.component.scss',
 })
 export class ServiceSelectionComponent {
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly recentWork = inject(RecentWorkService);
@@ -55,15 +60,46 @@ export class ServiceSelectionComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
-  protected readonly services = ENTRY_QUICK_SERVICES;
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly pendingAction = signal<PendingDraftAction | null>(null);
+  protected contextIndividualTinInput = '';
+  protected readonly contextTinError = signal<string | null>(null);
 
-  protected readonly submittedIndividualOriginal = computed(() =>
-    this.simulatedPayment.getSubmittedOriginal(this.shell.selectedAssessmentYear()),
-  );
+  protected readonly visibleServices = computed<readonly EntryServiceCard[]>(() => {
+    if (this.accountSession.isIndividual()) {
+      return ENTRY_QUICK_SERVICES
+        .filter((s) => s.id !== 'income-computation')
+        .map((s) =>
+          s.id === 'regular-return'
+            ? {
+                ...s,
+                description: '8-step individual income tax return, schedules, and local Ledger.',
+              }
+            : s,
+        );
+    }
+    return ENTRY_QUICK_SERVICES;
+  });
+
+  /**
+   * Strict Finding 2 rule: Revised Return unlocks ONLY for an active Individual session
+   * with a valid 12-digit TIN AND a submitted Individual Regular original for that exact TIN + AY.
+   */
+  protected readonly submittedIndividualOriginal = computed(() => {
+    if (!this.accountSession.isIndividual()) {
+      return null;
+    }
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (!activeTin) {
+      return null;
+    }
+    return this.simulatedPayment.getSubmittedOriginal(
+      this.shell.selectedAssessmentYear(),
+      activeTin,
+    );
+  });
 
   protected readonly revisionUnlocked = computed(() => Boolean(this.submittedIndividualOriginal()));
 
@@ -90,6 +126,95 @@ export class ServiceSelectionComponent {
     return resolveEffectiveIncomePeriod(ay, biz?.financialYearEnd ?? null, draft);
   });
 
+  selectAccountContext(type: 'individual' | 'company'): void {
+    this.contextTinError.set(null);
+    if (type === 'individual') {
+      const cleaned = normalizeSessionTin(this.contextIndividualTinInput);
+      if (cleaned && !isValidTwelveDigitTin(cleaned)) {
+        this.contextTinError.set('Enter a valid 12-digit TIN or leave blank to enter later.');
+        return;
+      }
+      const res = this.accountSession.setSession({
+        accountType: 'individual',
+        taxpayerTin: cleaned || undefined,
+      });
+      if (!res.ok) {
+        this.toast.show('Account session storage warning', 'warning', res.error);
+        return;
+      }
+      this.contextIndividualTinInput = '';
+      this.toast.show(
+        'Individual account active',
+        'info',
+        cleaned ? `Scoped to Individual TIN ${cleaned}.` : 'Showing Individual eReturn tools only.',
+      );
+      return;
+    }
+    const res = this.accountSession.setSession({ accountType: 'company' });
+    if (!res.ok) {
+      this.toast.show('Account session storage warning', 'warning', res.error);
+      return;
+    }
+    this.toast.show(
+      'Company account active',
+      'info',
+      'Showing corporate Audited Accounts and Regular eReturn tools.',
+    );
+  }
+
+  applyIndividualTinForSession(): void {
+    const cleaned = normalizeSessionTin(this.contextIndividualTinInput);
+    if (!isValidTwelveDigitTin(cleaned)) {
+      this.contextTinError.set('Enter a valid 12-digit Individual TIN.');
+      return;
+    }
+    this.contextTinError.set(null);
+    const res = this.accountSession.setSession({
+      accountType: 'individual',
+      taxpayerTin: cleaned,
+    });
+    if (!res.ok) {
+      this.toast.show('Account session storage warning', 'warning', res.error);
+      return;
+    }
+    this.contextIndividualTinInput = '';
+    this.toast.show('Individual TIN confirmed', 'success', `Dashboard scoped to TIN ${cleaned}.`);
+  }
+
+  switchAccount(): void {
+    void this.router.navigate(['/'], { fragment: '/sign-in' });
+  }
+
+  recoverCorruptAccountSession(): void {
+    const res = this.accountSession.recoverCorruptSession();
+    if (res.ok) {
+      this.toast.show(
+        'Corrupt session archived & reset',
+        'info',
+        res.backupKey
+          ? `Unreadable bytes were archived under ${res.backupKey}. Select Individual or Company to continue.`
+          : 'Account session reset cleanly.',
+      );
+    } else {
+      this.toast.show('Recovery failed', 'danger', res.error ?? 'Could not reset account session.');
+    }
+  }
+
+  recoverCorruptPaymentStore(): void {
+    const res = this.simulatedPayment.recoverCorruptStore();
+    if (res.ok) {
+      this.toast.show(
+        'Corrupt payment store archived & reset',
+        'info',
+        res.backupKey
+          ? `Unreadable payment data was archived under ${res.backupKey}.`
+          : 'Simulated payment store reset cleanly.',
+      );
+    } else {
+      this.toast.show('Recovery failed', 'danger', res.error ?? 'Could not reset simulated payment store.');
+    }
+  }
+
   onYearChange(event: Event): void {
     const select = event.target as HTMLSelectElement | null;
     if (select?.value) {
@@ -97,18 +222,22 @@ export class ServiceSelectionComponent {
       this.toast.show(
         `Assessment Year ${select.value}`,
         'info',
-        'Dashboard updated for the selected assessment year.'
+        'Dashboard updated for the selected assessment year.',
       );
     }
   }
 
   openRegularReturn(): void {
+    if (this.accountSession.isIndividual()) {
+      this.openIndividualRegularReturn();
+      return;
+    }
     const active = this.businessState.selectedBusiness();
     if (!active) {
       this.toast.show(
         'Select a business first',
         'warning',
-        'Add or select a business in Manage Business before opening Regular eReturn.'
+        'Add or select a business in Manage Business before opening Regular eReturn.',
       );
       void this.router.navigate(['/businesses']);
       return;
@@ -133,7 +262,7 @@ export class ServiceSelectionComponent {
       this.toast.show(
         'Could not open Regular eReturn',
         'danger',
-        'The selected business and assessment year could not be transferred. Check browser storage and try again.'
+        'The selected business and assessment year could not be transferred. Check browser storage and try again.',
       );
       return;
     }
@@ -141,12 +270,20 @@ export class ServiceSelectionComponent {
   }
 
   openAuditedAccounts(): void {
+    if (this.accountSession.isIndividual()) {
+      this.toast.show(
+        'Corporate-only workspace',
+        'info',
+        'Switch to a Company account to access Audited Accounts.',
+      );
+      return;
+    }
     const active = this.businessState.selectedBusiness();
     if (!active) {
       this.toast.show(
         'Select a business first',
         'warning',
-        'Add or select a business in Manage Business before opening Audited Accounts.'
+        'Add or select a business in Manage Business before opening Audited Accounts.',
       );
       void this.router.navigate(['/businesses']);
       return;
@@ -158,6 +295,10 @@ export class ServiceSelectionComponent {
     void this.router.navigate([destination.path], {
       queryParams: destination.queryParams,
     });
+  }
+
+  openTaxRecord(): void {
+    void this.router.navigate(['/tax-record']);
   }
 
   openManageBusinessPage(): void {
@@ -173,6 +314,10 @@ export class ServiceSelectionComponent {
   }
 
   openPrimaryJourney(): void {
+    if (this.accountSession.isCompany()) {
+      this.openRegularReturn();
+      return;
+    }
     if (this.revisionUnlocked()) {
       this.openIndividualRevisedReturn();
       return;
@@ -180,10 +325,22 @@ export class ServiceSelectionComponent {
     this.openIndividualRegularReturn();
   }
 
+  openSecondaryJourney(): void {
+    if (this.accountSession.isIndividual()) {
+      this.openTaxRecord();
+      return;
+    }
+    this.openAuditedAccounts();
+  }
+
   openIndividualRegularReturn(): void {
     const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
     url.searchParams.set('context', 'individual');
     url.searchParams.set('year', this.shell.selectedAssessmentYear());
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (activeTin) {
+      url.searchParams.set('tin', activeTin);
+    }
     url.hash = '/regular';
     window.location.assign(url.toString());
   }
@@ -194,7 +351,7 @@ export class ServiceSelectionComponent {
       this.toast.show(
         'Revised Return locked',
         'info',
-        `Complete simulated payment (or zero-due) and local submission for an AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn first.`,
+        `Complete simulated payment (or zero-due) and local submission for your AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn first.`,
       );
       return;
     }
@@ -202,6 +359,7 @@ export class ServiceSelectionComponent {
       queryParams: {
         year: orig.assessmentYear,
         tin: orig.entityId,
+        origKey: orig.key,
       },
     });
   }
@@ -211,6 +369,9 @@ export class ServiceSelectionComponent {
   }
 
   startNewAuditedAccounts(): void {
+    if (this.accountSession.isIndividual()) {
+      return;
+    }
     const active = this.businessState.selectedBusiness();
     if (!active) {
       this.toast.show(

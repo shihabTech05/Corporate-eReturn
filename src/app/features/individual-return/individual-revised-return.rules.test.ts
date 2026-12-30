@@ -8,9 +8,11 @@ import {
   computeRevisionDiff,
   countIsolatedLegacyCorporateRevisionDrafts,
   createLinkedRevisionDraftFromLocal,
+  createLinkedRevisionDraftFromSubmittedOriginal,
   createRevisionDraftFromOriginal,
   createZeroIndividualHeads,
   deleteIndividualRevisionDraft,
+  extractRev10TaxPaymentSummary,
   INDIVIDUAL_INCOME_HEAD_DEFS,
   INDIVIDUAL_REGULAR_STORAGE_KEY,
   INDIVIDUAL_REVISED_RETURN_STORAGE_KEY,
@@ -22,6 +24,7 @@ import {
   loadLocalIndividualRegularRecords,
   makeIndividualRevisionKey,
   OriginalIndividualReturnRecord,
+  readLinkedRevisionCopyContext,
   refreshLinkedRevisionFromCopy,
   saveIndividualRevisionDraft,
   validateIndividualOriginalRecord,
@@ -1016,6 +1019,119 @@ describe('individual-revised-return.rules', () => {
     // Legacy summary-only drafts stay supported and report isLinkedFullRevisionDraft === false
     const legacySummary = createRevisionDraftFromOriginal(originalRecord, new Date('2026-12-30T09:00:00.000Z'));
     assert.equal(isLinkedFullRevisionDraft(legacySummary), false);
+  });
+
+  it('Findings 3 & 4: creates linked revision from exact immutable submitted snapshot (surviving mutated/deleted regular draft) and derives tax payable honestly', () => {
+    const immutableSnapshot = {
+      assessment: {
+        year: '2026-2027',
+        taxpayerName: 'Imran Chowdhury',
+        tin: '777788889999',
+        taxable: 'Yes',
+        heads: ['employment'],
+      },
+      entries: {
+        employment: [{ employerName: 'Delta Corp', basicSalary: 600000, tds: 2500 }],
+      },
+      payment: {
+        grossTaxBeforeRebate: 10000,
+      },
+      localConfirmed: true,
+    };
+
+    // Simulate mutable regular draft being deleted completely after submission!
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({ version: 2, contexts: {} }),
+    });
+
+    const submittedRecord = {
+      key: 'individual-regular::777788889999::2026-2027::orig-deleted',
+      context: 'individual-regular' as const,
+      entityId: '777788889999',
+      entityName: 'Imran Chowdhury',
+      assessmentYear: '2026-2027',
+      returnId: 'orig-deleted',
+      currency: 'BDT' as const,
+      amountDue: 7500,
+      settledAmount: 7500,
+      method: 'Internet Banking' as const,
+      transactionId: 'SIM-PAY-2026-0001',
+      paymentOutcome: 'success' as const,
+      paymentAtIso: '2026-12-30T09:59:00.000Z',
+      settledAmountFingerprint: 'BDT:7500.00',
+      submissionStatus: 'submitted' as const,
+      submissionRef: 'SIM-SUB-2026-0001',
+      submittedAtIso: '2026-12-30T10:00:00.000Z',
+      immutableOriginalSnapshot: immutableSnapshot,
+      attempts: [],
+      updatedAtIso: '2026-12-30T10:00:00.000Z',
+    };
+
+    const created = createLinkedRevisionDraftFromSubmittedOriginal(
+      storage,
+      submittedRecord,
+      undefined,
+      new Date('2026-12-30T11:00:00.000Z'),
+    );
+
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    assert.equal(created.draft.originalSettlementKey, 'individual-regular::777788889999::2026-2027::orig-deleted');
+    assert.equal(created.draft.originalSubmissionRef, 'SIM-SUB-2026-0001');
+    assert.equal(created.draft.original.heads.employment, 600000);
+    assert.equal(created.draft.original.sourceTaxTds, 2500);
+    assert.equal(isLinkedFullRevisionDraft(created.draft), true);
+
+    // Derive tax payment from the rvr-* copy: 10,000 gross - 2,500 TDS = 7,500 net payable
+    const ctxInitial = readLinkedRevisionCopyContext(storage, created.draft.revisionContextKey);
+    assert.ok(ctxInitial);
+    const initialSummary = extractRev10TaxPaymentSummary(created.draft.revisionContextKey!, ctxInitial);
+    assert.equal(initialSummary.hasUnknownTaxLiability, false);
+    assert.equal(initialSummary.hasUnknownVehicleValuation, false);
+    assert.equal(initialSummary.netPayable, 7500);
+
+    // Amend rvr-* copy gross tax to 11,500 -> net payable becomes 9,000 (additional payable over 7,500 = 1,500)
+    const regStore = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY)!);
+    regStore.contexts[created.draft.revisionContextKey!].payment.grossTaxBeforeRebate = 11500;
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(regStore));
+    const ctxAmended = readLinkedRevisionCopyContext(storage, created.draft.revisionContextKey);
+    assert.ok(ctxAmended);
+    const amendedSummary = extractRev10TaxPaymentSummary(created.draft.revisionContextKey!, ctxAmended);
+    assert.equal(amendedSummary.hasUnknownTaxLiability, false);
+    assert.equal(amendedSummary.netPayable, 9000);
+
+    // Blank grossTaxBeforeRebate -> hasUnknownTaxLiability MUST be true (never treated as 0!)
+    regStore.contexts[created.draft.revisionContextKey!].payment.grossTaxBeforeRebate = '';
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(regStore));
+    const ctxBlank = readLinkedRevisionCopyContext(storage, created.draft.revisionContextKey);
+    assert.ok(ctxBlank);
+    const blankSummary = extractRev10TaxPaymentSummary(created.draft.revisionContextKey!, ctxBlank);
+    assert.equal(blankSummary.hasUnknownTaxLiability, true);
+    assert.equal(blankSummary.netPayable, null);
+
+    // Vehicle non-cash facility -> hasUnknownVehicleValuation MUST be true & hasUnknownTaxLiability MUST be true
+    regStore.contexts[created.draft.revisionContextKey!].payment.grossTaxBeforeRebate = 11500;
+    regStore.contexts[created.draft.revisionContextKey!].entries.employment[0].nonCashVehicle = true;
+    regStore.contexts[created.draft.revisionContextKey!].entries.employment[0].vehicleCapacity = 'Upto 1500 CC';
+    regStore.contexts[created.draft.revisionContextKey!].entries.employment[0].vehicleMonths = 11;
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(regStore));
+    const ctxVehicle = readLinkedRevisionCopyContext(storage, created.draft.revisionContextKey);
+    assert.ok(ctxVehicle);
+    const vehicleSummary = extractRev10TaxPaymentSummary(created.draft.revisionContextKey!, ctxVehicle);
+    assert.equal(vehicleSummary.hasUnknownVehicleValuation, true);
+    assert.equal(vehicleSummary.hasUnknownTaxLiability, true);
+    assert.equal(vehicleSummary.netPayable, null);
+
+    // Corrupt corporate-ereturn-regular-v2 MUST NOT be overwritten
+    const corruptStorage = createMemoryStorage({ [INDIVIDUAL_REGULAR_STORAGE_KEY]: '{corrupt-reg' });
+    const corruptRes = createLinkedRevisionDraftFromSubmittedOriginal(corruptStorage, {
+      ...submittedRecord,
+      key: 'individual-regular::777788889999::2026-2027::orig-2',
+      returnId: 'orig-2',
+      submissionRef: 'SIM-SUB-2026-0002',
+    });
+    assert.equal(corruptRes.ok, false);
+    assert.equal(corruptStorage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY), '{corrupt-reg');
   });
 });
 

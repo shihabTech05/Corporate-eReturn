@@ -1128,3 +1128,194 @@ test('Consolidated Ledger: bounded regression math (235 -> 255 -> 295), dividend
   rtUnsafe.run(`REG_URL_PARAMS.set('returnTo', '/revised-return?revision=rev-123'); regularClick('ct-return-revision');`);
   assert.equal(rtUnsafe.run<string>(`location.href`), '/revised-return?revision=rev-123');
 });
+
+test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle unknown valuation blocking, and SRO 97,000 / 7,600 split', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-emp-f5' });
+
+  // 5a: Government Pay Scale (Payment through iBAS++) exposes full salary fields and preserves legacy fields when present
+  const ibasCleanFields = rt.run<Array<[string, string]>>(
+    `rIncomeSchema('employment', 'Government Pay Scale (Payment through iBAS++)', {})`,
+  );
+  const ibasCleanKeys = ibasCleanFields.map((f) => f[1]);
+  for (const key of ['officeName', 'designation', 'basicSalary', 'houseRentAllowance', 'medicalAllowance', 'conveyanceAllowance', 'festivalBonus', 'tds']) {
+    assert.ok(ibasCleanKeys.includes(key), `iBAS++ schema includes ${key}`);
+  }
+  assert.equal(ibasCleanKeys.includes('salaryParticularsNote'), false, 'legacy fields hidden when blank');
+
+  const ibasLegacyFields = rt.run<Array<[string, string]>>(
+    `rIncomeSchema('employment', 'Government Pay Scale (Payment through iBAS++)', { salaryParticularsNote: 'Old note', salaryParticularsAmount: 4500 })`,
+  );
+  const ibasLegacyKeys = ibasLegacyFields.map((f) => f[1]);
+  assert.ok(ibasLegacyKeys.includes('salaryParticularsNote'), 'legacy salaryParticularsNote preserved when non-empty');
+  assert.ok(ibasLegacyKeys.includes('salaryParticularsAmount'), 'legacy salaryParticularsAmount preserved when non-empty');
+
+  // 5b & 5d: Employment Summary exposes all 57 structured particulars, PDF p. 334 unverified notice, and SRO 97,000 / 7,600 split
+  rt.run(`
+    regularState = freshRegular();
+    Object.assign(regularState.assessment, {
+      scheme: 'Self',
+      period: 'July-June',
+      resident: 'Resident',
+      location: 'Dhaka North City Corporation',
+      taxpayerName: 'Employment Test User',
+      tin: '444455556666',
+      taxable: 'Yes',
+      exempt: 'No',
+      donation6: 'No',
+      heads: ['employment'],
+    });
+    regularState.entries.employment = [
+      {
+        type: 'Government Pay Scale (Payment through iBAS++)',
+        officeName: 'Ministry of Finance',
+        designation: 'Senior Assistant Secretary',
+        basicSalary: 500000,
+        houseRentAllowance: 200000,
+        medicalAllowance: 18000,
+        conveyanceAllowance: 12000,
+        festivalBonus: 80000,
+        addMoreAllowances: [{ particular: 'Special Allowance', amount: 15000 }],
+        nonCashConcessional: true,
+        concessionalValue: 7878,
+        concessionalRentPaid: 77,
+        tds: 12000,
+      },
+      {
+        type: 'Salary Subject to Reduced Tax Rate',
+        employerName: 'SRO Tech Ltd',
+        exemptIncome: 7600,
+        taxableIncome: 97000,
+        applicableTax: 4850,
+        tds: 3000,
+      },
+    ];
+    regularState.payment.grossTaxBeforeRebate = 0;
+  `);
+
+  // Concessional accommodation benefit = max(0, 7878 - 77) = 7801
+  assert.equal(rt.run<number>(`rEmploymentNonCashTotal(regularState.entries.employment[0])`), 7801);
+
+  // 5d: SRO 97,000 taxable + 7,600 exempt -> total income 104,600, taxable 97,000, exempt 7,600
+  const regEmpGross = 500000 + 200000 + 18000 + 12000 + 80000 + 15000 + 7801; // 832801
+  assert.equal(rt.run<number>(`rEntryGross('employment', regularState.entries.employment[0])`), regEmpGross);
+  assert.equal(rt.run<number>(`rEntryGross('employment', regularState.entries.employment[1])`), 104600);
+  const sum = rt.run<{ income: number; taxableIncome: number; exemptIncome: number; hasUnknownEmploymentValuation: boolean }>(`rSummary()`);
+  assert.equal(sum.income, regEmpGross + 104600);
+  assert.equal(sum.taxableIncome, regEmpGross + 97000);
+  assert.equal(sum.exemptIncome, 7600);
+  assert.equal(sum.hasUnknownEmploymentValuation, false);
+
+  // 5b: 57-row structured Employment Summary + honest PDF p. 334 notice
+  const empData = rt.run<{ rows: Array<{ key: string; amount: number | null; isUnknownVehicle: boolean }>; regAmt: number; sroAmt: number; sroExempt: number; sroTaxable: number; hasUnknownVehicle: boolean }>(
+    `rEmploymentSummaryData(regularState.entries.employment)`,
+  );
+  assert.equal(empData.rows.length, 57);
+  assert.equal(empData.regAmt, regEmpGross);
+  assert.equal(empData.sroAmt, 104600);
+  assert.equal(empData.sroExempt, 7600);
+  assert.equal(empData.sroTaxable, 97000);
+  assert.equal(empData.hasUnknownVehicle, false);
+  const summaryHtml = rt.run<string>(`rEmploymentSummaryPanel(regularState.entries.employment)`);
+  assert.equal(summaryHtml.includes('data-er-employment-summary-rows="57"'), true);
+  assert.equal(summaryHtml.includes('500,000'), true);
+  assert.equal(summaryHtml.includes('p. 334'), true);
+
+  // 5c: Vehicle Facility Provided flags unknown valuation and blocks zero-due / simulated payment
+  assert.equal(rt.run<{ known: boolean; amount: number | null }>(`rSimDueState()`).known, true);
+  rt.run(`regularState.entries.employment[0].nonCashVehicle = true; regularState.entries.employment[0].vehicleCapacity = 'Up to 2500 cc'; regularState.entries.employment[0].vehicleMonths = 12;`);
+  assert.equal(rt.run<boolean>(`rHasUnknownEmploymentValuation()`), true);
+  assert.equal(rt.run<{ hasUnknownEmploymentValuation: boolean }>(`rSummary()`).hasUnknownEmploymentValuation, true);
+  const dueWithVehicle = rt.run<{ known: boolean; amount: number | null; reason: string }>(`rSimDueState()`);
+  assert.equal(dueWithVehicle.known, false);
+  assert.equal(dueWithVehicle.amount, null);
+  assert.match(dueWithVehicle.reason, /Vehicle facility/i);
+
+  const empDataVeh = rt.run<{ rows: Array<{ key: string; amount: number | null; isUnknownVehicle: boolean }>; hasUnknownVehicle: boolean }>(
+    `rEmploymentSummaryData(regularState.entries.employment)`,
+  );
+  assert.equal(empDataVeh.hasUnknownVehicle, true);
+  const vehRow = empDataVeh.rows.find((r) => r.key === 'nonCash:vehicle');
+  assert.ok(vehRow);
+  assert.equal(vehRow.isUnknownVehicle, true);
+  assert.equal(vehRow.amount, null);
+
+  // Attempting zero-due completion with unknown vehicle valuation is blocked and writes no settled record
+  rt.run(`rSimRecordAttempt('no-payment-due')`);
+  assert.equal(rt.run<unknown>(`rSimGetRecord()`), null);
+  const simPanelVeh = rt.run<string>(`rSimPanelHtml(rValidateAllStages(), rPaymentTotals())`);
+  assert.equal(simPanelVeh.includes('data-er-sim-unknown-warning'), true);
+  assert.equal(simPanelVeh.includes('disabled aria-disabled="true"'), true);
+});
+
+test('Finding 6: Rev10 preserves corrupt simulated payment storage, supports explicit archive+reset, and rolls back submission on draft save failure', () => {
+  const corruptRaw = '{corrupt-sim-payment-json';
+  const rtCorrupt = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-corrupt-sim',
+    initialStorage: { 'ereturn-simulated-payment-v1': corruptRaw },
+  });
+  rtCorrupt.run(`
+    Object.assign(regularState.assessment, {
+      scheme: 'Self',
+      period: 'July-June',
+      resident: 'Resident',
+      location: 'Dhaka North City Corporation',
+      taxpayerName: 'Corrupt Guard User',
+      tin: '777788889999',
+      taxable: 'Yes',
+      exempt: 'No',
+      donation6: 'No',
+      heads: ['employment'],
+    });
+    regularState.entries.employment = [{ employerName: 'Acme', basicSalary: 600000 }];
+    regularState.payment.grossTaxBeforeRebate = 5000;
+  `);
+
+  assert.equal(rtCorrupt.run<{ ok: boolean; corrupt: boolean }>(`rSimReadStore()`).ok, false);
+  assert.equal(rtCorrupt.run<{ ok: boolean; corrupt: boolean }>(`rSimReadStore()`).corrupt, true);
+
+  // Attempting payment, submit, or invalidation MUST preserve corrupt bytes untouched
+  rtCorrupt.run(`rSimRecordAttempt('success'); rSimCompleteSubmit(); rSimInvalidateIfStale();`);
+  assert.equal(rtCorrupt.mem.get('ereturn-simulated-payment-v1'), corruptRaw);
+
+  const panelCorrupt = rtCorrupt.run<string>(`rSimPanelHtml(rValidateAllStages(), rPaymentTotals())`);
+  assert.equal(panelCorrupt.includes('data-er-sim-corrupt-banner'), true);
+  assert.equal(panelCorrupt.includes('data-act="r-sim-recover-corrupt"'), true);
+
+  // Explicit archive+reset moves corrupt bytes to backup key and initializes a clean store
+  const recov = rtCorrupt.run<{ ok: boolean; backupKey: string | null }>(`rSimArchiveAndResetCorrupt()`);
+  assert.equal(recov.ok, true);
+  assert.ok(recov.backupKey && recov.backupKey.startsWith('ereturn-simulated-payment-corrupt-backup-'));
+  assert.equal(rtCorrupt.mem.get(recov.backupKey!), corruptRaw);
+  assert.equal(rtCorrupt.run<{ ok: boolean }>(`rSimReadStore()`).ok, true);
+
+  // Submit rollback when saveRegular() fails (e.g., regular draft storage is corrupted)
+  const rtRollback = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-submit-rollback' });
+  rtRollback.run(`
+    Object.assign(regularState.assessment, {
+      scheme: 'Self',
+      period: 'July-June',
+      resident: 'Resident',
+      location: 'Dhaka North City Corporation',
+      taxpayerName: 'Rollback User',
+      tin: '666677778888',
+      taxable: 'Yes',
+      exempt: 'No',
+      donation6: 'No',
+      heads: ['employment'],
+    });
+    regularState.entries.employment = [{ employerName: 'Acme', basicSalary: 600000 }];
+    regularState.payment.grossTaxBeforeRebate = 5000;
+    regularState.assets = { cash: [{ cashInHand: 1000 }] };
+    regularState.previousNetWealth = 1000;
+    rSimRecordAttempt('success');
+  `);
+  assert.equal(rtRollback.run<string>(`rSimGetRecord().submissionStatus`), 'paid-not-submitted');
+  // Corrupt REG_KEY so saveRegular() fails during rSimCompleteSubmit()
+  rtRollback.mem.set('corporate-ereturn-regular-v2', '{corrupt-regular-storage');
+  rtRollback.run(`rSimCompleteSubmit()`);
+  assert.equal(rtRollback.run<string>(`rSimGetRecord().submissionStatus`), 'paid-not-submitted', 'simulated submission rolls back when draft save fails');
+  assert.equal(rtRollback.run<boolean>(`Boolean(regularState.localConfirmed)`), false, 'localConfirmed rolls back when draft save fails');
+  assert.equal(rtRollback.mem.get('corporate-ereturn-regular-v2'), '{corrupt-regular-storage', 'corrupt regular draft storage remains untouched');
+});
+

@@ -1,4 +1,5 @@
 export const SIMULATED_PAYMENT_STORAGE_KEY = 'ereturn-simulated-payment-v1';
+export const SIMULATED_PAYMENT_BACKUP_PREFIX = 'ereturn-simulated-payment-corrupt-backup-';
 
 export type SimulatedPaymentContext =
   | 'individual-regular'
@@ -60,6 +61,10 @@ export interface SimulatedPaymentStore {
   readonly records: Readonly<Record<string, SimulatedSettlementRecord>>;
 }
 
+export type SimulatedPaymentStoreReadResult =
+  | { readonly ok: true; readonly store: SimulatedPaymentStore }
+  | { readonly ok: false; readonly corrupt: true; readonly raw: string; readonly error: string };
+
 export interface SimulatedSettlementInput {
   readonly context: SimulatedPaymentContext;
   readonly entityId: string;
@@ -72,7 +77,7 @@ export interface SimulatedSettlementInput {
 
 export type SettlementWriteResult =
   | { readonly ok: true; readonly record: SimulatedSettlementRecord; readonly duplicateIgnored?: boolean }
-  | { readonly ok: false; readonly error: string };
+  | { readonly ok: false; readonly corrupt?: boolean; readonly error: string };
 
 function normalizePart(value: string, fallback: string): string {
   const cleaned = String(value ?? '')
@@ -166,17 +171,46 @@ function deepCloneSnapshot(
   }
 }
 
-export function loadSimulatedPaymentStore(
+/**
+ * Discriminated reader for `ereturn-simulated-payment-v1`.
+ * Never silently discards corrupt or unrecognized JSON — callers MUST refuse to overwrite
+ * when `ok === false` so existing browser bytes are preserved untouched.
+ */
+export function readSimulatedPaymentStore(
   storage: Pick<Storage, 'getItem'>,
-): SimulatedPaymentStore {
+): SimulatedPaymentStoreReadResult {
+  let raw: string | null = null;
   try {
-    const raw = storage.getItem(SIMULATED_PAYMENT_STORAGE_KEY);
-    if (!raw) {
-      return { version: 1, records: {} };
-    }
+    raw = storage.getItem(SIMULATED_PAYMENT_STORAGE_KEY);
+  } catch {
+    return {
+      ok: false,
+      corrupt: true,
+      raw: '',
+      error: 'Simulated payment storage could not be read. Existing browser data was preserved.',
+    };
+  }
+  if (!raw) {
+    return { ok: true, store: { version: 1, records: {} } };
+  }
+  try {
     const parsed = JSON.parse(raw) as Partial<SimulatedPaymentStore> | null;
-    if (!parsed || parsed.version !== 1 || !parsed.records || typeof parsed.records !== 'object' || Array.isArray(parsed.records)) {
-      return { version: 1, records: {} };
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      parsed.version !== 1 ||
+      !parsed.records ||
+      typeof parsed.records !== 'object' ||
+      Array.isArray(parsed.records)
+    ) {
+      return {
+        ok: false,
+        corrupt: true,
+        raw,
+        error:
+          'Simulated payment storage format is unrecognized and was preserved untouched. Use explicit recovery to archive and reset it.',
+      };
     }
     const safe: Record<string, SimulatedSettlementRecord> = {};
     for (const [key, value] of Object.entries(parsed.records)) {
@@ -196,9 +230,52 @@ export function loadSimulatedPaymentStore(
         safe[key] = rec as SimulatedSettlementRecord;
       }
     }
-    return { version: 1, records: safe };
+    return { ok: true, store: { version: 1, records: safe } };
   } catch {
-    return { version: 1, records: {} };
+    return {
+      ok: false,
+      corrupt: true,
+      raw,
+      error:
+        'Simulated payment storage appears corrupted (invalid JSON) and was preserved untouched. Use explicit recovery to archive and reset it.',
+    };
+  }
+}
+
+export function loadSimulatedPaymentStore(
+  storage: Pick<Storage, 'getItem'>,
+): SimulatedPaymentStore {
+  const res = readSimulatedPaymentStore(storage);
+  return res.ok ? res.store : { version: 1, records: {} };
+}
+
+/**
+ * Explicit user-initiated recovery for corrupted simulated payment storage:
+ * copies the raw bytes to a timestamped backup key first, then clears the primary key.
+ */
+export function archiveAndResetCorruptPaymentStore(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
+  now = new Date(),
+): { readonly ok: true; readonly backupKey: string | null } | { readonly ok: false; readonly error: string } {
+  let raw: string | null = null;
+  try {
+    raw = storage.getItem(SIMULATED_PAYMENT_STORAGE_KEY);
+  } catch {
+    return { ok: false, error: 'Could not read simulated payment storage for recovery.' };
+  }
+  let backupKey: string | null = null;
+  try {
+    if (raw) {
+      backupKey = `${SIMULATED_PAYMENT_BACKUP_PREFIX}${now.toISOString().replace(/[-:TZ.]/g, '').slice(0, 14)}`;
+      storage.setItem(backupKey, raw);
+    }
+    storage.removeItem(SIMULATED_PAYMENT_STORAGE_KEY);
+    return { ok: true, backupKey };
+  } catch {
+    return {
+      ok: false,
+      error: 'Could not archive corrupted simulated payment storage. Existing bytes were preserved.',
+    };
   }
 }
 
@@ -224,9 +301,12 @@ export function getSimulatedSettlement(
   assessmentYear: string,
   returnId: string,
 ): SimulatedSettlementRecord | null {
-  const store = loadSimulatedPaymentStore(storage);
+  const res = readSimulatedPaymentStore(storage);
+  if (!res.ok) {
+    return null;
+  }
   const key = makeSimulatedPaymentKey(context, entityId, assessmentYear, returnId);
-  return store.records[key] ?? null;
+  return res.store.records[key] ?? null;
 }
 
 export function recordSimulatedPaymentAttempt(
@@ -248,7 +328,11 @@ export function recordSimulatedPaymentAttempt(
     return { ok: false, error: 'Use the zero-due path when amount due is 0 BDT; do not create a payment transaction.' };
   }
 
-  const store = loadSimulatedPaymentStore(storage);
+  const read = readSimulatedPaymentStore(storage);
+  if (!read.ok) {
+    return { ok: false, corrupt: true, error: read.error };
+  }
+  const store = read.store;
   const key = makeSimulatedPaymentKey(input.context, input.entityId, input.assessmentYear, input.returnId);
   const existing = store.records[key] ?? null;
   const fingerprint = computeAmountFingerprint(input.amountDue);
@@ -299,7 +383,7 @@ export function recordSimulatedPaymentAttempt(
     settledAmount: isSettled ? input.amountDue : existing?.settledAmount ?? 0,
     method: input.method,
     transactionId: txId ?? (isSettled ? null : existing?.transactionId ?? null),
-    paymentOutcome: isSettled ? outcome : outcome,
+    paymentOutcome: outcome,
     paymentAtIso: isSettled ? atIso : existing?.paymentAtIso ?? null,
     settledAmountFingerprint: isSettled ? fingerprint : existing?.settledAmountFingerprint ?? null,
     submissionStatus: isSettled
@@ -336,7 +420,11 @@ export function invalidateStaleSettlement(
   newAmountDue: number,
   now = new Date(),
 ): SettlementWriteResult {
-  const store = loadSimulatedPaymentStore(storage);
+  const read = readSimulatedPaymentStore(storage);
+  if (!read.ok) {
+    return { ok: false, corrupt: true, error: read.error };
+  }
+  const store = read.store;
   const key = makeSimulatedPaymentKey(context, entityId, assessmentYear, returnId);
   const existing = store.records[key];
   if (!existing) {
@@ -378,7 +466,11 @@ export function completeSimulatedSubmission(
   immutableSnapshot?: Readonly<Record<string, unknown>> | null,
   now = new Date(),
 ): SettlementWriteResult {
-  const store = loadSimulatedPaymentStore(storage);
+  const read = readSimulatedPaymentStore(storage);
+  if (!read.ok) {
+    return { ok: false, corrupt: true, error: read.error };
+  }
+  const store = read.store;
   const key = makeSimulatedPaymentKey(context, entityId, assessmentYear, returnId);
   const existing = store.records[key] ?? null;
 
@@ -439,35 +531,90 @@ export function completeSimulatedSubmission(
   return { ok: true, record: updated };
 }
 
+function isSubmittedIndividualOriginalRecord(
+  rec: SimulatedSettlementRecord | null | undefined,
+): rec is SimulatedSettlementRecord {
+  return Boolean(
+    rec &&
+      rec.context === 'individual-regular' &&
+      rec.submissionStatus === 'submitted' &&
+      isSettlementComplete(rec) &&
+      rec.immutableOriginalSnapshot &&
+      typeof rec.immutableOriginalSnapshot === 'object',
+  );
+}
+
 /**
- * Finds the most recently submitted Individual Regular settlement record for the given
- * assessment year (and optional TIN/entityId). Legacy drafts or paid-not-submitted records
- * NEVER unlock the Revised Return journey.
+ * Lists all submitted Individual Regular originals for an exact 12-digit taxpayer TIN and
+ * assessment year, newest first. Returns `[]` whenever `taxpayerTin` is missing or not 12 digits.
+ */
+export function listSubmittedIndividualOriginals(
+  storage: Pick<Storage, 'getItem'>,
+  assessmentYear: string,
+  taxpayerTin?: string | null,
+): readonly SimulatedSettlementRecord[] {
+  const cleanTin = normalizeTinDigits(taxpayerTin ?? '');
+  if (cleanTin.length !== 12 || !assessmentYear.trim()) {
+    return [];
+  }
+  const read = readSimulatedPaymentStore(storage);
+  if (!read.ok) {
+    return [];
+  }
+  const matches = Object.values(read.store.records).filter((rec) => {
+    if (!isSubmittedIndividualOriginalRecord(rec)) return false;
+    if (rec.assessmentYear !== assessmentYear) return false;
+    return normalizeTinDigits(rec.entityId) === cleanTin;
+  });
+  matches.sort((a, b) => (b.submittedAtIso ?? b.updatedAtIso).localeCompare(a.submittedAtIso ?? a.updatedAtIso));
+  return matches;
+}
+
+/**
+ * Finds the exact submitted Individual Regular original by its exact settlement key.
+ */
+export function findSubmittedIndividualOriginalByKey(
+  storage: Pick<Storage, 'getItem'>,
+  settlementKey: string | null | undefined,
+): SimulatedSettlementRecord | null {
+  if (!settlementKey || !settlementKey.trim()) {
+    return null;
+  }
+  const read = readSimulatedPaymentStore(storage);
+  if (!read.ok) {
+    return null;
+  }
+  const rec = read.store.records[settlementKey.trim()] ?? null;
+  return isSubmittedIndividualOriginalRecord(rec) ? rec : null;
+}
+
+/**
+ * Finds a submitted Individual Regular settlement record for an EXACT 12-digit taxpayer TIN
+ * and assessment year (optionally pinned to a specific `originalReturnId` or `submissionRef`).
+ * NEVER falls back to another taxpayer when TIN is missing, blank, or invalid.
  */
 export function findSubmittedIndividualOriginal(
   storage: Pick<Storage, 'getItem'>,
   assessmentYear: string,
   taxpayerTin?: string | null,
+  originalReturnId?: string | null,
+  submissionRef?: string | null,
 ): SimulatedSettlementRecord | null {
-  const store = loadSimulatedPaymentStore(storage);
-  const cleanTin = taxpayerTin ? normalizeTinDigits(taxpayerTin) : '';
-  const matches = Object.values(store.records).filter((rec) => {
-    if (rec.context !== 'individual-regular') return false;
-    if (rec.assessmentYear !== assessmentYear) return false;
-    if (rec.submissionStatus !== 'submitted') return false;
-    if (!isSettlementComplete(rec)) return false;
-    if (!rec.immutableOriginalSnapshot || typeof rec.immutableOriginalSnapshot !== 'object') {
-      return false;
-    }
-    if (cleanTin) {
-      return normalizeTinDigits(rec.entityId) === cleanTin;
-    }
-    return true;
-  });
+  const matches = listSubmittedIndividualOriginals(storage, assessmentYear, taxpayerTin);
   if (!matches.length) {
     return null;
   }
-  matches.sort((a, b) => (b.submittedAtIso ?? b.updatedAtIso).localeCompare(a.submittedAtIso ?? a.updatedAtIso));
+  const targetReturnId = (originalReturnId ?? '').trim();
+  const targetRef = (submissionRef ?? '').trim();
+  if (targetReturnId || targetRef) {
+    return (
+      matches.find(
+        (rec) =>
+          (!targetReturnId || rec.returnId === targetReturnId) &&
+          (!targetRef || rec.submissionRef === targetRef),
+      ) ?? null
+    );
+  }
   return matches[0];
 }
 

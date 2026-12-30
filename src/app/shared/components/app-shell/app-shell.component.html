@@ -94,23 +94,43 @@
                 </span>
                 <span class="text-start">
                   <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
-                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSub') }}</span>
+                  <span class="d-block er-return-menu-sub">
+                    {{ accountType === 'individual' ? 'Individual Regular eReturn' : i18n.t('shell.regularReturnSub') }}
+                  </span>
                 </span>
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="er-return-menu-item"
-                (click)="selectReturnChoice('audited-accounts', 'desktop')"
-              >
-                <span class="er-return-menu-icon">
-                  <i class="bi bi-journal-check" aria-hidden="true"></i>
-                </span>
-                <span class="text-start">
-                  <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
-                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
-                </span>
-              </button>
+              @if (accountType === 'individual' && revisionUnlocked) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="er-return-menu-item"
+                  (click)="selectReturnChoice('revised-return', 'desktop')"
+                >
+                  <span class="er-return-menu-icon">
+                    <i class="bi bi-file-earmark-diff" aria-hidden="true"></i>
+                  </span>
+                  <span class="text-start">
+                    <span class="d-block fw-semibold">Apply for Revised Return</span>
+                    <span class="d-block er-return-menu-sub">Revise submitted individual copy</span>
+                  </span>
+                </button>
+              }
+              @if (accountType !== 'individual') {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="er-return-menu-item"
+                  (click)="selectReturnChoice('audited-accounts', 'desktop')"
+                >
+                  <span class="er-return-menu-icon">
+                    <i class="bi bi-journal-check" aria-hidden="true"></i>
+                  </span>
+                  <span class="text-start">
+                    <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
+                    <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
+                  </span>
+                </button>
+              }
             </div>
           }
         </div>
@@ -162,8 +182,26 @@
           }
         </nav>
 
-        <!-- 4. Bottom Floating Utility Card (Profile, Language, Logout) -->
+        <!-- 4. Bottom Floating Utility Card (Account, Profile, Language, Logout) -->
         <div class="er-utility-card" aria-label="Account and preferences">
+          <button
+            type="button"
+            class="er-utility-row"
+            data-er-shell-account-indicator
+            (click)="switchAccount()"
+          >
+            <i
+              class="bi er-utility-icon"
+              [class.bi-person-badge]="accountType === 'individual'"
+              [class.bi-building]="accountType === 'company'"
+              [class.bi-person-gear]="accountType === 'unknown'"
+              aria-hidden="true"
+            ></i>
+            <span class="er-utility-label text-truncate">
+              {{ accountType === 'individual' ? 'Individual account' : accountType === 'company' ? 'Company account' : 'Choose account' }}
+            </span>
+          </button>
+
           <button
             type="button"
             class="er-utility-row"
@@ -245,14 +283,26 @@
               <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>{{ i18n.t('shell.regularReturn') }}</span>
               <i class="bi bi-chevron-right small" aria-hidden="true"></i>
             </button>
-            <button
-              type="button"
-              class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
-              (click)="selectReturnChoice('audited-accounts', 'drawer')"
-            >
-              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
-              <i class="bi bi-chevron-right small" aria-hidden="true"></i>
-            </button>
+            @if (accountType === 'individual' && revisionUnlocked) {
+              <button
+                type="button"
+                class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
+                (click)="selectReturnChoice('revised-return', 'drawer')"
+              >
+                <span><i class="bi bi-file-earmark-diff me-2" aria-hidden="true"></i>Apply for Revised Return</span>
+                <i class="bi bi-chevron-right small" aria-hidden="true"></i>
+              </button>
+            }
+            @if (accountType !== 'individual') {
+              <button
+                type="button"
+                class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
+                (click)="selectReturnChoice('audited-accounts', 'drawer')"
+              >
+                <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
+                <i class="bi bi-chevron-right small" aria-hidden="true"></i>
+              </button>
+            }
           </div>
         </div>
 
@@ -356,16 +406,18 @@
           <i class="bi bi-folder2-open" aria-hidden="true"></i>
           <span>{{ i18n.t('shell.recordsShort') }}</span>
         </button>
-        <button
-          type="button"
-          class="er-dock-item"
-          [class.is-active]="shell.activeSidebarId() === 'audited-accounts'"
-          [attr.aria-current]="shell.activeSidebarId() === 'audited-accounts' ? 'page' : null"
-          (click)="onDockNav('report')"
-        >
-          <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-          <span>{{ i18n.t('shell.reportShort') }}</span>
-        </button>
+        @if (accountType !== 'individual') {
+          <button
+            type="button"
+            class="er-dock-item"
+            [class.is-active]="shell.activeSidebarId() === 'audited-accounts'"
+            [attr.aria-current]="shell.activeSidebarId() === 'audited-accounts' ? 'page' : null"
+            (click)="onDockNav('report')"
+          >
+            <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+            <span>{{ i18n.t('shell.reportShort') }}</span>
+          </button>
+        }
       </div>
 
       <div class="er-return-trigger-wrap er-return-trigger-wrap--dock position-relative">
@@ -387,23 +439,43 @@
               </span>
               <span class="text-start">
                 <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
-                <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSubShort') }}</span>
+                <span class="d-block er-return-menu-sub">
+                  {{ accountType === 'individual' ? 'Individual Regular eReturn' : i18n.t('shell.regularReturnSubShort') }}
+                </span>
               </span>
             </button>
-            <button
-              type="button"
-              role="menuitem"
-              class="er-return-menu-item"
-              (click)="selectReturnChoice('audited-accounts', 'dock')"
-            >
-              <span class="er-return-menu-icon">
-                <i class="bi bi-journal-check" aria-hidden="true"></i>
-              </span>
-              <span class="text-start">
-                <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
-                <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSubShort') }}</span>
-              </span>
-            </button>
+            @if (accountType === 'individual' && revisionUnlocked) {
+              <button
+                type="button"
+                role="menuitem"
+                class="er-return-menu-item"
+                (click)="selectReturnChoice('revised-return', 'dock')"
+              >
+                <span class="er-return-menu-icon">
+                  <i class="bi bi-file-earmark-diff" aria-hidden="true"></i>
+                </span>
+                <span class="text-start">
+                  <span class="d-block fw-semibold">Apply for Revised Return</span>
+                  <span class="d-block er-return-menu-sub">Revise submitted copy</span>
+                </span>
+              </button>
+            }
+            @if (accountType !== 'individual') {
+              <button
+                type="button"
+                role="menuitem"
+                class="er-return-menu-item"
+                (click)="selectReturnChoice('audited-accounts', 'dock')"
+              >
+                <span class="er-return-menu-icon">
+                  <i class="bi bi-journal-check" aria-hidden="true"></i>
+                </span>
+                <span class="text-start">
+                  <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
+                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSubShort') }}</span>
+                </span>
+              </button>
+            }
           </div>
         }
 

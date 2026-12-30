@@ -115,7 +115,34 @@
         @if (authView === 'signin') {
           <form class="tp-form" (ngSubmit)="submitSignIn()" novalidate>
             <div class="tp-field">
-              <label for="signin-tin">{{ t('tinLabel') }}</label>
+              <span class="d-block small fw-semibold mb-1">{{ t('accountType') }}</span>
+              <div class="btn-group w-100" role="group" [attr.aria-label]="t('accountType')" data-er-signin-account-type>
+                <button
+                  id="signin-type-individual"
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-primary]="accountType === 'individual'"
+                  [class.btn-outline-secondary]="accountType !== 'individual'"
+                  [attr.aria-pressed]="accountType === 'individual'"
+                  (click)="setAccountType('individual')"
+                >
+                  <i class="bi bi-person me-1" aria-hidden="true"></i>{{ t('individual') }}
+                </button>
+                <button
+                  id="signin-type-company"
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-primary]="accountType === 'company'"
+                  [class.btn-outline-secondary]="accountType !== 'company'"
+                  [attr.aria-pressed]="accountType === 'company'"
+                  (click)="setAccountType('company')"
+                >
+                  <i class="bi bi-building me-1" aria-hidden="true"></i>{{ t('company') }}
+                </button>
+              </div>
+            </div>
+            <div class="tp-field">
+              <label for="signin-tin">{{ accountType === 'company' ? t('companyTin') : t('tinLabel') }}</label>
               <er-digit-box-input
                 inputId="signin-tin"
                 [value]="signInTin"
@@ -590,7 +617,7 @@
           {{ completionModal === 'signup' ? t('noAccountCreated') : t('noAccountChanged') }}
         </p>
         @if (completionModal === 'signup') {
-          <button type="button" class="btn btn-primary tp-submit" (click)="continueDashboard.emit()">
+          <button type="button" class="btn btn-primary tp-submit" (click)="emitSignupContinue()">
             {{ t('continueDashboard') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
           </button>
         } @else {
