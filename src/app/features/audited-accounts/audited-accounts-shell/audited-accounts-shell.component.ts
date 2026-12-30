@@ -17,6 +17,8 @@ import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
+import { WorkspaceFooterComponent } from '../../../shared/components/workspace-footer/workspace-footer.component';
+import { WorkspaceHeaderComponent } from '../../../shared/components/workspace-header/workspace-header.component';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
 import { AuditorReportStateService } from '../../auditor-report/auditor-report-state.service';
 import {
@@ -59,6 +61,8 @@ import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-reg
     NotesViewComponent,
     TabNavComponent,
     ValidationMessageComponent,
+    WorkspaceFooterComponent,
+    WorkspaceHeaderComponent,
   ],
   templateUrl: './audited-accounts-shell.component.html',
   styleUrl: './audited-accounts-shell.component.scss',

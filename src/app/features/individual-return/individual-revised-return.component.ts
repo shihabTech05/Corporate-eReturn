@@ -2,13 +2,18 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { WorkspaceTabItem } from '../../core/models/ui.models';
 import { LanguageService } from '../../core/state/language.service';
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { DetailDrawerComponent } from '../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
+import { WorkspaceFooterComponent } from '../../shared/components/workspace-footer/workspace-footer.component';
+import { WorkspaceHeaderComponent } from '../../shared/components/workspace-header/workspace-header.component';
 import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
 import { buildRegularReturnPrototypeUrl } from '../entry/service-selection/regular-return-prototype-url.rules';
 import {
@@ -41,9 +46,13 @@ type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
     AppButtonComponent,
     BdCurrencyPipe,
     ConfirmDialogComponent,
+    DetailDrawerComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
+    TabNavComponent,
     ToastContainerComponent,
+    WorkspaceFooterComponent,
+    WorkspaceHeaderComponent,
   ],
   templateUrl: './individual-revised-return.component.html',
   styleUrl: './individual-revised-return.component.scss',
@@ -69,6 +78,10 @@ export class IndividualRevisedReturnComponent {
   protected readonly discardDialogOpen = signal<boolean>(false);
   private discardTarget: 'select' | 'home' = 'select';
   protected readonly deleteTargetKey = signal<string | null>(null);
+
+  // Unified reusable detail drawers
+  protected readonly manageDrawerOpen = signal<boolean>(false);
+  protected readonly activeHeadDrawerKey = signal<IndividualIncomeHeadKey | null>(null);
 
   protected readonly deleteTargetDraft = computed<IndividualRevisionDraft | null>(() => {
     const key = this.deleteTargetKey();
@@ -114,6 +127,89 @@ export class IndividualRevisedReturnComponent {
     Object.values(this.savedDrafts()).sort((a, b) => b.savedAtIso.localeCompare(a.savedAtIso)),
   );
 
+  // Explicit signal tick so computed diff & header meta update immediately on [(ngModel)] edits
+  private readonly formVersion = signal<number>(0);
+
+  protected readonly activeTabId = computed<string>(() => {
+    const s = this.step();
+    return s === 'confirmed' ? 'review' : s;
+  });
+
+  protected readonly navTabs = computed<readonly WorkspaceTabItem[]>(() => {
+    const hasDraft = Boolean(this.activeDraft());
+    const disabledReason = this.txt(
+      'Identify an original return first',
+      'প্রথমে মূল রিটার্ন শনাক্ত করুন',
+    );
+    return [
+      {
+        id: 'select',
+        label: this.txt('Original Return', 'মূল রিটার্ন'),
+      },
+      {
+        id: 'edit',
+        label: this.txt('Revise Details', 'তথ্য সংশোধন'),
+        disabled: !hasDraft,
+        disabledReason,
+      },
+      {
+        id: 'review',
+        label: this.txt('Before / After Review', 'পর্যালোচনা'),
+        disabled: !hasDraft,
+        disabledReason,
+      },
+    ];
+  });
+
+  protected readonly progressPercent = computed<number>(() => {
+    switch (this.step()) {
+      case 'select':
+        return 33;
+      case 'edit':
+        return 67;
+      case 'review':
+      case 'confirmed':
+        return 100;
+    }
+  });
+
+  protected readonly headerTitle = computed<string>(() => {
+    this.formVersion();
+    const draft = this.activeDraft();
+    if (draft) {
+      return draft.original.taxpayerName;
+    }
+    const typedName = this.origTaxpayerName.trim();
+    return typedName || this.txt('Individual Revised Return', 'ব্যক্তিগত সংশোধিত রিটার্ন');
+  });
+
+  protected readonly headerAssessmentYear = computed<string>(() => {
+    this.formVersion();
+    return this.activeDraft()?.assessmentYear ?? this.origAssessmentYear;
+  });
+
+  protected readonly activeHeadDrawerIndex = computed<number>(() => {
+    const key = this.activeHeadDrawerKey();
+    return key ? this.headDefs.findIndex((d) => d.key === key) : -1;
+  });
+
+  protected readonly activeHeadDrawerDef = computed(() => {
+    const idx = this.activeHeadDrawerIndex();
+    return idx >= 0 ? this.headDefs[idx] : null;
+  });
+
+  protected readonly activeHeadDrawerDelta = computed<number>(() => {
+    this.formVersion();
+    const key = this.activeHeadDrawerKey();
+    const draft = this.activeDraft();
+    if (!key || !draft) {
+      return 0;
+    }
+    const before = draft.original.heads[key] ?? 0;
+    const after = sanitizeAmount(this.amendedHeads[key]);
+    return after - before;
+  });
+
   protected readonly draftPreview = computed<IndividualRevisionDraft | null>(() => {
     const base = this.activeDraft();
     if (!base) {
@@ -133,9 +229,6 @@ export class IndividualRevisedReturnComponent {
       amendedNetAssetsTotal: sanitizeAmount(this.amendedNetAssets),
     };
   });
-
-  // Explicit signal tick so computed diff updates immediately on [(ngModel)] edits
-  private readonly formVersion = signal<number>(0);
 
   protected readonly diffSummary = computed(() => {
     this.formVersion();
@@ -167,6 +260,64 @@ export class IndividualRevisedReturnComponent {
 
   protected toggleLanguage(): void {
     this.i18n.toggle();
+  }
+
+  protected selectNavTab(tabId: string): void {
+    if (tabId === 'select') {
+      if (this.step() === 'edit') {
+        this.cancelEdit();
+      } else {
+        this.activeHeadDrawerKey.set(null);
+        this.step.set('select');
+      }
+      return;
+    }
+    if (!this.activeDraft()) {
+      return;
+    }
+    if (tabId === 'edit') {
+      this.activeHeadDrawerKey.set(null);
+      this.step.set('edit');
+      return;
+    }
+    if (tabId === 'review') {
+      this.activeHeadDrawerKey.set(null);
+      if (this.step() === 'edit') {
+        this.goToReview();
+      } else if (this.activeDraft()?.status === 'review-confirmed') {
+        this.step.set('confirmed');
+      } else {
+        this.step.set('review');
+      }
+    }
+  }
+
+  protected openHeadDrawer(key: IndividualIncomeHeadKey): void {
+    if (this.step() !== 'edit' || !this.activeDraft()) {
+      return;
+    }
+    this.manageDrawerOpen.set(false);
+    this.activeHeadDrawerKey.set(key);
+  }
+
+  protected stepHeadDrawer(delta: number): void {
+    const idx = this.activeHeadDrawerIndex();
+    if (idx < 0) {
+      return;
+    }
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < this.headDefs.length) {
+      this.activeHeadDrawerKey.set(this.headDefs[nextIdx].key);
+    }
+  }
+
+  protected resetHeadToOriginal(key: IndividualIncomeHeadKey): void {
+    const draft = this.activeDraft();
+    if (!draft) {
+      return;
+    }
+    this.amendedHeads[key] = String(draft.original.heads[key] ?? 0);
+    this.markFormChanged();
   }
 
   protected goBack(): void {
@@ -216,6 +367,7 @@ export class IndividualRevisedReturnComponent {
     this.origExpenditure = String(record.expenditureTotal ?? 0);
     this.origNetAssets = String(record.netAssetsTotal ?? 0);
     this.markOriginalChanged();
+    this.manageDrawerOpen.set(false);
     this.toast.show(
       this.txt('Loaded local individual draft figures', 'স্থানীয় ব্যক্তিগত খসড়ার তথ্য যুক্ত হয়েছে'),
       'info',
@@ -243,6 +395,8 @@ export class IndividualRevisedReturnComponent {
   }
 
   protected startAnotherRevision(): void {
+    this.activeHeadDrawerKey.set(null);
+    this.manageDrawerOpen.set(false);
     this.activeDraft.set(null);
     this.dirty.set(false);
     this.resetOriginalForm();
@@ -285,6 +439,8 @@ export class IndividualRevisedReturnComponent {
 
   protected resumeDraft(draft: IndividualRevisionDraft): void {
     this.errors.set({});
+    this.manageDrawerOpen.set(false);
+    this.activeHeadDrawerKey.set(null);
     this.loadDraftIntoEditor(draft, false);
     this.step.set(draft.status === 'review-confirmed' ? 'confirmed' : 'edit');
   }
@@ -308,6 +464,7 @@ export class IndividualRevisedReturnComponent {
       return;
     }
     this.errors.set({});
+    this.activeHeadDrawerKey.set(null);
     this.activeDraft.set(this.dirty() ? { ...draft, status: 'draft' } : draft);
     this.step.set('review');
   }
@@ -410,6 +567,7 @@ export class IndividualRevisedReturnComponent {
       this.discardDialogOpen.set(true);
       return;
     }
+    this.activeHeadDrawerKey.set(null);
     this.step.set('select');
   }
 
@@ -419,6 +577,7 @@ export class IndividualRevisedReturnComponent {
     this.discardDialogOpen.set(false);
     this.dirty.set(false);
     this.errors.set({});
+    this.activeHeadDrawerKey.set(null);
     if (target === 'home') {
       void this.router.navigate(['/home']);
       return;
@@ -445,6 +604,7 @@ export class IndividualRevisedReturnComponent {
       this.savedDrafts.set(this.readSavedDrafts());
       if (this.activeDraft()?.key === key) {
         this.activeDraft.set(null);
+        this.activeHeadDrawerKey.set(null);
         this.dirty.set(false);
         this.step.set('select');
       }

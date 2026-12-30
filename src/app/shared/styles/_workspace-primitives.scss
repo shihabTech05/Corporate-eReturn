@@ -38,6 +38,10 @@
   gap: 12px;
 }
 
+.er-ws-topbar-grid--with-extra {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
 .er-ws-company-trigger {
   appearance: none;
   border: 1px solid transparent;
@@ -94,10 +98,15 @@
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--er-primary-soft);
     border-color: var(--er-info-border);
     color: var(--er-primary-dark);
+  }
+
+  &:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
   }
 }
 
@@ -156,6 +165,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .er-ws-progress-track {
@@ -287,6 +300,10 @@
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 .er-ws-foot-btn--prev {
@@ -299,7 +316,7 @@
   border: 1px solid var(--er-border-strong);
   color: var(--er-ink);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--er-primary-soft);
     border-color: var(--er-info-border);
     color: var(--er-primary-dark);
@@ -316,7 +333,7 @@
   border: 1px solid var(--er-primary);
   color: var(--er-ink-inverse);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--er-primary-dark);
     border-color: var(--er-primary-dark);
   }
@@ -340,6 +357,10 @@
   .er-ws-topbar-grid {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 6px;
+  }
+
+  .er-ws-topbar-grid--with-extra {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
   }
 
   .er-ws-company-trigger {

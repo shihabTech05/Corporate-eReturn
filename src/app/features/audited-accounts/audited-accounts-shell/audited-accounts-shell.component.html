@@ -1,65 +1,30 @@
 <div class="er-workspace">
-  <!-- Full-Screen Workspace Header -->
-  <header class="er-workspace-topbar er-shell-print-hide">
-    <div class="er-workspace-topbar-inner er-ws-topbar-grid">
-      <div class="d-flex align-items-center justify-content-start min-w-0">
-        <button
-          type="button"
-          class="er-ws-back-btn"
-          (click)="returnToDashboard()"
-          aria-label="Return to Dashboard"
-        >
-          <i class="bi bi-arrow-left" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline">Return to Dashboard</span>
-        </button>
-      </div>
-
-      <button
-        type="button"
-        class="er-ws-company-trigger"
-        aria-label="Manage business details"
-        title="Manage business"
-        (click)="manageDrawerOpen.set(true)"
-      >
-        @if (activeBusiness(); as biz) {
-          <span class="er-ws-company d-inline-flex align-items-center justify-content-center gap-1 mw-100">
-            <span class="text-truncate">{{ biz.name }}</span>
-            <i class="bi bi-chevron-down er-ws-company-caret flex-shrink-0" aria-hidden="true"></i>
-          </span>
-          <span class="er-ws-meta">
-            <span class="d-none d-md-inline">{{ biz.categories.join(', ') }}</span>
-            <span class="d-none d-md-inline" aria-hidden="true">·</span>
-            <span>AY {{ shell.selectedAssessmentYear() }}</span>
-            <span class="d-none d-lg-inline" aria-hidden="true">·</span>
-            <span class="d-none d-lg-inline">FY end {{ effectivePeriod().toDate }}</span>
-          </span>
-        } @else {
-          <span class="er-ws-company d-inline-flex align-items-center justify-content-center gap-1 mw-100">
-            <span class="text-truncate">Audited Accounts</span>
-            <i class="bi bi-chevron-down er-ws-company-caret flex-shrink-0" aria-hidden="true"></i>
-          </span>
-          <span class="er-ws-meta">AY {{ shell.selectedAssessmentYear() }}</span>
-        }
-      </button>
-
-      <div class="d-flex align-items-center justify-content-end flex-shrink-0">
-        <button
-          type="button"
-          class="er-ws-close-btn"
-          aria-label="Close workspace and return to Dashboard"
-          title="Close workspace"
-          (click)="returnToDashboard()"
-        >
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Slim Blue Progress Line -->
-    <div class="er-ws-progress-track" aria-hidden="true">
-      <div class="er-ws-progress-fill" [style.width.%]="progressPercent()"></div>
-    </div>
-  </header>
+  <!-- Shared Full-Screen Workspace Header -->
+  <er-workspace-header
+    [title]="activeBusiness()?.name ?? 'Audited Accounts'"
+    backLabel="Return to Dashboard"
+    backAriaLabel="Return to Dashboard"
+    triggerAriaLabel="Manage business details"
+    triggerTitle="Manage business"
+    closeAriaLabel="Close workspace and return to Dashboard"
+    closeTitle="Close workspace"
+    [progressPercent]="progressPercent()"
+    (backClicked)="returnToDashboard()"
+    (centerClicked)="manageDrawerOpen.set(true)"
+    (closeClicked)="returnToDashboard()"
+  >
+    <ng-container header-meta>
+      @if (activeBusiness(); as biz) {
+        <span class="d-none d-md-inline">{{ biz.categories.join(', ') }}</span>
+        <span class="d-none d-md-inline" aria-hidden="true">·</span>
+        <span>AY {{ shell.selectedAssessmentYear() }}</span>
+        <span class="d-none d-lg-inline" aria-hidden="true">·</span>
+        <span class="d-none d-lg-inline">FY end {{ effectivePeriod().toDate }}</span>
+      } @else {
+        <span>AY {{ shell.selectedAssessmentYear() }}</span>
+      }
+    </ng-container>
+  </er-workspace-header>
 
   <div class="er-workspace-body">
     <!-- Shared Pill Tab Strip & Mobile Section Picker -->
@@ -153,46 +118,18 @@
     </div>
   </div>
 
-  <!-- Sticky Workspace Footer -->
-  <footer class="er-workspace-footer er-shell-print-hide">
-    <div class="er-workspace-footer-inner">
-      <div class="er-ws-footer-left d-flex align-items-center gap-2 min-w-0">
-        <button
-          type="button"
-          class="er-ws-action-btn er-ws-action-btn--save"
-          aria-label="Save draft"
-          title="Save draft"
-          (click)="saveDraft()"
-        >
-          <i class="bi bi-bookmark-check" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline">Save draft</span>
-        </button>
-        @if (shell.lastDraftSavedAt(); as savedAt) {
-          <span class="er-ws-step-context d-none d-md-inline text-muted text-truncate">{{ savedAt }}</span>
-        }
-      </div>
-
-      <div class="er-ws-footer-right d-flex align-items-center gap-2 ms-auto">
-        <button
-          type="button"
-          class="er-ws-foot-btn er-ws-foot-btn--prev"
-          (click)="goPreviousStep()"
-        >
-          <i class="bi bi-arrow-left" aria-hidden="true"></i>
-          <span>Previous</span>
-        </button>
-        <button
-          type="button"
-          class="er-ws-foot-btn er-ws-foot-btn--next"
-          (click)="goNextStep()"
-        >
-          <span class="d-none d-md-inline">{{ nextStepLabel() }}</span>
-          <span class="d-md-none">Next</span>
-          <i class="bi bi-arrow-right" aria-hidden="true"></i>
-        </button>
-      </div>
-    </div>
-  </footer>
+  <!-- Shared Sticky Workspace Footer -->
+  <er-workspace-footer
+    saveDraftLabel="Save draft"
+    saveDraftAriaLabel="Save draft"
+    [savedAt]="shell.lastDraftSavedAt()"
+    previousLabel="Previous"
+    [nextLabel]="nextStepLabel()"
+    nextMobileLabel="Next"
+    (saveDraftClicked)="saveDraft()"
+    (previousClicked)="goPreviousStep()"
+    (nextClicked)="goNextStep()"
+  />
 </div>
 
 <!-- 3-Step Add/Edit Audit Report Modal -->

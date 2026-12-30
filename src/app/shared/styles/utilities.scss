@@ -255,6 +255,7 @@
 
   // Hide workspace navigation footer while a docked detail drawer is open
   // so only ONE action bar appears in the bottom area at a time.
+  html.er-has-right-panel er-workspace-footer,
   html.er-has-right-panel .er-workspace-footer,
   html.er-has-right-panel .er-ic-footer {
     opacity: 0;
