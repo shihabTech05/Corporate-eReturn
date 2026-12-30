@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 59982)
-Total output lines: 3311
-
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -850,7 +847,1569 @@ try {
   await handoffPage.getByLabel('Bank Name', { exact: true }).selectOption({ label: 'AB Bank PLC' });
   await handoffPage.getByLabel('Bank Branch', { exact: true }).fill('Test branch');
   await handoffPage.getByLabel('Bank A/C Number', { exact: true }).fill('123');
-  await handoffPage.getBy…29982 tokens truncated…ext"]').first().click();
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('60');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  assert.equal(await handoffPage.getByLabel('Bank Name', { exact: true }).inputValue(), 'AB Bank PLC');
+  assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).inputValue(), 'Test branch');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '60');
+  await handoffPage.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('0');
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  assert.equal(await handoffPage.getByLabel('Bank Branch', { exact: true }).getAttribute('readonly'), '');
+  // House/apartment transfer shares the gain logic and has a separate building area.
+  await addCapitalGainEntry(handoffPage, 'Transfer of property (House/Apartment)');
+  const house = handoffPage.locator('.r-entry').first();
+  assert.equal(await house.getByLabel('Area unit', { exact: true }).inputValue(), 'Decimal');
+  assert.equal(await house.getByLabel('Flat/Building area unit', { exact: true }).inputValue(), 'Square Feet');
+  await house.getByLabel('Land Area', { exact: true }).fill('2');
+  await house.getByLabel('Flat/Building Area', { exact: true }).fill('1000');
+  await house.getByLabel('Sale Deed Value', { exact: true }).fill('1000');
+  await house.getByLabel('Cost of Acquisition', { exact: true }).fill('400');
+  await house.getByLabel('Excess Amount Received Over Deed Value', { exact: true }).fill('250');
+  assert.equal(await house.getByLabel('Capital Gain (Based On Sale Deed)', { exact: true }).inputValue(), '600');
+  assert.equal(await house.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '850');
+  await house.getByLabel('Cost of Acquisition', { exact: true }).fill('1200');
+  assert.equal(await house.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  await house.getByLabel('Bank Name', { exact: true }).selectOption({ label: 'AB Bank PLC' });
+  await house.getByLabel('Bank Branch', { exact: true }).fill('House test branch');
+  await house.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="1"]').click();
+  const restoredHouse = handoffPage.locator('.r-entry').first();
+  assert.equal(await restoredHouse.getByLabel('Flat/Building Area', { exact: true }).inputValue(), '1000');
+  assert.equal(await restoredHouse.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '50');
+  assert.equal(await restoredHouse.getByLabel('Bank Branch', { exact: true }).inputValue(), 'House test branch');
+  assert.equal(await restoredHouse.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="0"]').click();
+  assert.equal(await handoffPage.locator('.r-entry').first().getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  // Compensation uses the observed signed net calculation and retains its draft.
+  await addCapitalGainEntry(handoffPage, 'Compensation against property acquisition');
+  const compensation = handoffPage.locator('.r-entry').first();
+  assert.equal(await compensation.getByLabel('Area unit', { exact: true }).inputValue(), 'Decimal');
+  await compensation.getByLabel('Purchase Cost', { exact: true }).fill('400');
+  await compensation.getByLabel('Compensation Amount', { exact: true }).fill('1000');
+  assert.equal(await compensation.getByLabel('Net Amount', { exact: true }).inputValue(), '600');
+  await compensation.getByLabel('Purchase Cost', { exact: true }).fill('1200');
+  assert.equal(await compensation.getByLabel('Net Amount', { exact: true }).inputValue(), '-200');
+  await compensation.getByLabel('Acquisition Authority', { exact: true }).fill('Test authority');
+  await compensation.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('50');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="4"]').click();
+  const restoredCompensation = handoffPage.locator('.r-entry').first();
+  assert.equal(await restoredCompensation.getByLabel('Net Amount', { exact: true }).inputValue(), '-200');
+  assert.equal(await restoredCompensation.getByLabel('Acquisition Authority', { exact: true }).inputValue(), 'Test authority');
+  assert.equal(await restoredCompensation.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '50');
+  // Entries of the same gain type are independently selectable and persist.
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="0"]').click();
+  await handoffPage.getByRole('button', { name: 'Add entry', exact: true }).click();
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('Second land entry');
+  await handoffPage.locator('[data-act="r-gain-entry"][data-id="0"]').click();
+  assert.equal(await handoffPage.getByLabel('Total Capital Gain', { exact: true }).inputValue(), '-200');
+  await handoffPage.locator('[data-act="r-gain-entry"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Description of the Property', { exact: true }).inputValue(), 'Second land entry');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-entry"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Description of the Property', { exact: true }).inputValue(), 'Second land entry');
+  // Listed-company individual share gains retain the observed signed calculation.
+  await addCapitalGainEntry(handoffPage, 'Transfer of share of listed Company (Individual)');
+  // Values from the previous generic form remain accessible when switching types.
+  await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Signing Money/Other benefits from the Developer' });
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('Previously entered detail');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('67');
+  await handoffPage.getByLabel('Capital gain type', { exact: true }).selectOption({ label: 'Transfer of share of listed Company (Individual)' });
+  await handoffPage.getByText('Previously entered details', { exact: true }).click();
+  assert.equal(await handoffPage.getByLabel('Asset / property description', { exact: true }).inputValue(), 'Previously entered detail');
+  assert.equal(await handoffPage.getByLabel('Tax deducted at source (TDS)', { exact: true }).inputValue(), '67');
+  await handoffPage.getByLabel('BO ID No.', { exact: true }).fill('AUDIT-SHARE-ONLY');
+  await handoffPage.getByLabel('Gross Realized Gain/Loss', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Related Expenses', { exact: true }).fill('100');
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).inputValue(), '900');
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).getAttribute('readonly'), '');
+  await handoffPage.getByLabel('Related Expenses', { exact: true }).fill('1200');
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).inputValue(), '-200');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="5"]').click();
+  assert.equal(await handoffPage.getByLabel('Net Realized Gain', { exact: true }).inputValue(), '-200');
+  assert.equal(await handoffPage.getByLabel('BO ID No.', { exact: true }).inputValue(), 'AUDIT-SHARE-ONLY');
+  await handoffPage.getByText('Previously entered details', { exact: true }).click();
+  assert.equal(await handoffPage.getByLabel('Tax deducted at source (TDS)', { exact: true }).inputValue(), '67');
+  for (const type of ['Transfer of share of listed Company (Director/Sponsor/Placement Shareholder)', 'Transfer of share of not-listed Company/Private Limited Company']) {
+    await addCapitalGainEntry(handoffPage, type);
+    await handoffPage.getByLabel('Name of the Company', { exact: true }).fill('AUDIT SHARE COMPANY');
+    await handoffPage.getByLabel('Sale Value of Share', { exact: true }).fill('1000');
+    await handoffPage.getByLabel('Cost Value of Share', { exact: true }).fill('400');
+    await handoffPage.getByLabel('Related Expenses', { exact: true }).fill('100');
+    assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '500');
+    assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).getAttribute('readonly'), '');
+    await handoffPage.getByLabel('Cost Value of Share', { exact: true }).fill('1200');
+    assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '-300');
+    await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  }
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="7"]').click();
+  assert.equal(await handoffPage.getByLabel('Realized Gain', { exact: true }).inputValue(), '-300');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  for (const type of ['Transfer of business or undertaking', 'Transfer of personal effects (Gold, Silver, Gems, Diamond, Coin, Metal, Ornament)', 'Transfer of valuable assets (Painting, Antiques, Club Membership)', 'Other capital gain']) {
+    await addCapitalGainEntry(handoffPage, type);
+    await handoffPage.getByLabel(type === 'Transfer of business or undertaking' ? 'Description of Business' : 'Description of the Asset', { exact: true }).fill('AUDIT ASSET');
+    await handoffPage.getByLabel('Sales Value/Fair Market Value', { exact: true }).fill('1000');
+    await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('400');
+    await handoffPage.getByLabel('Transfer Related Expenses', { exact: true }).fill('100');
+    assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
+    assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).getAttribute('readonly'), '');
+  }
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="11"]').click();
+  assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
+  assert.equal(await handoffPage.getByLabel('Description of the Asset', { exact: true }).inputValue(), 'AUDIT ASSET');
+  await addCapitalGainEntry(handoffPage, 'Gain subject to reduced tax rate');
+  await handoffPage.getByLabel('Sales Value/Fair Market Value', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Cost of Acquisition', { exact: true }).fill('400');
+  await handoffPage.getByLabel('Transfer Related Expenses', { exact: true }).fill('100');
+  assert.equal(await handoffPage.getByLabel('Capital Gain', { exact: true }).inputValue(), '500');
+  await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).fill('100');
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '400');
+  await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).fill('500');
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '0');
+  await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).fill('600');
+  assert.equal(await handoffPage.getByLabel('Income Exempted from Tax', { exact: true }).inputValue(), '0');
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '500');
+  await handoffPage.getByLabel('Applicable Tax as per SRO', { exact: true }).fill('25');
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="12"]').click();
+  assert.equal(await handoffPage.getByLabel('Taxable Income', { exact: true }).inputValue(), '500');
+  assert.equal(await handoffPage.getByLabel('Applicable Tax as per SRO', { exact: true }).inputValue(), '25');
+  await addCapitalGainEntry(handoffPage, 'Value of Flat/Apartment/Floor Space/Any other non-cash benefits etc.');
+  assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('No', { exact: true }).isChecked(), true);
+  await handoffPage.getByLabel('Value of flat/building/floor space received from developer', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Cost of acquisition of the property handed over to developer', { exact: true }).fill('400');
+  assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
+  await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('Yes', { exact: true }).check();
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
+  assert.equal(await handoffPage.getByLabel('Capital gain on account of specific contract', { exact: true }).inputValue(), '600');
+  assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).getByLabel('Yes', { exact: true }).isChecked(), true);
+  const sourceCreditBeforeSigningClaim = await sourceCredit();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="2"]').click();
+  // Signing money: staging-observed fields and gross-income propagation.
+  await addCapitalGainEntry(handoffPage, 'Signing Money/Other benefits from the Developer');
+  assert.equal(await handoffPage.getByRole('group', { name: 'Do you want to allocate tax in 3 years?' }).count(), 0);
+  await handoffPage.getByLabel('Description of the Property', { exact: true }).fill('AUDIT SIGNING TEST');
+  await handoffPage.getByLabel('Date of Acquisition / Purchase', { exact: true }).fill('2025-06-15');
+  await handoffPage.getByLabel('Total Area', { exact: true }).fill('1');
+  await handoffPage.getByLabel('Name of Real Estate Developer', { exact: true }).fill('AUDIT DEVELOPER');
+  await handoffPage.getByLabel('Agreement No', { exact: true }).fill('AUDIT-AGREEMENT');
+  await handoffPage.getByLabel('Agreement Date', { exact: true }).fill('2025-06-15');
+  await handoffPage.getByLabel('Signing Money/Other benefits Receive Date', { exact: true }).fill('2025-06-15');
+  await handoffPage.getByLabel('Gross Amount', { exact: true }).fill('1000');
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('75');
+  assert.match(await handoffPage.locator('.r-inline-total').innerText(), /1,000/);
+  await handoffPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Gross Amount', { exact: true }).inputValue(), '1000');
+  assert.equal(await handoffPage.getByLabel('Agreement No', { exact: true }).inputValue(), 'AUDIT-AGREEMENT');
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '75');
+  await handoffPage.getByLabel('Depositing Authority / Person / Company', { exact: true }).fill('AUDIT DEVELOPER');
+  await handoffPage.getByLabel('Payment Document Type', { exact: true }).selectOption('Certificate');
+  await handoffPage.getByLabel('Challan/ Certificate Reference No.', { exact: true }).fill('AUDIT-SIGNING-CERT');
+  await handoffPage.getByLabel('Challan/ Certificate Date', { exact: true }).fill('2025-12-01');
+  await handoffPage.getByLabel('Challan/ Certificate Amount', { exact: true }).fill('75');
+  await handoffPage.getByLabel('Claimed Amount', { exact: true }).fill('75');
+  await handoffPage.getByRole('button', { name: 'Save source tax claim', exact: true }).click();
+  await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).fill('30');
+  await handoffPage.reload();
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await handoffPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await handoffPage.locator('[data-act="r-gain-group"][data-id="3"]').click();
+  assert.equal(await handoffPage.getByLabel('Tax Deducted/Collected at Source', { exact: true }).inputValue(), '30');
+  assert.match(await handoffPage.locator('.r-entry').innerText(), /Saved claim:.*75/);
+  await handoffPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  assert.equal(
+    Number(await handoffPage.getByLabel('Source tax credit included in this draft', { exact: true }).inputValue()),
+    sourceCreditBeforeSigningClaim + 75,
+    'the saved signing-money claim increases the existing source-tax credit total',
+  );
+  await handoff.close();
+
+  // --- Unified Design System & Component Library Regression Suite ---
+  const dsContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const dsPage = await dsContext.newPage();
+  const dsErrors = [];
+  dsPage.on('pageerror', (error) => dsErrors.push(error.message));
+  dsPage.on('console', (message) => {
+    if (message.type() === 'error') dsErrors.push(`console: ${message.text()}`);
+  });
+  dsPage.on('requestfailed', (request) => {
+    if (request.url().startsWith(base)) {
+      dsErrors.push(`request failed: ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
+    }
+  });
+
+  // 1. All 6 landing cards preserve exact computed --service-* palettes
+  await dsPage.goto(base);
+  const dsFaviconCheck = await dsPage.evaluate(async (url) => {
+    const res = await fetch(url);
+    return { status: res.status, contentType: res.headers.get('content-type') ?? '', body: await res.text() };
+  }, base + 'favicon.svg');
+  assert.equal(dsFaviconCheck.status, 200, 'favicon.svg serves HTTP 200');
+  assert.match(dsFaviconCheck.contentType, /image\/svg\+xml/i, 'favicon.svg serves image/svg+xml');
+  assert.match(dsFaviconCheck.body, /<svg\b/i, 'favicon.svg returns valid SVG markup');
+  await dsPage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
+  const expectedCardPalettes = [
+    { cls: '.tp-service--blue', name: 'eReturn', bg: '#f1f6fc', border: '#d3e1f2', accent: '#1a5fb4' },
+    { cls: '.tp-service--slate', name: 'eTIN', bg: '#f2f5f8', border: '#d3dce5', accent: '#2b506e' },
+    { cls: '.tp-service--violet', name: 'ReturnVerify / PSR', bg: '#f4f4fa', border: '#dcddec', accent: '#3b4296' },
+    { cls: '.tp-service--gold', name: 'TRMS', bg: '#f9f6f0', border: '#e4ddd0', accent: '#8c5a16' },
+    { cls: '.tp-service--teal', name: 'eTaxPayment (eTDS)', bg: '#f1f7f8', border: '#d2e3e6', accent: '#0d6472' },
+    { cls: '.tp-service--taupe', name: 'eTaxService', bg: '#f5f3f0', border: '#ddd8d1', accent: '#5c5349' },
+  ];
+  for (const card of expectedCardPalettes) {
+    const vars = await dsPage.locator(card.cls).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        bg: s.getPropertyValue('--service-bg').trim().toLowerCase(),
+        border: s.getPropertyValue('--service-border').trim().toLowerCase(),
+        accent: s.getPropertyValue('--service-accent').trim().toLowerCase(),
+      };
+    });
+    assert.deepEqual(vars, { bg: card.bg, border: card.border, accent: card.accent }, `${card.name} palette drifted`);
+  }
+
+  // 2. Portal auth choice dialog Tab/Shift+Tab trap & Escape restoration
+  const leadCard = dsPage.locator('.tp-service--lead');
+  await leadCard.focus();
+  await leadCard.click();
+  const choiceDialog = dsPage.locator('.tp-modal[role="dialog"]');
+  await choiceDialog.waitFor();
+  assert.equal(await choiceDialog.evaluate((el) => el.contains(document.activeElement)), true, 'choice dialog receives initial focus');
+  await dsPage.keyboard.press('Shift+Tab');
+  assert.equal(await choiceDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab stays trapped in choice dialog');
+  await dsPage.keyboard.press('Tab');
+  assert.equal(await choiceDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Tab stays trapped in choice dialog');
+  await dsPage.keyboard.press('Escape');
+  await choiceDialog.waitFor({ state: 'detached' });
+  assert.equal(await leadCard.evaluate((el) => document.activeElement === el), true, 'Escape on choice dialog restores focus to eReturn card');
+
+  // 3. Biometric notice: Escape, Close notice, and OK all restore focus to Step 1 primary choice #signup-type-individual
+  for (const dismissMethod of ['escape', 'close', 'ok']) {
+    await dsPage.goto(base);
+    await dsPage.locator('.tp-service--lead').click();
+    await dsPage.getByRole('button', { name: 'I am not yet registered' }).click();
+    const notice = dsPage.locator('.tp-modal--notice[role="dialog"]');
+    await notice.waitFor();
+    await dsPage.keyboard.press('Shift+Tab');
+    assert.equal(await notice.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab stays trapped in biometric notice');
+    if (dismissMethod === 'escape') {
+      await dsPage.keyboard.press('Escape');
+    } else if (dismissMethod === 'close') {
+      await notice.getByRole('button', { name: 'Close notice' }).click();
+    } else {
+      await notice.locator('button.tp-notice-ok').click();
+    }
+    await notice.waitFor({ state: 'detached' });
+    await dsPage.waitForTimeout(40);
+    assert.equal(await dsPage.evaluate(() => document.activeElement?.id), 'signup-type-individual', `biometric notice (${dismissMethod}) restores focus to #signup-type-individual`);
+  }
+
+  // Advance to Step 2 and check phone prefix + Step 3 OTP typography (Poppins + tabular numerals, no monospace)
+  await dsPage.getByRole('button', { name: 'Continue', exact: true }).click();
+  await dsPage.locator('#signup-tin').waitFor();
+  const phonePrefixStyle = await dsPage.locator('.tp-phone-input span').first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontFamily: s.fontFamily, fontVariantNumeric: s.fontVariantNumeric };
+  });
+  assert.match(phonePrefixStyle.fontFamily, /Poppins/i);
+  assert.doesNotMatch(phonePrefixStyle.fontFamily, /monospace/i);
+  assert.match(phonePrefixStyle.fontVariantNumeric, /tabular-nums/i);
+
+  await dsPage.locator('#signup-tin').fill('123456789012');
+  await dsPage.locator('#signup-mobile').fill('1712345678');
+  await dsPage.getByRole('button', { name: 'Verify', exact: true }).click();
+  const otpInput = dsPage.locator('#signup-otp');
+  await otpInput.waitFor();
+  const otpStyle = await otpInput.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontFamily: s.fontFamily, fontVariantNumeric: s.fontVariantNumeric };
+  });
+  assert.match(otpStyle.fontFamily, /Poppins/i);
+  assert.doesNotMatch(otpStyle.fontFamily, /monospace/i);
+  assert.match(otpStyle.fontVariantNumeric, /tabular-nums/i);
+
+  // 5. EN / BN language persistence across reload, /home, and return to portal
+  await dsPage.goto(base);
+  await dsPage.locator('.tp-service-grid').waitFor();
+  await dsPage.locator('.tp-language').click();
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  // The document language is updated synchronously; Angular may render the
+  // translated page on the following turn. Wait for user-visible content too.
+  await dsPage.getByRole('button', { name: /ই-রিটার্ন.*আয়কর রিটার্ন দাখিল করুন/ }).waitFor();
+  assert.match(await dsPage.locator('body').innerText(), /অনলাইন কর সেবা/);
+  await dsPage.reload();
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  await dsPage.getByRole('button', { name: /ই-রিটার্ন.*আয়কর রিটার্ন দাখিল করুন/ }).waitFor();
+  assert.equal(await dsPage.locator('.tp-service-grid--equal').count(), 1, 'BN reload keeps equal layout');
+  await dsPage.goto(base + 'home');
+  await dsPage.locator('.er-dashboard').waitFor();
+  assert.equal(await dsPage.evaluate(() => document.documentElement.lang), 'bn', '/home preserves BN language');
+  await dsPage.goto(base);
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'bn');
+  await dsPage.getByRole('button', { name: /ই-রিটার্ন.*আয়কর রিটার্ন দাখিল করুন/ }).waitFor();
+  await dsPage.locator('.tp-language').click();
+  await dsPage.waitForFunction(() => document.documentElement.lang === 'en');
+  await dsPage.getByRole('button', { name: /eReturn.*File your tax return/ }).waitFor();
+
+  // 6. Showcase swatch parity, ProgressModal focus trap, and TaxAssessment panel modes
+  await dsPage.goto(base + 'design-system');
+  await dsPage.locator('.er-showcase .er-preserved-card').first().waitFor();
+  const swatchCards = await dsPage.locator('.er-preserved-card').evaluateAll((els) =>
+    els.map((el) => ({
+      name: el.querySelector('.er-swatch-name')?.textContent?.trim(),
+      code: el.querySelector('.er-swatch-code')?.textContent?.trim(),
+      role: el.querySelector('.er-swatch-role')?.textContent?.trim().toLowerCase(),
+    })),
+  );
+  assert.equal(swatchCards.length, 6, 'showcase displays all 6 preserved landing palettes');
+  for (const expected of expectedCardPalettes) {
+    const match = swatchCards.find((s) => s.code === expected.cls);
+    assert.ok(match, `showcase missing ${expected.cls}`);
+    assert.equal(match.name, expected.name);
+    assert.match(match.role ?? '', new RegExp(expected.accent));
+  }
+
+  const pmTrigger = dsPage.getByRole('button', { name: 'Modal with Progress Bar', exact: true });
+  await pmTrigger.focus();
+  await pmTrigger.click();
+  const pmDialog = dsPage.locator('.er-pm-dialog[role="dialog"]');
+  await pmDialog.waitFor();
+  await dsPage.waitForTimeout(40);
+  assert.equal(await pmDialog.evaluate((el) => el.contains(document.activeElement)), true, 'progress modal receives initial focus');
+  await dsPage.keyboard.press('Shift+Tab');
+  assert.equal(await pmDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab trapped inside progress modal');
+  await dsPage.keyboard.press('Escape');
+  await pmDialog.waitFor({ state: 'detached' });
+  await dsPage.waitForTimeout(40);
+  assert.equal(await pmTrigger.evaluate((el) => document.activeElement === el), true, 'Escape restores focus to progress modal trigger');
+
+  const assessTrigger = dsPage.getByRole('button', { name: 'Tax Assessment Panel', exact: true });
+  await assessTrigger.click();
+  const desktopAssessPanel = dsPage.locator('er-tax-assessment [role="region"]');
+  await desktopAssessPanel.waitFor();
+  assert.equal(await desktopAssessPanel.getAttribute('aria-modal'), null, 'desktop tax assessment panel is nonblocking region');
+  await dsPage.setViewportSize({ width: 390, height: 844 });
+  const phoneAssessPanel = dsPage.locator('er-tax-assessment [role="dialog"]');
+  await phoneAssessPanel.waitFor();
+  assert.equal(await phoneAssessPanel.getAttribute('aria-modal'), 'true', 'phone tax assessment panel is blocking dialog');
+  await dsPage.keyboard.press('Escape');
+  await phoneAssessPanel.waitFor({ state: 'detached' });
+  await dsPage.setViewportSize({ width: 1440, height: 900 });
+
+  // 7. Business form aria-invalid / aria-describedby including #er-biz-fy-end
+  await dsPage.goto(base + 'businesses');
+  await dsPage.getByRole('button', { name: 'Add Business', exact: true }).first().click();
+  await dsPage.locator('#er-biz-fy-end').waitFor();
+  await dsPage.locator('#er-biz-fy-end').fill('');
+  await dsPage.getByRole('button', { name: 'Save Business', exact: true }).click();
+  await dsPage.locator('#er-biz-name-error').waitFor();
+  await dsPage.locator('#er-biz-fy-end-error').waitFor();
+  for (const fieldId of ['er-biz-name', 'er-biz-fy-end']) {
+    const field = dsPage.locator(`#${fieldId}`);
+    assert.equal(await field.getAttribute('aria-invalid'), 'true', `${fieldId} should be aria-invalid`);
+    const descId = await field.getAttribute('aria-describedby');
+    assert.equal(descId, `${fieldId}-error`, `${fieldId} should point aria-describedby to error`);
+    assert.equal(await dsPage.locator(`#${descId}`).isVisible(), true, `${descId} must be visible`);
+  }
+  await dsPage.keyboard.press('Escape');
+  await dsPage.locator('er-business-form er-detail-drawer aside').waitFor({ state: 'detached' });
+
+  // 8. Balance Sheet Manage Fields computed typography, custom-name error, nested top-layer-only Escape
+  await dsPage.goto(base + 'audited-accounts?tab=balance-sheet');
+  await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
+  await dsPage.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Service/ }).check();
+  await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
+  await dsPage.getByRole('button', { name: 'Review assessment', exact: true }).click();
+  await dsPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await dsPage.waitForURL(/audited-accounts/);
+  await dsPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await dsPage.getByText('Step 3 of 10', { exact: true }).waitFor();
+  await dsPage.getByRole('button', { name: 'Manage Fields' }).first().click();
+  const createToggle = dsPage.locator('.er-mf-create-toggle').first();
+  await createToggle.waitFor();
+  const createToggleStyle = await createToggle.evaluate((el) => {
+    const span = el.querySelector('span') || el;
+    const s = getComputedStyle(span);
+    return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, fontFamily: s.fontFamily };
+  });
+  assert.equal(createToggleStyle.fontSize, '16px', 'Manage Fields Create New uses 16px token');
+  assert.equal(createToggleStyle.fontWeight, '600', 'Manage Fields Create New uses 600 weight');
+  assert.equal(createToggleStyle.color, 'rgb(20, 93, 160)', 'Manage Fields Create New uses #145DA0');
+  assert.match(createToggleStyle.fontFamily, /Poppins/i);
+
+  await dsPage.getByRole('button', { name: 'Create', exact: true }).click();
+  await dsPage.locator('#er-mf-custom-name-error').waitFor();
+  const customInput = dsPage.locator('#er-mf-custom-name');
+  assert.equal(await customInput.getAttribute('aria-invalid'), 'true');
+  assert.equal(await customInput.getAttribute('aria-describedby'), 'er-mf-custom-name-error');
+  assert.equal(await dsPage.locator('#er-mf-custom-name-error').isVisible(), true);
+
+  // Dirty Manage Fields drawer -> Escape opens discard confirm -> Escape closes ONLY confirm
+  const firstUnlockedCheckbox = dsPage.locator('.er-mf-list input[type="checkbox"]:not([disabled])').first();
+  await firstUnlockedCheckbox.click();
+  await dsPage.keyboard.press('Escape');
+  const discardConfirm = dsPage.locator('er-confirm-dialog [role="alertdialog"]');
+  await discardConfirm.waitFor();
+  assert.equal(await dsPage.locator('er-manage-fields-modal er-detail-drawer aside').isVisible(), true, 'Manage Fields stays open behind confirm');
+  await dsPage.keyboard.press('Escape');
+  await discardConfirm.waitFor({ state: 'detached' });
+  assert.equal(await dsPage.locator('er-manage-fields-modal er-detail-drawer aside').isVisible(), true, 'top-layer-only Escape leaves Manage Fields open');
+  await dsPage.getByRole('button', { name: 'Close Manage Fields dialog' }).click();
+  await discardConfirm.waitFor();
+  await discardConfirm.getByRole('button', { name: 'Discard Changes', exact: true }).click();
+  await dsPage.locator('er-manage-fields-modal er-detail-drawer aside').waitFor({ state: 'detached' });
+
+  // 9. Auditor Report 12px + custom text color + highlight save -> reload -> preview & print
+  await dsPage.goto(base + 'audited-accounts?tab=auditor-report');
+  await dsPage.getByRole('button', { name: 'Create new auditor’s report', exact: true }).first().click();
+  await dsPage.locator('#er-tb-size').selectOption('12px');
+  await dsPage.locator('input.er-tb-color-input').evaluate((el) => {
+    el.value = '#0f487d';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await dsPage.getByRole('button', { name: 'Toggle text highlight', exact: true }).click();
+  await dsPage.locator('#er-rep-opinion-intro').fill('Audited financial statements test introduction.');
+  await dsPage.locator('#er-rep-opinion-conclusion').fill('In our opinion the statements present a true and fair view.');
+  await dsPage.locator('#er-rep-basis').fill('Conducted in accordance with International Standards on Auditing.');
+  await dsPage.getByRole('button', { name: 'Go to Next Step', exact: true }).click();
+  await dsPage.locator('#er-sig-tin-0').fill('100000000003');
+  await dsPage.getByRole('button', { name: 'Lookup signatory 1', exact: true }).click();
+  await dsPage.getByRole('button', { name: 'Go to Next Step', exact: true }).click();
+  const editorPreviewStyle = await dsPage.locator('er-auditor-report-editor-modal .er-report-prose').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontSize: s.fontSize, color: s.color, backgroundColor: s.backgroundColor };
+  });
+  assert.deepEqual(editorPreviewStyle, { fontSize: '12px', color: 'rgb(15, 72, 125)', backgroundColor: 'rgb(255, 251, 235)' });
+  await dsPage.getByRole('button', { name: 'Save Report', exact: true }).click();
+  await dsPage.getByRole('button', { name: "Auditor's Report View", exact: true }).waitFor();
+  await dsPage.reload();
+  await dsPage.getByRole('button', { name: "Auditor's Report View", exact: true }).click();
+  await dsPage.locator('#section-auditors-report .er-report-prose').waitFor();
+  const fullViewStyle = await dsPage.locator('#section-auditors-report .er-report-prose').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { fontSize: s.fontSize, color: s.color, backgroundColor: s.backgroundColor };
+  });
+  assert.deepEqual(fullViewStyle, { fontSize: '12px', color: 'rgb(15, 72, 125)', backgroundColor: 'rgb(255, 251, 235)' }, '12px + custom color + highlight survive reload & preview');
+  await dsPage.emulateMedia({ media: 'print' });
+  const printStyle = await dsPage.locator('#section-auditors-report .er-report-prose').evaluate((el) => {
+    const s = getComputedStyle(el);
+    const hideEl = document.querySelector('.er-print-hide');
+    return {
+      fontSize: s.fontSize,
+      color: s.color,
+      backgroundColor: s.backgroundColor,
+      printHideDisplay: hideEl ? getComputedStyle(hideEl).display : 'none',
+    };
+  });
+  assert.equal(printStyle.fontSize, '12px', 'print media preserves 12px report prose');
+  assert.equal(printStyle.color, 'rgb(15, 72, 125)', 'print media preserves custom text color');
+  assert.equal(printStyle.backgroundColor, 'rgb(255, 251, 235)', 'print media preserves highlight');
+  assert.equal(printStyle.printHideDisplay, 'none', 'print media hides print-hide controls');
+  await dsPage.emulateMedia({ media: 'screen' });
+
+  // 10. Rev10 Capital Gain panel desktop nonblocking, resize across 1024px, tablet/phone blocking & Escape
+  await dsPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
+  await dsPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').waitFor();
+  await dsPage.locator('[data-rhead="capitalGain"]').check();
+  await dsPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await dsPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  const revAddBtn = dsPage.locator('.r-income-card-actions [data-act="r-gain-add"]');
+  await revAddBtn.click();
+  const revBackdrop = dsPage.locator('#r-gain-modal-backdrop');
+  const revDialog = dsPage.locator('#r-gain-modal-backdrop .r-gain-modal');
+  await revBackdrop.waitFor();
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'false', 'Rev10 desktop panel is nonblocking');
+  assert.equal(await dsPage.locator('.r-workspace.has-r-gain-panel').count(), 1, 'workspace reserves right dock width');
+  const hitOutsidePanel = await dsPage.evaluate(() => {
+    const el = document.elementFromPoint(180, 300);
+    const backdrop = document.getElementById('r-gain-modal-backdrop');
+    return Boolean(el && backdrop && !backdrop.contains(el));
+  });
+  assert.equal(hitOutsidePanel, true, 'desktop workspace outside Rev10 panel is clickable');
+  await dsPage.locator('#r-gain-modal-type').fill('Transfer of property (Land Only)');
+  await dsPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').focus();
+  assert.equal(
+    await dsPage.evaluate(() => document.activeElement?.getAttribute('data-id')),
+    'assessment',
+    'keyboard focus can leave nonblocking Rev10 desktop panel',
+  );
+  // Resize across 1024px: 1440 -> 768 -> 390 -> 1440 retaining draft text
+  await dsPage.setViewportSize({ width: 768, height: 1024 });
+  await dsPage.waitForTimeout(50);
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'true', 'Rev10 tablet panel is blocking');
+  assert.equal(await dsPage.locator('#r-gain-modal-type').inputValue(), 'Transfer of property (Land Only)');
+  await dsPage.locator('#r-gain-modal-type').focus();
+  await dsPage.keyboard.press('Shift+Tab');
+  assert.equal(await revDialog.evaluate((el) => el.contains(document.activeElement)), true, 'Shift+Tab trapped on tablet');
+  await dsPage.setViewportSize({ width: 390, height: 844 });
+  await dsPage.waitForTimeout(50);
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'true', 'Rev10 phone panel is blocking');
+  const phonePanelWidth = await revDialog.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  assert.equal(phonePanelWidth, 390, 'Rev10 phone panel is full width');
+  assert.equal(await dsPage.locator('#r-gain-modal-type').inputValue(), 'Transfer of property (Land Only)');
+  await dsPage.setViewportSize({ width: 1440, height: 900 });
+  await dsPage.waitForTimeout(50);
+  assert.equal(await revDialog.getAttribute('aria-modal'), 'false', 'Rev10 resizing back to desktop restores nonblocking mode');
+  assert.equal(await dsPage.locator('#r-gain-modal-type').inputValue(), 'Transfer of property (Land Only)');
+  await dsPage.keyboard.press('Escape');
+  await revBackdrop.waitFor({ state: 'detached' });
+  await dsPage.waitForTimeout(40);
+  assert.equal(await revAddBtn.evaluate((el) => document.activeElement === el), true, 'Rev10 Escape restores focus to Add button');
+
+  // 11. 5-breakpoint overflow matrix across key real screens
+  const overflowRoutes = [
+    base,
+    base + 'home',
+    base + 'design-system',
+    base + 'audited-accounts?tab=balance-sheet',
+    base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular',
+  ];
+  const overflowViewports = [
+    { width: 320, height: 740 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ];
+  for (const vp of overflowViewports) {
+    await dsPage.setViewportSize(vp);
+    for (const url of overflowRoutes) {
+      await dsPage.goto(url, { waitUntil: 'networkidle' });
+      await dsPage.waitForTimeout(120);
+      const overflow = await dsPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.equal(overflow <= 1, true, `overflow ${overflow}px at ${vp.width}x${vp.height} on ${url}`);
+    }
+  }
+  assert.deepEqual(dsErrors, []);
+  await dsContext.close();
+
+  // 12. 200% zoom equivalent (720x450 logical viewport @ deviceScaleFactor: 2)
+  const zoomContext = await browser.newContext({ viewport: { width: 720, height: 450 }, deviceScaleFactor: 2 });
+  const zoomPage = await zoomContext.newPage();
+  const zoomErrors = [];
+  zoomPage.on('pageerror', (error) => zoomErrors.push(error.message));
+  for (const url of [base, base + 'home', base + 'design-system', base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular']) {
+    await zoomPage.goto(url);
+    await zoomPage.waitForTimeout(120);
+    const overflow = await zoomPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(overflow <= 1, true, `200%-zoom equivalent overflow ${overflow}px on ${url}`);
+  }
+  assert.deepEqual(zoomErrors, []);
+  await zoomContext.close();
+
+  // 13. Offline external Google Fonts fallback (app-origin errors must stay empty)
+  const offlineContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const offlinePage = await offlineContext.newPage();
+  const offlineAppErrors = [];
+  await offlinePage.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  offlinePage.on('pageerror', (error) => offlineAppErrors.push(error.message));
+  offlinePage.on('requestfailed', (request) => {
+    if (request.url().startsWith(base)) {
+      offlineAppErrors.push(`app request failed: ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
+    }
+  });
+  await offlinePage.goto(base);
+  const offlineFaviconCheck = await offlinePage.evaluate(async (url) => {
+    const res = await fetch(url);
+    return { status: res.status, contentType: res.headers.get('content-type') ?? '', body: await res.text() };
+  }, base + 'favicon.svg');
+  assert.equal(offlineFaviconCheck.status, 200, 'favicon.svg serves HTTP 200 offline');
+  assert.match(offlineFaviconCheck.contentType, /image\/svg\+xml/i, 'favicon.svg serves image/svg+xml offline');
+  assert.match(offlineFaviconCheck.body, /<svg\b/i, 'favicon.svg returns valid SVG markup offline');
+  await offlinePage.getByRole('heading', { name: 'Taxpayer Services', exact: true }).waitFor();
+  const offlineFont = await offlinePage.evaluate(async () => {
+    await document.fonts.ready;
+    return getComputedStyle(document.querySelector('.tp-app') || document.body).fontFamily;
+  });
+  assert.match(offlineFont, /Poppins/i, 'bundled Poppins remains active with external fonts blocked');
+  await offlinePage.waitForLoadState('networkidle');
+  await offlinePage.goto(base + 'home');
+  await offlinePage.locator('.er-dashboard').waitFor();
+  await offlinePage.waitForLoadState('networkidle');
+  assert.deepEqual(offlineAppErrors, []);
+  await offlineContext.close();
+
+  // 14. Journey A — Individual Regular eReturn (7 heads incl. Employment, full stage 1-6 validation, readiness & invalidation)
+  const indRegContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const indRegPage = await indRegContext.newPage();
+  const indRegErrors = [];
+  indRegPage.on('pageerror', (error) => indRegErrors.push(error.message));
+
+  await indRegPage.goto(base + 'home');
+  await indRegPage.locator('.er-dashboard').waitFor();
+  const indCorpShellBefore = await indRegPage.evaluate(() => localStorage.getItem('er_v13_shell'));
+  // Corporate dashboard sidebar must NOT expose Revised Return
+  const corpSidebarText = await indRegPage.locator('.er-v13-sidebar').innerText();
+  assert.equal(/revised return/i.test(corpSidebarText), false, 'corporate sidebar must not expose Revised Return');
+
+  await indRegPage.getByRole('button', { name: /Individual Regular eReturn/i }).click();
+  await indRegPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual#\/regular/);
+  await indRegPage.getByRole('heading', { name: /Assessment/i }).first().waitFor();
+
+  // Verify 7 individual heads incl. Employment & corporate fields (businessType, bankListed, CSR, SIT) hidden
+  assert.equal(await indRegPage.locator('input[data-rhead="employment"]').count(), 1, 'individual assessment exposes Employment head');
+  assert.equal(await indRegPage.locator('[data-rbind="assessment.businessType"]').count(), 0, 'individual context hides corporate businessType');
+  assert.equal(await indRegPage.locator('[data-rbind="assessment.bankListed"]').count(), 0, 'individual context hides corporate bankListed');
+  assert.equal(await indRegPage.locator('[data-rbind="assessment.csr"]').count(), 0, 'individual context hides company-only CSR question');
+  assert.equal(await indRegPage.locator('[data-rbind="assessment.sit"]').count(), 0, 'individual context hides company-only SIT question');
+
+  // Verify forward gating blocks jumping ahead when Assessment is incomplete
+  await indRegPage.locator('select[data-rbind="assessment.scheme"]').selectOption('');
+  await indRegPage.locator('[data-act="r-step"][data-id="return"]').click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'cannot jump to Return View with incomplete Assessment');
+
+  // Verify Non-Resident -> Country -> Resident resets stale country & foreign values and hides Location + foreign checkbox
+  await indRegPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  await indRegPage.locator('input[data-rbool="foreign"]').check();
+  assert.equal(await indRegPage.locator('input[data-rbool="foreign"]').isChecked(), true, 'foreign checked while Resident');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Non Resident');
+  await indRegPage.locator('select[data-rbind="assessment.country"]').waitFor();
+  assert.equal(await indRegPage.locator('select[data-rbind="assessment.location"]').count(), 0, 'Non Resident hides Location selector');
+  assert.equal(await indRegPage.locator('input[data-rbool="foreign"]').count(), 0, 'Non Resident hides outside-Bangladesh checkbox');
+  await indRegPage.locator('select[data-rbind="assessment.country"]').selectOption({ index: 1 });
+  assert.notEqual(await indRegPage.locator('select[data-rbind="assessment.country"]').inputValue(), '', 'non-resident country selected');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Resident');
+  await indRegPage.waitForTimeout(40);
+  assert.equal(await indRegPage.locator('select[data-rbind="assessment.country"]').count(), 0, 'Resident hides Country of Residence');
+  assert.equal(await indRegPage.locator('input[data-rbool="foreign"]').isChecked(), false, 'switching to Non Resident cleared stale foreign flag');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Non Resident');
+  assert.equal(await indRegPage.locator('select[data-rbind="assessment.country"]').inputValue(), '', 'switching back to Resident cleared stale country');
+
+  // Complete Assessment with Employment + Partner of a Firm + 3-state IT-10B prompts + Investment Rebate Claim; verify optional TIN validation
+  await indRegPage.locator('select[data-rbind="assessment.scheme"]').selectOption('Self');
+  await indRegPage.locator('select[data-rbind="assessment.period"]').selectOption('July-June');
+  await indRegPage.locator('select[data-rbind="assessment.resident"]').selectOption('Resident');
+  await indRegPage.locator('select[data-rbind="assessment.location"]').selectOption('Dhaka North City Corporation');
+  await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('12345');
+  await indRegPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  await indRegPage.locator('input[data-rhead="employment"]').check();
+  await indRegPage.locator('input[data-rhead="business"]').check();
+  await indRegPage.locator('input[data-rhead="financialAssets"]').check();
+  await indRegPage.locator('input[data-rhead="otherSources"]').check();
+  await indRegPage.locator('input[data-rbool="foreign"]').check();
+  await indRegPage.locator('input[data-rbool="firm"]').check();
+  await indRegPage.locator('input[data-rbool="foreign"]').check();
+  await indRegPage.locator('input[data-rbool="voluntary"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.it10bMotorCar"][value="Yes"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.it10bHouseProperty"][value="No"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.investmentRebateClaim"][value="Yes"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.donation6"][value="Yes"]').check();
+  await indRegPage.locator('input[data-rbind="assessment.exempt"][value="Yes"]').check();
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('[data-act="r-income"][data-id="employment"]').count(), 0, 'invalid 5-digit optional TIN blocks advancing from Assessment');
+  await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('123456789012');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(100);
+
+  // Foreign-income details persist without treating foreign tax paid as TDS.
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="foreign"]').first().click();
+  await indRegPage.locator('select[data-rbind="entries.foreign.0.country"]').selectOption('Canada');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.source"]').fill('Consulting');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignEmployer"]').fill('Example Company');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('-1');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'negative foreign tax blocks advancing');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('45');
+  assert.equal(await indRegPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '0', 'foreign tax paid is not treated as a local TDS credit');
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignEmployer"]').inputValue(), 'Example Company', 'foreign employer survives reload');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').inputValue(), '45', 'foreign tax paid survives reload');
+  await indRegPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const contextKey = Object.keys(envelope.contexts).find((item) => item.startsWith('individual|'));
+    envelope.contexts[contextKey].entries.foreign.push({
+      id: 'legacy-foreign-check', country: 'Previously entered region', employer: 'Earlier Employer',
+    });
+    localStorage.setItem(key, JSON.stringify(envelope));
+  });
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="foreign|1"]').click();
+  assert.equal(await indRegPage.locator('select[data-rbind="entries.foreign.1.country"]').inputValue(), 'Previously entered region', 'older free-text country remains selectable');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.1.foreignEmployer"]').inputValue(), 'Earlier Employer', 'older employer key remains visible');
+  await indRegPage.locator('input[data-rbind="entries.foreign.1.foreignEmployer"]').fill('');
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="foreign|1"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.foreign.1.foreignEmployer"]').inputValue(), '', 'clearing a migrated employer stays cleared after reload');
+
+  // Add Employment entry, Add More allowance, Non-Cash Vehicle facility
+  await indRegPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('[data-act="r-emp-add-allowance"]').first().click();
+  await indRegPage.locator('input[data-rbind="entries.employment.0.nonCashVehicle"]').check();
+  await indRegPage.locator('input[data-rbind="entries.employment.0.vehicleMonths"]').fill('14');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'invalid vehicleMonths > 12 blocks advancing from Income');
+
+  // Direct jump to Return View also blocked while Income is invalid
+  await indRegPage.locator('[data-act="r-step"][data-id="return"]').click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'direct jump to Return View blocked while Income invalid');
+
+  // Fix vehicleMonths to 6, then verify Rent Other Property description vs area & soleOwner reset + validation (ER5 F033-F041)
+  await indRegPage.locator('input[data-rbind="entries.employment.0.vehicleMonths"]').fill('6');
+  await indRegPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="rent"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('select[data-rbind="entries.rent.0.propertyType"]').selectOption('Other Property');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.personalArea"]').count(), 0, 'Other Property hides personalArea');
+  await indRegPage.locator('select[data-rbind="entries.rent.0.propertyCategory"]').selectOption('Machineries');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.propertyDescription"]').count(), 1, 'Machineries reveals Property description');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.totalArea"]').count(), 0, 'Machineries hides totalArea');
+  await indRegPage.locator('input[data-rbind="entries.rent.0.soleOwner"][value="No"]').check();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').fill('120');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Rent ownershipShare > 100 blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.rent.0.soleOwner"][value="Yes"]').check();
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').count(), 0, 'soleOwner = Yes hides and resets ownershipShare');
+
+  // Verify Mixed-Use House Property simultaneous Residential + Commercial calculation and 0..12 rental period gating (Rev 21)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="rent"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.rent.1.personalArea"]').fill('50');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialAreaRentedOut"]').fill('100');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialRentalMonths"]').fill('13');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Rent residentialRentalMonths > 12 blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialRentalMonths"]').fill('10');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialRentReceived"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialChargePaidByTenant"]').fill('100');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialAreaRentedOut"]').fill('200');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialRentalMonths"]').fill('10');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialRentReceived"]').fill('2000');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialChargePaidByTenant"]').fill('200');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-residentialTotalRent').inputValue(), '1100', 'House Property residential total rent = 1000 + 100 = 1100');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-commercialTotalRent').inputValue(), '2200', 'House Property commercial total rent = 2000 + 200 = 2200');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-totalArea').inputValue(), '350', 'House Property total area = 50 + 100 + 200 = 350');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-netTotalRent').inputValue(), '3300', 'House Property net total rent = 1100 + 2200 = 3300');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialAnnualRent"]').fill('1200');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.residentialVacancyAllowance"]').fill('200');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialAnnualRent"]').fill('1500');
+  await indRegPage.locator('input[data-rbind="entries.rent.1.commercialVacancyAllowance"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-residentialTotalRent').inputValue(), '1100', 'higher annual rent plus charge less vacancy is used');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-commercialTotalRent').inputValue(), '2100', 'higher received rent plus charge less vacancy is used');
+  assert.equal(await indRegPage.locator('#r-entries-rent-1-netTotalRent').inputValue(), '3200', 'combined rent updates after both vacancy amounts');
+  // Older individual drafts must retain their saved aggregate and must not
+  // silently assign a property to residential when no use was chosen.
+  await indRegPage.evaluate(() => {
+    const key = 'corporate-ereturn-regular-v2';
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const contextKey = Object.keys(envelope.contexts).find((item) => item.startsWith('individual|'));
+    envelope.contexts[contextKey].entries.rent.push(
+      { id: 'legacy-assigned', propertyType: 'House Property', useType: 'Residential', annualRent: '700', rentReceived: '600', netTotalRent: '550' },
+      { id: 'legacy-unassigned', propertyType: 'House Property', useType: '', areaRentedOut: '25', netTotalRent: '30' },
+    );
+    localStorage.setItem(key, JSON.stringify(envelope));
+  });
+  await indRegPage.reload();
+  await indRegPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await indRegPage.locator('.r-form-group-button').filter({ hasText: 'House Property' }).click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="rent|2"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.2.residentialAnnualRent"]').inputValue(), '700', 'legacy rent stays assigned to its recorded use');
+  assert.equal(await indRegPage.locator('#r-entries-rent-2-netTotalRent').inputValue(), '550', 'legacy aggregate is not silently recalculated');
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="rent|3"]').click();
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.areaRentedOut"]').inputValue(), '25', 'unassigned legacy values remain visible');
+  await indRegPage.locator('select[data-rbind="entries.rent.3.useType"]').selectOption('Commercial');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.3.commercialAreaRentedOut"]').inputValue(), '25', 'user assigns legacy values to commercial use');
+  assert.equal(await indRegPage.locator('#r-entries-rent-3-netTotalRent').inputValue(), '30', 'unassigned legacy aggregate is retained');
+
+  assert.equal(await indRegPage.locator('#r-sit-section').count(), 0, 'SIT section stays hidden while assessment.sit is No');
+
+  // Verify Agriculture conditional fields & observed staging calculations (ER5 F042-F051)
+  await indRegPage.locator('[data-act="r-income"][data-id="agriculture"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="agriculture"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.agriculture.0.otherAllowableDeduction"]').getAttribute('readonly'), '', 'Cultivation otherAllowableDeduction is readonly when maintainBooks != Yes');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.salesProceed"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.costOfProduction"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-0-netIncome').inputValue(), '600', 'Cultivation books No computes net 600');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.maintainBooks"][value="Yes"]').check();
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.agriculture.0.otherAllowableDeduction"]').getAttribute('readonly'), null, 'maintainBooks = Yes unlocks otherAllowableDeduction');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.0.otherAllowableDeduction"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-0-netIncome').inputValue(), '500', 'Cultivation books Yes deducts 100 -> net 500');
+
+  // Tea/Rubber 60% / 40% split (1000 - 400 = 600 -> 360 agri / 240 biz)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="agriculture"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.1.type"]').selectOption('Production of Tea or Rubber');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.agriculture.1.salesProceed"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.1.costOfProduction"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-1-netIncome').inputValue(), '600', 'Tea/Rubber net = 600');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-1-agriculturalIncome').inputValue(), '360', 'Tea/Rubber 60% agricultural income = 360');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-1-businessIncome').inputValue(), '240', 'Tea/Rubber 40% business income = 240');
+
+  // Special Agricultural Income: Sale of Capital Asset (1000 / 600 / 400 -> 200 agri / 400 cap gain; disposal < WDV -> negative loss)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="agriculture"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.2.type"]').selectOption('Special Agricultural Income');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.2.specialType"]').selectOption('Sale of Capital Asset');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.salesProceed"]').fill('300');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.costOfAcquisition"]').fill('600');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.writtenDownValue"]').fill('700');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-2-agriculturalIncome').inputValue(), '-400', 'Special Sale disposal below WDV preserves -400 agricultural loss');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.salesProceed"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.costOfAcquisition"]').fill('600');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.2.writtenDownValue"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-2-agriculturalIncome').inputValue(), '200', 'Special Sale agricultural income = 200');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-2-capitalGain').inputValue(), '400', 'Special Sale capital gain = 400');
+
+  // Special Agricultural Income: U/S 41(6) rounding (TDS 101 -> 50% = 51, Total Payable = 152, NOT a source-tax credit)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="agriculture"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.3.type"]').selectOption('Special Agricultural Income');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.agriculture.3.specialType"]').selectOption('Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.agriculture.3.expenseHead"]').fill('AUDIT SECTION 41 TEST');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.3.expenseAmount"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.agriculture.3.tdsApplicableAmount"]').fill('101');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-3-halfTds').inputValue(), '51', 'U/S 41(6) 50% of 101 rounds to 51');
+  assert.equal(await indRegPage.locator('#r-entries-agriculture-3-totalPayable').inputValue(), '152', 'U/S 41(6) total payable = 152');
+  assert.equal(await indRegPage.locator('.r-totals > div').filter({ hasText: 'Source-tax credit included' }).locator('strong').innerText(), '0', 'U/S 41(6) failure liability is never counted as a source-tax credit');
+
+  // Verify Business live Gross Profit & Net Profit calculations (Audit v119)
+  await indRegPage.locator('[data-act="r-income"][data-id="business"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="business"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  const bizTdsOptions = await indRegPage
+    .locator('select[data-rbind="entries.business.0.tdsCategory"] option')
+    .evaluateAll((opts) => opts.map((o) => o.textContent?.trim()));
+  for (const expectedTds of [
+    'C & F Agency (TDS U/S 122)',
+    'Export (TDS U/S 123)',
+    'Foreign Income Agent Services (TDS U/S 124)',
+    'Real State or Land Development Business (TDS U/S 126)',
+    'Shipping Business (TDS U/S 132)',
+    'Any other Business / Service / Profession (with TDS)',
+    'Commercial Motor Vehicle U/S 130',
+    'Inland Shipping U/S 139',
+  ]) {
+    assert.ok(bizTdsOptions.includes(expectedTds), `Business TDS select includes "${expectedTds}"`);
+  }
+  await indRegPage.locator('input[data-rbind="entries.business.0.turnover"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.business.0.costOfGoodsSold"]').fill('400');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-grossProfit').inputValue(), '600', 'Business gross profit = 1000 - 400 = 600');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '600', 'Business net profit before expenses = 600');
+  await indRegPage.locator('input[data-rbind="entries.business.0.depreciation"]').fill('150');
+  await indRegPage.locator('input[data-rbind="entries.business.0.amortization"]').fill('50');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '400', 'Business net profit after dep 150 + amort 50 = 400');
+  await indRegPage.locator('input[data-rbind="entries.business.0.tds"]').fill('75');
+  assert.equal(await indRegPage.locator('#r-entries-business-0-netIncome').inputValue(), '400', 'Business TDS 75 preserves net profit 400');
+
+  // Verify Business category-specific sub-fields (Agro sub-type & Reduced Tax Rate taxableIncome)
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="business"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.business.1.businessCategory"]').selectOption('Certain Sources of Agro-Business Income');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('select[data-rbind="entries.business.1.agroSubType"]').count(), 1, 'Agro-Business category reveals agroSubType select');
+  await indRegPage.locator('select[data-rbind="entries.business.1.businessCategory"]').selectOption('Income Subject to Reduced Tax Rate');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.business.1.turnover"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.business.1.costOfGoodsSold"]').fill('400');
+  await indRegPage.locator('input[data-rbind="entries.business.1.exemptIncome"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-business-1-taxableIncome').inputValue(), '500', 'Reduced-rate Business taxableIncome = 600 - 100 = 500');
+
+  // Verify Financial Assets Bank/FI net & Reduced-Rate net/taxable calculations (Audit v119)
+  await indRegPage.locator('[data-act="r-income"][data-id="financialAssets"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="financialAssets"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('select[data-rbind="entries.financialAssets.0.type"]').selectOption('Interest/Profit (Bank/FI)');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.0.grossInterest"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.0.relatedFeesCharges"]').fill('150');
+  assert.equal(await indRegPage.locator('.r-entry .r-inline-total strong').first().innerText(), '850', 'Bank/FI gross 1000 - fees 150 = 850');
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="financialAssets"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.financialAssets.1.type"]').selectOption('Income Subject to Reduced Tax Rate');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.grossAmountReceived"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.relatedExpenses"]').fill('150');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.exemptIncome"]').fill('100');
+  assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-netIncome').inputValue(), '850', 'Reduced-rate Financial Asset net = 850');
+  assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-taxableIncome').inputValue(), '750', 'Reduced-rate Financial Asset taxable = 750');
+
+  // Verify Other Sources Royalty live net calculation & Joint Venture/Profit Share (Audit v119)
+  await indRegPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="otherSources"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="entries.otherSources.0.grossAmountReceived"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.otherSources.0.relatedExpenses"]').fill('150');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.otherSources.0.netIncome"]').inputValue(), '850', 'Royalty gross 1000 - expense 150 auto-computes net 850');
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="otherSources"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.otherSources.1.type"]').selectOption('Joint Venture/Profit Share');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.otherSources.1.shareOfProfit"]').fill('420');
+  assert.equal(await indRegPage.locator('.r-entry .r-inline-total strong').first().innerText(), '420', 'Joint Venture shareOfProfit updates entry total to 420');
+
+  // Verify Tax-Exempt Income 11 branches (Universal Pension live net & 6th Schedule Paragraph 15 firm fields)
+  await indRegPage.locator('[data-act="r-income"][data-id="exempt"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="exempt"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.exempt.0.type"]').selectOption('Universal Pension Scheme');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="entries.exempt.0.grossInterest"]').fill('1000');
+  await indRegPage.locator('input[data-rbind="entries.exempt.0.relatedExpenses"]').fill('150');
+  assert.equal(await indRegPage.locator('#r-entries-exempt-0-amount').inputValue(), '850', 'Universal Pension Scheme computes net 1000 - 150 = 850');
+  await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="exempt"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.exempt.1.type"]').selectOption('Other Exemption under 6th Schedule Part 1');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.exempt.1.paragraph"]').selectOption('Paragraph 15');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmName"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm name field');
+  assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmTin"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm TIN field');
+
+  // Reuse the foreign entry above to check the later source-backed fields.
+  await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
+  await indRegPage.locator('[data-act="r-workspace-entry"][data-id="foreign|0"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.foreign.0.country"]').selectOption('United Kingdom');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.grossForeignIncome"]').fill('5000');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('500');
+  assert.equal(await indRegPage.locator('#r-entries-foreign-0-foreignIncome').inputValue(), '5000', 'Foreign Income readonly field mirrors grossForeignIncome = 5000');
+  await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('800');
+  assert.equal(await indRegPage.locator('#r-entries-foreign-0-foreignIncome').inputValue(), '5000', 'Foreign Income readonly field remains 5000 when foreignTaxPaid changes to 800');
+  assert.equal(await indRegPage.locator('[data-r-exempt-total]').innerText(), '850', 'Tax-exempt income subtotal displays 850 separately');
+  assert.notEqual(
+    await indRegPage.locator('[data-r-taxable-total]').innerText(),
+    await indRegPage.locator('[data-r-declared-total]').innerText(),
+    'Taxable income subtotal is distinguished from total declared income when tax-exempt income is present',
+  );
+  await indRegPage.locator('[data-act="r-income"][data-id="voluntary"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="voluntary"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="entries.voluntary.0.sourceHead"]').selectOption('Business or Profession');
+  await indRegPage.locator('input[data-rbind="entries.voluntary.0.amountDisclosed"]').fill('10000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Voluntary Disclosure without lawfulDeclaration blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.voluntary.0.lawfulDeclaration"]').check();
+  await indRegPage.waitForTimeout(60);
+
+  // Verify destructive Assessment change confirmation guard preserves populated head on Cancel (SIT remains absent in Individual)
+  await indRegPage.locator('[data-act="r-step"][data-id="assessment"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rhead="business"]').click();
+  await indRegPage.locator('#r-confirm-modal-backdrop [role="dialog"][aria-modal="true"]').waitFor();
+  await indRegPage.locator('[data-act="r-confirm-cancel"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rhead="business"]').isChecked(), true, 'cancelling destructive uncheck keeps populated Business head checked');
+  await indRegPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await indRegPage.waitForTimeout(60);
+  assert.match(await indRegPage.locator('[data-act="r-income"][data-id="business"]').innerText(), /2/, 'cancelling destructive uncheck preserves both Business declarations');
+  assert.equal(await indRegPage.locator('#r-sit-section').count(), 0, 'individual Income stage never renders corporate SIT card');
+
+  // Verify Partner of a Firm share > 100% blocks advancing until corrected
+  await indRegPage.locator('[data-act="r-income"][data-id="firm"]').click();
+  await indRegPage.locator('[data-act="r-add-entry"][data-id="firm"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="entries.firm.0.sharePercent"]').fill('150');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 0, 'Firm sharePercent > 100 blocks advancing from Income');
+  await indRegPage.locator('input[data-rbind="entries.firm.0.sharePercent"]').fill('50');
+  await indRegPage.locator('input[data-rbind="entries.firm.0.shareOfIncome"]').fill('90000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-rebate-list').count(), 1, 'valid Income allows advancing to Rebate');
+
+  // Stage 3 (Rebate & Donation): enable first rebate category, verify negative investment blocks advancing, then enter valid 50,000 + test Sixth Schedule Part 2 Donation (As-Sunnah lock/clear + live total)
+  const firstRebateCheck = indRegPage.locator('input[data-rrebate]').first();
+  const firstRebateName = await firstRebateCheck.getAttribute('data-rrebate');
+  await firstRebateCheck.check();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('[data-act="r-add-rebate"]').first().click();
+  await indRegPage.waitForTimeout(60);
+  const firstRebateNumInput = indRegPage.locator('.r-rebate-entry input[type="number"]').first();
+  await firstRebateNumInput.fill('-500');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').count(), 0, 'negative rebate amount blocks advancing to Expenditure');
+  await firstRebateNumInput.fill('50000');
+
+  // Donation Sixth Schedule Part 2: As-Sunnah auto-populate & lock -> switch away clears & unlocks -> live sum
+  await indRegPage.locator('[data-act="r-add-donation"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="donations.0.category"]').selectOption('As-Sunnah Foundation');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').inputValue(), 'As-Sunnah Foundation', 'As-Sunnah Foundation auto-populates institute');
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').getAttribute('readonly'), '', 'As-Sunnah Foundation locks institute input readonly');
+  await indRegPage.locator('select[data-rbind="donations.0.category"]').selectOption('Girls’ school/college');
+  await indRegPage.waitForTimeout(60);
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').inputValue(), '', 'switching away from As-Sunnah Foundation clears auto-populated institute');
+  assert.equal(await indRegPage.locator('input[data-rbind="donations.0.institute"]').getAttribute('readonly'), null, 'switching away unlocks institute input');
+  await indRegPage.locator('input[data-rbind="donations.0.institute"]').fill('Demo Girls College');
+  await indRegPage.locator('input[data-rbind="donations.0.amount"]').fill('100');
+  await indRegPage.locator('[data-act="r-add-donation"]').click();
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('select[data-rbind="donations.1.category"]').selectOption('As-Sunnah Foundation');
+  await indRegPage.waitForTimeout(60);
+  await indRegPage.locator('input[data-rbind="donations.1.amount"]').fill('200');
+  assert.equal(await indRegPage.locator('[data-r-donation-total]').innerText(), '300', 'live donation total equals 100 + 200 = 300');
+
+  // Donation account-number validation (Audit v119: 6-digit rejected, 13-digit accepted)
+  await indRegPage.locator('input[data-rbind="donations.0.assesseeAccount"]').fill('123456');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').count(), 0, '6-digit donation account number blocks advancing to Expenditure');
+  await indRegPage.locator('input[data-rbind="donations.0.assesseeAccount"]').fill('1234567890123');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').waitFor();
+
+  // Stage 4 (Expenditure): verify negative expense blocks advancing, then enter valid 120,000
+  await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').fill('-200');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="previousNetWealth"]').count(), 0, 'negative expenditure blocks advancing to Assets & liabilities');
+  await indRegPage.locator('input[data-rbind="expenditure.essentials.0.amount"]').fill('120000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="previousNetWealth"]').waitFor();
+
+  // Stage 5 (Asset & liabilities): open Cash section, add record, verify negative amount blocks advancing, then fix + set previous net wealth
+  const cashDetails = indRegPage.locator('details.r-rebate', { hasText: 'Cash' }).first();
+  await cashDetails.locator('summary').click();
+  await cashDetails.locator('[data-act="r-add-asset"][data-id="cash"]').click();
+  await indRegPage.waitForTimeout(60);
+  const cashOpenDetails = indRegPage.locator('details.r-rebate', { hasText: 'Cash' }).first();
+  await cashOpenDetails.locator('summary').click();
+  await indRegPage.locator('input[data-rbind="assets.cash.0.cashInHand"]').fill('-1000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('input[data-rbind="payment.taxRegular"]').count(), 0, 'negative asset value blocks advancing to Payment');
+  await indRegPage.locator('input[data-rbind="assets.cash.0.cashInHand"]').fill('250000');
+  await indRegPage.locator('input[data-rbind="previousNetWealth"]').fill('900000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="payment.taxRegular"]').waitFor();
+
+  // Stage 6 (Payment): verify U/S 41(6) liability = 152, blank tax blocks advancing when taxable=Yes, negative payment blocks advancing, fix to 12,000, and advance to Stage 7
+  assert.equal(await indRegPage.locator('#r-agri-u41-liability').inputValue(), '152', 'Payment displays U/S 41(6) failure-of-deduction draft reference (152)');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'blank/unknown tax payable blocks advancing to Return View when taxable=Yes');
+  await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('-500');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'negative payment blocks advancing to Return View');
+  await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('12000');
+  await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(100);
+
+  // Stage 7 (Return View): readiness panel shows 6 / 6 passed, reflects all stages (3-state IT-10B, TIN, Rebate, Expenditure, Assets), and allows Confirm local review
+  await indRegPage.locator('.r-readiness-card').waitFor();
+  assert.match(await indRegPage.locator('.r-readiness-card').innerText(), /6\s*\/\s*6\s*passed/i, 'all 6 stages pass in readiness panel');
+  const returnGridText = await indRegPage.locator('.r-return-grid').innerText();
+  assert.match(returnGridText, /IT-10B prompts selected[\s\S]*Motor car/i, 'Return View reflects Yes IT-10B prompt');
+  assert.match(returnGridText, /IT-10B answered No[\s\S]*House property/i, 'Return View reflects explicit No IT-10B prompt');
+  assert.match(returnGridText, /IT-10B unanswered[\s\S]*Gross wealth/i, 'Return View reflects unanswered IT-10B prompt');
+  assert.match(returnGridText, /Taxpayer TIN[\s\S]*123456789012/, 'Return View reflects entered individual TIN');
+  assert.ok(firstRebateName && returnGridText.includes(firstRebateName), 'Return View reflects selected rebate category');
+  assert.match(returnGridText, /Total expense relating to lifestyle[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered lifestyle expenditure total');
+  assert.match(returnGridText, /Total amount of expense and tax[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered total expense and tax');
+  assert.match(returnGridText, /Records entered[\s\S]*1/, 'Return View reflects entered asset record count');
+  assert.match(returnGridText, /Previous-year net wealth[\s\S]*(900,000|9,00,000|900000)/, 'Return View reflects previous-year net wealth');
+  assert.match(returnGridText, /Tax-exempt income subtotal[\s\S]*850/, 'Return View distinguishes Tax-exempt income subtotal');
+  assert.equal(/Statement of International Transactions/i.test(returnGridText), false, 'Individual Return View never shows corporate SIT summary');
+  await indRegPage.locator('[data-act="r-confirm-local"]').click();
+  await indRegPage.waitForTimeout(80);
+  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local review confirmed');
+
+  // Reload and assert confirmation persisted in isolated individual storage key
+  await indRegPage.reload();
+  await indRegPage.locator('.r-readiness-card').waitFor();
+  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local confirmation persists across reload');
+
+  // Editing an amount invalidates localConfirmed cleanly
+  await indRegPage.locator('[data-act="r-step"][data-id="payment"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('15000');
+  await indRegPage.locator('[data-act="r-step"][data-id="return"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /^Confirm local review$/i, 'editing a field resets local confirmation');
+
+  // Verify isolated individual storage context & zero corporate er_v13_shell mutation
+  const indStorageCheck = await indRegPage.evaluate(() => {
+    const reg = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') || '{}');
+    return {
+      contextKeys: Object.keys(reg.contexts || {}),
+      shellAfter: localStorage.getItem('er_v13_shell'),
+    };
+  });
+  assert.equal(indStorageCheck.contextKeys.some((k) => k.startsWith('individual|')), true, `expected individual|* context key in corporate-ereturn-regular-v2, got ${indStorageCheck.contextKeys.join(',')}`);
+  assert.equal(indStorageCheck.shellAfter, indCorpShellBefore, 'individual flow does not mutate corporate er_v13_shell state');
+  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
+    await indRegPage.setViewportSize(vp);
+    await indRegPage.waitForTimeout(100);
+    const indRegOverflow = await indRegPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(indRegOverflow <= 1, true, `Individual Return View ${vp.width}x${vp.height} overflow ${indRegOverflow}px`);
+  }
+  assert.deepEqual(indRegErrors, []);
+  await indRegContext.close();
+
+  // 14b. Verify Corporate Regular context (?context=padma) preserves CSR, SIT PART-I/PART-II & Return View SIT card
+  const corpSitContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const corpSitPage = await corpSitContext.newPage();
+  const corpSitErrors = [];
+  corpSitPage.on('pageerror', (error) => corpSitErrors.push(error.message));
+  await corpSitPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=padma#/regular');
+  await corpSitPage.locator('input[data-rbind="assessment.csr"][value="No"]').waitFor();
+  await corpSitPage.locator('input[data-rbind="assessment.sit"][value="Yes"]').check();
+  await corpSitPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await corpSitPage.locator('#r-sit-section').waitFor();
+  await corpSitPage.locator('input[data-rbind="sit.part1.tangible.expense"]').fill('120');
+  await corpSitPage.locator('input[data-rbind="sit.part1.tangible.revenue"]').fill('450');
+  assert.equal(await corpSitPage.locator('[data-r-sit-p1-expense]').innerText(), '120', 'Corporate SIT PART-I total expense = 120');
+  assert.equal(await corpSitPage.locator('[data-r-sit-p1-revenue]').innerText(), '450', 'Corporate SIT PART-I total revenue = 450');
+  await corpSitPage.locator('input[data-rbind="sit.part2.ibOwedBy.opening"]').fill('1000');
+  await corpSitPage.locator('input[data-rbind="sit.part2.ibOwedBy.increase"]').fill('200');
+  await corpSitPage.locator('input[data-rbind="sit.part2.ibOwedBy.decrease"]').fill('50');
+  assert.equal(await corpSitPage.locator('#r-sit-p2-ibOwedBy-closing').inputValue(), '1150', 'Corporate SIT PART-II closing = 1150');
+  await corpSitPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await corpSitPage.locator('input[data-rbind="payment.taxRegular"]').fill('0');
+  await corpSitPage.locator('[data-act="r-step"][data-id="return"]').click();
+  await corpSitPage.locator('.r-return-grid').waitFor();
+  const corpReturnText = await corpSitPage.locator('.r-return-grid').innerText();
+  assert.match(corpReturnText, /Statement of International Transactions/i, 'Corporate Return View renders SIT summary card');
+  assert.match(corpReturnText, /1,150|1150/, 'Corporate Return View reflects SIT PART-II closing 1150');
+  assert.deepEqual(corpSitErrors, []);
+  await corpSitContext.close();
+
+  // 15. Journey B — Corporate nested Level 3 notes (BS Note 11 + IS Note 17) -> BS / IS / Cash Flow D & G -> Auditor Report Full View -> Income Computation
+  const chainContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await chainContext.addInitScript(() => {
+    if (localStorage.getItem('er_v13_shell')) return;
+    const now = new Date().toISOString();
+    localStorage.setItem('er_v13_shell', JSON.stringify({
+      version: 1, savedAt: now,
+      data: {
+        selectedAssessmentYear: '2025-2026',
+        selectedBusinessId: 'biz-padma',
+        assessmentDrafts: {
+          'biz-padma::2025-2026': {
+            businessId: 'biz-padma', assessmentYear: '2025-2026', periodPreset: 'july-june',
+            incomeFromDate: '2025-07-01', incomeToDate: '2026-06-30', assesseeStatus: 'Company',
+            isPublicCompany: false, businessLocation: 'City Corporation',
+            businessType: 'Manufacturing And Trading', appliedBusinessType: 'Manufacturing And Trading',
+            hasTaxableIncome: 'yes', incomeHeads: ['Income from Business'], incomeSourceFlags: [], incomeSources: '',
+            isFullyTaxExempt: 'no', hasCsrDonation: 'no', completed: true, updatedAtLabel: 'Acceptance fixture',
+          },
+        },
+      },
+    }));
+  });
+  const chainPage = await chainContext.newPage();
+  const chainErrors = [];
+  chainPage.on('pageerror', (error) => chainErrors.push(error.message));
+
+  await chainPage.goto(base + 'audited-accounts?tab=income-statement');
+  await chainPage.getByRole('tab', { name: 'Income statement', exact: true }).click();
+  await chainPage.locator('er-income-statement-view').waitFor();
+  // Seed nested standalone Level 2 (with stale scalar) + Level 3 under both IS Revenue (id: is-revenue, note 17) and BS Inventories (id: ca-inventories, note 11)
+  await chainPage.evaluate(() => {
+    const key = 'er_v13_notes::biz-padma::2025-2026';
+    const existingEnvelope = JSON.parse(localStorage.getItem(key) || 'null');
+    const existingData = existingEnvelope?.data || {
+      businessId: 'biz-padma',
+      currentPeriodLabel: '30 JUN 2026',
+      priorPeriodLabel: '01 JUL 2025',
+      notes: [],
+    };
+    const filtered = (existingData.notes || []).filter(
+      (n) => !String(n.id).startsWith('e2e-n-17') && !String(n.id).startsWith('e2e-n-11'),
+    );
+    filtered.push(
+      { id: 'e2e-n-17-1', noteNumber: '17.1', title: 'Gross Sales Group', parentId: 'is-revenue', description: 'Parent with stale scalar to verify zero double counting.', currentAmount: 999999, priorAmount: 888888, generalRows: [] },
+      { id: 'e2e-n-17-1-1', noteNumber: '17.1.1', title: 'Domestic Sales', parentId: 'e2e-n-17-1', description: '', currentAmount: 125000, priorAmount: 95000, generalRows: [] },
+      { id: 'e2e-n-17-1-2', noteNumber: '17.1.2', title: 'Sales Returns', parentId: 'e2e-n-17-1', description: '', currentAmount: -25000, priorAmount: -15000, generalRows: [] },
+      { id: 'e2e-n-11-1', noteNumber: '11.1', title: 'Stock Valuation Group', parentId: 'ca-inventories', description: 'Parent with stale scalar to verify zero BS double counting.', currentAmount: 777777, priorAmount: 666666, generalRows: [] },
+      { id: 'e2e-n-11-1-1', noteNumber: '11.1.1', title: 'Raw Cotton Stock', parentId: 'e2e-n-11-1', description: '', currentAmount: 350000, priorAmount: 240000, generalRows: [] },
+      { id: 'e2e-n-11-1-2', noteNumber: '11.1.2', title: 'Obsolescence Provision', parentId: 'e2e-n-11-1', description: '', currentAmount: -50000, priorAmount: -40000, generalRows: [] },
+    );
+    localStorage.setItem(key, JSON.stringify({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      data: { ...existingData, notes: filtered },
+    }));
+  });
+
+  // Verify Balance Sheet reflects rolled-up Inventories net 300,000 / 200,000 without stale scalar 777,777
+  await chainPage.reload();
+  await chainPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
+  await chainPage.locator('er-balance-sheet-view').waitFor();
+  const bsText = await chainPage.locator('er-balance-sheet-view').innerText();
+  assert.match(bsText, /300,000|3,00,000/, 'Balance Sheet Inventories row rolls up signed nested Level 3 total (300,000)');
+  assert.match(bsText, /200,000|2,00,000/, 'Balance Sheet Inventories row rolls up prior nested Level 3 total (200,000)');
+  assert.equal(/777,777|7,77,777/.test(bsText), false, 'stale BS parent scalar 777,777 is never double-counted in Balance Sheet');
+
+  // Verify Income Statement reflects rolled-up net 100,000 / 80,000
+  await chainPage.getByRole('tab', { name: 'Income statement', exact: true }).click();
+  await chainPage.locator('er-income-statement-view').waitFor();
+  const isText = await chainPage.locator('er-income-statement-view').innerText();
+  assert.match(isText, /100,000|1,00,000/, `Income Statement Revenue row rolls up signed nested Level 3 total (100,000), got snippet: ${isText.slice(0, 400)}`);
+  assert.match(isText, /80,000/, 'Income Statement Revenue row rolls up prior nested Level 3 total (80,000)');
+  assert.equal(/999,999|9,99,999/.test(isText), false, 'stale parent scalar 999,999 is never double-counted in Income Statement');
+
+  // Verify Cash Flow Statement live D = A + B + C and G = D + E + F arithmetic & BS cash reconciliation
+  await chainPage.getByRole('tab', { name: 'Cash flow statement', exact: true }).click();
+  await chainPage.locator('er-cash-flow-view').waitFor();
+  const cfText = await chainPage.locator('er-cash-flow-view').innerText();
+  assert.match(cfText, /D\. Net increase\/\(decrease\) in cash \(A\+B\+C\)[\s\S]*(10,00,000|1,000,000)/, 'Cash Flow computes D = A + B + C = 1,000,000');
+  assert.match(cfText, /G\. Closing cash and cash equivalents \(D\+E\+F\)[\s\S]*(50,00,000|5,000,000)/, 'Cash Flow computes G = D + E + F = 5,000,000');
+  assert.match(cfText, /Cash reconciled with Balance Sheet/i, 'Cash Flow Closing Cash (G) reconciles with Balance Sheet cash');
+
+  // Verify Auditor's Report Full View reflects exact BS Note 11 + IS Note 17 rolled-up totals
+  await chainPage.getByRole('tab', { name: "Auditor's report view", exact: true }).click();
+  await chainPage.locator('er-auditor-report-full-view').waitFor();
+  const fullViewBsText = await chainPage.locator('#section-balance-sheet').innerText();
+  assert.match(fullViewBsText, /300,000|3,00,000/, 'Full Report BS section shows rolled-up Inventories 300,000');
+  assert.equal(/777,777|7,77,777/.test(fullViewBsText), false, 'Full Report BS section excludes stale parent scalar');
+  const fullViewIsText = await chainPage.locator('#section-income-statement').innerText();
+  assert.match(fullViewIsText, /100,000|1,00,000/, 'Full Report IS section shows rolled-up 100,000');
+  assert.match(fullViewIsText, /80,000/, 'Full Report IS section shows rolled-up 80,000');
+  const fullViewNote17Text = await chainPage.locator('#section-note-17').innerText();
+  assert.match(fullViewNote17Text, /100,000|1,00,000/, 'Full Report Note 17 summary shows rolled-up 100,000');
+  assert.match(fullViewNote17Text, /80,000/, 'Full Report Note 17 summary shows rolled-up 80,000');
+  assert.equal(/999,999|9,99,999/.test(fullViewNote17Text), false, 'Full Report Note 17 excludes stale parent scalar');
+
+  // Verify standalone Income Computation route reflects live rolled-up turnover 100,000
+  await chainPage.goto(base + 'income-computation');
+  await chainPage.locator('er-income-computation-view').waitFor();
+  const icText = await chainPage.locator('er-income-computation-view').innerText();
+  assert.match(icText, /100,000|1,00,000/, 'Income Computation receives live rolled-up turnover (100,000)');
+  assert.equal(/999,999|9,99,999/.test(icText), false, 'Income Computation excludes stale parent scalar');
+  assert.deepEqual(chainErrors, []);
+  await chainContext.close();
+
+  // 16. Journey C — Individual Revised Return (/revised-return) standalone lifecycle, isolation, legacy corporate preservation, print media, EN/BN, mobile
+  const revContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const revPage = await revContext.newPage();
+  const revErrors = [];
+  revPage.on('pageerror', (error) => revErrors.push(error.message));
+
+  await revPage.goto(base + 'home');
+  await revPage.locator('.er-dashboard').waitFor();
+  // Seed legacy corporate revisionDrafts inside er_v13_shell to prove zero exposure AND byte-identical preservation
+  const corpShellBefore = await revPage.evaluate(() => {
+    const raw = localStorage.getItem('er_v13_shell');
+    const parsed = raw ? JSON.parse(raw) : { version: 1, savedAt: new Date().toISOString(), data: {} };
+    parsed.data = parsed.data || {};
+    parsed.data.revisionDrafts = {
+      'biz-padma::2026-2027': {
+        id: 'legacy-corp-rev-01',
+        reason: 'Legacy corporate draft sentinel must stay hidden and untouched',
+      },
+    };
+    const serialized = JSON.stringify(parsed);
+    localStorage.setItem('er_v13_shell', serialized);
+    return serialized;
+  });
+
+  // Seed local individual regular draft alongside a corporate draft to verify reconciled prefill & strict corporate exclusion
+  await revPage.evaluate(() => {
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify({
+      version: 2,
+      contexts: {
+        'padma|2026-2027': {
+          assessment: { year: '2026-2027', taxpayerName: 'Padma Corporate', tin: '999999999999' },
+          entries: { employment: [{ basicSalary: 999999 }] },
+        },
+        'individual|2026-2027': {
+          assessment: { year: '2026-2027', taxpayerName: 'Nadia Hasan', tin: '222233334444' },
+          entries: {
+            employment: [{ basicSalary: 520000, tds: 11000 }],
+            capitalGain: [{ type: 'Transfer of property (Land Only)', saleProceeds: 150000, acquisitionCost: 100000, excessAmount: 25000 }],
+          },
+          rebates: { '0': [{ depositAmount: 85000 }] },
+          expenditure: { personal: { food: { amount: 210000 } } },
+          assets: {
+            directorShares: [{ companyName: 'Local Co', shareValue: 400000 }],
+            nonInstitutionalLiabilities: [{ lenderName: 'Family Loan', liabilityAmount: 50000 }],
+          },
+        },
+      },
+    }));
+  });
+  await revPage.goto(base + 'revised-return');
+  await revPage.getByRole('heading', { name: /Individual Revised Return/i }).waitFor();
+  // Outside corporate shell & zero legacy corporate revision exposure
+  assert.equal(await revPage.locator('.er-v13-sidebar').count(), 0, 'revised-return renders outside corporate sidebar shell');
+  const revInitialBodyText = await revPage.locator('main').innerText();
+  assert.equal(/Legacy corporate draft sentinel/i.test(revInitialBodyText), false, 'legacy corporate revisionDrafts must never render on /revised-return');
+  assert.equal(/Padma Corporate/i.test(revInitialBodyText), false, 'corporate regular draft must never render on /revised-return');
+
+  // Only the individual local draft is offered for prefill (never Padma corporate), and loading overwrites pre-typed different taxpayer identity cleanly
+  const prefillSection = revPage.locator('section[aria-labelledby="ind-local-regular-heading"]');
+  await prefillSection.waitFor();
+  assert.match(await prefillSection.innerText(), /not fetched from or verified with NBR/i, 'prefill disclaimer states local-only boundary');
+  assert.equal(await prefillSection.getByRole('button', { name: /Load figures/i }).count(), 1, 'only individual regular draft is listed');
+  await revPage.locator('#ind-orig-name').fill('Pre-Typed Different Person');
+  await revPage.locator('#ind-orig-tin').fill('999888777666');
+  await revPage.locator('#ind-orig-ref').fill('STALE-REF-99');
+  await prefillSection.getByRole('button', { name: /AY 2026-2027.*Load figures/i }).click();
+  await revPage.waitForTimeout(60);
+  assert.equal(await revPage.locator('#ind-orig-name').inputValue(), 'Nadia Hasan', 'prefill overwrites pre-typed taxpayerName with draft identity');
+  assert.equal(await revPage.locator('#ind-orig-tin').inputValue(), '222233334444', 'prefill overwrites pre-typed TIN with draft TIN');
+  assert.equal(await revPage.locator('#ind-orig-ref').inputValue(), '', 'prefill clears stale return reference when loading local draft');
+  assert.equal(await revPage.locator('#ind-orig-head-employment').inputValue(), '520000', 'prefill loads Employment total');
+  assert.equal(await revPage.locator('#ind-orig-head-capitalGain').inputValue(), '75000', 'prefill computes Capital Gain Land Transfer total');
+  assert.equal(await revPage.locator('#ind-orig-tds').inputValue(), '11000', 'prefill loads TDS');
+  assert.equal(await revPage.locator('#ind-orig-rebate').inputValue(), '85000', 'prefill loads Rebate base');
+  assert.equal(await revPage.locator('#ind-orig-exp').inputValue(), '210000', 'prefill loads Expenditure total');
+  assert.equal(await revPage.locator('#ind-orig-assets').inputValue(), '350000', 'prefill computes Net Assets (400,000 - 50,000)');
+
+  // Empty submit shows validation errors
+  await revPage.locator('#ind-orig-name').fill('');
+  await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+  await revPage.locator('#ind-orig-name.is-invalid').waitFor();
+  assert.equal(await revPage.locator('#ind-orig-ref.is-invalid').count(), 1, 'empty original return ref flagged invalid');
+
+  // Negative income head flagged invalid
+  await revPage.locator('#ind-orig-name').fill('Ayesha Rahman');
+  await revPage.locator('#ind-orig-tin').fill('123456789012');
+  await revPage.locator('#ind-orig-ref').fill('IND-RET-2026-00981');
+  await revPage.locator('#ind-orig-date').fill('2026-11-15');
+  await revPage.locator('#ind-orig-head-employment').fill('-100');
+  await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+  await revPage.locator('#ind-orig-head-employment.is-invalid').waitFor();
+
+  // Valid original submission creates separate copy (and loss-capable head accepts legitimate negative business loss)
+  await revPage.locator('#ind-orig-head-employment').fill('600000');
+  await revPage.locator('#ind-orig-head-rent').fill('150000');
+  await revPage.locator('#ind-orig-head-business').fill('-25000');
+  await revPage.locator('#ind-orig-head-capitalGain').fill('0');
+  await revPage.locator('#ind-orig-tds').fill('20000');
+  await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(
+    await revPage.locator('input[aria-label="Income from Business or Profession revised amount"]').inputValue(),
+    '-25000',
+    'loss-capable business head preserves legitimate negative loss in revision editor',
+  );
+
+  // Empty reason blocks Review Before / After
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.locator('#ind-rev-reason.is-invalid').waitFor();
+
+  // Enter reason and edit separate draft (+50000 employment, -20000 rent)
+  await revPage.locator('#ind-rev-reason').fill('Corrected employment allowance and rental deduction');
+  await revPage.locator('input[aria-label="Income from Employment revised amount"]').fill('650000');
+  await revPage.locator('input[aria-label="Income from Rent revised amount"]').fill('130000');
+  await revPage.waitForTimeout(80);
+  const editTableText = await revPage.locator('table').first().innerText();
+  assert.match(editTableText, /\+50,000/, 'live signed positive delta shown');
+  assert.match(editTableText, /\(20,000\)|-20,000/, 'live signed negative delta shown');
+
+  // Save draft, reload, and resume
+  await revPage.getByRole('button', { name: /Save Draft/i }).click();
+  await revPage.waitForTimeout(80);
+  await revPage.reload();
+  await revPage.getByRole('button', { name: /Resume/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Corrected employment allowance and rental deduction', 'saved reason persisted across reload');
+  assert.equal(await revPage.locator('input[aria-label="Income from Employment revised amount"]').inputValue(), '650000', 'saved revised employment amount persisted');
+
+  // Verify unsaved edit triggers discard confirmation dialog
+  await revPage.locator('#ind-rev-reason').fill('Unsaved edit to test cancel guard');
+  await revPage.getByRole('button', { name: /^Cancel$/i }).click();
+  await revPage.getByRole('heading', { name: /Discard unsaved revision changes/i }).waitFor();
+  await revPage.getByRole('button', { name: /Keep Editing/i }).click();
+  await revPage.waitForTimeout(40);
+  assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Unsaved edit to test cancel guard', 'Keep Editing preserves unsaved edit');
+  await revPage.getByRole('button', { name: /^Cancel$/i }).click();
+  await revPage.getByRole('button', { name: /Discard Changes/i }).click();
+  await revPage.locator('#ind-saved-drafts-heading').waitFor();
+
+  // Verify Review Before / After -> Confirm Local Review -> reload -> View persistence + print media formatting
+  await revPage.getByRole('button', { name: /Resume/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
+  assert.match(await revPage.locator('main').innerText(), /Changed/, 'Before/After review highlights changed rows');
+  await revPage.getByRole('button', { name: /Confirm Local Review/i }).click();
+  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.reload();
+  assert.match(await revPage.locator('main').innerText(), /Review confirmed \(local\)/i, 'local confirmation badge persists across reload');
+  await revPage.getByRole('button', { name: /^View$/i }).click();
+  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+
+  // Verify print media hides chrome/steps/boundary banner while keeping summary visible
+  await revPage.emulateMedia({ media: 'print' });
+  const revPrintCheck = await revPage.evaluate(() => ({
+    topbar: getComputedStyle(document.querySelector('.er-ind-rev-topbar')).display,
+    steps: getComputedStyle(document.querySelector('.er-ind-steps')).display,
+    summaryVisible: Boolean(document.querySelector('main table')),
+  }));
+  assert.equal(revPrintCheck.topbar, 'none', 'print media hides top navigation bar on /revised-return');
+  assert.equal(revPrintCheck.steps, 'none', 'print media hides step indicator on /revised-return');
+  assert.equal(revPrintCheck.summaryVisible, true, 'print media keeps Before/After summary table visible');
+  await revPage.emulateMedia({ media: 'screen' });
+
+  // Verify re-editing a confirmed draft resets status to draft upon review
+  await revPage.getByRole('button', { name: /Edit Draft/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  await revPage.locator('input[aria-label="Income from Employment revised amount"]').fill('660000');
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
+  await revPage.getByRole('button', { name: /Edit Draft/i }).click();
+  await revPage.locator('#ind-rev-reason').waitFor();
+
+  // Verify Back button while dirty opens discard guard and Discard Changes navigates to /home
+  await revPage.locator('#ind-rev-reason').fill('Dirty edit before clicking Back');
+  await revPage.locator('.er-ind-back-btn').click();
+  await revPage.getByRole('heading', { name: /Discard unsaved revision changes/i }).waitFor();
+  await revPage.getByRole('button', { name: /Discard Changes/i }).click();
+  await revPage.waitForURL(/\/home$/);
+  await revPage.locator('.er-dashboard').waitFor();
+
+  // Return to revised-return and delete the draft with scoped confirmation naming taxpayer and AY
+  await revPage.goto(base + 'revised-return');
+  await revPage.locator('#ind-saved-drafts-heading').waitFor();
+  await revPage.getByRole('button', { name: /^Delete$/i }).click();
+  await revPage.getByRole('heading', { name: /Delete individual revision draft/i }).waitFor();
+  const revDeleteMsg = await revPage.getByRole('alertdialog').innerText();
+  assert.match(revDeleteMsg, /Ayesha Rahman/, 'revised-return delete dialog names taxpayer');
+  assert.match(revDeleteMsg, /2026-2027/, 'revised-return delete dialog names assessment year');
+  await revPage.getByRole('button', { name: /Delete Draft/i }).click();
+  await revPage.waitForTimeout(80);
+  assert.match(await revPage.locator('main').innerText(), /No individual revision drafts yet/i, 'draft removed after delete confirmation');
+
+  // Separate originals for one taxpayer/year remain independent through reload and deletion.
+  for (const reference of ['TEST-ORIGINAL-A', 'TEST-ORIGINAL-B']) {
+    await revPage.locator('#ind-orig-name').fill('Synthetic Taxpayer');
+    await revPage.locator('#ind-orig-tin').fill('123456789012');
+    await revPage.locator('#ind-orig-ref').fill(reference);
+    await revPage.locator('#ind-orig-date').fill('2026-11-15');
+    await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+    await revPage.locator('#ind-rev-reason').fill(`Test revision ${reference}`);
+    await revPage.getByRole('button', { name: /Save Draft/i }).click();
+    await revPage.reload();
+  }
+  const savedRevisions = revPage.locator('section[aria-labelledby="ind-saved-drafts-heading"]');
+  assert.equal(await savedRevisions.locator('.list-group-item').count(), 2, 'same taxpayer and year retain both revision drafts');
+  await savedRevisions.locator('.list-group-item').filter({ hasText: 'TEST-ORIGINAL-B' }).getByRole('button', { name: /^Delete$/i }).click();
+  await revPage.getByRole('button', { name: /Delete Draft/i }).click();
+  await revPage.reload();
+  assert.equal(await savedRevisions.locator('.list-group-item').count(), 1, 'deletion removes only the selected revision');
+  assert.match(await savedRevisions.innerText(), /TEST-ORIGINAL-A/, 'other revision remains after deletion');
+  await savedRevisions.getByRole('button', { name: /^Resume$/i }).click();
+  assert.equal(await revPage.locator('#ind-rev-reason').inputValue(), 'Test revision TEST-ORIGINAL-A', 'remaining revision resumes with its own content');
+  await revPage.getByRole('button', { name: /^Cancel$/i }).click();
+  await savedRevisions.getByRole('button', { name: /^Delete$/i }).click();
+  await revPage.getByRole('button', { name: /Delete Draft/i }).click();
+
+  // EN/BN toggle works cleanly
+  await revPage.locator('.er-ind-lang-btn').click();
+  await revPage.waitForTimeout(80);
+  assert.match(await revPage.locator('h1').innerText(), /ব্যক্তিগত সংশোধিত রিটার্ন/, 'Bangla translation renders on revised-return');
+
+  // Strict corporate storage isolation including byte-identical preservation of legacy corporate revisionDrafts
+  const corpShellAfter = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
+  assert.equal(corpShellAfter, corpShellBefore, 'revised-return preserves corporate er_v13_shell and legacy revisionDrafts byte-for-byte');
+
+  // Mobile 390x844 and 320x740 overflow checks
+  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
+    await revPage.setViewportSize(vp);
+    await revPage.waitForTimeout(100);
+    const revMobileOverflow = await revPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.equal(revMobileOverflow <= 1, true, `Revised Return ${vp.width}x${vp.height} overflow ${revMobileOverflow}px`);
+  }
+  assert.deepEqual(revErrors, []);
+  await revContext.close();
+
+  // 17. Section 7E — Individual Regular Return: Loss Set-Off, Prior-Year Asset Import, Wealth Reconciliation, and Tax & Payment (without double-counting)
+  const ind7eContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ind7ePage = await ind7eContext.newPage();
+  const ind7eErrors = [];
+  ind7ePage.on('pageerror', (error) => ind7eErrors.push(error.message));
+
+  await ind7ePage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=d-7e-test&new=1#/regular');
+  await ind7ePage.getByRole('heading', { name: /Assessment/i }).first().waitFor();
+  await ind7ePage.locator('select[data-rbind="assessment.scheme"]').selectOption('Self');
+  await ind7ePage.locator('select[data-rbind="assessment.period"]').selectOption('July-June');
+  await ind7ePage.locator('select[data-rbind="assessment.resident"]').selectOption('Resident');
+  await ind7ePage.locator('select[data-rbind="assessment.location"]').selectOption('Dhaka North City Corporation');
+  await ind7ePage.locator('input[data-rbind="assessment.taxpayerName"]').fill('Tariq Mahmud');
+  await ind7ePage.locator('input[data-rbind="assessment.tin"]').fill('333344445555');
+  await ind7ePage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  await ind7ePage.locator('input[data-rhead="business"]').check();
+  await ind7ePage.locator('input[data-rhead="agriculture"]').check();
+  await ind7ePage.locator('[data-act="r-next"]').first().click();
+  await ind7ePage.locator('#r-loss-setoff-section').waitFor();
+
+  // Loss Set-Off: enter a business loss (-150,000), brought-forward 50,000, set-off 40,000 -> carry-forward 160,000
+  await ind7ePage.locator('[data-act="r-income"][data-id="business"]').click();
+  await ind7ePage.locator('[data-act="r-add-entry"][data-id="business"]').first().click();
+  await ind7ePage.waitForTimeout(60);
+  await ind7ePage.locator('input[data-rbind="entries.business.0.turnover"]').fill('200000');
+  await ind7ePage.locator('input[data-rbind="entries.business.0.costOfGoodsSold"]').fill('350000');
+  await ind7ePage.locator('input[data-rbind="lossSetOff.business.broughtForward"]').fill('50000');
+  await ind7ePage.locator('input[data-rbind="lossSetOff.business.setOffCurrentYear"]').fill('40000');
+  assert.match(await ind7ePage.locator('#r-loss-net-business').innerText(), /-150,000|\(150,000\)|-1,50,000|\(1,50,000\)/, 'loss table reflects negative business net');
+  assert.match(await ind7ePage.locator('#r-loss-cf-business').innerText(), /160,000|1,60,000/, 'carry-forward computes 150k + 50k - 40k = 160k');
+
+  // Negative loss set-off value blocks advancing
+  await ind7ePage.locator('input[data-rbind="lossSetOff.business.broughtForward"]').fill('-10');
+  await ind7ePage.locator('[data-act="r-next"]').first().click();
   await ind7ePage.waitForTimeout(80);
   assert.equal(await ind7ePage.locator('.r-rebate-list').count(), 0, 'negative broughtForward loss blocks advancing');
   await ind7ePage.locator('input[data-rbind="lossSetOff.business.broughtForward"]').fill('50000');
