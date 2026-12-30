@@ -750,19 +750,20 @@ try {
   const rev10Response = await handoffPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?acceptance=direct#/regular');
   assert.equal(rev10Response?.status(), 200, 'Rev10 prototype must be served from the Pages build');
   await handoffPage.locator('.r-workspace .r-steps').waitFor();
-  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 8);
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
   assert.equal(await handoffPage.locator('.r-workspace .main-pane > .page-heading h1').innerText(), 'Assessment');
-  assert.equal(await handoffPage.getByText('Step 1 of 7', { exact: true }).count(), 1);
+  assert.equal(await handoffPage.getByText('Step 1 of 8', { exact: true }).count(), 1);
   const rev10Journey = [
     ['income', 'Income declarations'],
     ['rebate', 'Tax rebate and investment'],
     ['expenditure', 'Annual expenditure'],
     ['assets', 'Assets, liabilities and sources of fund'],
     ['payment', 'Tax and payment'],
+    ['ledger', 'Ledger'],
     ['return', 'Regular eReturn · Return View'],
   ];
-  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 8);
   for (const [step, heading] of rev10Journey) {
     await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
     await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
@@ -1530,8 +1531,8 @@ try {
   await indRegPage.locator('input[data-rbool="firm"]').check();
   await indRegPage.locator('input[data-rbool="foreign"]').check();
   await indRegPage.locator('input[data-rbool="voluntary"]').check();
-  await indRegPage.locator('input[data-rbind="assessment.it10bMotorCar"][value="Yes"]').check();
-  await indRegPage.locator('input[data-rbind="assessment.it10bHouseProperty"][value="No"]').check();
+  await indRegPage.locator('input[data-it10b="it10bMotorCar"][value="Yes"]').check();
+  await indRegPage.locator('input[data-it10b="it10bHouseProperty"][value="No"]').check();
   await indRegPage.locator('input[data-rbind="assessment.investmentRebateClaim"][value="Yes"]').check();
   await indRegPage.locator('input[data-rbind="assessment.donation6"][value="Yes"]').check();
   await indRegPage.locator('input[data-rbind="assessment.exempt"][value="Yes"]').check();
