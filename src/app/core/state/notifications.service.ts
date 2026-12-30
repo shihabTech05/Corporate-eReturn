@@ -1,11 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { AccountSessionService } from './account-session.service';
 import {
   NotificationItem,
   countUnreadNotifications,
   defaultSeedNotifications,
   dismissNotificationById,
+  filterNotificationsForAccount,
   isNotificationItemArray,
-  markAllNotificationsRead,
   setNotificationReadState,
 } from './notifications.rules';
 import { StorageService } from './storage.service';
@@ -13,12 +14,15 @@ import { StorageService } from './storage.service';
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private readonly storage = inject(StorageService);
+  private readonly accountSession = inject(AccountSessionService);
   private readonly storageKey = this.storage.makeKey('notifications');
 
   private readonly itemsSignal = signal<readonly NotificationItem[]>(defaultSeedNotifications());
 
-  readonly items = this.itemsSignal.asReadonly();
-  readonly unreadCount = computed(() => countUnreadNotifications(this.itemsSignal()));
+  readonly items = computed(() =>
+    filterNotificationsForAccount(this.itemsSignal(), this.accountSession.accountType()),
+  );
+  readonly unreadCount = computed(() => countUnreadNotifications(this.items()));
 
   constructor() {
     this.hydrate();
@@ -50,7 +54,10 @@ export class NotificationsService {
   }
 
   markAllRead(): void {
-    this.itemsSignal.update((current) => markAllNotificationsRead(current));
+    const visibleIds = new Set(this.items().map((item) => item.id));
+    this.itemsSignal.update((current) =>
+      current.map((item) => (visibleIds.has(item.id) && !item.read ? { ...item, read: true } : item)),
+    );
     this.persist();
   }
 
@@ -60,7 +67,8 @@ export class NotificationsService {
   }
 
   clearAll(): void {
-    this.itemsSignal.set([]);
+    const visibleIds = new Set(this.items().map((item) => item.id));
+    this.itemsSignal.update((current) => current.filter((item) => !visibleIds.has(item.id)));
     this.persist();
   }
 

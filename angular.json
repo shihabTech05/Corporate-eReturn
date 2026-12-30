@@ -106,7 +106,8 @@
             "host": "0.0.0.0",
             "port": 3000,
             "allowedHosts": true,
-            "liveReload": false
+            "liveReload": false,
+            "hmr": false
           },
           "configurations": {
             "production": {

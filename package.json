@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "ng serve --port 3000 --host 0.0.0.0 --live-reload=false",
+    "dev": "ng serve --live-reload=false --hmr=false",
     "build": "ng build --configuration production",
     "build:gh-pages": "ng build --configuration production --base-href /Corporate-eReturn/",
-    "preview": "ng serve --port 3000 --host 0.0.0.0 --configuration production --live-reload=false",
+    "preview": "ng serve --configuration production --live-reload=false --hmr=false",
     "clean": "rm -rf dist .angular",
     "lint": "tsc -p tsconfig.app.json --noEmit",
     "test": "node scripts/run-tests.mjs",

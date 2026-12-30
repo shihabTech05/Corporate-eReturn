@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AccountSessionService } from '../../core/state/account-session.service';
 import { LanguageService } from '../../core/state/language.service';
 import {
   NotificationCategory,
@@ -24,7 +25,13 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
             {{ i18n.t('notif.title') }}
           </h1>
           <p class="er-page-subtitle mb-0">
-            {{ i18n.t('notif.subtitle') }}
+            @if (accountSession.isIndividual()) {
+              {{ i18n.isBangla()
+                ? 'আপনার ব্যক্তিগত রিটার্নের সময়সীমা ও খসড়া কার্যক্রমের বিজ্ঞপ্তি।'
+                : 'Filing reminders and draft activity for your individual returns.' }}
+            } @else {
+              {{ i18n.t('notif.subtitle') }}
+            }
           </p>
         </div>
 
@@ -590,6 +597,7 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
   ],
 })
 export class NotificationsViewComponent {
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly notifications = inject(NotificationsService);
   protected readonly i18n = inject(LanguageService);
   private readonly toast = inject(ToastService);
