@@ -27,6 +27,7 @@ import { WorkspaceHeaderComponent } from '../../shared/components/workspace-head
 import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
 import { buildRegularReturnPrototypeUrl } from '../entry/service-selection/regular-return-prototype-url.rules';
 import {
+  applyAuthoritativeSummaryToLinkedDraft,
   computeRevisionDiff,
   createLinkedRevisionDraftFromSubmittedOriginal,
   createZeroIndividualHeads,
@@ -273,7 +274,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
 
   private readonly storageListener = (): void => {
     this.savedDrafts.set(this.readSavedDrafts());
+    this.syncActiveLinkedDraftIfNeeded();
     this.copyRefreshTick.update((v) => v + 1);
+    this.syncStaleRevisionSettlementIfNeeded();
   };
 
   constructor() {
@@ -517,7 +520,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
 
   protected resetHeadToOriginal(key: IndividualIncomeHeadKey): void {
     const draft = this.activeDraft();
-    if (!draft) {
+    if (!draft || isLinkedFullRevisionDraft(draft)) {
       return;
     }
     this.amendedHeads[key] = String(draft.original.heads[key] ?? 0);
@@ -810,8 +813,10 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.errors.set({});
     this.manageDrawerOpen.set(false);
     this.activeHeadDrawerKey.set(null);
-    this.loadDraftIntoEditor(draft, false);
-    this.step.set(draft.status === 'review-confirmed' ? 'confirmed' : 'edit');
+    const active = this.syncLinkedDraftWithCopy(draft);
+    this.loadDraftIntoEditor(active, false);
+    this.syncStaleRevisionSettlementIfNeeded();
+    this.step.set(active.status === 'review-confirmed' ? 'confirmed' : 'edit');
   }
 
   protected goToReview(): void {
@@ -1016,6 +1021,16 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     if (!base) {
       return null;
     }
+    if (typeof window !== 'undefined' && isLinkedFullRevisionDraft(base) && base.revisionContextKey) {
+      const copyCtx = readLinkedRevisionCopyContext(window.localStorage, base.revisionContextKey);
+      if (copyCtx) {
+        const liveSummary = extractIndividualSummaryFromRegularContext(base.revisionContextKey, copyCtx);
+        return {
+          ...applyAuthoritativeSummaryToLinkedDraft(base, liveSummary),
+          reason: this.amendedReason,
+        };
+      }
+    }
     return {
       ...base,
       reason: this.amendedReason,
@@ -1089,6 +1104,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected openRevisionPaymentDialog(): void {
     const draft = this.activeDraft();
     if (!draft) return;
+    this.syncActiveLinkedDraftIfNeeded();
     this.copyRefreshTick.update((v) => v + 1);
     this.syncStaleRevisionSettlementIfNeeded();
     const derived = this.derivedRevisionPaymentSummary();
@@ -1129,6 +1145,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     method: SimulatedPaymentMethod;
     amountDue: number;
   }): void {
+    this.syncActiveLinkedDraftIfNeeded();
+    this.copyRefreshTick.update((v) => v + 1);
+    this.syncStaleRevisionSettlementIfNeeded();
     const draft = this.activeDraft();
     if (!draft || this.paymentBusy()) return;
     const comp = this.additionalPayableComparison();
@@ -1182,6 +1201,9 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   }
 
   protected onRevisionSubmitRequested(_amountDue: number): void {
+    this.syncActiveLinkedDraftIfNeeded();
+    this.copyRefreshTick.update((v) => v + 1);
+    this.syncStaleRevisionSettlementIfNeeded();
     const draft = this.buildDraftFromForm();
     if (!draft || this.paymentBusy()) return;
     // Validate the revision draft AND verify derived tax liability BEFORE mutating any store.
@@ -1306,9 +1328,10 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
               Boolean(orig.submissionRef && d.original.originalReturnRef === orig.submissionRef)),
         );
         if (matchingDraft) {
-          this.loadDraftIntoEditor(matchingDraft, false);
+          const activeMatch = this.syncLinkedDraftWithCopy(matchingDraft);
+          this.loadDraftIntoEditor(activeMatch, false);
           this.syncStaleRevisionSettlementIfNeeded();
-          this.step.set(matchingDraft.status === 'review-confirmed' ? 'confirmed' : 'edit');
+          this.step.set(activeMatch.status === 'review-confirmed' ? 'confirmed' : 'edit');
           return;
         }
         this.applySubmittedOriginalSnapshot(orig);
@@ -1329,16 +1352,28 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     }
   }
 
+  private syncActiveLinkedDraftIfNeeded(): void {
+    const current = this.activeDraft();
+    if (!current || !isLinkedFullRevisionDraft(current) || !current.revisionContextKey) {
+      return;
+    }
+    const reasonBefore = this.amendedReason;
+    const synced = this.syncLinkedDraftWithCopy(current);
+    if (synced !== current) {
+      const keepDirtyReason = this.dirty() && reasonBefore !== synced.reason;
+      this.loadDraftIntoEditor(
+        keepDirtyReason ? { ...synced, reason: reasonBefore } : synced,
+        keepDirtyReason,
+      );
+    }
+  }
+
   private syncLinkedDraftWithCopy(existing: IndividualRevisionDraft): IndividualRevisionDraft {
     if (!isLinkedFullRevisionDraft(existing) || !existing.revisionContextKey) {
       return existing;
     }
     const copyCtx = readLinkedRevisionCopyContext(window.localStorage, existing.revisionContextKey);
     if (!copyCtx) {
-      return existing;
-    }
-    const copyUpdatedAt = typeof copyCtx['updatedAt'] === 'string' ? copyCtx['updatedAt'] : '';
-    if (copyUpdatedAt && existing.savedAtIso && copyUpdatedAt <= existing.savedAtIso) {
       return existing;
     }
     const live = extractIndividualSummaryFromRegularContext(existing.revisionContextKey, copyCtx);

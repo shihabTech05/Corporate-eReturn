@@ -1559,5 +1559,56 @@ test('Non-destructive Individual head/toggle changes preserve entries, claims, l
   assert.equal(rtReload.run<number>(`regularState.entries.agriculture[0].salesProceed`), 50000);
 });
 
+test('Rev10 separates reduced-rate Salary (97,000 taxable / 7,600 exempt) and all 5 reduced-rate category exemptions cleanly', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-reduced-5' });
+  rt.run(`
+    Object.assign(regularState.assessment, {
+      scheme: 'Self',
+      period: 'July-June',
+      resident: 'Resident',
+      location: 'Dhaka North City Corporation',
+      taxpayerName: 'SRO Parity User',
+      tin: '556677889900',
+      taxable: 'Yes',
+      exempt: 'No',
+      donation6: 'No',
+      heads: ['employment', 'business', 'capitalGain', 'financialAssets', 'otherSources'],
+    });
+    regularState.entries.employment = [
+      { type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 400 },
+    ];
+    regularState.entries.business = [
+      { businessCategory: 'Income Subject to Reduced Tax Rate', turnover: 1000, costOfGoodsSold: 400, exemptIncome: 100 },
+    ];
+    regularState.entries.capitalGain = [
+      { type: 'Gain subject to reduced tax rate', saleProceeds: 5000, acquisitionCost: 2000, exemptIncome: 300 },
+    ];
+    regularState.entries.financialAssets = [
+      { type: 'Income Subject to Reduced Tax Rate', grossAmountReceived: 1000, relatedExpenses: 150, exemptIncome: 100 },
+    ];
+    regularState.entries.otherSources = [
+      { type: 'Income Subject to Reduced Tax Rate', grossAmountReceived: 2000, relatedExpenses: 500, exemptIncome: 250 },
+    ];
+    regularState.payment.taxRegular = 1200;
+    saveRegular();
+  `);
+
+  const sum = rt.run<{ income: number; taxableIncome: number; exemptIncome: number; tds: number }>(`rSummary()`);
+  assert.equal(sum.taxableIncome, 97000 + 500 + 2700 + 750 + 1250);
+  assert.equal(sum.exemptIncome, 7600 + 100 + 300 + 100 + 250);
+  assert.equal(sum.income, sum.taxableIncome + sum.exemptIncome);
+  assert.equal(sum.tds, 400);
+
+  const incomeHtml = rt.run<string>(`rIncomePage()`);
+  assert.equal(incomeHtml.includes('data-r-exempt-total'), true, 'Income stage displays Tax-exempt income subtotal when reduced-rate exemptions exist even if assessment.exempt=No');
+  assert.equal(incomeHtml.includes('8,350'), true);
+  assert.equal(incomeHtml.includes('1,02,200') || incomeHtml.includes('102,200'), true);
+
+  const returnHtml = rt.run<string>(`rReturnPage()`);
+  assert.equal(returnHtml.includes('Tax-exempt income subtotal'), true);
+  assert.equal(returnHtml.includes('8,350'), true);
+});
+
+
 
 

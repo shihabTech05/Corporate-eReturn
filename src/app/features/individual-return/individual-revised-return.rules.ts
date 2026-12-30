@@ -1158,6 +1158,7 @@ export function extractIndividualSummaryFromRegularContext(
   const signedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
   const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
   let tds = 0;
+  let reducedRateExemptIncome = 0;
   const entries = ctx.entries ?? {};
   const isNonTaxable = ctx.assessment?.taxable === 'No';
   const activeHeadSet = Array.isArray(ctx.assessment?.heads) ? new Set(ctx.assessment.heads) : null;
@@ -1196,8 +1197,15 @@ export function extractIndividualSummaryFromRegularContext(
           safeNum(item['salaryParticularsAmount']) +
           allowanceTotal +
           nonCashTotal;
-        if (item['type'] === 'Salary Subject to Reduced Tax Rate' && empTotal === 0) {
-          rawEntryTotal = Math.max(0, safeNum(item['taxableIncome']) + safeNum(item['exemptIncome']));
+        if (item['type'] === 'Salary Subject to Reduced Tax Rate') {
+          const grossTotal =
+            empTotal > 0
+              ? empTotal
+              : Math.max(0, safeNum(item['taxableIncome']) + safeNum(item['exemptIncome']));
+          const ex = Math.max(0, safeNum(item['exemptIncome']));
+          const tx = grossTotal >= ex ? grossTotal - ex : 0;
+          rawEntryTotal = tx;
+          reducedRateExemptIncome += ex;
         } else {
           rawEntryTotal =
             empTotal > 0
@@ -1210,8 +1218,14 @@ export function extractIndividualSummaryFromRegularContext(
         rawEntryTotal = computeRev10AgricultureDraftAmount(item);
       } else if (def.key === 'business') {
         rawEntryTotal = computeRev10BusinessDraftAmount(item);
+        if (item['businessCategory'] === 'Income Subject to Reduced Tax Rate') {
+          reducedRateExemptIncome += Math.max(0, safeNum(item['exemptIncome']));
+        }
       } else if (def.key === 'capitalGain') {
         rawEntryTotal = computeRev10CapitalGainDraftAmount(item);
+        if (String(item['type'] ?? '') === 'Gain subject to reduced tax rate') {
+          reducedRateExemptIncome += Math.max(0, safeNum(item['exemptIncome']));
+        }
       } else if (def.key === 'financialAssets') {
         const type = String(item['type'] ?? '');
         if (type === 'Securities Subject to Reduced Tax Rate' || type === 'Income Subject to Reduced Tax Rate') {
@@ -1222,6 +1236,7 @@ export function extractIndividualSummaryFromRegularContext(
           } else {
             rawEntryTotal = safeNum(item['taxableIncome'] || item['interestIncome'] || item['netIncome']);
           }
+          reducedRateExemptIncome += Math.max(0, safeNum(item['exemptIncome']));
         } else {
           const netRaw = item['netIncome'];
           if (hasNonEmptyInput(netRaw)) {
@@ -1254,6 +1269,9 @@ export function extractIndividualSummaryFromRegularContext(
               safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
           rawEntryTotal =
             type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal;
+          if (type === 'Income Subject to Reduced Tax Rate') {
+            reducedRateExemptIncome += Math.max(0, safeNum(item['exemptIncome']));
+          }
         }
       }
       if (Number.isFinite(rawEntryTotal)) {
@@ -1283,7 +1301,7 @@ export function extractIndividualSummaryFromRegularContext(
     ...createZeroIndividualSupplementaryHeads(),
   };
   let foreignTaxPaid = 0;
-  let exemptIncome = 0;
+  let exemptIncome = reducedRateExemptIncome;
   const assessmentObj = ctx.assessment as Record<string, unknown> | undefined;
   const isNonResident = assessmentObj?.['resident'] === 'Non Resident';
 
@@ -1636,6 +1654,23 @@ export function createLinkedRevisionDraftFromLocal(
   }
 }
 
+export function applyAuthoritativeSummaryToLinkedDraft(
+  draft: IndividualRevisionDraft,
+  summary: LocalIndividualRegularSummary,
+): IndividualRevisionDraft {
+  return {
+    ...draft,
+    amendedHeads: summaryToRevisionHeads(summary),
+    amendedSupplementaryHeads: summaryToRevisionSupplementaryHeads(summary),
+    amendedExemptIncome: summary.exemptIncome,
+    amendedForeignTaxPaid: summary.foreignTaxPaid,
+    amendedSourceTaxTds: summary.tds,
+    amendedInvestmentRebateBase: summary.investmentRebateBase,
+    amendedExpenditureTotal: summary.expenditureTotal,
+    amendedNetAssetsTotal: summary.netAssetsTotal,
+  };
+}
+
 export function refreshLinkedRevisionFromCopy(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   draft: IndividualRevisionDraft,
@@ -1662,15 +1697,7 @@ export function refreshLinkedRevisionFromCopy(
     }
     const summary = extractIndividualSummaryFromRegularContext(draft.revisionContextKey, copyCtx);
     const updated: IndividualRevisionDraft = {
-      ...draft,
-      amendedHeads: summaryToRevisionHeads(summary),
-      amendedSupplementaryHeads: summaryToRevisionSupplementaryHeads(summary),
-      amendedExemptIncome: summary.exemptIncome,
-      amendedForeignTaxPaid: summary.foreignTaxPaid,
-      amendedSourceTaxTds: summary.tds,
-      amendedInvestmentRebateBase: summary.investmentRebateBase,
-      amendedExpenditureTotal: summary.expenditureTotal,
-      amendedNetAssetsTotal: summary.netAssetsTotal,
+      ...applyAuthoritativeSummaryToLinkedDraft(draft, summary),
       status: 'draft',
       savedAtIso: now.toISOString(),
       updatedAtLabel: `Refreshed at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,

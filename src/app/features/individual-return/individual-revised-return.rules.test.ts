@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeRevisionAdditionalPayable } from '../../core/state/simulated-payment.rules.ts';
 import {
+  applyAuthoritativeSummaryToLinkedDraft,
   computeRev10AgricultureDraftAmount,
   computeRev10EntryCreditableTds,
   computeRev10ExemptDraftAmount,
@@ -1277,13 +1278,14 @@ describe('individual-revised-return.rules', () => {
     assert.equal(comp2.hasAdditionalDue, true);
   });
 
-  it('Gap F: includes Bangla New Year Allowance on Govt Pay Scale and reconciles SRO Reduced Tax Rate (taxableIncome + exemptIncome) parity', () => {
+  it('Gap F: includes Bangla New Year Allowance on Govt Pay Scale and keeps SRO Reduced Tax Rate (97,000 taxable / 7,600 exempt) separate without double counting', () => {
     const summary = extractIndividualSummaryFromRegularContext('individual|2026-2027|emp-f', {
       assessment: {
         year: '2026-2027',
         taxpayerName: 'Govt Officer',
         tin: '112233445566',
         taxable: 'Yes',
+        exempt: 'No',
         heads: ['employment'],
       },
       entries: {
@@ -1304,8 +1306,10 @@ describe('individual-revised-return.rules', () => {
         ],
       },
     });
-    // 500,000 + 100,000 + 18,000 + 80,000 + 16,000 = 714,000; SRO = 97,000 + 7,600 = 104,600; total = 818,600
-    assert.equal(summary.heads.employment, 818600);
+    // 500,000 + 100,000 + 18,000 + 80,000 + 16,000 = 714,000; SRO taxable = 97,000 -> total taxable employment = 811,000
+    assert.equal(summary.heads.employment, 811000);
+    // SRO exempt = 7,600 is rolled into exemptIncome separately even when assessment.exempt === 'No'
+    assert.equal(summary.exemptIncome, 7600);
   });
 
   it('excludes inactive heads, Non-Resident foreign income, and taxable=No entries while summing active supplementary TDS cleanly', () => {
@@ -1595,6 +1599,184 @@ describe('individual-revised-return.rules', () => {
     assert.ok(badSup.errors['amended_firm']);
     assert.ok(badSup.errors['amended_exemptIncome']);
     assert.ok(badSup.errors['amended_foreignTaxPaid']);
+  });
+
+  it('reconciles reduced-rate Salary (97,000 / 7,600), zero & multi-employer cases, toggle states, linked-copy revision (112,000 / 9,000), and single-source sync', () => {
+    // 1. Standalone 97,000 taxable / 7,600 exempt + zero case
+    const soloSro = extractIndividualSummaryFromRegularContext('individual|2026-2027|sro-solo', {
+      assessment: { year: '2026-2027', taxpayerName: 'SRO Earner', tin: '556677889900', taxable: 'Yes', exempt: 'No', heads: ['employment'] },
+      entries: {
+        employment: [{ type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 400 }],
+      },
+      payment: { taxRegular: 1200 },
+    });
+    assert.equal(soloSro.heads.employment, 97000);
+    assert.equal(soloSro.exemptIncome, 7600);
+    assert.equal(soloSro.tds, 400);
+
+    const zeroSro = extractIndividualSummaryFromRegularContext('individual|2026-2027|sro-zero', {
+      assessment: { year: '2026-2027', taxpayerName: 'Zero SRO', tin: '556677889900', taxable: 'Yes', exempt: 'No', heads: ['employment'] },
+      entries: {
+        employment: [{ type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 0, exemptIncome: 0 }],
+      },
+    });
+    assert.equal(zeroSro.heads.employment, 0);
+    assert.equal(zeroSro.exemptIncome, 0);
+
+    // 2. Multiple employers + head unchecked vs re-enabled + taxable='No'
+    const multiCtx: Record<string, unknown> = {
+      assessment: { year: '2026-2027', taxpayerName: 'Multi Employer', tin: '556677889900', taxable: 'Yes', exempt: 'Yes', heads: ['employment'] },
+      entries: {
+        employment: [
+          { type: 'Government Pay Scale (Payment through iBAS++)', basicSalary: 300000 },
+          { type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 400 },
+          { type: 'Private/Other than Government Pay Scale', basicSalary: 120000, tds: 600 },
+        ],
+        exempt: [{ type: 'Foreign Remittance', amount: 2400 }],
+      },
+    };
+    const multiActive = extractIndividualSummaryFromRegularContext('individual|2026-2027|sro-multi', multiCtx);
+    assert.equal(multiActive.heads.employment, 300000 + 97000 + 120000);
+    assert.equal(multiActive.exemptIncome, 7600 + 2400);
+    assert.equal(multiActive.tds, 1000);
+
+    const headOff = extractIndividualSummaryFromRegularContext('individual|2026-2027|sro-multi', {
+      ...multiCtx,
+      assessment: { ...(multiCtx['assessment'] as Record<string, unknown>), heads: [] },
+    });
+    assert.equal(headOff.heads.employment, 0);
+    assert.equal(headOff.exemptIncome, 2400, 'unchecked employment drops its reduced-rate exemption while keeping general exempt=Yes');
+    assert.equal(headOff.tds, 0);
+
+    const taxOff = extractIndividualSummaryFromRegularContext('individual|2026-2027|sro-multi', {
+      ...multiCtx,
+      assessment: { ...(multiCtx['assessment'] as Record<string, unknown>), taxable: 'No' },
+    });
+    assert.equal(taxOff.heads.employment, 0);
+    assert.equal(taxOff.exemptIncome, 2400);
+
+    // 3. Revision lifecycle from immutable original (97,000 / 7,600, gross tax 1,200, TDS 400 -> settled 800) to (112,000 / 9,000, gross tax 1,700, TDS 400 -> due 1,300 -> add 500)
+    const immutableSnap: Record<string, unknown> = {
+      assessment: { year: '2026-2027', taxpayerName: 'SRO Reviser', tin: '556677889900', resident: 'Resident', taxable: 'Yes', exempt: 'No', heads: ['employment'] },
+      entries: {
+        employment: [{ type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 400 }],
+      },
+      payment: { taxRegular: 1200 },
+    };
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({ version: 2, contexts: {} }),
+    });
+    const submittedOrig = {
+      key: 'individual-regular::556677889900::2026-2027::orig-sro',
+      context: 'individual-regular' as const,
+      entityId: '556677889900',
+      entityName: 'SRO Reviser',
+      assessmentYear: '2026-2027',
+      returnId: 'orig-sro',
+      currency: 'BDT' as const,
+      amountDue: 800,
+      settledAmount: 800,
+      method: 'Card' as const,
+      transactionId: 'SIM-PAY-SRO-1',
+      paymentOutcome: 'success' as const,
+      paymentAtIso: '2026-12-30T08:00:00.000Z',
+      settledAmountFingerprint: 'BDT:800.00',
+      submissionStatus: 'submitted' as const,
+      submissionRef: 'SIM-SUB-SRO-1',
+      submittedAtIso: '2026-12-30T08:05:00.000Z',
+      immutableOriginalSnapshot: immutableSnap,
+      attempts: [],
+      updatedAtIso: '2026-12-30T08:05:00.000Z',
+    };
+    const created = createLinkedRevisionDraftFromSubmittedOriginal(
+      storage,
+      submittedOrig,
+      undefined,
+      new Date('2026-12-30T09:00:00.000Z'),
+    );
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    assert.equal(created.draft.original.heads.employment, 97000);
+    assert.equal(created.draft.original.exemptIncome, 7600);
+    assert.equal(created.draft.amendedHeads.employment, 97000);
+    assert.equal(created.draft.amendedExemptIncome, 7600);
+
+    // Mutate rvr-* copy to 112,000 taxable / 9,000 exempt, taxRegular 1,700 (no timestamp bump to prove sync never skips!)
+    const regStore = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY)!);
+    const revCtx = regStore.contexts[created.draft.revisionContextKey!];
+    revCtx.entries.employment[0].taxableIncome = 112000;
+    revCtx.entries.employment[0].exemptIncome = 9000;
+    revCtx.payment.taxRegular = 1700;
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(regStore));
+
+    const refreshed = refreshLinkedRevisionFromCopy(
+      storage,
+      { ...created.draft, reason: 'Corrected SRO reduced-rate salary & exemption' },
+      new Date('2026-12-30T09:05:00.000Z'),
+    );
+    assert.equal(refreshed.ok, true);
+    if (!refreshed.ok) return;
+
+    assert.equal(refreshed.draft.original.heads.employment, 97000, 'original remains immutable');
+    assert.equal(refreshed.draft.original.exemptIncome, 7600, 'original exempt remains immutable');
+    assert.equal(refreshed.draft.amendedHeads.employment, 112000);
+    assert.equal(refreshed.draft.amendedExemptIncome, 9000);
+
+    // Also prove applyAuthoritativeSummaryToLinkedDraft overrides any tampered summary object cleanly
+    const tamperedDraft = { ...refreshed.draft, amendedHeads: { ...refreshed.draft.amendedHeads, employment: 999999 }, amendedExemptIncome: 1 };
+    const liveSummary = extractIndividualSummaryFromRegularContext(created.draft.revisionContextKey!, revCtx);
+    const healed = applyAuthoritativeSummaryToLinkedDraft(tamperedDraft, liveSummary);
+    assert.equal(healed.amendedHeads.employment, 112000);
+    assert.equal(healed.amendedExemptIncome, 9000);
+
+    const diff = computeRevisionDiff(healed);
+    assert.equal(diff.totalIncomeBefore, 97000);
+    assert.equal(diff.totalIncomeAfter, 112000);
+    assert.equal(diff.totalIncomeDelta, 15000);
+    assert.equal(diff.exemptIncomeBefore, 7600);
+    assert.equal(diff.exemptIncomeAfter, 9000);
+    assert.equal(diff.exemptIncomeDelta, 1400);
+
+    const pay = extractRev10TaxPaymentSummary(created.draft.revisionContextKey!, revCtx);
+    assert.equal(pay.netPayable, 1300);
+    assert.equal(computeRevisionAdditionalPayable(800, pay.netPayable!).additionalDue, 500);
+  });
+
+  it('keeps taxable vs exempt separate across all 5 reduced-rate income heads regardless of assessment.exempt toggle', () => {
+    const all5Ctx: Record<string, unknown> = {
+      assessment: {
+        year: '2026-2027',
+        taxpayerName: 'All 5 Reduced Heads',
+        tin: '778899001122',
+        taxable: 'Yes',
+        exempt: 'No',
+        heads: ['employment', 'business', 'capitalGain', 'financialAssets', 'otherSources'],
+      },
+      entries: {
+        employment: [{ type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 400 }],
+        business: [{ businessCategory: 'Income Subject to Reduced Tax Rate', turnover: 1000, costOfGoodsSold: 400, exemptIncome: 100, tds: 50 }],
+        capitalGain: [{ type: 'Gain subject to reduced tax rate', saleProceeds: 5000, acquisitionCost: 2000, exemptIncome: 300, tds: 150 }],
+        financialAssets: [{ type: 'Income Subject to Reduced Tax Rate', grossAmountReceived: 1000, relatedExpenses: 150, exemptIncome: 100, tds: 80 }],
+        otherSources: [{ type: 'Income Subject to Reduced Tax Rate', grossAmountReceived: 2000, relatedExpenses: 500, exemptIncome: 250, tds: 70 }],
+        exempt: [{ type: 'Foreign Remittance', amount: 500 }],
+      },
+    };
+    const summaryNoExemptToggle = extractIndividualSummaryFromRegularContext('individual|2026-2027|all5-no', all5Ctx);
+    assert.equal(summaryNoExemptToggle.heads.employment, 97000);
+    assert.equal(summaryNoExemptToggle.heads.business, 500);
+    assert.equal(summaryNoExemptToggle.heads.capitalGain, 2700);
+    assert.equal(summaryNoExemptToggle.heads.financialAssets, 750);
+    assert.equal(summaryNoExemptToggle.heads.otherSources, 1250);
+    // 7,600 + 100 + 300 + 100 + 250 = 8,350 (entries.exempt=500 excluded when assessment.exempt === 'No')
+    assert.equal(summaryNoExemptToggle.exemptIncome, 8350);
+    assert.equal(summaryNoExemptToggle.tds, 750);
+
+    const summaryWithExemptToggle = extractIndividualSummaryFromRegularContext('individual|2026-2027|all5-yes', {
+      ...all5Ctx,
+      assessment: { ...(all5Ctx['assessment'] as Record<string, unknown>), exempt: 'Yes' },
+    });
+    assert.equal(summaryWithExemptToggle.heads.employment, 97000);
+    assert.equal(summaryWithExemptToggle.exemptIncome, 8350 + 500);
   });
 });
 

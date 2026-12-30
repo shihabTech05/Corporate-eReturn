@@ -1836,7 +1836,7 @@ try {
   assert.equal(await indRegPage.locator('#r-entries-foreign-0-foreignIncome').inputValue(), '5000', 'Foreign Income readonly field mirrors grossForeignIncome = 5000');
   await indRegPage.locator('input[data-rbind="entries.foreign.0.foreignTaxPaid"]').fill('800');
   assert.equal(await indRegPage.locator('#r-entries-foreign-0-foreignIncome').inputValue(), '5000', 'Foreign Income readonly field remains 5000 when foreignTaxPaid changes to 800');
-  assert.equal(await indRegPage.locator('[data-r-exempt-total]').innerText(), '850', 'Tax-exempt income subtotal displays 850 separately');
+  assert.equal(await indRegPage.locator('[data-r-exempt-total]').innerText(), '1,050', 'Tax-exempt income subtotal displays 1,050 separately (850 general exempt + 100 reduced-rate business + 100 reduced-rate financial)');
   assert.notEqual(
     await indRegPage.locator('[data-r-taxable-total]').innerText(),
     await indRegPage.locator('[data-r-declared-total]').innerText(),
@@ -1980,7 +1980,7 @@ try {
   assert.match(returnGridText, /Total amount of expense and tax[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered total expense and tax');
   assert.match(returnGridText, /Records entered[\s\S]*1/, 'Return View reflects entered asset record count');
   assert.match(returnGridText, /Previous-year net wealth[\s\S]*(900,000|9,00,000|900000)/, 'Return View reflects previous-year net wealth');
-  assert.match(returnGridText, /Tax-exempt income subtotal[\s\S]*850/, 'Return View distinguishes Tax-exempt income subtotal');
+  assert.match(returnGridText, /Tax-exempt income subtotal[\s\S]*1,050/, 'Return View distinguishes Tax-exempt income subtotal');
   assert.equal(/Statement of International Transactions/i.test(returnGridText), false, 'Individual Return View never shows corporate SIT summary');
   await indRegPage.locator('[data-act="r-confirm-local"]').click();
   await indRegPage.waitForTimeout(80);
@@ -2403,11 +2403,16 @@ try {
   assert.equal(await revPage.locator('section[aria-labelledby="ind-local-regular-heading"]').count(), 0, 'unsubmitted local regular drafts must not seed new revisions');
   assert.equal(await revPage.getByRole('button', { name: /Use summary-only instead/i }).count(), 0, 'manual summary-only creation loophole must be removed for new revisions');
 
-  // Legacy summary-only draft stays recoverable, clearly labeled, resumable, and deletable
+  // Legacy summary-only draft stays recoverable, clearly labeled, resumable (editable for recovery), and deletable
   const savedSectionInit = revPage.locator('section[aria-labelledby="ind-saved-drafts-heading"]');
   assert.match(await savedSectionInit.innerText(), /Legacy summary-only \(recovery — not submitted\)/i, 'legacy summary-only draft clearly labeled for recovery');
   await savedSectionInit.locator('.list-group-item').filter({ hasText: 'LEGACY-SUM-REF-01' }).getByRole('button', { name: /^Resume$/i }).click();
   await revPage.locator('[data-er-legacy-summary-only-notice]').waitFor();
+  assert.equal(
+    await revPage.locator('input[aria-label="Income from Employment revised amount"]').evaluate((el) => el.readOnly),
+    false,
+    'legacy summary-only recovery draft keeps Step 2 summary inputs editable',
+  );
   await revPage.getByRole('button', { name: /^Cancel$/i }).click();
   await savedSectionInit.locator('.list-group-item').filter({ hasText: 'LEGACY-SUM-REF-01' }).getByRole('button', { name: /^Delete$/i }).click();
   await revPage.getByRole('button', { name: /Delete Draft/i }).click();
@@ -2440,20 +2445,42 @@ try {
     'loss-capable business head preserves legitimate negative loss in revision editor',
   );
 
+  // Single authoritative source: linked revision summary inputs & drawer input are strictly readOnly (only Reason is editable on Step 2)
+  assert.equal(await revPage.locator('input[aria-label="Income from Employment revised amount"]').evaluate((el) => el.readOnly), true, 'linked copy locks Employment summary input readonly');
+  assert.equal(await revPage.locator('input[aria-label="Income from Rent revised amount"]').evaluate((el) => el.readOnly), true, 'linked copy locks Rent summary input readonly');
+  assert.equal(await revPage.locator('#ind-am-exempt').evaluate((el) => el.readOnly), true, 'linked copy locks Tax-Exempt summary input readonly');
+  assert.equal(await revPage.locator('#ind-am-tds').evaluate((el) => el.readOnly), true, 'linked copy locks TDS summary input readonly');
+  assert.equal(await revPage.locator('#ind-rev-reason').evaluate((el) => el.readOnly), false, 'Reason for Revision remains editable on Step 2');
+  await revPage.getByRole('button', { name: 'Income from Employment', exact: true }).click();
+  await revPage.locator('#ind-drawer-head-amount').waitFor();
+  assert.equal(await revPage.locator('#ind-drawer-head-amount').evaluate((el) => el.readOnly), true, 'head detail drawer input is readonly on linked revision copy');
+  assert.equal(await revPage.getByRole('button', { name: /Reset to original/i }).count(), 0, 'linked copy drawer removes direct Reset to original button');
+  await revPage.locator('er-detail-drawer').getByRole('button', { name: /^Done$/i }).click();
+
   // Empty reason blocks Review Before / After
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await revPage.locator('#ind-rev-reason.is-invalid').waitFor();
 
-  // Enter reason and edit separate draft (+50000 employment, -20000 rent)
+  // Enter reason, then amend inside the linked rvr-* full copy (+50,000 employment, -20,000 rent)
   await revPage.locator('#ind-rev-reason').fill('Corrected employment allowance and rental deduction');
-  await revPage.locator('input[aria-label="Income from Employment revised amount"]').fill('650000');
-  await revPage.locator('input[aria-label="Income from Rent revised amount"]').fill('130000');
-  await revPage.waitForTimeout(80);
+  await revPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await revPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await revPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await revPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  await revPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('650000');
+  await revPage.locator('[data-rbind="entries.employment.0.basicSalary"]').dispatchEvent('change');
+  await revPage.locator('[data-act="r-income"][data-id="rent"]').click();
+  await revPage.locator('[data-rbind="entries.rent.0.residentialRentReceived"]').fill('130000');
+  await revPage.locator('[data-rbind="entries.rent.0.residentialRentReceived"]').dispatchEvent('change');
+  await revPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  await revPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await revPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
+  await revPage.locator('#ind-rev-reason').waitFor();
   const editTableText = await revPage.locator('table').first().innerText();
-  assert.match(editTableText, /\+50,000/, 'live signed positive delta shown');
-  assert.match(editTableText, /\(20,000\)|-20,000/, 'live signed negative delta shown');
+  assert.match(editTableText, /\+50,000/, 'live signed positive delta shown from linked copy');
+  assert.match(editTableText, /\(20,000\)|-20,000/, 'live signed negative delta shown from linked copy');
 
-  // Save draft, reload (origKey auto-resumes saved revision draft directly into edit), and verify persistence
+  // Save draft, reload (?revision= auto-resumes saved revision draft directly into edit), and verify persistence
   await revPage.getByRole('button', { name: /Save Draft/i }).click();
   await revPage.waitForTimeout(80);
   await revPage.reload();
@@ -2500,10 +2527,20 @@ try {
   assert.equal(revPrintCheck.summaryVisible, true, 'print media keeps Before/After summary table visible');
   await revPage.emulateMedia({ media: 'screen' });
 
-  // Verify re-editing a confirmed draft resets status to draft upon review
+  // Verify re-editing the linked full revision copy resets review-confirmed status back to draft upon review
   await revPage.getByRole('button', { name: /Edit Draft/i }).click();
   await revPage.locator('#ind-rev-reason').waitFor();
-  await revPage.locator('input[aria-label="Income from Employment revised amount"]').fill('660000');
+  await revPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await revPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await revPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await revPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  await revPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('660000');
+  await revPage.locator('[data-rbind="entries.employment.0.basicSalary"]').dispatchEvent('change');
+  await revPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  await revPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await revPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
+  await revPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(await revPage.locator('input[aria-label="Income from Employment revised amount"]').inputValue(), '660000', 're-editing linked copy syncs 660,000 cleanly');
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
   await revPage.getByRole('button', { name: /Edit Draft/i }).click();
@@ -4157,6 +4194,152 @@ try {
 
   assert.deepEqual(supErrors, [], 'No pageerrors across Suite 21 supplementary revised-return E2E checks');
   await supCtx.close();
+
+  // 22. Individual Reduced-Rate Salary (97,000 taxable / 7,600 exempt) -> Linked Revision -> 112,000 / 9,000 + Settlement Lifecycle
+  const sroCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const sroPage = await sroCtx.newPage();
+  const sroErrors = [];
+  sroPage.on('pageerror', (error) => sroErrors.push(error.message));
+
+  await sroPage.addInitScript(() => {
+    if (localStorage.getItem('__suite22_seeded') === '1') {
+      return;
+    }
+    localStorage.setItem('__suite22_seeded', '1');
+    const nowIso = new Date().toISOString();
+    localStorage.setItem('ereturn-account-session-v1', JSON.stringify({
+      version: 1,
+      accountType: 'individual',
+      taxpayerName: 'Tariq Mahmud',
+      taxpayerTin: '556677889900',
+      updatedAtIso: nowIso,
+    }));
+    const origKey = 'individual-regular::556677889900::2026-2027::orig-sro-01';
+    localStorage.setItem('ereturn-simulated-payment-v1', JSON.stringify({
+      version: 1,
+      records: {
+        [origKey]: {
+          key: origKey,
+          context: 'individual-regular',
+          entityId: '556677889900',
+          entityName: 'Tariq Mahmud',
+          assessmentYear: '2026-2027',
+          returnId: 'orig-sro-01',
+          currency: 'BDT',
+          amountDue: 800,
+          settledAmount: 800,
+          method: 'Card',
+          transactionId: 'SIM-PAY-SRO-ORIG',
+          paymentOutcome: 'success',
+          paymentAtIso: nowIso,
+          settledAmountFingerprint: 'BDT:800.00',
+          submissionStatus: 'submitted',
+          submissionRef: 'SIM-SUB-SRO-ORIG',
+          submittedAtIso: nowIso,
+          immutableOriginalSnapshot: {
+            assessment: {
+              year: '2026-2027',
+              taxpayerName: 'Tariq Mahmud',
+              tin: '556677889900',
+              resident: 'Resident',
+              taxable: 'Yes',
+              exempt: 'No',
+              heads: ['employment'],
+            },
+            entries: {
+              employment: [
+                {
+                  type: 'Salary Subject to Reduced Tax Rate',
+                  employerName: 'SRO Tech Ltd',
+                  taxableIncome: 97000,
+                  exemptIncome: 7600,
+                  tds: 400,
+                },
+              ],
+            },
+            payment: {
+              taxRegular: 1200,
+            },
+          },
+          attempts: [],
+          updatedAtIso: nowIso,
+        },
+      },
+    }));
+  });
+
+  await sroPage.goto(
+    base +
+      'revised-return?year=2026-2027&tin=556677889900&origKey=' +
+      encodeURIComponent('individual-regular::556677889900::2026-2027::orig-sro-01'),
+  );
+  await sroPage.locator('#ind-orig-head-employment').waitFor();
+  assert.equal(await sroPage.locator('#ind-orig-head-employment').inputValue(), '97000', 'Step 1 separates 97,000 taxable Employment without mixing 7,600 exempt');
+  assert.equal(await sroPage.locator('#ind-orig-exempt').inputValue(), '7600', 'Step 1 rolls 7,600 reduced-rate salary exemption into separate Tax-Exempt field');
+  assert.equal(await sroPage.locator('#ind-orig-tds').inputValue(), '400', 'Step 1 hydrates TDS = 400');
+
+  await sroPage.getByRole('button', { name: /Start Revision Draft/i }).click();
+  await sroPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(await sroPage.locator('input[aria-label="Income from Employment revised amount"]').inputValue(), '97000');
+  assert.equal(await sroPage.locator('#ind-am-exempt').inputValue(), '7600');
+  assert.equal(await sroPage.locator('input[aria-label="Income from Employment revised amount"]').evaluate((el) => el.readOnly), true);
+  assert.equal(await sroPage.locator('#ind-am-exempt').evaluate((el) => el.readOnly), true);
+
+  await sroPage.locator('#ind-rev-reason').fill('Updated SRO reduced-rate salary and exemption schedule.');
+  await sroPage.getByRole('button', { name: /Edit full revision copy/i }).click();
+  await sroPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
+  await sroPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
+  await sroPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  assert.equal(await sroPage.locator('[data-r-exempt-total]').innerText(), '7,600', 'Rev10 shows separate 7,600 exempt subtotal even when assessment.exempt=No');
+  assert.equal(await sroPage.locator('[data-r-taxable-total]').innerText(), '97,000', 'Rev10 shows 97,000 taxable subtotal');
+  assert.equal(await sroPage.locator('[data-r-declared-total]').innerText(), '1,04,600', 'Rev10 shows 1,04,600 total declared income');
+
+  await sroPage.locator('[data-rbind="entries.employment.0.taxableIncome"]').fill('112000');
+  await sroPage.locator('[data-rbind="entries.employment.0.taxableIncome"]').dispatchEvent('change');
+  await sroPage.locator('[data-rbind="entries.employment.0.exemptIncome"]').fill('9000');
+  await sroPage.locator('[data-rbind="entries.employment.0.exemptIncome"]').dispatchEvent('change');
+  await sroPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
+  await sroPage.locator('[data-rbind="payment.taxRegular"]').fill('1700');
+  await sroPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
+  await sroPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
+  assert.match(await sroPage.locator('.r-return-grid').innerText(), /Tax-exempt income subtotal[\s\S]*9,000/, 'Rev10 Return View shows 9,000 separate exempt subtotal');
+  await sroPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
+  await sroPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
+
+  await sroPage.locator('#ind-rev-reason').waitFor();
+  assert.equal(await sroPage.locator('input[aria-label="Income from Employment revised amount"]').inputValue(), '112000', 'Step 2 auto-syncs updated 112,000 taxable Employment');
+  assert.equal(await sroPage.locator('#ind-am-exempt').inputValue(), '9000', 'Step 2 auto-syncs updated 9,000 separate Exempt');
+  await sroPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await sroPage.locator('[data-er-rev-taxable-total-row]').waitFor();
+  assert.match(await sroPage.locator('[data-er-rev-taxable-total-row]').innerText(), /97,000.*1,12,000.*\+.*15,000/, 'Review shows 97,000 -> 1,12,000 (+15,000) taxable without mixing exempt');
+  assert.match(await sroPage.locator('[data-er-rev-exempt-total-row]').innerText(), /7,600.*9,000.*\+.*1,400/, 'Review shows 7,600 -> 9,000 (+1,400) exempt separately');
+  assert.match(await sroPage.locator('[data-er-rev-additional-due]').innerText(), /500/, 'Additional payable derives exact 500 (1,300 - 800)');
+
+  // Exercise Cancel -> Fail -> Success -> Submit locally, then verify immutable original untouched
+  await sroPage.locator('[data-er-rev-sim-payment-btn]').click();
+  const sroPayDlg = sroPage.locator('er-simulated-payment-dialog [role="dialog"]');
+  await sroPayDlg.waitFor();
+  await sroPayDlg.getByRole('button', { name: /Cancel Payment/i }).click();
+  await sroPage.locator('[data-er-rev-sim-payment-btn]').click();
+  await sroPayDlg.waitFor();
+  await sroPayDlg.getByRole('button', { name: /Simulate Failure/i }).click();
+  await sroPayDlg.getByRole('button', { name: /Simulate Payment Success/i }).click();
+  await sroPayDlg.getByRole('button', { name: /Submit Revised Return Locally/i }).click();
+  await sroPayDlg.getByRole('button', { name: /Close/i }).first().click();
+  await sroPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+
+  const finalCheck = await sroPage.evaluate(() => JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}'));
+  const origFinal = Object.values(finalCheck.records || {}).find((r) => r.returnId === 'orig-sro-01');
+  const revFinal = Object.values(finalCheck.records || {}).find((r) => r.context === 'individual-revised' && r.entityId === '556677889900');
+  assert.equal(origFinal?.submissionStatus, 'submitted');
+  assert.equal(origFinal?.settledAmount, 800);
+  assert.equal(origFinal?.immutableOriginalSnapshot?.entries?.employment?.[0]?.taxableIncome, 97000);
+  assert.equal(origFinal?.immutableOriginalSnapshot?.entries?.employment?.[0]?.exemptIncome, 7600);
+  assert.equal(revFinal?.submissionStatus, 'submitted');
+  assert.equal(revFinal?.settledAmount, 500);
+
+  assert.deepEqual(sroErrors, [], 'No pageerrors across Suite 22 reduced-rate salary revised-return E2E checks');
+  await sroCtx.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {

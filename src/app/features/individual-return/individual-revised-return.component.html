@@ -484,8 +484,8 @@
                 <span class="small">
                   <strong>{{ txt('Linked full revision copy:', 'সংযুক্ত পূর্ণ সংশোধনী কপি:') }}</strong>
                   {{ txt(
-                    'Original snapshot is locked. Edit full forms and Ledger in the separate copy, then refresh figures.',
-                    'মূল স্ন্যাপশট লক করা। আলাদা কপিতে পূর্ণ ফর্ম ও লেজার সম্পাদনা করে তথ্য হালনাগাদ করুন।'
+                    'Original snapshot is locked and summary figures below are read-only from the separate full revision copy. Edit incomes, exemptions, credits, and tax inside the linked copy, and edit Reason for Revision here.',
+                    'মূল স্ন্যাপশট লক করা এবং নিচের সারসংক্ষেপ ঘরগুলো আলাদা পূর্ণ সংশোধনী কপি থেকে স্বয়ংক্রিয়ভাবে আসে (শুধু পাঠযোগ্য)। আয়, অব্যাহতি, ক্রেডিট ও কর সংযুক্ত কপিতে সম্পাদনা করুন এবং সংশোধনের কারণ এখানে লিখুন।'
                   ) }}
                 </span>
                 <div class="d-flex flex-wrap gap-2">
@@ -577,7 +577,10 @@
                           type="number"
                           [attr.min]="isLossCapableHead(head.key) ? null : 0"
                           step="any"
+                          [readonly]="isLinkedFullRevisionDraft(draft)"
+                          [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                           class="form-control form-control-sm text-end er-tabular"
+                          [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                           [class.is-invalid]="!!errors()['amended_' + head.key]"
                           [attr.aria-label]="headLabel(head.key) + ' revised amount'"
                           [(ngModel)]="amendedHeads[head.key]"
@@ -650,7 +653,10 @@
                           type="number"
                           min="0"
                           step="any"
+                          [readonly]="isLinkedFullRevisionDraft(draft)"
+                          [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                           class="form-control form-control-sm text-end er-tabular"
+                          [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                           [class.is-invalid]="!!errors()['amended_' + sup.key]"
                           [attr.aria-label]="supplementaryLabel(sup.key) + ' revised amount'"
                           [(ngModel)]="amendedSupplementaryHeads[sup.key]"
@@ -724,7 +730,10 @@
                   type="number"
                   min="0"
                   step="any"
+                  [readonly]="isLinkedFullRevisionDraft(draft)"
+                  [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                   class="form-control text-end er-tabular"
+                  [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                   [class.is-invalid]="!!errors()['amended_exemptIncome']"
                   [(ngModel)]="amendedExemptIncome"
                   (ngModelChange)="markFormChanged()"
@@ -745,7 +754,10 @@
                   type="number"
                   min="0"
                   step="any"
+                  [readonly]="isLinkedFullRevisionDraft(draft)"
+                  [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                   class="form-control text-end er-tabular"
+                  [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                   [class.is-invalid]="!!errors()['amended_foreignTaxPaid']"
                   [(ngModel)]="amendedForeignTaxPaid"
                   (ngModelChange)="markFormChanged()"
@@ -766,7 +778,10 @@
                   type="number"
                   min="0"
                   step="any"
+                  [readonly]="isLinkedFullRevisionDraft(draft)"
+                  [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                   class="form-control text-end er-tabular"
+                  [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                   [class.is-invalid]="!!errors()['amended_sourceTaxTds']"
                   [(ngModel)]="amendedTds"
                   (ngModelChange)="markFormChanged()"
@@ -784,7 +799,10 @@
                   type="number"
                   min="0"
                   step="any"
+                  [readonly]="isLinkedFullRevisionDraft(draft)"
+                  [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                   class="form-control text-end er-tabular"
+                  [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                   [class.is-invalid]="!!errors()['amended_investmentRebateBase']"
                   [(ngModel)]="amendedRebate"
                   (ngModelChange)="markFormChanged()"
@@ -802,7 +820,10 @@
                   type="number"
                   min="0"
                   step="any"
+                  [readonly]="isLinkedFullRevisionDraft(draft)"
+                  [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                   class="form-control text-end er-tabular"
+                  [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                   [class.is-invalid]="!!errors()['amended_expenditureTotal']"
                   [(ngModel)]="amendedExpenditure"
                   (ngModelChange)="markFormChanged()"
@@ -819,7 +840,10 @@
                   id="ind-am-assets"
                   type="number"
                   step="any"
+                  [readonly]="isLinkedFullRevisionDraft(draft)"
+                  [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
                   class="form-control text-end er-tabular"
+                  [class.bg-light]="isLinkedFullRevisionDraft(draft)"
                   [class.is-invalid]="!!errors()['amended_netAssetsTotal']"
                   [(ngModel)]="amendedNetAssets"
                   (ngModelChange)="markFormChanged()"
@@ -1338,7 +1362,10 @@
             type="number"
             [attr.min]="isLossCapableHead(def.key) ? null : 0"
             step="any"
+            [readonly]="isLinkedFullRevisionDraft(draft)"
+            [attr.aria-readonly]="isLinkedFullRevisionDraft(draft) ? 'true' : null"
             class="form-control text-end er-tabular"
+            [class.bg-light]="isLinkedFullRevisionDraft(draft)"
             [class.is-invalid]="!!errors()['amended_' + def.key]"
             [(ngModel)]="amendedHeads[def.key]"
             (ngModelChange)="markFormChanged()"
@@ -1352,14 +1379,30 @@
             </div>
           }
           <div class="mt-3">
-            <button
-              type="button"
-              class="er-ws-action-btn"
-              (click)="resetHeadToOriginal(def.key)"
-            >
-              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-              <span>{{ txt('Reset to original', 'মূল মানে ফিরিয়ে আনুন') }}</span>
-            </button>
+            @if (isLinkedFullRevisionDraft(draft)) {
+              <div class="form-text small mb-2">
+                {{ txt(
+                  'Derived from the linked full revision copy. Edit this head inside the full copy to keep schedules and tax aligned.',
+                  'সংযুক্ত পূর্ণ সংশোধনী কপি থেকে প্রাপ্ত। ফর্ম ও করের সাথে সামঞ্জস্য রাখতে পূর্ণ কপিতে সম্পাদনা করুন।'
+                ) }}
+              </div>
+              <er-button
+                [label]="txt('Edit in full revision copy', 'পূর্ণ কপিতে সম্পাদনা করুন')"
+                icon="bi-box-arrow-up-right"
+                variant="secondary"
+                size="md"
+                (clicked)="openLinkedRevisionCopy()"
+              />
+            } @else {
+              <button
+                type="button"
+                class="er-ws-action-btn"
+                (click)="resetHeadToOriginal(def.key)"
+              >
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                <span>{{ txt('Reset to original', 'মূল মানে ফিরিয়ে আনুন') }}</span>
+              </button>
+            }
           </div>
         </div>
       </div>
