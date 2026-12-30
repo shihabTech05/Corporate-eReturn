@@ -881,7 +881,7 @@ test('Defect 2: failed storage writes roll back local confirmation, prior import
 
 test('Individual assessment, IT-10B, active heads, payment readiness, rent and agricultural loss', () => {
   const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-pri' });
-  rt.run(`regularState = freshRegular(); regularState.assessment.csr = 'Yes'; regularState.assessment.sit = 'Yes';`);
+  rt.run(`regularState = freshRegular(); regularState.assessment.csr = 'Yes'; regularState.assessment.sit = 'Yes'; regularState.assessment.taxable = 'Yes';`);
   assert.equal(rt.run<string>(`regularState.assessment.csr`), 'Yes');
   assert.equal(rt.run<string>(`regularState.assessment.sit`), 'Yes');
   assert.equal(rt.run<boolean>(`/CSR rebate claimed|SIT Declaration/.test(rAssessment())`), false);
@@ -923,12 +923,15 @@ test('Individual assessment, IT-10B, active heads, payment readiness, rent and a
   assert.equal(rt.run<number>(`rEnabledRebateEntries().reduce((n,row)=>n+rNum(row.allowableAmount),0)`), 0);
   assert.equal(rt.run<boolean>(`rReturnPage().includes('Not claimed in Assessment')`), true);
   assert.equal(rt.run<boolean>(`rValidateRebate().valid`), true);
+  assert.equal(rt.run<boolean>(`rValidatePayment().valid`), false);
   assert.equal(rt.run<boolean>(`rValidateAllStages().stages.find(x=>x.key==='payment').valid`), false);
   rt.run(`regularClick('r-confirm-local')`);
   assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
   rt.run(`regularState.payment.surcharge=10`);
+  assert.equal(rt.run<boolean>(`rValidatePayment().valid`), false);
   assert.equal(rt.run<boolean>(`rValidateAllStages().stages.find(x=>x.key==='payment').valid`), false);
   rt.run(`regularState.payment.grossTaxBeforeRebate=0`);
+  assert.equal(rt.run<boolean>(`rValidatePayment().valid`), true);
   assert.equal(rt.run<boolean>(`rValidateAllStages().stages.find(x=>x.key==='payment').valid`), true);
   assert.equal(rt.run<number>(`rAgriSaleIncome({salesProceed:300,costOfAcquisition:600,writtenDownValue:700})`), -400);
   // Itemized deductions, as well as an explicit override, affect the ownership share.
