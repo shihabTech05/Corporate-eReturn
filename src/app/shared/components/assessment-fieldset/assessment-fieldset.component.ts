@@ -18,7 +18,7 @@ import { HelpTipComponent } from '../help-tip/help-tip.component';
         [class.align-items-center]="!!helpText"
         [class.gap-1]="!!helpText"
       >
-        <span>{{ label }}@if (required) {<span class="text-danger ms-1" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span>}</span>
+        <span>{{ label }}@if (required) {<span class="text-danger text-nowrap" aria-hidden="true">&#8288;&nbsp;*</span><span class="visually-hidden"> (required)</span>}</span>
         @if (helpText) {
           <er-help-tip [text]="helpText" [ariaLabel]="helpAriaLabel || ('About ' + label)" />
         }

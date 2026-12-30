@@ -760,7 +760,7 @@ try {
   assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 8);
   for (const [step, heading] of rev10Journey) {
     await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
-    await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
+    await handoffPage.getByRole('heading', { name: heading, exact: true }).first().waitFor();
   }
   await handoffPage.locator('[data-act="r-step"][data-id="ledger"]').click();
   assert.equal(await handoffPage.locator('.ledger-table').count(), 1, 'Consolidated read-only Ledger table must render');
@@ -1951,9 +1951,12 @@ try {
   assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'negative payment blocks advancing to Return View');
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('12000');
   await indRegPage.locator('[data-act="r-next"]').first().click();
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('.ledger-table').waitFor();
+  await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(100);
 
-  // Stage 7 (Return View): readiness panel shows 6 / 6 passed, reflects all stages (3-state IT-10B, TIN, Rebate, Expenditure, Assets), and allows Confirm local review
+  // Stage 8 (Return View): readiness panel shows 6 / 6 passed, reflects all stages (3-state IT-10B, TIN, Rebate, Expenditure, Assets), and allows Confirm local review
   await indRegPage.locator('.r-readiness-card').waitFor();
   assert.match(await indRegPage.locator('.r-readiness-card').innerText(), /6\s*\/\s*6\s*passed/i, 'all 6 stages pass in readiness panel');
   const returnGridText = await indRegPage.locator('.r-return-grid').innerText();
@@ -2230,7 +2233,9 @@ try {
   await revPage.getByRole('button', { name: /Start Revision Draft/i }).click();
   await revPage.locator('#ind-orig-head-employment.is-invalid').waitFor();
 
-  // Valid original submission creates separate copy (and loss-capable head accepts legitimate negative business loss)
+  // Valid original submission creates separate summary-only copy after detaching prefilled local draft
+  // (and loss-capable head accepts legitimate negative business loss)
+  await revPage.getByRole('button', { name: /Use summary-only instead/i }).click();
   await revPage.locator('#ind-orig-head-employment').fill('600000');
   await revPage.locator('#ind-orig-head-rent').fill('150000');
   await revPage.locator('#ind-orig-head-business').fill('-25000');
