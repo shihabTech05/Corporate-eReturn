@@ -4,27 +4,22 @@
       <div class="er-is-workspace">
         <!-- Unified Statement Toolbar -->
         <er-statement-toolbar
+          heading="Income statement"
           ariaLabel="Income statement view mode"
           [viewMode]="viewMode()"
-          [allExpanded]="allBlocksExpanded()"
           (summarySelected)="setSummaryView()"
           (extendedSelected)="setExtendedView()"
-          (expandAllClicked)="expandAllBlocks()"
-          (collapseAllClicked)="setSummaryView()"
         >
-          <er-button
-            toolbar-left-extra
-            label="Configure Terminology"
-            icon="bi-sliders"
-            variant="secondary"
-            size="md"
-            (clicked)="openTerminologyDrawer()"
-          />
-          <er-status-badge
-            toolbar-status
-            [label]="'Profit After Tax: ' + (totals.profitAfterTax.current | bdCurrency)"
-            [variant]="totals.profitAfterTax.current < 0 ? 'warning' : 'success'"
-          />
+          <button
+            toolbar-actions
+            type="button"
+            class="er-icon-tool-btn"
+            aria-label="Configure terminology"
+            title="Configure terminology"
+            (click)="openTerminologyDrawer()"
+          >
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+          </button>
         </er-statement-toolbar>
 
         @if (!biz.hasSuppliedFinancialDataset && !isState.hasAnyNonZeroValues()) {
@@ -32,8 +27,7 @@
             <er-validation-message
               mode="banner"
               variant="info"
-              title="Blank Income Statement workspace for this entity"
-              message="No supplied Income Statement dataset exists for this business. Enter amounts directly or use Manage Fields in any block to add line items in local UI state."
+              message="No supplied dataset. Enter amounts or use Manage Fields in any block."
               actionLabel="Switch Business"
               (actionClicked)="manageBusinessRequested.emit()"
             />
@@ -399,13 +393,6 @@
             }
           </div>
         </section>
-
-        <!-- Unified Statement Metadata & Save Draft Bar -->
-        <er-statement-footer
-          [lastSavedAt]="data.lastSavedAt"
-          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
-          (saveClicked)="saveDraft()"
-        />
       </div>
 
       <!-- Manage Fields Modal -->

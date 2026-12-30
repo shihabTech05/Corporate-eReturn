@@ -4,20 +4,12 @@
       <div class="er-cf-workspace">
         <!-- Unified Statement Toolbar -->
         <er-statement-toolbar
+          heading="Cash flow statement"
           ariaLabel="Cash flow view mode"
           [viewMode]="viewMode()"
-          [allExpanded]="allGroupsExpanded()"
           (summarySelected)="setSummaryView()"
           (extendedSelected)="setExtendedView()"
-          (expandAllClicked)="expandAllGroups()"
-          (collapseAllClicked)="collapseAllGroups()"
-        >
-          <er-status-badge
-            toolbar-status
-            [label]="'Closing Cash (G): ' + (totals.closingCashG.current | bdCurrency)"
-            [variant]="totals.closingCashG.current < 0 ? 'warning' : 'success'"
-          />
-        </er-statement-toolbar>
+        />
 
         @if (bsCashReconciliation(); as cashRec) {
           @if (!cashRec.isCurrentMatched || !cashRec.isPriorMatched) {
@@ -25,29 +17,14 @@
               <er-validation-message
                 mode="banner"
                 variant="warning"
-                title="Closing cash differs from Balance Sheet cash"
+                title="Closing cash differs from Balance Sheet"
                 [message]="
-                  'Cash Flow Closing (G) is ' +
+                  'Cash Flow (G) ' +
                   (totals.closingCashG.current | bdCurrency) +
-                  ' vs Balance Sheet Bank + Cash in hand ' +
+                  ' vs Balance Sheet ' +
                   (cashRec.bsCurrent | bdCurrency) +
-                  ' (difference: ' +
+                  ' (diff ' +
                   (cashRec.currentDiff | bdCurrency) +
-                  ').'
-                "
-              />
-            </div>
-          } @else {
-            <div class="mb-3">
-              <er-validation-message
-                mode="banner"
-                variant="success"
-                title="Cash reconciled with Balance Sheet"
-                [message]="
-                  'Closing cash (G) matches Balance Sheet Cash at bank + Cash in hand (' +
-                  (cashRec.bsCurrent | bdCurrency) +
-                  ' / ' +
-                  (cashRec.bsPrior | bdCurrency) +
                   ').'
                 "
               />
@@ -60,8 +37,7 @@
             <er-validation-message
               mode="banner"
               variant="info"
-              title="Blank Cash Flow workspace for this entity"
-              message="No supplied Cash Flow dataset exists for this business. Expand any section and use Manage Fields or direct aggregate inputs to populate figures in local UI state."
+              message="No supplied dataset. Expand any section to add items or enter totals."
               actionLabel="Switch Business"
               (actionClicked)="manageBusinessRequested.emit()"
             />
@@ -147,13 +123,6 @@
             </div>
           </div>
         </section>
-
-        <!-- Unified Statement Metadata & Save Draft Bar -->
-        <er-statement-footer
-          [lastSavedAt]="data.lastSavedAt"
-          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
-          (saveClicked)="saveDraft()"
-        />
       </div>
 
       <!-- Reusable Group Accordion Template -->
@@ -454,7 +423,7 @@
                 <div class="er-aggregate-panel p-3">
                   <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
                     <div class="small text-secondary">
-                      Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Cash Flow screenshot. Adjust the totals below or use <strong>Manage Fields</strong> to add individual cash flow items.
+                      Section totals for <strong>{{ group.title }}</strong>. Edit totals below or use <strong>Manage Fields</strong> to add items.
                     </div>
                     <er-button
                       label="Add Line Items"

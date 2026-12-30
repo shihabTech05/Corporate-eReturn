@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { AuditedAccountsNoteRegistryService } from '../../audited-accounts/audited-accounts-note-registry.service';
@@ -39,7 +38,6 @@ import {
     EmptyStateComponent,
     ManageNotesModalComponent,
     NoteEditorModalComponent,
-    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './notes-view.component.html',

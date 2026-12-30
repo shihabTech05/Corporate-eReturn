@@ -5,7 +5,6 @@ import { formatBdCurrency, NoteAssignment, parseCurrencyInput } from '../../../c
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
 import {
   StatementToolbarComponent,
   StatementViewMode,
@@ -42,7 +41,6 @@ import {
     ConfirmDialogComponent,
     EmptyStateComponent,
     StatementBreakdownModalComponent,
-    StatementFooterComponent,
     StatementManageFieldsModalComponent,
     StatementToolbarComponent,
     StatusBadgeComponent,

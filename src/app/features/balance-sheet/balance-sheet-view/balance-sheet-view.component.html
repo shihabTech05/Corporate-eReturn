@@ -4,52 +4,44 @@
       <div class="er-bs-workspace">
         <!-- Unified Statement Toolbar -->
         <er-statement-toolbar
+          heading="Balance sheet"
           ariaLabel="Balance sheet view mode"
           [viewMode]="viewMode()"
-          [allExpanded]="allGroupsExpanded()"
           (summarySelected)="setSummaryView()"
           (extendedSelected)="setExtendedView()"
-          (expandAllClicked)="expandAllGroups()"
-          (collapseAllClicked)="setSummaryView()"
         >
-          <er-status-badge
-            toolbar-status
-            [label]="totals.currentReconciliation.isBalanced ? 'Balanced (' + data.currentPeriodLabel + ')' : 'Reconciliation Required'"
-            [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
-          />
-          <er-button
+          <button
             toolbar-actions
-            label="Reconciliation Details"
-            icon="bi-scale"
-            variant="secondary"
-            size="md"
-            (clicked)="reconcileDrawerOpen.set(true)"
-          />
+            type="button"
+            class="er-icon-tool-btn"
+            [class.is-warning]="!totals.currentReconciliation.isBalanced"
+            aria-label="Compare both periods"
+            title="Compare both periods"
+            (click)="reconcileDrawerOpen.set(true)"
+          >
+            <i class="bi bi-layout-split" aria-hidden="true"></i>
+          </button>
         </er-statement-toolbar>
 
-        <!-- Live Balance Sheet Reconciliation Status Banner (Edge Case 3) -->
-        <div class="mb-3">
-          <er-validation-message
-            mode="banner"
-            [variant]="totals.currentReconciliation.isBalanced ? 'success' : 'warning'"
-            [title]="
-              totals.currentReconciliation.isBalanced
-                ? 'Balance Sheet Reconciled (' + data.currentPeriodLabel + ')'
-                : 'Balance Sheet Mismatch (' + data.currentPeriodLabel + ')'
-            "
-            [message]="totals.currentReconciliation.message"
-            actionLabel="Compare Both Periods"
-            (actionClicked)="reconcileDrawerOpen.set(true)"
-          />
-        </div>
+        @if (!totals.currentReconciliation.isBalanced) {
+          <div class="mb-3">
+            <er-validation-message
+              mode="banner"
+              variant="warning"
+              [title]="'Balance Sheet mismatch (' + data.currentPeriodLabel + ')'"
+              [message]="totals.currentReconciliation.message"
+              actionLabel="Compare"
+              (actionClicked)="reconcileDrawerOpen.set(true)"
+            />
+          </div>
+        }
 
         @if (!biz.hasSuppliedFinancialDataset && !bsState.hasAnyLineItems()) {
           <div class="mb-3">
             <er-validation-message
               mode="banner"
               variant="info"
-              title="Blank Balance Sheet workspace for this entity"
-              message="No supplied Balance Sheet dataset exists for this business. Use Manage Fields in any group below to add account heads and enter figures in local UI state."
+              message="No supplied dataset. Use Manage Fields in any group to add items."
               actionLabel="Switch Business"
               (actionClicked)="manageBusinessRequested.emit()"
             />
@@ -378,7 +370,7 @@
                       <div class="er-aggregate-panel p-3">
                         <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
                           <div class="small text-secondary">
-                            Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Balance Sheet screenshots. You can adjust the section totals directly below or use <strong>Manage Fields</strong> to itemize individual account heads.
+                            Section totals for <strong>{{ group.title }}</strong>. Edit totals below or use <strong>Manage Fields</strong> to itemize.
                           </div>
                           <er-button
                             label="Add Account Heads"
@@ -764,7 +756,7 @@
                       <div class="er-aggregate-panel p-3">
                         <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-3">
                           <div class="small text-secondary">
-                            Only section totals are visible for <strong>{{ group.title }}</strong> in the supplied Balance Sheet screenshots. Adjust section totals below or use <strong>Manage Fields</strong> to itemize account heads.
+                            Section totals for <strong>{{ group.title }}</strong>. Edit totals below or use <strong>Manage Fields</strong> to itemize.
                           </div>
                           <er-button
                             label="Add Account Heads"
@@ -846,13 +838,6 @@
             </div>
           </div>
         </section>
-
-        <!-- Unified Statement Metadata & Save Draft Bar -->
-        <er-statement-footer
-          [lastSavedAt]="data.lastSavedAt"
-          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
-          (saveClicked)="saveDraft()"
-        />
       </div>
 
       <!-- Manage Fields Modal ("4. Balance Sheet-Manage Field.png") -->

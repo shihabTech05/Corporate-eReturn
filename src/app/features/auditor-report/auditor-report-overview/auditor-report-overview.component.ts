@@ -6,7 +6,6 @@ import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slic
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { AuditorReportStateService } from '../auditor-report-state.service';
@@ -22,7 +21,6 @@ import { ReportContentRendererComponent } from '../report-content-renderer.compo
     DetailDrawerComponent,
     EmptyStateComponent,
     ReportContentRendererComponent,
-    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './auditor-report-overview.component.html',

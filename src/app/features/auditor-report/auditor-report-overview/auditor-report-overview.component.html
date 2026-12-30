@@ -14,34 +14,25 @@
   @let report = reportState.activeReport();
   @let supplied = reportState.activeSuppliedReport();
 
-  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-    <div>
-      <button
-        type="button"
-        class="btn btn-link px-0 py-0 text-decoration-none text-secondary d-none d-md-inline-flex align-items-center gap-1 mb-1"
-        (click)="goToTaxAssessment()"
-      >
-        <i class="bi bi-arrow-left" aria-hidden="true"></i>
-        <span>Tax assessment</span>
-      </button>
-      <h1 class="fw-semibold mb-1 text-dark">Auditor's report</h1>
-      <p class="small text-secondary mb-0">Review report content and auditor details</p>
-    </div>
+  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="er-stmt-page-title mb-0">Auditor's report</h1>
 
     @if (report?.hasReport) {
-      <div class="d-flex flex-wrap align-items-center gap-2 pt-md-3">
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
+          class="er-icon-tool-btn"
+          aria-label="Attach report"
+          title="Attach report"
+          (click)="editRequested.emit()"
+        >
+          <i class="bi bi-paperclip" aria-hidden="true"></i>
+        </button>
         <er-button
-          label="Attach report"
-          icon="bi-paperclip"
-          variant="secondary"
-          size="md"
-          (clicked)="editRequested.emit()"
-        />
-        <er-button
-          label="Edit report"
+          label="Edit"
           icon="bi-pencil"
           variant="primary"
-          size="xl"
+          size="md"
           (clicked)="editRequested.emit()"
         />
       </div>
@@ -54,12 +45,12 @@
         <div
           class="er-section-bar er-ar-overview-header d-flex flex-wrap align-items-center justify-content-between gap-2"
         >
-          <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+          <div class="d-flex align-items-center gap-2 min-w-0">
             <h2 id="er-ar-overview-title" class="h6 fw-semibold mb-0 text-dark">
-              Audited Report for {{ formattedReportDate() }}
+              Audited Report · {{ formattedReportDate() }}
             </h2>
             @if (report.isDraft) {
-              <er-status-badge label="Draft (Local)" variant="warning" />
+              <span class="small text-secondary">· Draft</span>
             }
           </div>
         </div>
@@ -125,11 +116,11 @@
         <h2 id="er-ar-empty-title" class="h5 fw-semibold text-dark mb-2">
           Create audit report to get started
         </h2>
-        <p class="small text-secondary mx-auto mb-4 er-maxw-480">
+        <p class="small text-secondary mx-auto mb-4 er-maxw-460">
           @if (supplied) {
-            Start a new independent auditor’s report for {{ biz.name }}, or preview the supplied illustrative report before deciding whether to adopt it.
+            Create an auditor’s report for {{ biz.name }}, or preview the supplied report first.
           } @else {
-            Start a new independent auditor’s report for {{ biz.name }}. Your narrative sections and signatory details will appear here after saving.
+            Create an auditor’s report for {{ biz.name }}.
           }
         </p>
 

@@ -4,29 +4,22 @@
       <div class="er-eq-workspace">
         <!-- Unified Statement Toolbar -->
         <er-statement-toolbar
+          heading="Changes in equity"
           ariaLabel="Changes in equity view mode"
           [viewMode]="viewMode()"
-          [allExpanded]="allPeriodsExpanded()"
-          expandLabel="Expand All Periods"
-          collapseLabel="Collapse All Periods"
           (summarySelected)="setSummaryView()"
           (extendedSelected)="setExtendedView()"
-          (expandAllClicked)="expandAllPeriods()"
-          (collapseAllClicked)="collapseAllPeriods()"
         >
-          <er-status-badge
-            toolbar-status
-            [label]="'Closing Equity: ' + (totals.currentGrandTotal | bdCurrency)"
-            [variant]="totals.currentGrandTotal < 0 ? 'warning' : 'success'"
-          />
-          <er-button
+          <button
             toolbar-actions
-            label="Manage Columns"
-            icon="bi-layout-three-columns"
-            variant="secondary"
-            size="md"
-            (clicked)="manageColumnsOpen.set(true)"
-          />
+            type="button"
+            class="er-icon-tool-btn"
+            aria-label="Manage columns"
+            title="Manage columns"
+            (click)="manageColumnsOpen.set(true)"
+          >
+            <i class="bi bi-layout-three-columns" aria-hidden="true"></i>
+          </button>
         </er-statement-toolbar>
 
         @if (!biz.hasSuppliedFinancialDataset && totals.currentGrandTotal === 0 && totals.priorGrandTotal === 0) {
@@ -34,8 +27,7 @@
             <er-validation-message
               mode="banner"
               variant="info"
-              title="Blank Changes in Equity workspace for this entity"
-              message="No supplied Changes in Equity dataset exists for this business. Use Manage Columns or Manage Fields to customize the schedule and enter balances in local UI state."
+              message="No supplied dataset. Use Manage Columns or Manage Fields to enter balances."
               actionLabel="Switch Business"
               (actionClicked)="manageBusinessRequested.emit()"
             />
@@ -48,12 +40,7 @@
           <div class="er-stmt-head-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
               <h2 id="er-eq-heading" class="h6 fw-semibold mb-0 text-dark">Changes in Equity</h2>
-              <er-status-badge
-                class="d-none d-md-inline-flex"
-                [label]="data.columns.length + ' Columns'"
-                variant="neutral"
-              />
-              <span class="d-md-none small text-muted">{{ data.columns.length }} cols</span>
+              <span class="small text-muted">{{ data.columns.length }} columns</span>
             </div>
 
             @if (currentYearExpanded()) {
@@ -512,13 +499,6 @@
             </div>
           </div>
         </section>
-
-        <!-- Unified Statement Metadata & Save Draft Bar -->
-        <er-statement-footer
-          [lastSavedAt]="data.lastSavedAt"
-          [defaultLabel]="biz.hasSuppliedFinancialDataset ? 'Illustrative demo data · Saved locally' : 'Local browser draft'"
-          (saveClicked)="saveDraft()"
-        />
       </div>
 
       <!-- Manage Columns Modal ("7. Changes in Equity - Manage Column.png") -->

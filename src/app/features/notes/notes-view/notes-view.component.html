@@ -1,12 +1,15 @@
 @if (businessState.selectedBusiness(); as biz) {
   <div class="er-notes-workspace" [class.is-mobile-detail]="mobilePane() === 'detail'">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="er-stmt-page-title mb-0">Notes</h1>
+    </div>
+
     @if (!biz.hasSuppliedFinancialDataset && noteRegistry.unifiedNoteTree().length === 0) {
       <div class="mb-3">
         <er-validation-message
           mode="banner"
           variant="info"
-          title="Blank Notes workspace for this entity"
-          message="No supplied disclosure notes exist for this business. Click + Add Note to create disclosure notes or assign note references inside Balance Sheet, Income Statement, or Cash Flow."
+          message="No notes yet. Click Add Note to create disclosure notes."
           actionLabel="Switch Business"
           (actionClicked)="manageBusinessRequested.emit()"
         />
@@ -85,10 +88,7 @@
               <h2 id="er-notes-desc-title" class="h6 fw-semibold mb-0 text-dark d-none d-md-block">Notes Description</h2>
             </div>
             @if (selectedNote(); as note) {
-              <er-status-badge
-                [label]="note.sourceLabel"
-                [variant]="getSourceBadgeVariant(note.source)"
-              />
+              <span class="small text-secondary">{{ note.sourceLabel }}</span>
             }
           </div>
 
@@ -531,7 +531,7 @@
     [title]="selectedNote()?.source === 'standalone' ? 'Delete disclosure note?' : 'Unlink statement note?'"
     [message]="
       selectedNote()?.source === 'standalone'
-        ? 'Delete Note ' + (selectedNote()?.noteNumber ?? '') + ' (' + (selectedNote()?.title ?? '') + ') and any nested sub-notes from local UI state?'
+        ? 'Delete Note ' + (selectedNote()?.noteNumber ?? '') + ' (' + (selectedNote()?.title ?? '') + ') and any nested sub-notes?'
         : 'Unlink Note ' + (selectedNote()?.noteNumber ?? '') + ' from ' + (selectedNote()?.sourceLabel ?? 'its statement') + '? The line item amount will be retained.'
     "
     [confirmLabel]="selectedNote()?.source === 'standalone' ? 'Delete Note' : 'Unlink Note'"

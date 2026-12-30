@@ -39,7 +39,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
 
       <!-- Horizontal scrollable tab strip on tablet/desktop -->
       <div
-        [class]="variant === 'pill' ? 'er-ws-pill-strip d-none d-md-flex align-items-center' : variant === 'segmented' ? 'er-ic-pill-strip d-none d-sm-inline-flex align-items-center' : 'er-tab-strip d-none d-sm-flex align-items-center gap-2'"
+        [class]="variant === 'pill' ? 'er-ws-pill-strip d-none d-md-inline-flex align-items-center' : variant === 'segmented' ? 'er-ic-pill-strip d-none d-sm-inline-flex align-items-center' : 'er-tab-strip d-none d-sm-flex align-items-center gap-2'"
         role="tablist"
         [attr.aria-label]="ariaLabel"
       >

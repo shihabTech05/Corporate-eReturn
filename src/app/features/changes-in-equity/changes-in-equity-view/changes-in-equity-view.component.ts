@@ -4,12 +4,10 @@ import { ToastService } from '../../../core/state/toast.service';
 import { formatBdCurrency, parseCurrencyInput } from '../../../core/utils/financial-rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
 import {
   StatementToolbarComponent,
   StatementViewMode,
 } from '../../../shared/components/statement-toolbar/statement-toolbar.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { StatementManageFieldOption } from '../../audited-accounts/shared/statement-line.models';
@@ -30,10 +28,8 @@ import { ManageColumnsModalComponent } from '../manage-columns-modal/manage-colu
     BdCurrencyPipe,
     EmptyStateComponent,
     ManageColumnsModalComponent,
-    StatementFooterComponent,
     StatementManageFieldsModalComponent,
     StatementToolbarComponent,
-    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './changes-in-equity-view.component.html',

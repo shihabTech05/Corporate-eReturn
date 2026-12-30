@@ -2,33 +2,27 @@
   @if (reportState.activeReport(); as report) {
     <div class="er-full-view">
       <!-- Top Action Bar matching "10. Auditors Report Full View.png" -->
-      <div class="er-full-view-actions d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-print-hide">
-        <er-button
-          class="d-none d-md-inline-flex"
-          label="Back to Auditor's Report"
-          icon="bi-arrow-left"
-          variant="quiet"
-          size="md"
-          (clicked)="backToOverviewRequested.emit()"
-        />
+      <div class="er-full-view-actions d-flex align-items-center justify-content-between gap-2 mb-3 er-print-hide">
+        <h1 class="er-stmt-page-title mb-0">Auditor's report view</h1>
 
-        <div class="er-full-view-btn-row d-flex flex-wrap align-items-center gap-2">
+        <div class="er-full-view-btn-row d-flex align-items-center gap-2 flex-shrink-0">
           <er-button
-            [label]="report.hasReport ? 'Edit Report' : 'Add Audit Report'"
+            [label]="report.hasReport ? 'Edit' : 'Add Report'"
             icon="bi-pencil"
             variant="secondary"
             size="md"
             (clicked)="editRequested.emit()"
           />
-          <er-button
-            label="Print"
-            icon="bi-printer"
-            variant="primary"
-            size="xl"
+          <button
+            type="button"
+            class="er-icon-tool-btn"
+            aria-label="Print report"
+            title="Print report"
             [disabled]="!report.hasReport && !bsState.hasAnyLineItems() && !isState.hasAnyNonZeroValues()"
-            disabledReason="Add an Auditor's Report or statement figures before printing"
-            (clicked)="printReport()"
-          />
+            (click)="printReport()"
+          >
+            <i class="bi bi-printer" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
 
@@ -97,9 +91,7 @@
                 <div class="er-doc-entity mb-1">{{ biz.name }}</div>
                 <div class="er-doc-period">For the year ended {{ formattedReportDate() }}</div>
                 @if (report.isDraft) {
-                  <div class="mt-2 er-print-hide">
-                    <er-status-badge label="Working Draft" variant="warning" />
-                  </div>
+                  <div class="mt-1 small text-secondary er-print-hide">Draft</div>
                 }
               </header>
 

@@ -8,7 +8,6 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
-import { StatementFooterComponent } from '../../../shared/components/statement-footer/statement-footer.component';
 import {
   StatementToolbarComponent,
   StatementViewMode,
@@ -52,7 +51,6 @@ import {
     EmptyStateComponent,
     FormFieldComponent,
     StatementBreakdownModalComponent,
-    StatementFooterComponent,
     StatementManageFieldsModalComponent,
     StatementToolbarComponent,
     StatusBadgeComponent,

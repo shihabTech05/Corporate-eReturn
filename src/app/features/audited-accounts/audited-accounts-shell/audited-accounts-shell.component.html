@@ -1,8 +1,8 @@
 <div class="er-workspace">
   <!-- Full-Screen Workspace Header -->
   <header class="er-workspace-topbar er-shell-print-hide">
-    <div class="er-workspace-topbar-inner">
-      <div class="d-flex align-items-center gap-3 min-w-0">
+    <div class="er-workspace-topbar-inner er-ws-topbar-grid">
+      <div class="d-flex align-items-center justify-content-start min-w-0">
         <button
           type="button"
           class="er-ws-back-btn"
@@ -12,59 +12,42 @@
           <i class="bi bi-arrow-left" aria-hidden="true"></i>
           <span class="d-none d-sm-inline">Return to Dashboard</span>
         </button>
-
-        <div class="er-ws-identity min-w-0">
-          @if (activeBusiness(); as biz) {
-            <div class="er-ws-company text-truncate">{{ biz.name }}</div>
-            <div class="er-ws-meta">
-              <span class="d-none d-sm-inline">{{ biz.categories.join(', ') }}</span>
-              <span class="d-none d-sm-inline" aria-hidden="true">·</span>
-              <span>AY {{ shell.selectedAssessmentYear() }}</span>
-              <span class="d-none d-md-inline" aria-hidden="true">·</span>
-              <span class="d-none d-md-inline">FY end {{ effectivePeriod().toDate }}</span>
-            </div>
-          } @else {
-            <div class="er-ws-company">Audited Accounts</div>
-            <div class="er-ws-meta">AY {{ shell.selectedAssessmentYear() }}</div>
-          }
-        </div>
       </div>
 
-      <div class="d-flex align-items-center gap-2 flex-shrink-0">
-        <button
-          type="button"
-          class="er-ws-action-btn d-none d-md-inline-flex"
-          (click)="manageDrawerOpen.set(true)"
-        >
-          <i class="bi bi-building-gear" aria-hidden="true"></i>
-          <span>Manage business</span>
-        </button>
-        @if (activeBusiness()) {
-          <button
-            type="button"
-            class="er-ws-action-btn d-none d-lg-inline-flex"
-            aria-label="Clear and start new workspace"
-            data-er-ws-clear-start-new
-            (click)="requestClearWorkspace()"
-          >
-            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-            <span>Clear &amp; start new</span>
-          </button>
+      <button
+        type="button"
+        class="er-ws-company-trigger"
+        aria-label="Manage business details"
+        title="Manage business"
+        (click)="manageDrawerOpen.set(true)"
+      >
+        @if (activeBusiness(); as biz) {
+          <span class="er-ws-company text-truncate d-inline-flex align-items-center gap-1">
+            <span>{{ biz.name }}</span>
+            <i class="bi bi-chevron-down er-ws-company-caret" aria-hidden="true"></i>
+          </span>
+          <span class="er-ws-meta">
+            <span class="d-none d-md-inline">{{ biz.categories.join(', ') }}</span>
+            <span class="d-none d-md-inline" aria-hidden="true">·</span>
+            <span>AY {{ shell.selectedAssessmentYear() }}</span>
+            <span class="d-none d-lg-inline" aria-hidden="true">·</span>
+            <span class="d-none d-lg-inline">FY end {{ effectivePeriod().toDate }}</span>
+          </span>
+        } @else {
+          <span class="er-ws-company d-inline-flex align-items-center gap-1">
+            <span>Audited Accounts</span>
+            <i class="bi bi-chevron-down er-ws-company-caret" aria-hidden="true"></i>
+          </span>
+          <span class="er-ws-meta">AY {{ shell.selectedAssessmentYear() }}</span>
         }
-        <button
-          type="button"
-          class="er-ws-action-btn er-ws-action-btn--save"
-          aria-label="Save draft"
-          title="Save draft"
-          (click)="saveDraft()"
-        >
-          <i class="bi bi-bookmark-check" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline">Save draft</span>
-        </button>
+      </button>
+
+      <div class="d-flex align-items-center justify-content-end flex-shrink-0">
         <button
           type="button"
           class="er-ws-close-btn"
           aria-label="Close workspace and return to Dashboard"
+          title="Close workspace"
           (click)="returnToDashboard()"
         >
           <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -79,7 +62,6 @@
   </header>
 
   <div class="er-workspace-body">
-    <er-journey-guide [step]="journeyStep()" />
     <!-- Shared Pill Tab Strip & Mobile Section Picker -->
     <div class="er-workspace-tabs er-shell-print-hide">
       <er-tab-nav
@@ -90,28 +72,6 @@
         ariaLabel="Audited accounts sections"
         (tabSelected)="selectTab($event)"
       >
-        <div tab-mobile-action class="d-inline-flex align-items-center gap-1 flex-shrink-0">
-          @if (activeBusiness()) {
-            <button
-              type="button"
-              class="er-ws-action-btn flex-shrink-0"
-              aria-label="Clear and start new workspace"
-              title="Clear & start new"
-              (click)="requestClearWorkspace()"
-            >
-              <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-            </button>
-          }
-          <button
-            type="button"
-            class="er-ws-action-btn flex-shrink-0"
-            aria-label="Manage business"
-            title="Manage business"
-            (click)="manageDrawerOpen.set(true)"
-          >
-            <i class="bi bi-building-gear" aria-hidden="true"></i>
-          </button>
-        </div>
       </er-tab-nav>
     </div>
 
@@ -196,13 +156,19 @@
   <!-- Sticky Workspace Footer -->
   <footer class="er-workspace-footer er-shell-print-hide">
     <div class="er-workspace-footer-inner">
-      <div class="er-ws-step-context d-none d-sm-flex align-items-center gap-2">
-        <span class="fw-semibold text-dark">Step {{ journeyStep() }} of 10</span>
-        <span aria-hidden="true">·</span>
-        <span>{{ activeTabLabel() }}</span>
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        <button
+          type="button"
+          class="er-ws-action-btn er-ws-action-btn--save"
+          aria-label="Save draft"
+          title="Save draft"
+          (click)="saveDraft()"
+        >
+          <i class="bi bi-bookmark-check" aria-hidden="true"></i>
+          <span>Save draft</span>
+        </button>
         @if (shell.lastDraftSavedAt(); as savedAt) {
-          <span aria-hidden="true">·</span>
-          <span class="text-muted">{{ savedAt }}</span>
+          <span class="er-ws-step-context d-none d-md-inline text-muted text-truncate">{{ savedAt }}</span>
         }
       </div>
 
@@ -258,12 +224,28 @@
   />
 
   <ng-container drawer-footer>
-    <er-button
-      label="Close"
-      variant="secondary"
-      size="md"
-      (clicked)="manageDrawerOpen.set(false)"
-    />
+    <div class="d-flex align-items-center justify-content-between gap-2 w-100">
+      @if (activeBusiness()) {
+        <button
+          type="button"
+          class="er-ws-action-btn text-danger"
+          aria-label="Clear and start new workspace"
+          data-er-ws-clear-start-new
+          (click)="requestClearWorkspace()"
+        >
+          <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+          <span>Clear &amp; start new</span>
+        </button>
+      } @else {
+        <span></span>
+      }
+      <er-button
+        label="Close"
+        variant="secondary"
+        size="md"
+        (clicked)="manageDrawerOpen.set(false)"
+      />
+    </div>
   </ng-container>
 </er-detail-drawer>
 
