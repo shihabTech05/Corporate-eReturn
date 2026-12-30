@@ -2,6 +2,10 @@
   [open]="open"
   [title]="drawerTitle"
   [subtitle]="drawerSubtitle"
+  presentation="drawer"
+  size="md"
+  [contentWidthHint]="520"
+  resizeKey="business-form"
   (closed)="onCancel()"
 >
   <form [formGroup]="form" (ngSubmit)="onSubmit()" id="er-business-form" novalidate>

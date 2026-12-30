@@ -226,8 +226,19 @@
   html.er-has-right-panel .er-workspace-content,
   html.er-has-right-panel .er-ic-split-main,
   html.er-has-right-panel .er-v13-shell:not(.er-v13-shell--workspace) .er-v13-main {
-    padding-right: calc(var(--er-panel-width, 520px) + 18px);
+    padding-right: var(--er-panel-push-width, 0px);
     transition: padding-right 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.er-is-resizing-panel .er-workspace-content,
+  html.er-is-resizing-panel .er-ic-split-main,
+  html.er-is-resizing-panel .er-v13-shell:not(.er-v13-shell--workspace) .er-v13-main {
+    transition: none !important;
+  }
+
+  html.er-is-resizing-panel body {
+    cursor: col-resize !important;
+    user-select: none !important;
   }
 
   html.er-has-right-panel .er-workspace-body,
@@ -242,12 +253,12 @@
     max-width: none;
   }
 
-  html.er-has-right-panel .er-stmt-period-cols {
+  html.er-has-right-panel:not(.er-right-panel-floating) .er-stmt-period-cols {
     grid-template-columns: 168px 168px;
     gap: 0.5rem;
   }
 
-  html.er-has-right-panel .er-stmt-row-desktop {
+  html.er-has-right-panel:not(.er-right-panel-floating) .er-stmt-row-desktop {
     grid-template-columns: minmax(150px, 1fr) 76px 168px 168px;
     gap: 0.5rem;
   }

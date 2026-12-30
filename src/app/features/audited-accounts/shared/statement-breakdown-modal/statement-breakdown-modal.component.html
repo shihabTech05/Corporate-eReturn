@@ -2,8 +2,10 @@
   [open]="open"
   title="Add Notes and breakdowns"
   [subtitle]="row?.label ?? ''"
-  presentation="panel"
-  size="xl"
+  presentation="drawer"
+  size="lg"
+  [contentWidthHint]="760"
+  resizeKey="statement-breakdown"
   [closeOnEscape]="!hasNestedDialog"
   (closed)="requestClose()"
 >

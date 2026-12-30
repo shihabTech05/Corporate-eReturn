@@ -437,7 +437,10 @@
         [open]="terminologyDrawerOpen()"
         title="Income Statement Terminology"
         subtitle="Customize Revenue and Cost of Goods Sold labels for this company"
+        presentation="drawer"
         size="md"
+        [contentWidthHint]="500"
+        resizeKey="is-terminology"
         (closed)="terminologyDrawerOpen.set(false)"
       >
         <div class="d-flex flex-column gap-3">

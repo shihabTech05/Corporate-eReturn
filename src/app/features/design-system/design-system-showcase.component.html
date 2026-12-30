@@ -650,6 +650,10 @@
   [open]="drawerOpen()"
   [title]="drawerTitle()"
   [subtitle]="drawerSubtitle()"
+  presentation="drawer"
+  size="auto"
+  [contentWidthHint]="520"
+  resizeKey="ds-inspector"
   (closed)="drawerOpen.set(false)"
 >
   @if (inspectedRow(); as row) {

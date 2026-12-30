@@ -376,7 +376,10 @@
   [open]="manageDrawerOpen()"
   title="Manage Business"
   subtitle="Select, add, edit, or remove businesses"
+  presentation="drawer"
   size="lg"
+  [contentWidthHint]="680"
+  resizeKey="manage-business"
   [closeOnEscape]="!nestedOverlayOpen()"
   (closed)="manageDrawerOpen.set(false)"
 >

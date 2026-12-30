@@ -231,7 +231,24 @@ export class NotesBreakdownModalComponent implements OnChanges {
   }
 
   get modalSize(): 'md' | 'lg' | 'xl' | 'xxl' {
-    return this.isPpeMode || this.isSharesMode ? 'xxl' : 'xl';
+    return this.isPpeMode || this.isSharesMode ? 'xxl' : this.isBankOrLoanMode ? 'xl' : 'lg';
+  }
+
+  get drawerContentWidthHint(): number {
+    if (this.isPpeMode) {
+      return 1280;
+    }
+    if (this.isSharesMode) {
+      return 1004;
+    }
+    if (this.isBankOrLoanMode) {
+      return 864;
+    }
+    return 680;
+  }
+
+  get drawerResizeKey(): string {
+    return `bs-breakdown-${this.row?.breakdownKind ?? 'general'}`;
   }
 
   get modalTitle(): string {

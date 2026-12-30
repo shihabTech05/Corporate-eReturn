@@ -2,8 +2,10 @@
   [open]="open"
   [title]="modalTitle"
   [subtitle]="modalSubtitle"
-  presentation="panel"
+  presentation="drawer"
   size="lg"
+  [contentWidthHint]="720"
+  resizeKey="note-editor"
   [closeOnEscape]="!discardDialogOpen()"
   (closed)="requestClose()"
 >

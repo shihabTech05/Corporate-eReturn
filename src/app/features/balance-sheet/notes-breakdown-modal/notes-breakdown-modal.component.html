@@ -3,8 +3,11 @@
   [title]="modalTitle"
   [subtitle]="modalSubtitle"
   [size]="modalSize"
-  presentation="panel"
-  closeAriaLabel="Close Notes and breakdowns dialog"
+  presentation="drawer"
+  [contentWidthHint]="drawerContentWidthHint"
+  [resizeKey]="drawerResizeKey"
+  [contentKey]="drawerResizeKey"
+  closeAriaLabel="Close Notes and breakdowns drawer"
   [closeOnEscape]="!hasNestedDialog"
   (closed)="requestClose()"
 >

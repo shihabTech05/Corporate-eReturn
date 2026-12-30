@@ -882,7 +882,10 @@
         [open]="reconcileDrawerOpen()"
         title="Balance Sheet Reconciliation"
         subtitle="Total Assets vs Total Equity and Liabilities (BDT)"
+        presentation="drawer"
         size="md"
+        [contentWidthHint]="540"
+        resizeKey="bs-reconcile"
         (closed)="reconcileDrawerOpen.set(false)"
       >
         <p class="small text-secondary mb-3">

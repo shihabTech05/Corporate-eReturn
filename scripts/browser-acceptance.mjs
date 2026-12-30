@@ -1218,13 +1218,13 @@ try {
 
   const assessTrigger = dsPage.getByRole('button', { name: 'Tax Assessment Panel', exact: true });
   await assessTrigger.click();
-  const desktopAssessPanel = dsPage.locator('er-tax-assessment [role="region"]');
+  const desktopAssessPanel = dsPage.locator('er-tax-assessment [role="dialog"]');
   await desktopAssessPanel.waitFor();
-  assert.equal(await desktopAssessPanel.getAttribute('aria-modal'), null, 'desktop tax assessment panel is nonblocking region');
+  assert.equal(await desktopAssessPanel.getAttribute('aria-modal'), 'true', 'desktop tax assessment modal is blocking dialog');
   await dsPage.setViewportSize({ width: 390, height: 844 });
   const phoneAssessPanel = dsPage.locator('er-tax-assessment [role="dialog"]');
   await phoneAssessPanel.waitFor();
-  assert.equal(await phoneAssessPanel.getAttribute('aria-modal'), 'true', 'phone tax assessment panel is blocking dialog');
+  assert.equal(await phoneAssessPanel.getAttribute('aria-modal'), 'true', 'phone tax assessment modal is blocking dialog');
   await dsPage.keyboard.press('Escape');
   await phoneAssessPanel.waitFor({ state: 'detached' });
   await dsPage.setViewportSize({ width: 1440, height: 900 });

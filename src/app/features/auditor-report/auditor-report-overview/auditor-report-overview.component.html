@@ -161,7 +161,9 @@
       title="Supplied auditor’s report"
       [subtitle]="biz.name + ' · Illustrative source preview'"
       size="lg"
-      presentation="panel"
+      presentation="drawer"
+      [contentWidthHint]="720"
+      resizeKey="supplied-report-preview"
       closeAriaLabel="Close supplied auditor’s report preview"
       (closed)="suppliedPreviewOpen.set(false)"
     >
