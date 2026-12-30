@@ -497,7 +497,9 @@
                       >
                         <option value="">Select designation</option>
                         @for (role of designations; track role) {
-                          <option [value]="role">{{ role }}</option>
+                          <option [value]="role">
+                            {{ role === 'Chartered Accountant' ? 'Registered Chartered Accountant' : role }}
+                          </option>
                         }
                       </select>
                       @if (getRowError(i).designation; as err) {
@@ -609,7 +611,9 @@
                   >
                     <option value="">Select designation</option>
                     @for (role of designations; track role) {
-                      <option [value]="role">{{ role }}</option>
+                      <option [value]="role">
+                        {{ role === 'Chartered Accountant' ? 'Registered Chartered Accountant' : role }}
+                      </option>
                     }
                   </select>
                 </er-form-field>

@@ -775,6 +775,7 @@ test('Defect 2: failed storage writes roll back local confirmation, prior import
     regularState.entries.employment = [{ employerName: 'Acme', basicSalary: 600000 }];
     regularState.assets = { cash: [{ cashInHand: 12345 }] };
     regularState.previousNetWealth = 12345;
+    regularState.payment.taxRegular = 0;
   `);
   assert.equal(rt.run<boolean>(`saveRegular()`), true);
   const baselineRaw = rt.mem.get('corporate-ereturn-regular-v2') ?? '';
@@ -877,5 +878,122 @@ test('Defect 2: failed storage writes roll back local confirmation, prior import
   assert.equal(rtAfterEdit.mem.get('corporate-ereturn-regular-v2'), '{corrupt');
   assert.match(rtAfterEdit.run<string>(`ui.rActionError`), /corrupted/i);
 });
+
+test('Priorities A/B/C/G: Rev10 individual assessment CSR/SIT omission, 3-state IT-10B, active head/rebate sync, blank tax blocking, agri loss, and mixed-use rent deductions/ownership', () => {
+  // 1. Legacy IT-10B boolean migration + IS_INDIVIDUAL stripping company CSR/SIT
+  const legacyStorage = {
+    'corporate-ereturn-regular-v2': JSON.stringify({
+      version: 2,
+      contexts: {
+        'individual|2026-2027|d-pri': {
+          updatedAt: '2026-12-20T00:00:00.000Z',
+          assessment: {
+            scheme: 'Self',
+            period: 'July-June',
+            resident: 'Resident',
+            location: 'Dhaka North City Corporation',
+            taxpayerName: 'Priority User',
+            tin: '111122223333',
+            taxable: 'Yes',
+            csr: 'Yes',
+            sit: 'Yes',
+            heads: ['employment', 'rent', 'agriculture'],
+            it10bGrossWealthOver5M: true,
+            it10bMotorVehicle: false,
+            it10bHouseProperty: 'No',
+          },
+          entries: {
+            employment: [{ employerName: 'Acme', basicSalary: 700000 }],
+            rent: [
+              {
+                areaType: 'Mixed Use',
+                propertyType: 'House',
+                soleOwner: 'No',
+                ownershipShare: 50,
+                annualRent: 100000,
+                commercialRent: 20000,
+                municipalTax: 10000,
+                loanInterest: 10000,
+              },
+            ],
+            agriculture: [
+              {
+                cultivationType: 'Cultivation',
+                totalSales: 50000,
+                agriSaleProceeds: 1000,
+                agriAssetWdv: 1400,
+              },
+            ],
+            financial: [{ institutionName: 'Unused Bank', interestIncome: 99000 }],
+          },
+          rebateEnabled: { dps: true, savingsCert: false },
+          rebates: {
+            dps: [{ amount: 60000 }],
+            savingsCert: [{ amount: 500000 }],
+          },
+        },
+      },
+    }),
+  };
+
+  const rt = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-pri',
+    initialStorage: legacyStorage,
+  });
+
+  // Priority A: individual strips CSR/SIT, assessment markup excludes them, and assessment validates without CSR/SIT
+  assert.equal(rt.run<string>(`regularState.assessment.csr`), '');
+  assert.equal(rt.run<string>(`regularState.assessment.sit`), '');
+  assert.equal(rt.run<string>(`regularState.assessment.it10bGrossWealthOver5M`), 'Yes');
+  assert.equal(rt.run<string>(`regularState.assessment.it10bMotorVehicle`), '');
+  assert.equal(rt.run<string>(`regularState.assessment.it10bHouseProperty`), 'No');
+  assert.equal(rt.run<boolean>(`/rSet\\('csr'|rSet\\('sit'/.test(rAssessment())`), false);
+  assert.equal(rt.run<number>(`rValidateAssessment().length`), 0);
+  assert.equal(rt.run<boolean>(`/SIT\\s*\\(/i.test(rIncomePage())`), false);
+  assert.equal(rt.run<boolean>(`/CSR|Special Income Tax/.test(rReturnPage())`), false);
+  assert.equal(rt.run<boolean>(`/IT-10B prompts selected.*50L/.test(rReturnPage())`), true);
+  assert.equal(rt.run<boolean>(`/IT-10B answered No.*House property/.test(rReturnPage())`), true);
+  assert.equal(rt.run<boolean>(`/IT-10B unanswered.*Motor vehicle/.test(rReturnPage())`), true);
+
+  // Priority G: Rent mixed-use applies itemized deductions when allowableDeduction blank and scales by ownershipShare (50%)
+  // (100000 + 20000 - (10000 + 10000)) * 50 / 100 = 50000
+  assert.equal(rt.run<number>(`rRentMixedNetTotal(regularState.entries.rent[0])`), 50000);
+  // Setting explicit allowableDeduction overrides itemized deduction sum: (120000 - 30000) * 50 / 100 = 45000
+  assert.equal(
+    rt.run<number>(`rRentMixedNetTotal({ ...regularState.entries.rent[0], allowableDeduction: 30000 })`),
+    45000
+  );
+  // Priority G: Agriculture disposal loss preserved negatively: 1000 - 1400 = -400
+  assert.equal(rt.run<number>(`rAgriSaleIncome(regularState.entries.agriculture[0])`), -400);
+
+  // Priority B: Inactive financial entry ignored by summary & validation, while retained in state
+  assert.equal(rt.run<number>(`rHeadSignedTotal('financial')`), 0);
+  assert.equal(rt.run<number>(`regularState.entries.financial[0].interestIncome`), 99000);
+  assert.equal(rt.run<number>(`rValidateIncome().length`), 0);
+  // Unchecked rebate category excluded from rebate totals; investmentRebateClaim='No' excludes all rebates
+  assert.equal(rt.run<number>(`rRebateSummary().total`), 60000);
+  rt.run(`regularState.assessment.investmentRebateClaim = 'No';`);
+  assert.equal(rt.run<number>(`rRebateSummary().total`), 0);
+  assert.equal(rt.run<number>(`rValidateRebate().length`), 0);
+  assert.equal(rt.run<boolean>(`/Not claimed in Assessment/.test(rReturnPage())`), true);
+
+  // Priority C: When taxable='Yes' and all tax payable inputs blank, payment validation blocks confirmation; 0 unblocks
+  assert.equal(rt.run<unknown>(`rPaymentTotals().taxPayable`), null);
+  assert.equal(
+    rt.run<boolean>(`rValidatePayment().some(x => /applicable tax computation figures/i.test(x))`),
+    true
+  );
+  rt.run(`regularClick('r-confirm-local');`);
+  assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
+  rt.run(`regularState.payment.taxRegular = 0;`);
+  assert.equal(
+    rt.run<boolean>(`rValidatePayment().some(x => /applicable tax computation figures/i.test(x))`),
+    false
+  );
+  rt.run(`regularClick('r-confirm-local');`);
+  assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), true);
+});
+
 
 

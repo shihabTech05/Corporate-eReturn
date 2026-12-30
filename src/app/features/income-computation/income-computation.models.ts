@@ -3,10 +3,14 @@ import { StatementManageFieldOption } from '../audited-accounts/shared/statement
 export type ProfessionalDesignation =
   | ''
   | 'Chartered Accountant'
+  | 'Registered Chartered Accountant'
   | 'Cost and Management Accountant'
   | 'Income Tax Lawyer';
 
-export const PROFESSIONAL_DESIGNATIONS: readonly Exclude<ProfessionalDesignation, ''>[] = [
+export const PROFESSIONAL_DESIGNATIONS: readonly Exclude<
+  ProfessionalDesignation,
+  '' | 'Registered Chartered Accountant'
+>[] = [
   'Chartered Accountant',
   'Cost and Management Accountant',
   'Income Tax Lawyer',

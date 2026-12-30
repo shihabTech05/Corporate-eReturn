@@ -18,6 +18,7 @@ import {
   AssessmentStepNavComponent,
   type AssessmentStepNavItem,
 } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
+import { DigitBoxInputComponent } from '../../../shared/components/digit-box-input/digit-box-input.component';
 import { handleFocusTrapKeydown } from '../../../shared/utils/focus-trap';
 import {
   OTP_COUNTDOWN_SECONDS,
@@ -48,7 +49,7 @@ interface PortalSlide {
 @Component({
   selector: 'er-portal-auth-view',
   standalone: true,
-  imports: [FormsModule, AssessmentStepNavComponent],
+  imports: [FormsModule, AssessmentStepNavComponent, DigitBoxInputComponent],
   templateUrl: './portal-auth-view.component.html',
   styleUrl: './portal-auth-view.component.scss',
 })
@@ -69,21 +70,21 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
 
   readonly slides: PortalSlide[] = [
     {
-      image: 'assets/images/slide_file_returns_1798575757312.jpg',
+      image: 'assets/images/slide_file_returns_1798595192140.jpg',
       title: 'File Returns Online',
       bnTitle: 'অনলাইনে রিটার্ন দাখিল করুন',
       subtitle: 'Prepare and submit your income tax return from one portal.',
       bnSubtitle: 'একটি পোর্টাল থেকেই আপনার আয়কর রিটার্ন প্রস্তুত ও দাখিল করুন।',
     },
     {
-      image: 'assets/images/slide_tax_certificate_1798575758988.jpg',
+      image: 'assets/images/slide_tax_certificate_1798595192864.jpg',
       title: 'Instant Tax Certificate',
       bnTitle: 'তাৎক্ষণিক কর সনদপত্র',
       subtitle: 'Download acknowledgements and proof of submission anytime.',
       bnSubtitle: 'রিটার্ন দাখিলের পর প্রাপ্তি স্বীকার ও সনদপত্র ডাউনলোড করুন।',
     },
     {
-      image: 'assets/images/slide_mobile_security_1798575760537.jpg',
+      image: 'assets/images/slide_mobile_security_1798595193108.jpg',
       title: 'Verified Mobile Security',
       bnTitle: 'যাচাইকৃত মোবাইল নিরাপত্তা',
       subtitle: 'Protect taxpayer access with a biometric-verified SIM.',
@@ -92,9 +93,9 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   ];
 
   readonly officeLoginImages: readonly string[] = [
-    'assets/images/slide_file_returns_1798575757312.jpg',
-    'assets/images/slide_tax_certificate_1798575758988.jpg',
-    'assets/images/slide_mobile_security_1798575760537.jpg',
+    'assets/images/slide_file_returns_1798595192140.jpg',
+    'assets/images/slide_tax_certificate_1798595192864.jpg',
+    'assets/images/slide_mobile_security_1798595193108.jpg',
   ];
 
   readonly authPageBanners: Record<'individual' | 'company' | 'change-mobile' | 'forgot-password' | 'nrb', {
@@ -103,62 +104,41 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     titleBn: string;
     subtitleEn: string;
     subtitleBn: string;
-    points: readonly { icon: string; en: string; bn: string }[];
   }> = {
     individual: {
-      image: 'assets/images/banner_register_individual_1798575759341.jpg',
+      image: 'assets/images/banner_register_individual_1798595194407.jpg',
       titleEn: 'Individual Account Setup',
       titleBn: 'ব্যক্তিগত অ্যাকাউন্ট নিবন্ধন',
       subtitleEn: 'Register with your 12-digit eTIN and verified local SIM.',
       subtitleBn: '১২ ডিজিটের ই-টিআইএন ও যাচাইকৃত মোবাইল নম্বর দিয়ে নিবন্ধন করুন।',
-      points: [
-        { icon: 'bi-person-vcard', en: '12-digit eTIN', bn: '১২ ডিজিটের ই-টিআইএন' },
-        { icon: 'bi-shield-check', en: 'Biometric SIM OTP', bn: 'বায়োমেট্রিক ওটিপি' },
-      ],
     },
     company: {
-      image: 'assets/images/banner_register_company_1798575762117.jpg',
+      image: 'assets/images/banner_register_company_1798595193673.jpg',
       titleEn: 'Company Account Setup',
       titleBn: 'কোম্পানি অ্যাকাউন্ট নিবন্ধন',
       subtitleEn: "Verify Company TIN and authorized Director's TIN together.",
       subtitleBn: 'কোম্পানি টিআইএন ও পরিচালকের টিআইএন দিয়ে কর্পোরেট নিবন্ধন করুন।',
-      points: [
-        { icon: 'bi-building-check', en: 'Company & Director TIN', bn: 'কোম্পানি ও পরিচালকের টিআইএন' },
-        { icon: 'bi-file-earmark-check', en: 'Corporate eReturn access', bn: 'কর্পোরেট ই-রিটার্ন সেবা' },
-      ],
     },
     'change-mobile': {
-      image: 'assets/images/banner_change_mobile_1798575761295.jpg',
+      image: 'assets/images/banner_change_mobile_1798595195148.jpg',
       titleEn: 'Update Mobile Number',
       titleBn: 'মোবাইল নম্বর হালনাগাদ',
       subtitleEn: 'Switch to a new biometric SIM via 6-digit OTP.',
       subtitleBn: '৬ ডিজিটের ওটিপি নিশ্চিত করে নতুন মোবাইল নম্বর যুক্ত করুন।',
-      points: [
-        { icon: 'bi-arrow-left-right', en: 'Seamless SIM switch', bn: 'সহজ নম্বর পরিবর্তন' },
-        { icon: 'bi-phone', en: 'Check SIM via *16001#', bn: '*১৬০০১# ডায়াল করে যাচাই' },
-      ],
     },
     'forgot-password': {
-      image: 'assets/images/slide_mobile_security_1798575760537.jpg',
+      image: 'assets/images/slide_mobile_security_1798595193108.jpg',
       titleEn: 'Recover Account Access',
       titleBn: 'পাসওয়ার্ড পুনরুদ্ধার',
       subtitleEn: 'Reset credentials safely with TIN and mobile verification.',
       subtitleBn: 'টিআইএন ও মোবাইল নম্বর যাচাই করে পাসওয়ার্ড রিসেট করুন।',
-      points: [
-        { icon: 'bi-key', en: 'OTP recovery', bn: 'ওটিপি পুনরুদ্ধার' },
-        { icon: 'bi-shield-lock', en: 'Protected access', bn: 'সুরক্ষিত প্রবেশাধিকার' },
-      ],
     },
     nrb: {
-      image: 'assets/images/slide_tax_certificate_1798575758988.jpg',
+      image: 'assets/images/slide_tax_certificate_1798595192864.jpg',
       titleEn: 'Overseas Taxpayer Access',
       titleBn: 'প্রবাসী করদাতা সেবা',
       subtitleEn: 'Apply via email verification when residing abroad.',
       subtitleBn: 'বিদেশে থাকলে ইমেইল যাচাইয়ের মাধ্যমে আবেদন করুন।',
-      points: [
-        { icon: 'bi-envelope-check', en: 'Email verification', bn: 'ইমেইল যাচাইকরণ' },
-        { icon: 'bi-globe2', en: 'Official NRB portal', bn: 'সরকারি এনআরবি পোর্টাল' },
-      ],
     },
   };
 
@@ -167,7 +147,6 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     signIn: { en: 'Sign in', bn: 'সাইন ইন' },
     signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন' },
     tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'টিআইএন নম্বর (TIN)' },
-    tinPlaceholder: { en: 'Enter your 12-digit TIN', bn: '১২ ডিজিটের টিআইএন লিখুন' },
     password: { en: 'Password', bn: 'পাসওয়ার্ড' },
     remember: { en: 'Remember me', bn: 'মনে রাখুন' },
     forgotPassword: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
@@ -500,8 +479,13 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     return this.language === 'bn' ? banner.subtitleBn : banner.subtitleEn;
   }
 
-  activeBannerPoints(): readonly { icon: string; en: string; bn: string }[] {
-    return this.activePageBanner().points;
+  onTinValueChange(
+    field: 'signInTin' | 'signUpTin' | 'companyTinValue' | 'directorTinValue' | 'forgotTin' | 'changeTin' | 'nrbTin',
+    errorKey: string,
+    value: string,
+  ): void {
+    this[field] = value;
+    this.clearError(errorKey);
   }
 
   clearError(field: string): void {

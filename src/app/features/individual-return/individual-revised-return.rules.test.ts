@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  computeRev10AgricultureDraftAmount,
   computeRev10NetAssetsTotal,
+  computeRev10RentDraftAmount,
   computeRevisionDiff,
   countIsolatedLegacyCorporateRevisionDrafts,
   createRevisionDraftFromOriginal,
@@ -740,5 +742,91 @@ describe('individual-revised-return.rules', () => {
     const [rec] = loadLocalIndividualRegularRecords(storage);
     assert.equal(rec.netAssetsTotal, -50000);
   });
+
+  it('filters inactive heads, non-taxable drafts, unchecked rebates, and respects investmentRebateClaim=No on import', () => {
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027|d-active': {
+            assessment: {
+              year: '2026-2027',
+              taxable: 'Yes',
+              investmentRebateClaim: 'Yes',
+              heads: ['employment'],
+              taxpayerName: 'Active Filter User',
+              tin: '111122223333',
+            },
+            entries: {
+              employment: [{ basicSalary: 400000, tds: 5000 }],
+              business: [{ turnover: 300000, costOfGoodsSold: 100000, tds: 9000 }],
+            },
+            rebateEnabled: ['Life Insurance Premium'],
+            rebates: {
+              '0': [{ allowableAmount: 25000 }],
+              '1': [{ allowableAmount: 60000 }],
+            },
+          },
+          'individual|2026-2027|d-nontax': {
+            assessment: {
+              year: '2026-2027',
+              taxable: 'No',
+              investmentRebateClaim: 'No',
+              heads: ['employment'],
+              taxpayerName: 'Nil User',
+              tin: '444455556666',
+            },
+            entries: {
+              employment: [{ basicSalary: 200000, tds: 2000 }],
+            },
+            rebateEnabled: ['Life Insurance Premium'],
+            rebates: { '0': [{ allowableAmount: 15000 }] },
+          },
+        },
+      }),
+    });
+
+    const records = loadLocalIndividualRegularRecords(storage);
+    const active = records.find((r) => r.contextKey === 'individual|2026-2027|d-active');
+    const nilRec = records.find((r) => r.contextKey === 'individual|2026-2027|d-nontax');
+    assert.ok(active && nilRec);
+    assert.equal(active.heads.employment, 400000);
+    assert.equal(active.heads.business, 0);
+    assert.equal(active.tds, 5000);
+    assert.equal(active.investmentRebateBase, 25000);
+
+    assert.equal(nilRec.heads.employment, 0);
+    assert.equal(nilRec.tds, 0);
+    assert.equal(nilRec.investmentRebateBase, 0);
+  });
+
+  it('preserves negative agricultural asset disposal losses and reconciles mixed-use rent deductions & ownership share', () => {
+    const agriLoss = computeRev10AgricultureDraftAmount({
+      type: 'Special Agricultural Income',
+      specialType: 'Sale of Capital Asset',
+      salesProceed: 300,
+      costOfAcquisition: 500,
+      writtenDownValue: 700,
+    });
+    assert.equal(agriLoss, -400);
+
+    const rentSingleDeduction = computeRev10RentDraftAmount({
+      propertyType: 'House Property',
+      residentialRentReceived: 1200,
+      insurancePremium: 120,
+      repairCollections: 300,
+    });
+    assert.equal(rentSingleDeduction, 780);
+
+    const rentCoOwnerLoss = computeRev10RentDraftAmount({
+      propertyType: 'House Property',
+      residentialRentReceived: 1200,
+      allowableDeduction: 2700,
+      soleOwner: 'No',
+      ownershipShare: 50,
+    });
+    assert.equal(rentCoOwnerLoss, -750);
+  });
 });
+
 

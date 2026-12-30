@@ -1,5 +1,6 @@
 export type SignatoryDesignation =
   | 'Chartered Accountant'
+  | 'Registered Chartered Accountant'
   | 'Managing Director'
   | 'Signing Director';
 
@@ -8,6 +9,15 @@ export const SIGNATORY_DESIGNATIONS: readonly SignatoryDesignation[] = [
   'Managing Director',
   'Signing Director',
 ];
+
+export function formatSignatoryDesignationLabel(
+  designation: SignatoryDesignation | '' | string | null | undefined,
+): string {
+  if (designation === 'Chartered Accountant') {
+    return 'Registered Chartered Accountant';
+  }
+  return designation || '';
+}
 
 export type ReportTextAlignment = 'left' | 'center' | 'right' | 'justify';
 export type ReportFontSize = '12px' | '14px' | '16px' | '18px' | '24px';

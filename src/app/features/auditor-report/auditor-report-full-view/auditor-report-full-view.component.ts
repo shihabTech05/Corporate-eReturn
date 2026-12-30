@@ -40,7 +40,10 @@ import {
 } from '../../notes/notes.rules';
 import { AuditorReportStateService } from '../auditor-report-state.service';
 import { FULL_REPORT_INDEX_ITEMS } from '../auditor-report.mock-data';
-import { FullReportIndexItem } from '../auditor-report.models';
+import {
+  formatSignatoryDesignationLabel,
+  FullReportIndexItem,
+} from '../auditor-report.models';
 import { formatAuditReportDate } from '../auditor-report.rules';
 import { ReportContentRendererComponent } from '../report-content-renderer.component';
 
@@ -79,6 +82,10 @@ export class AuditorReportFullViewComponent {
   @Output() manageBusinessRequested = new EventEmitter<void>();
 
   protected readonly activeSectionId = signal<string>('section-auditors-report');
+
+  protected formatSignatoryDesignation(designation: string | null | undefined): string {
+    return formatSignatoryDesignationLabel(designation);
+  }
 
   protected readonly effectivePeriod = computed(() => {
     const biz = this.businessState.selectedBusiness();

@@ -53,14 +53,6 @@
         </div>
         <h2>{{ activeBannerTitle() }}</h2>
         <p class="tp-showcase-description">{{ activeBannerSubtitle() }}</p>
-        <div class="tp-banner-points" role="list">
-          @for (point of activeBannerPoints(); track point.en) {
-            <span role="listitem">
-              <i [class]="'bi ' + point.icon" aria-hidden="true"></i>
-              {{ language === 'bn' ? point.bn : point.en }}
-            </span>
-          }
-        </div>
       }
     </aside>
 
@@ -124,19 +116,14 @@
           <form class="tp-form" (ngSubmit)="submitSignIn()" novalidate>
             <div class="tp-field">
               <label for="signin-tin">{{ t('tinLabel') }}</label>
-              <input
-                id="signin-tin"
-                class="form-control"
-                type="text"
-                inputmode="numeric"
-                autocomplete="off"
-                [placeholder]="t('tinPlaceholder')"
-                [(ngModel)]="signInTin"
-                name="signinTin"
-                [attr.aria-invalid]="!!errors['tin']"
-                [attr.aria-describedby]="errors['tin'] ? 'signin-tin-error' : null"
-                (ngModelChange)="clearError('tin')"
-              >
+              <er-digit-box-input
+                inputId="signin-tin"
+                [value]="signInTin"
+                [invalid]="!!errors['tin']"
+                [describedBy]="errors['tin'] ? 'signin-tin-error' : null"
+                [language]="language"
+                (valueChange)="onTinValueChange('signInTin', 'tin', $event)"
+              />
               @if (errors['tin']) { <div id="signin-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
             </div>
             <div class="tp-field">
@@ -239,57 +226,40 @@
               @if (accountType === 'individual') {
                 <div class="tp-field">
                   <label for="signup-tin">{{ t('tinLabel') }}</label>
-                  <input
-                    id="signup-tin"
-                    class="form-control"
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="off"
-                    [placeholder]="t('tinPlaceholder')"
-                    [(ngModel)]="signUpTin"
-                    name="signupTin"
-                    [attr.aria-invalid]="!!errors['tin']"
-                    [attr.aria-describedby]="errors['tin'] ? 'signup-tin-error' : null"
-                    (ngModelChange)="clearError('tin')"
-                  >
+                  <er-digit-box-input
+                    inputId="signup-tin"
+                    [value]="signUpTin"
+                    [invalid]="!!errors['tin']"
+                    [describedBy]="errors['tin'] ? 'signup-tin-error' : null"
+                    [language]="language"
+                    (valueChange)="onTinValueChange('signUpTin', 'tin', $event)"
+                  />
                   @if (errors['tin']) { <div id="signup-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
                 </div>
               } @else {
-                <div class="tp-field-grid">
-                  <div class="tp-field">
-                    <label for="signup-company-tin">{{ t('companyTin') }}</label>
-                    <input
-                      id="signup-company-tin"
-                      class="form-control"
-                      type="text"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      [placeholder]="language === 'bn' ? 'কোম্পানি টিআইএন লিখুন' : 'Enter company TIN'"
-                      [(ngModel)]="companyTinValue"
-                      name="companyTin"
-                      [attr.aria-invalid]="!!errors['companyTin']"
-                      [attr.aria-describedby]="errors['companyTin'] ? 'signup-company-tin-error' : null"
-                      (ngModelChange)="clearError('companyTin')"
-                    >
-                    @if (errors['companyTin']) { <div id="signup-company-tin-error" class="tp-error" role="alert">{{ errors['companyTin'] }}</div> }
-                  </div>
-                  <div class="tp-field">
-                    <label for="signup-director-tin">{{ t('directorTin') }}</label>
-                    <input
-                      id="signup-director-tin"
-                      class="form-control"
-                      type="text"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      [placeholder]="language === 'bn' ? 'পরিচালকের টিআইএন লিখুন' : 'Enter director\'s TIN'"
-                      [(ngModel)]="directorTinValue"
-                      name="directorTin"
-                      [attr.aria-invalid]="!!errors['directorTin']"
-                      [attr.aria-describedby]="errors['directorTin'] ? 'signup-director-tin-error' : null"
-                      (ngModelChange)="clearError('directorTin')"
-                    >
-                    @if (errors['directorTin']) { <div id="signup-director-tin-error" class="tp-error" role="alert">{{ errors['directorTin'] }}</div> }
-                  </div>
+                <div class="tp-field">
+                  <label for="signup-company-tin">{{ t('companyTin') }}</label>
+                  <er-digit-box-input
+                    inputId="signup-company-tin"
+                    [value]="companyTinValue"
+                    [invalid]="!!errors['companyTin']"
+                    [describedBy]="errors['companyTin'] ? 'signup-company-tin-error' : null"
+                    [language]="language"
+                    (valueChange)="onTinValueChange('companyTinValue', 'companyTin', $event)"
+                  />
+                  @if (errors['companyTin']) { <div id="signup-company-tin-error" class="tp-error" role="alert">{{ errors['companyTin'] }}</div> }
+                </div>
+                <div class="tp-field">
+                  <label for="signup-director-tin">{{ t('directorTin') }}</label>
+                  <er-digit-box-input
+                    inputId="signup-director-tin"
+                    [value]="directorTinValue"
+                    [invalid]="!!errors['directorTin']"
+                    [describedBy]="errors['directorTin'] ? 'signup-director-tin-error' : null"
+                    [language]="language"
+                    (valueChange)="onTinValueChange('directorTinValue', 'directorTin', $event)"
+                  />
+                  @if (errors['directorTin']) { <div id="signup-director-tin-error" class="tp-error" role="alert">{{ errors['directorTin'] }}</div> }
                 </div>
               }
 
@@ -370,18 +340,14 @@
             @if (forgotStep === 1) {
               <div class="tp-field">
                 <label for="forgot-tin">{{ t('tinLabel') }}</label>
-                <input
-                  id="forgot-tin"
-                  class="form-control"
-                  type="text"
-                  inputmode="numeric"
-                  [placeholder]="t('tinPlaceholder')"
-                  [(ngModel)]="forgotTin"
-                  name="forgotTin"
-                  [attr.aria-invalid]="!!errors['tin']"
-                  [attr.aria-describedby]="errors['tin'] ? 'forgot-tin-error' : null"
-                  (ngModelChange)="clearError('tin')"
-                >
+                <er-digit-box-input
+                  inputId="forgot-tin"
+                  [value]="forgotTin"
+                  [invalid]="!!errors['tin']"
+                  [describedBy]="errors['tin'] ? 'forgot-tin-error' : null"
+                  [language]="language"
+                  (valueChange)="onTinValueChange('forgotTin', 'tin', $event)"
+                />
                 @if (errors['tin']) { <div id="forgot-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
               </div>
               <button type="submit" class="btn btn-primary tp-submit">{{ t('continueBtn') }}</button>
@@ -448,8 +414,7 @@
               <button type="submit" class="btn btn-primary tp-submit">{{ t('verifyOtp') }}</button>
             }
           </form>
-          <div class="tp-auth-links">
-            <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button>
+          <div class="tp-auth-links tp-auth-links--single">
             <button type="button" class="tp-text-button tp-muted-link" (click)="authViewSelected.emit('change-mobile')">{{ t('changeMobile') }}</button>
           </div>
         } @else if (authView === 'change-mobile') {
@@ -467,19 +432,14 @@
             <form class="tp-form" (ngSubmit)="submitChangeMobile()" novalidate>
               <div class="tp-field">
                 <label for="change-tin">{{ t('tinLabel') }}</label>
-                <input
-                  id="change-tin"
-                  class="form-control"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  [placeholder]="t('tinPlaceholder')"
-                  [(ngModel)]="changeTin"
-                  name="changeTin"
-                  [attr.aria-invalid]="!!errors['tin']"
-                  [attr.aria-describedby]="errors['tin'] ? 'change-tin-error' : null"
-                  (ngModelChange)="clearError('tin')"
-                >
+                <er-digit-box-input
+                  inputId="change-tin"
+                  [value]="changeTin"
+                  [invalid]="!!errors['tin']"
+                  [describedBy]="errors['tin'] ? 'change-tin-error' : null"
+                  [language]="language"
+                  (valueChange)="onTinValueChange('changeTin', 'tin', $event)"
+                />
                 @if (errors['tin']) { <div id="change-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
               </div>
               <div class="tp-field">
@@ -546,26 +506,19 @@
               <button type="submit" class="btn btn-primary tp-submit">{{ t('confirmNewMobile') }}</button>
             </form>
           }
-          <div class="tp-auth-links">
-            <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button>
-          </div>
         } @else {
           @if (!nrbSubmitted) {
             <form class="tp-form" (ngSubmit)="submitNrb()" novalidate>
               <div class="tp-field">
                 <label for="nrb-tin">{{ t('tinLabel') }}</label>
-                <input
-                  id="nrb-tin"
-                  class="form-control"
-                  type="text"
-                  inputmode="numeric"
-                  [placeholder]="t('tinPlaceholder')"
-                  [(ngModel)]="nrbTin"
-                  name="nrbTin"
-                  [attr.aria-invalid]="!!errors['tin']"
-                  [attr.aria-describedby]="errors['tin'] ? 'nrb-tin-error' : null"
-                  (ngModelChange)="clearError('tin')"
-                >
+                <er-digit-box-input
+                  inputId="nrb-tin"
+                  [value]="nrbTin"
+                  [invalid]="!!errors['tin']"
+                  [describedBy]="errors['tin'] ? 'nrb-tin-error' : null"
+                  [language]="language"
+                  (valueChange)="onTinValueChange('nrbTin', 'tin', $event)"
+                />
                 @if (errors['tin']) { <div id="nrb-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
               </div>
               <div class="tp-field">
@@ -593,9 +546,8 @@
               <a class="btn btn-primary tp-submit" href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('openOfficial') }}</a>
             </div>
           }
-          <div class="tp-auth-links">
+          <div class="tp-auth-links tp-auth-links--single">
             <a href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('officialInstructions') }}</a>
-            <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signin')">{{ t('backSignIn') }}</button>
           </div>
         }
       </div>

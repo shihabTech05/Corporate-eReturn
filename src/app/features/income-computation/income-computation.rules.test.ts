@@ -6,6 +6,7 @@ import {
   calculateIncomeComputationTotals,
   deriveCertificatePeriods,
   getReportedEntertainmentExpense,
+  validateAdmissibleVsSeparateExpenses,
   validateAllowableEntertainment,
   validateProfessionalInfo,
 } from './income-computation.rules';
@@ -163,5 +164,32 @@ test('income-computation.rules', async (t) => {
     const zeroReportedExp = validateAllowableEntertainment(10, 900, 0);
     assert.equal(zeroReportedExp.isValid, true);
     assert.ok(zeroReportedExp.warning);
+  });
+
+  await t.test('warns non-blockingly when Admissible Expenses exceeds Separate Expenses', () => {
+    const warn = validateAdmissibleVsSeparateExpenses({
+      'separate-income': 0,
+      'separate-expenses': 60,
+      'inadmissible-expenses': 0,
+      'admissible-expenses': 80,
+    });
+    assert.ok(warn);
+    assert.match(warn, /80 BDT.*exceeds.*60 BDT/i);
+
+    const equal = validateAdmissibleVsSeparateExpenses({
+      'separate-income': 0,
+      'separate-expenses': 80,
+      'inadmissible-expenses': 0,
+      'admissible-expenses': 80,
+    });
+    assert.equal(equal, null);
+
+    const lesser = validateAdmissibleVsSeparateExpenses({
+      'separate-income': 0,
+      'separate-expenses': 100,
+      'inadmissible-expenses': 0,
+      'admissible-expenses': 40,
+    });
+    assert.equal(lesser, null);
   });
 });

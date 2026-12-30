@@ -201,12 +201,10 @@ export class IndividualRevisedReturnComponent {
     }
     this.origAssessmentYear = record.assessmentYear;
     this.origSource = 'individual-local-draft';
-    if (record.taxpayerName && !this.origTaxpayerName.trim()) {
-      this.origTaxpayerName = record.taxpayerName;
-    }
-    if (record.taxpayerTin && !this.origTaxpayerTin.trim()) {
-      this.origTaxpayerTin = record.taxpayerTin;
-    }
+    this.origTaxpayerName = record.taxpayerName || '';
+    this.origTaxpayerTin = record.taxpayerTin || '';
+    this.origReturnRef = '';
+    this.origFiledDate = '';
     for (const def of this.headDefs) {
       const value = isLossCapableHead(def.key)
         ? (record.signedHeads[def.key] ?? 0)

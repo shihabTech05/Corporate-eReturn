@@ -30,6 +30,7 @@ import {
 import {
   buildComputationManageFieldOptions,
   getReportedEntertainmentExpense,
+  validateAdmissibleVsSeparateExpenses,
   validateAllowableEntertainment,
   validateProfessionalInfo,
 } from '../income-computation.rules';
@@ -109,6 +110,11 @@ export class IncomeComputationViewComponent {
       totals.incomeBeforeEntertainment,
       getReportedEntertainmentExpense(data),
     );
+  });
+
+  protected readonly admissibleVsSeparateWarning = computed<string | null>(() => {
+    const totals = this.icState.totals();
+    return totals ? validateAdmissibleVsSeparateExpenses(totals.groupSubtotals) : null;
   });
 
   protected readonly manageFieldsGroup = computed<ComputationGroup | null>(() => {

@@ -182,6 +182,22 @@ export function validateAllowableEntertainment(
   };
 }
 
+/**
+ * Non-blocking observed staging consistency warning when Total Admissible Expenses
+ * exceeds Total Expenses for Separate Consideration (Priority F).
+ * Boundary conditions and whether staging blocks saving remain UNVERIFIED.
+ */
+export function validateAdmissibleVsSeparateExpenses(
+  groupSubtotals: Readonly<Record<ComputationGroupId, number>>,
+): string | null {
+  const admissible = groupSubtotals['admissible-expenses'] ?? 0;
+  const separate = groupSubtotals['separate-expenses'] ?? 0;
+  if (admissible > separate) {
+    return `Observed staging consistency warning: Total Admissible Expenses (${formatBdCurrency(admissible)} BDT) exceeds Total Expenses For Separate Consideration (${formatBdCurrency(separate)} BDT). Non-blocking pending AY 2026–27 confirmation.`;
+  }
+  return null;
+}
+
 export function buildComputationManageFieldOptions(
   group: ComputationGroup,
   catalog: readonly string[],

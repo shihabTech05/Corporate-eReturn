@@ -98,7 +98,10 @@ export function validateSignatories(
   const rowErrors: SignatoryRowValidationErrors[] = signatories.map((sig) => {
     const rowErr: { designation?: string; tin?: string; name?: string } = {};
 
-    if (!sig.designation || !SIGNATORY_DESIGNATIONS.includes(sig.designation)) {
+    const isKnownDesignation =
+      sig.designation === 'Registered Chartered Accountant' ||
+      SIGNATORY_DESIGNATIONS.includes(sig.designation as SignatoryDesignation);
+    if (!sig.designation || !isKnownDesignation) {
       rowErr.designation = 'Select a designation.';
     }
 
@@ -447,11 +450,14 @@ export function resolveSimulatedSignatory(
       message: 'Select a designation first, then retry lookup.',
     };
   }
+  const canonicalDesignation =
+    designation === 'Registered Chartered Accountant' ? 'Chartered Accountant' : designation;
+
   if (!normalized) {
     return {
       found: false,
       message:
-        designation === 'Chartered Accountant'
+        canonicalDesignation === 'Chartered Accountant'
           ? 'Enter a DVC or TIN (e.g. DVC-1001 or 100000000003) and retry lookup.'
           : 'Enter a 12-digit TIN and retry lookup.',
     };
@@ -459,7 +465,7 @@ export function resolveSimulatedSignatory(
 
   const match = directory.find(
     (entry) =>
-      entry.designation === designation &&
+      entry.designation === canonicalDesignation &&
       (entry.identifier.toUpperCase() === normalized ||
         (entry.altIdentifier && entry.altIdentifier.toUpperCase() === normalized)),
   );
@@ -475,9 +481,11 @@ export function resolveSimulatedSignatory(
     if (idx === currentIndex) {
       return false;
     }
+    const sigCanonical =
+      sig.designation === 'Registered Chartered Accountant' ? 'Chartered Accountant' : sig.designation;
     const sigId = sig.tin.trim().toUpperCase();
     return (
-      sig.designation === designation &&
+      sigCanonical === canonicalDesignation &&
       (sigId === match.identifier.toUpperCase() ||
         (match.altIdentifier ? sigId === match.altIdentifier.toUpperCase() : false) ||
         sig.name.trim().toLowerCase() === match.name.toLowerCase())

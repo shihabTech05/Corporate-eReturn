@@ -496,6 +496,10 @@
   font-size: 0.875rem;
 }
 
+.tp-auth-links--single {
+  justify-content: flex-end;
+}
+
 .tp-auth-links p {
   margin: 0;
 }
@@ -503,18 +507,6 @@
 .tp-auth-links a {
   color: #145da0;
   text-decoration: none;
-}
-
-.tp-field-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
-
-@media (min-width: 576px) {
-  .tp-field-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 .tp-phone-input {
@@ -618,24 +610,6 @@
     cursor: not-allowed;
     color: #64748b;
   }
-}
-
-.tp-banner-points {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem 1.15rem;
-  margin-top: 1.5rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid rgb(255 255 255 / 18%);
-}
-
-.tp-banner-points span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: rgb(255 255 255 / 92%);
-  font-size: 0.875rem;
-  font-weight: 500;
 }
 
 .tp-slide-frame--banner img {
@@ -1047,6 +1021,10 @@
 }
 
 @media (max-width: 575.98px) {
+  .tp-auth-page--signin {
+    padding: 1rem 0.75rem 1.35rem;
+  }
+
   .tp-auth-brand-name {
     gap: 0.2rem;
   }
@@ -1066,6 +1044,68 @@
   }
 
   .tp-auth-page--signin .tp-auth-card {
-    padding: 1.3rem;
+    padding: 1.2rem;
+  }
+
+  .tp-form-heading {
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+
+  .tp-form-heading-lead {
+    gap: 0.5rem;
+  }
+
+  .tp-form-heading h1 {
+    font-size: clamp(1.05rem, 4.3vw, 1.2rem);
+    text-wrap: balance;
+  }
+
+  .tp-utility-icons {
+    gap: 8px;
+  }
+
+  .tp-card-back-btn,
+  .tp-utility-icon-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .tp-stepper-wrap {
+    margin-bottom: 1.15rem;
+  }
+
+  .tp-auth-links {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tp-auth-links--single {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 374.98px) {
+  .tp-auth-page--signin {
+    padding: 0.75rem 0.5rem 1.1rem;
+  }
+
+  .tp-auth-page--signin .tp-auth-card {
+    padding: 1rem;
+  }
+
+  .tp-utility-icons {
+    gap: 6px;
+  }
+
+  .tp-card-back-btn,
+  .tp-utility-icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
   }
 }

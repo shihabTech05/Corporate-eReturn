@@ -8,6 +8,10 @@ import {
   SIMULATED_SIGNATORY_DIRECTORY,
 } from './auditor-report.mock-data';
 import {
+  formatSignatoryDesignationLabel,
+  SIGNATORY_DESIGNATIONS,
+} from './auditor-report.models';
+import {
   applyBlockStyleToSelection,
   applyToolbarCommandToText,
   formatAuditReportDate,
@@ -37,7 +41,7 @@ test('validateReportDetails requires Opinion introduction, conclusion, and Basis
   assert.deepEqual(validResult.errors, {});
 });
 
-test('validateSignatories enforces at least one complete signatory row', () => {
+test('validateSignatories enforces at least one complete signatory row and accepts Registered Chartered Accountant', () => {
   const emptyList = validateSignatories([]);
   assert.equal(emptyList.valid, false);
   assert.ok(emptyList.listError);
@@ -49,6 +53,13 @@ test('validateSignatories enforces at least one complete signatory row', () => {
   assert.equal(incomplete.rowErrors[0].designation, undefined);
   assert.ok(incomplete.rowErrors[0].tin);
   assert.ok(incomplete.rowErrors[0].name);
+
+  const aliasValid = validateSignatories([
+    { id: '2', designation: 'Registered Chartered Accountant', tin: 'DVC-1001', name: 'Sadia Karim' },
+  ]);
+  assert.equal(aliasValid.valid, true);
+  assert.equal(formatSignatoryDesignationLabel('Chartered Accountant'), 'Registered Chartered Accountant');
+  assert.ok(SIGNATORY_DESIGNATIONS.includes('Chartered Accountant'));
 
   const valid = validateSignatories(ACI_SUPPLIED_AUDITOR_REPORT.signatories);
   assert.equal(valid.valid, true);

@@ -571,11 +571,10 @@ export function computeRev10AgricultureDraftAmount(item: Record<string, unknown>
       hasNonEmptyInput(item['costOfAcquisition']) ||
       hasNonEmptyInput(item['writtenDownValue'])
     ) {
-      return Math.max(
-        0,
+      const disposalNet =
         Math.min(safeNum(item['salesProceed']), safeNum(item['costOfAcquisition'])) -
-          safeNum(item['writtenDownValue']),
-      );
+        safeNum(item['writtenDownValue']);
+      return Object.is(disposalNet, -0) ? 0 : disposalNet;
     }
     return safeNum(item['agriculturalIncome']);
   }
@@ -630,7 +629,7 @@ export function computeRev10BusinessDraftAmount(item: Record<string, unknown>): 
     : base;
 }
 
-/** Reconcile the two house-property uses while preserving saved legacy totals. */
+/** Reconcile the two house-property uses while honoring entered deductions, ownership share, and legacy totals. */
 export function computeRev10RentDraftAmount(item: Record<string, unknown>): number {
   const isOtherProperty = String(item['propertyType'] ?? 'House Property') === 'Other Property';
   if (!isOtherProperty && item['rentLegacyRetainTotal'] !== true) {
@@ -640,7 +639,21 @@ export function computeRev10RentDraftAmount(item: Record<string, unknown>): numb
       const total = (side: string) =>
         Math.max(safeNum(item[side + 'AnnualRent']), safeNum(item[side + 'RentReceived'])) +
         safeNum(item[side + 'ChargePaidByTenant']) - safeNum(item[side + 'VacancyAllowance']);
-      return total('residential') + total('commercial');
+      const gross = total('residential') + total('commercial');
+      const deductions = hasNonEmptyInput(item['allowableDeduction'])
+        ? safeNum(item['allowableDeduction'])
+        : safeNum(item['insurancePremium']) +
+          safeNum(item['loanInterest']) +
+          safeNum(item['municipalTax']) +
+          safeNum(item['repairCollections']) +
+          safeNum(item['preRentalInterest']) +
+          safeNum(item['otherDeduction']);
+      let net = gross - deductions;
+      if (item['soleOwner'] === 'No' && hasNonEmptyInput(item['ownershipShare'])) {
+        const share = Math.max(0, Math.min(100, safeNum(item['ownershipShare'])));
+        net = Math.round(net * (share / 100) * 100) / 100;
+      }
+      return Object.is(net, -0) ? 0 : net;
     }
   }
   const first = item['netTotalRent'] ?? item['netIncome'] ?? item['annualRent'] ?? item['amount'];
@@ -731,6 +744,22 @@ export function computeRev10NetAssetsTotal(assets: unknown): number {
   return Object.is(net, -0) ? 0 : net;
 }
 
+const REV10_REBATE_NAMES: readonly string[] = [
+  'Life Insurance Premium',
+  'Deposit Pension Scheme (DPS)',
+  'Approved Sanchayapatra and Other Government Securities',
+  'Unit Certificate / Mutual Fund / ETF / Joint Investment Scheme',
+  'Listed Stocks or Shares',
+  'General Provident Fund (GPF)',
+  'Recognized Provident Fund (RPF)',
+  'Approved Superannuation Fund',
+  'Approved Benevolent Fund & Group Insurance Premium',
+  'Zakat Fund',
+  'Universal Pension Scheme',
+  'Other investment under Sixth Schedule Part 3',
+  'Investment under SRO',
+];
+
 /**
  * Reads only individual-context drafts saved inside the standalone regular-return store (`individual|<AY>`).
  * Corporate company keys (`padma|2026-2027`, etc.) are strictly ignored.
@@ -746,8 +775,16 @@ export function loadLocalIndividualRegularRecords(
     const parsed = JSON.parse(raw) as {
       version?: number;
       contexts?: Record<string, {
-        assessment?: { year?: string; heads?: string[]; taxpayerName?: string; tin?: string };
+        assessment?: {
+          year?: string;
+          taxable?: string;
+          investmentRebateClaim?: string;
+          heads?: string[];
+          taxpayerName?: string;
+          tin?: string;
+        };
         entries?: Record<string, Array<Record<string, unknown>>>;
+        rebateEnabled?: string[];
         rebates?: Record<string, Array<Record<string, unknown>>>;
         expenditure?: Record<string, Record<string, { amount?: unknown }>>;
         assets?: Record<string, Array<Record<string, unknown>>>;
@@ -773,7 +810,12 @@ export function loadLocalIndividualRegularRecords(
       const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
       let tds = 0;
       const entries = ctx.entries ?? {};
+      const isNonTaxable = ctx.assessment?.taxable === 'No';
+      const activeHeadSet = Array.isArray(ctx.assessment?.heads) ? new Set(ctx.assessment.heads) : null;
       for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
+        if (isNonTaxable || (activeHeadSet && !activeHeadSet.has(def.key))) {
+          continue;
+        }
         const list = Array.isArray(entries[def.key]) ? entries[def.key] : [];
         let headTotal = 0;
         let signedTotal = 0;
@@ -892,8 +934,14 @@ export function loadLocalIndividualRegularRecords(
       }
 
       let investmentRebateBase = 0;
-      if (ctx.rebates && typeof ctx.rebates === 'object') {
-        for (const rows of Object.values(ctx.rebates)) {
+      const rebateNotClaimed = ctx.assessment?.investmentRebateClaim === 'No';
+      const activeRebateSet = Array.isArray(ctx.rebateEnabled) ? new Set(ctx.rebateEnabled) : null;
+      if (!rebateNotClaimed && ctx.rebates && typeof ctx.rebates === 'object') {
+        for (const [idxKey, rows] of Object.entries(ctx.rebates)) {
+          if (activeRebateSet) {
+            const catName = REV10_REBATE_NAMES[Number(idxKey)];
+            if (!catName || !activeRebateSet.has(catName)) continue;
+          }
           if (!Array.isArray(rows)) continue;
           for (const row of rows) {
             if (!row || typeof row !== 'object') continue;

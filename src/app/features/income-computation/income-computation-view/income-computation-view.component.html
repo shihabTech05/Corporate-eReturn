@@ -75,7 +75,9 @@
                 >
                   <option value="">Select Designation</option>
                   @for (des of designations; track des) {
-                    <option [value]="des">{{ des }}</option>
+                    <option [value]="des">
+                      {{ des === 'Chartered Accountant' ? 'Registered Chartered Accountant' : des }}
+                    </option>
                   }
                 </select>
               </er-form-field>
@@ -286,6 +288,14 @@
                 />
               </div>
             </div>
+
+            @if (admissibleVsSeparateWarning(); as admSepWarning) {
+              <er-validation-message
+                mode="banner"
+                variant="warning"
+                [message]="admSepWarning"
+              />
+            }
 
             @if (entertainmentValidation().warning; as entWarning) {
               <er-validation-message
