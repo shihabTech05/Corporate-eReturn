@@ -770,6 +770,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.savedDrafts.set(this.readSavedDrafts());
     this.loadDraftIntoEditor(res.draft, false);
     this.copyRefreshTick.update((v) => v + 1);
+    this.syncStaleRevisionSettlementIfNeeded();
     this.toast.show(
       this.txt('Figures refreshed from revision copy', 'সংশোধনী কপি থেকে তথ্য হালনাগাদ হয়েছে'),
       'success',
@@ -1043,6 +1044,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     const draft = this.activeDraft();
     if (!draft) return;
     this.copyRefreshTick.update((v) => v + 1);
+    this.syncStaleRevisionSettlementIfNeeded();
     const derived = this.derivedRevisionPaymentSummary();
     if (derived.kind !== 'derived' || this.additionalPayableComparison() === null) {
       this.toast.show(
@@ -1058,6 +1060,22 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     }
     this.paymentError.set('');
     this.paymentDialogOpen.set(true);
+  }
+
+  private syncStaleRevisionSettlementIfNeeded(): void {
+    const draft = this.activeDraft();
+    const rec = this.activeRevisionSettlement();
+    const comp = this.additionalPayableComparison();
+    if (!draft || !rec || comp === null) {
+      return;
+    }
+    this.simulatedPayment.invalidateStale(
+      'individual-revised',
+      draft.original.taxpayerTin,
+      draft.assessmentYear,
+      draft.key,
+      comp.additionalDue,
+    );
   }
 
   protected onRevisionPaymentAction(event: {
@@ -1208,8 +1226,32 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       if (revKey) {
         const existing = this.savedDrafts()[revKey];
         if (existing) {
-          this.loadDraftIntoEditor(existing, false);
-          this.step.set(existing.status === 'review-confirmed' ? 'confirmed' : 'edit');
+          let active = existing;
+          if (isLinkedFullRevisionDraft(existing) && existing.revisionContextKey) {
+            const copyCtx = readLinkedRevisionCopyContext(window.localStorage, existing.revisionContextKey);
+            if (copyCtx) {
+              const live = extractIndividualSummaryFromRegularContext(existing.revisionContextKey, copyCtx);
+              const changed =
+                this.headDefs.some((d) => {
+                  const val = isLossCapableHead(d.key) ? live.signedHeads[d.key] : live.heads[d.key];
+                  return val !== existing.amendedHeads[d.key];
+                }) ||
+                live.tds !== existing.amendedSourceTaxTds ||
+                live.investmentRebateBase !== existing.amendedInvestmentRebateBase ||
+                live.expenditureTotal !== existing.amendedExpenditureTotal ||
+                live.netAssetsTotal !== existing.amendedNetAssetsTotal;
+              if (changed) {
+                const refreshed = refreshLinkedRevisionFromCopy(window.localStorage, existing);
+                if (refreshed.ok) {
+                  active = refreshed.draft;
+                  this.savedDrafts.set(this.readSavedDrafts());
+                }
+              }
+            }
+          }
+          this.loadDraftIntoEditor(active, false);
+          this.syncStaleRevisionSettlementIfNeeded();
+          this.step.set(active.status === 'review-confirmed' ? 'confirmed' : 'edit');
           return;
         }
       }
