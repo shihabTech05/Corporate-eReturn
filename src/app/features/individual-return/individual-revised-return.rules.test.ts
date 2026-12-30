@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   computeRev10AgricultureDraftAmount,
+  computeRev10EntryCreditableTds,
   computeRev10NetAssetsTotal,
   computeRev10RentDraftAmount,
   computeRevisionDiff,
   countIsolatedLegacyCorporateRevisionDrafts,
+  createLinkedRevisionDraftFromLocal,
   createRevisionDraftFromOriginal,
   createZeroIndividualHeads,
   deleteIndividualRevisionDraft,
@@ -14,11 +16,13 @@ import {
   INDIVIDUAL_REVISED_RETURN_STORAGE_KEY,
   isIndividualRegularContextKey,
   isIndividualRevisionKey,
+  isLinkedFullRevisionDraft,
   isLossCapableHead,
   loadIndividualRevisionDrafts,
   loadLocalIndividualRegularRecords,
   makeIndividualRevisionKey,
   OriginalIndividualReturnRecord,
+  refreshLinkedRevisionFromCopy,
   saveIndividualRevisionDraft,
   validateIndividualOriginalRecord,
   validateIndividualRevisionDraft,
@@ -284,7 +288,11 @@ describe('individual-revised-return.rules', () => {
             assessment: { year: '2026-2027' },
             entries: {
               employment: [{ basicSalary: 480000, tds: 9000 }],
-              financialAssets: [{ grossInterest: 22000, claim: { claimedAmount: 2200 } }],
+              financialAssets: [{
+                type: 'Dividend (Any kind)',
+                grossDividendAmount: 22000,
+                claim: { claimedAmount: 2200, purpose: 'Dividend [ Section-117]', incomeType: 'Dividend (Any kind)' },
+              }],
             },
           },
         },
@@ -509,12 +517,20 @@ describe('individual-revised-return.rules', () => {
                 },
               ],
               otherSources: [
-                // Audit v119 Royalty: gross 1000, relatedExpenses 150, tds 100 -> net 850
+                // Audit v119 Royalty: gross 1000, relatedExpenses 150 -> net 850.
+                // Rev10 requires a saved inline claim for Royalty TDS; declared-only tds without claim stays 0.
                 {
                   type: 'Royalty',
                   grossAmountReceived: 1000,
                   relatedExpenses: 150,
-                  tds: 100,
+                  tds: 999,
+                  claim: {
+                    claimedAmount: 100,
+                    purpose: 'Royalties [ Section-91]',
+                    incomeType: 'Royalty',
+                    documentType: 'Certificate',
+                    reference: 'ROY-100',
+                  },
                 },
                 // Reduced-rate Other Sources: gross 1000, expenses 150, exempt 100 -> taxable 750
                 {
@@ -826,6 +842,169 @@ describe('individual-revised-return.rules', () => {
       ownershipShare: 50,
     });
     assert.equal(rentCoOwnerLoss, -750);
+  });
+
+  it('matches Rev10 TDS credit rules across Bank/FI propagation, inline claim snapshots, duplicates, sourceType, and payment source tax', () => {
+    // Bank/FI propagates declared TDS without a separate claim
+    assert.equal(
+      computeRev10EntryCreditableTds('financialAssets', {
+        type: 'Interest/Profit (Bank/FI)',
+        grossInterest: 1000,
+        relatedFeesCharges: 150,
+        tds: 60,
+      }),
+      60,
+    );
+    // Royalty without saved claim stays 0 even when declared tds is present
+    assert.equal(
+      computeRev10EntryCreditableTds('otherSources', {
+        type: 'Royalty',
+        grossAmountReceived: 1000,
+        tds: 75,
+      }),
+      0,
+    );
+    // Editing declared dividend tds does NOT alter saved inline claim snapshot
+    assert.equal(
+      computeRev10EntryCreditableTds('financialAssets', {
+        type: 'Dividend (Any kind)',
+        grossDividendAmount: 500,
+        tds: 999,
+        claim: { claimedAmount: 50, purpose: 'Dividend [ Section-117]', incomeType: 'Dividend (Any kind)', documentType: 'Certificate', reference: 'DIV-1' },
+      }),
+      50,
+    );
+    // Exact duplicate ledgerClaims row is not double-counted; earlier sourceType is excluded
+    assert.equal(
+      computeRev10EntryCreditableTds('financialAssets', {
+        type: 'Dividend (Any kind)',
+        claim: { claimedAmount: 50, purpose: 'Dividend [ Section-117]', incomeType: 'Dividend (Any kind)', documentType: 'Certificate', reference: 'DIV-1' },
+        ledgerClaims: [
+          { saved: { amount: 50, documentType: 'Certificate', reference: 'div-1', sourceType: 'Dividend (Any kind)' } },
+          { saved: { amount: 25, documentType: 'Challan', reference: 'CH-2', sourceType: 'Dividend (Any kind)' } },
+          { saved: { amount: 90, documentType: 'Challan', reference: 'CH-OLD', sourceType: 'Interest From Sanchayapatra' } },
+        ],
+      }),
+      75,
+    );
+    // Agriculture u/s 41(6) liability never creates TDS credit
+    assert.equal(
+      computeRev10EntryCreditableTds('agriculture', {
+        type: 'Special Agricultural Income',
+        specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]',
+        tds: 500,
+      }),
+      0,
+    );
+  });
+
+  it('creates an immutable linked rvr-* revision copy, rejects unsafe/stale sources, rolls back on write error, and refreshes without mutating original', () => {
+    const sourceKey = 'individual|2026-2027|orig-local-1';
+    const initialRegular = {
+      version: 2,
+      contexts: {
+        'padma|2026-2027': { assessment: { year: '2026-2027' }, entries: {} },
+        [sourceKey]: {
+          assessment: {
+            year: '2026-2027',
+            taxpayerName: 'Nadia Karim',
+            tin: '555566667777',
+            taxable: 'Yes',
+            heads: ['employment', 'financialAssets'],
+          },
+          entries: {
+            employment: [{ basicSalary: 600000, tds: 15000 }],
+            financialAssets: [{ type: 'Interest/Profit (Bank/FI)', grossInterest: 1000, relatedFeesCharges: 150, tds: 60 }],
+          },
+          payment: {
+            ledgerItems: [{ kind: 'importSource', saved: { amount: 40, reference: 'BOE-1', date: '2026-08-10' } }],
+          },
+          localConfirmed: true,
+        },
+        'individual|2026-2027|rvr-existing': {
+          assessment: { year: '2026-2027', taxpayerName: 'Copy User', tin: '111100002222', taxable: 'Yes', heads: ['employment'] },
+          entries: { employment: [{ basicSalary: 100000 }] },
+        },
+      },
+    };
+    const storage = createMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify(initialRegular),
+    });
+
+    // loadLocalIndividualRegularRecords must exclude both corporate keys and rvr-* revision copies
+    const localList = loadLocalIndividualRegularRecords(storage);
+    assert.deepEqual(localList.map((r) => r.contextKey), [sourceKey]);
+    assert.equal(localList[0].tds, 15000 + 60 + 40);
+
+    const originalRecord = sampleOriginal({
+      id: 'orig-link-1',
+      assessmentYear: '2026-2027',
+      taxpayerName: 'Nadia Karim',
+      taxpayerTin: '555566667777',
+      originalReturnRef: 'IND-ORIG-2026-01',
+      heads: { ...createZeroIndividualHeads(), employment: 600000, financialAssets: 850 },
+      sourceTaxTds: 15100,
+      investmentRebateBase: 0,
+      expenditureTotal: 0,
+      netAssetsTotal: 0,
+    });
+
+    // Rejects corporate key, rvr-* source, TIN mismatch, and stale figures
+    assert.equal(createLinkedRevisionDraftFromLocal(storage, 'padma|2026-2027', originalRecord).ok, false);
+    assert.equal(createLinkedRevisionDraftFromLocal(storage, 'individual|2026-2027|rvr-existing', originalRecord).ok, false);
+    assert.equal(
+      createLinkedRevisionDraftFromLocal(storage, sourceKey, { ...originalRecord, taxpayerTin: '999999999999' }).ok,
+      false,
+    );
+    assert.equal(
+      createLinkedRevisionDraftFromLocal(storage, sourceKey, { ...originalRecord, sourceTaxTds: 99999 }).ok,
+      false,
+    );
+
+    // Atomic rollback if saving revision store fails
+    const failOnRevStore = {
+      data: new Map<string, string>(Object.entries(storage.dump())),
+      getItem(k: string) { return this.data.get(k) ?? null; },
+      setItem(k: string, v: string) {
+        if (k === INDIVIDUAL_REVISED_RETURN_STORAGE_KEY) throw new Error('disk full');
+        this.data.set(k, v);
+      },
+    };
+    const rollbackRes = createLinkedRevisionDraftFromLocal(failOnRevStore, sourceKey, originalRecord);
+    assert.equal(rollbackRes.ok, false);
+    const rolledBackRegular = JSON.parse(failOnRevStore.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY) ?? '{}');
+    assert.deepEqual(Object.keys(rolledBackRegular.contexts), Object.keys(initialRegular.contexts));
+
+    // Successful creation creates immutable sourceSnapshot + separate rvr-* copy with localConfirmed: false
+    const created = createLinkedRevisionDraftFromLocal(storage, sourceKey, originalRecord, new Date('2026-12-30T10:00:00.000Z'));
+    assert.equal(created.ok, true);
+    assert.ok(created.draft && isLinkedFullRevisionDraft(created.draft));
+    assert.match(created.draft.revisionDraftId ?? '', /^rvr-/);
+    assert.equal(created.draft.original.sourceContextKey, sourceKey);
+    const originalSnapshotBeforeEdit = JSON.stringify(created.draft.original.sourceSnapshot);
+
+    const storeAfterCreate = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY) ?? '{}');
+    const origEntryBeforeEdit = JSON.stringify(storeAfterCreate.contexts[sourceKey]);
+    assert.equal(storeAfterCreate.contexts[created.draft.revisionContextKey!].localConfirmed, false);
+
+    // Edit the rvr-* copy and refresh
+    storeAfterCreate.contexts[created.draft.revisionContextKey!].entries.financialAssets[0].tds = 100;
+    storeAfterCreate.contexts[created.draft.revisionContextKey!].entries.employment[0].basicSalary = 650000;
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(storeAfterCreate));
+
+    const refreshed = refreshLinkedRevisionFromCopy(storage, { ...created.draft, status: 'ready_local' }, new Date('2026-12-30T11:00:00.000Z'));
+    assert.equal(refreshed.ok, true);
+    assert.ok(refreshed.draft);
+    assert.equal(refreshed.draft.status, 'draft');
+    assert.equal(refreshed.draft.amendedHeads.employment, 650000);
+    assert.equal(refreshed.draft.amendedSourceTaxTds, 15000 + 100 + 40);
+    assert.equal(JSON.stringify(refreshed.draft.original.sourceSnapshot), originalSnapshotBeforeEdit);
+    const storeAfterRefresh = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY) ?? '{}');
+    assert.equal(JSON.stringify(storeAfterRefresh.contexts[sourceKey]), origEntryBeforeEdit);
+
+    // Legacy summary-only drafts stay supported and report isLinkedFullRevisionDraft === false
+    const legacySummary = createRevisionDraftFromOriginal(originalRecord, new Date('2026-12-30T09:00:00.000Z'));
+    assert.equal(isLinkedFullRevisionDraft(legacySummary), false);
   });
 });
 

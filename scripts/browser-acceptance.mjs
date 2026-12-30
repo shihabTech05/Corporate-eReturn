@@ -475,8 +475,8 @@ try {
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   const mobileRev10HeadHeight = await mobilePage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);
   assert.equal(mobileRev10HeadHeight > 0 && mobileRev10HeadHeight <= 80, true, `Rev10 mobile header should remain compact (got ${mobileRev10HeadHeight}px)`);
-  assert.equal(await mobilePage.getByText('Step 1 of 7', { exact: true }).count(), 1);
-  assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  assert.equal(await mobilePage.getByText('Step 1 of 8', { exact: true }).count(), 1);
+  assert.equal(await mobilePage.locator('.r-steps [data-act="r-step"]').count(), 8);
   await mobilePage.getByRole('button', { name: 'Continue', exact: true }).click();
   for (const category of ['rent', 'agriculture', 'business', 'financialAssets', 'otherSources']) {
     await mobilePage.locator(`[data-act="r-income"][data-id="${category}"]`).click();
@@ -744,23 +744,27 @@ try {
   const rev10Response = await handoffPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?acceptance=direct#/regular');
   assert.equal(rev10Response?.status(), 200, 'Rev10 prototype must be served from the Pages build');
   await handoffPage.locator('.r-workspace .r-steps').waitFor();
-  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 8);
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
   assert.equal(await handoffPage.locator('.r-workspace .main-pane > .page-heading h1').innerText(), 'Assessment');
-  assert.equal(await handoffPage.getByText('Step 1 of 7', { exact: true }).count(), 1);
+  assert.equal(await handoffPage.getByText('Step 1 of 8', { exact: true }).count(), 1);
   const rev10Journey = [
     ['income', 'Income declarations'],
     ['rebate', 'Tax rebate and investment'],
     ['expenditure', 'Annual expenditure'],
     ['assets', 'Assets, liabilities and sources of fund'],
     ['payment', 'Tax and payment'],
+    ['ledger', 'Ledger'],
     ['return', 'Regular eReturn · Return View'],
   ];
-  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 7);
+  assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 8);
   for (const [step, heading] of rev10Journey) {
     await handoffPage.locator(`[data-act="r-step"][data-id="${step}"]`).click();
     await handoffPage.getByRole('heading', { name: heading, exact: true }).waitFor();
   }
+  await handoffPage.locator('[data-act="r-step"][data-id="ledger"]').click();
+  assert.equal(await handoffPage.locator('.ledger-table').count(), 1, 'Consolidated read-only Ledger table must render');
+  assert.equal(await handoffPage.locator('.ledger-table [data-act^="ext-"], .ledger-table [data-act="r-save-claim"]').count(), 0, 'Ledger table must remain read-only');
   // A recorded net income must not have its expenses deducted a second time.
   await handoffPage.locator('.r-steps [data-act="r-step"][data-id="assessment"]').click();
   await handoffPage.locator('[data-rhead="otherSources"]').check();

@@ -950,3 +950,181 @@ test('Individual assessment, IT-10B, active heads, payment readiness, rent and a
   readiness.run(`regularState.payment.taxRegular=0; regularClick('r-confirm-local')`);
   assert.equal(readiness.run<boolean>(`Boolean(regularState.localConfirmed)`), true);
 });
+
+test('Consolidated Ledger: bounded regression math (235 -> 255 -> 295), dividend snapshot, manual replacement, duplicates, sourceType, refund validation, read-only UI, and safe returnTo', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-ledger-reg' });
+
+  // Verify 8 steps with Ledger between Tax & payment and Return view
+  const steps = rt.run<Array<[string, string]>>(`regularSteps`);
+  assert.deepEqual(
+    Array.from(steps, (s) => s[0]),
+    ['assessment', 'income', 'rebate', 'expenditure', 'assets', 'payment', 'ledger', 'return'],
+  );
+
+  // Set up exact bounded regression:
+  // Bank interest gross 1000 - fees 150 = 850, bank TDS 60 (propagates without separate claim)
+  // Dividend saved claim 50 (declared tds 999 does NOT overwrite saved claim 50)
+  // Sanchayapatra TDS 10
+  // Service saved claim 40
+  // Royalty saved claim 75
+  // Refund adjustment saved 20 (replaces manual refundAdjustment 500)
+  rt.run(`
+    regularState = freshRegular();
+    regularState.assessment.taxable = 'Yes';
+    regularState.assessment.heads = ['financialAssets', 'otherSources'];
+    regularState.entries.financialAssets = [
+      { type: 'Interest/Profit (Bank/FI)', grossInterest: 1000, relatedFeesCharges: 150, tds: 60 },
+      {
+        type: 'Dividend (Any kind)',
+        grossDividendAmount: 500,
+        tds: 999,
+        claim: { claimedAmount: 50, purpose: 'Dividend [ Section-117]', incomeType: 'Dividend (Any kind)', documentType: 'Certificate', reference: 'DIV-50', date: '2026-08-01' },
+      },
+      { type: 'Interest From Sanchayapatra', grossInterest: 200, tds: 10 },
+    ];
+    regularState.entries.otherSources = [
+      {
+        type: 'Fees for Technical Services',
+        grossAmountReceived: 400,
+        claim: { claimedAmount: 40, purpose: 'Service Payment', incomeType: 'Fees for Technical Services', documentType: 'Challan', reference: 'SVC-40', date: '2026-08-02' },
+      },
+      {
+        type: 'Royalty',
+        grossAmountReceived: 750,
+        tds: 200,
+        claim: { claimedAmount: 75, purpose: 'Royalties [ Section-91]', incomeType: 'Royalty', documentType: 'Certificate', reference: 'ROY-75', date: '2026-08-03' },
+      },
+    ];
+    regularState.payment.taxRegular = 1000;
+    regularState.payment.refundAdjustment = 500;
+    regularState.payment.ledgerItems = [
+      { kind: 'refund', draft: { returnRef: 'RET-2025-1', filingDate: '2025-11-15', refundAmount: 100, amount: 20 }, saved: { returnRef: 'RET-2025-1', filingDate: '2025-11-15', reference: 'RET-2025-1', date: '2025-11-15', refundAmount: 100, amount: 20 } },
+    ];
+  `);
+
+  assert.equal(rt.run<number>(`rEntryGross('financialAssets', regularState.entries.financialAssets[0])`), 850);
+  assert.equal(rt.run<number>(`rSummary().tds`), 235);
+  assert.equal(rt.run<number>(`rPaymentTotals().totalPayment`), 255);
+
+  // Manual refundAdjustment 500 must be replaced (included: 0) with zero double counting
+  const manualRefundRow = rt.run<{ included: number | null; status: string }>(
+    `rLedgerRows().find(r => r.kind === 'manual-payment' && r.item === 'Refund adjustment')`,
+  );
+  assert.equal(manualRefundRow.included, 0);
+  assert.equal(manualRefundRow.status, 'Replaced by detailed records');
+
+  // Increasing bank TDS 60 -> 100 changes total payments/adjustments 255 -> 295
+  rt.run(`regularState.entries.financialAssets[0].tds = 100`);
+  assert.equal(rt.run<number>(`rSummary().tds`), 275);
+  assert.equal(rt.run<number>(`rPaymentTotals().totalPayment`), 295);
+
+  // Editing declared dividend tds does NOT alter saved claim snapshot 50
+  rt.run(`regularState.entries.financialAssets[1].tds = 1234`);
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[1])`), 50);
+
+  // Explicit zero preserved in Bank/FI TDS and Ledger rows
+  rt.run(`regularState.entries.financialAssets[0].tds = 0`);
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[0])`), 0);
+  const zeroBankRow = rt.run<{ declared: number; included: number }>(
+    `rLedgerRows().find(r => r.cat === 'financialAssets' && r.index === 0)`,
+  );
+  assert.equal(zeroBankRow.declared, 0);
+  assert.equal(zeroBankRow.included, 0);
+
+  // Duplicate document protection on save + legacy exact duplicate shown as not included
+  rt.run(`
+    regularState.entries.financialAssets[1].ledgerClaims = [
+      { draft: { authority: 'ACME', documentType: 'Certificate', reference: 'div-50', date: '2026-08-01', documentAmount: 50, amount: 50 }, saved: null }
+    ];
+    regularClick('ext-save-source', 'financialAssets|1|0');
+  `);
+  assert.equal(rt.run<unknown>(`regularState.entries.financialAssets[1].ledgerClaims[0].saved`), null);
+  rt.run(`
+    regularState.entries.financialAssets[1].ledgerClaims[0].saved = {
+      authority: 'ACME', documentType: 'Certificate', reference: 'div-50', date: '2026-08-01', documentAmount: 50, amount: 50, sourceType: 'Dividend (Any kind)'
+    };
+  `);
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[1])`), 50);
+  const dupRow = rt.run<{ included: number; status: string }>(
+    `rLedgerRows().find(r => r.kind === 'extra' && String(r.reference).toLowerCase() === 'div-50')`,
+  );
+  assert.equal(dupRow.included, 0);
+  assert.equal(dupRow.status, 'Duplicate document · not included');
+
+  // sourceType preservation: changing income type excludes saved document until reviewed; switching back restores it
+  rt.run(`
+    regularState.entries.financialAssets[1].ledgerClaims.push({
+      draft: {},
+      saved: { authority: 'ACME', documentType: 'Challan', reference: 'CH-TYPE-1', date: '2026-08-05', documentAmount: 30, amount: 30, sourceType: 'Dividend (Any kind)' }
+    });
+  `);
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[1])`), 80);
+  rt.run(`regularState.entries.financialAssets[1].type = 'Interest From Sanchayapatra'`);
+  // Stale Dividend inline claim (50) and ledgerClaims (50, 30) are excluded; only declared Sanchayapatra tds (1234) remains
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[1])`), 1234);
+  rt.run(`regularState.entries.financialAssets[1].tds = 0`);
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[1])`), 0);
+  const staleRow = rt.run<{ included: number; status: string }>(
+    `rLedgerRows().find(r => r.kind === 'stale' && r.reference === 'CH-TYPE-1')`,
+  );
+  assert.equal(staleRow.included, 0);
+  assert.equal(staleRow.status, 'Review source type');
+  rt.run(`regularState.entries.financialAssets[1].type = 'Dividend (Any kind)'`);
+  assert.equal(rt.run<number>(`rEntryCreditableTds('financialAssets', regularState.entries.financialAssets[1])`), 80);
+
+  // Environmental surcharge assessed is a liability (not a payment); payment item is Treatment unverified
+  rt.run(`
+    regularState.payment.environmentalSurcharge = 2500;
+    regularState.payment.ledgerItems.push({ kind: 'environment', draft: {}, saved: { reference: 'ENV-1', date: '2026-09-01', amount: 1200 } });
+  `);
+  const envAssessed = rt.run<{ included: number | null; status: string }>(
+    `rLedgerRows().find(r => r.kind === 'liability')`,
+  );
+  assert.equal(envAssessed.included, null);
+  assert.equal(envAssessed.status, 'Liability · not a payment');
+  const envPaid = rt.run<{ included: number | null; status: string }>(
+    `rLedgerRows().find(r => r.kind === 'payment-item' && r.reference === 'ENV-1')`,
+  );
+  assert.equal(envPaid.included, null);
+  assert.equal(envPaid.status, 'Treatment unverified');
+
+  // Refund validation rejects invalid dates, negative amounts, and claim > refundAmount; migrates legacy reference/date
+  rt.run(`
+    regularState.payment.ledgerItems.push({ kind: 'refund', draft: { reference: 'LEGACY-REF-1', date: '2026-02-30', refundAmount: 100, amount: 50 }, saved: null });
+    regularClick('ext-save-payment', String(regularState.payment.ledgerItems.length - 1));
+  `);
+  assert.equal(rt.run<unknown>(`regularState.payment.ledgerItems[regularState.payment.ledgerItems.length - 1].saved`), null);
+  rt.run(`(() => {
+    const idx = regularState.payment.ledgerItems.length - 1;
+    regularState.payment.ledgerItems[idx].draft.date = '2026-02-15';
+    regularState.payment.ledgerItems[idx].draft.amount = 150;
+    regularClick('ext-save-payment', String(idx));
+  })()`);
+  assert.equal(rt.run<unknown>(`regularState.payment.ledgerItems[regularState.payment.ledgerItems.length - 1].saved`), null);
+  rt.run(`(() => {
+    const idx = regularState.payment.ledgerItems.length - 1;
+    regularState.payment.ledgerItems[idx].draft.amount = 30;
+    regularClick('ext-save-payment', String(idx));
+  })()`);
+  const migrated = rt.run<{ returnRef: string; filingDate: string; amount: number }>(
+    `regularState.payment.ledgerItems[regularState.payment.ledgerItems.length - 1].saved`,
+  );
+  assert.equal(migrated.returnRef, 'LEGACY-REF-1');
+  assert.equal(migrated.filingDate, '2026-02-15');
+  assert.equal(migrated.amount, 30);
+
+  // Ledger page must be strictly read-only (no Add/Edit/Delete/Save/Remove controls inside Ledger) and have source links
+  const ledgerHtml = rt.run<string>(`rLedgerPage()`);
+  assert.equal(/ext-add-|ext-save-|ext-remove-|r-save-claim|r-add-entry/.test(ledgerHtml), false);
+  assert.equal(/Open income/.test(ledgerHtml), true);
+  assert.equal(/Tax &amp; payment/.test(ledgerHtml), true);
+
+  // ct-return-revision blocks unsafe external returnTo URLs
+  const rtUnsafe = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'rvr-safe-test' });
+  rtUnsafe.run(`REG_URL_PARAMS.set('returnTo', 'https://evil.example/phish'); regularClick('ct-return-revision');`);
+  assert.equal(rtUnsafe.run<string>(`location.href`), './revised-return');
+  rtUnsafe.run(`REG_URL_PARAMS.set('returnTo', '//evil.example/phish'); regularClick('ct-return-revision');`);
+  assert.equal(rtUnsafe.run<string>(`location.href`), './revised-return');
+  rtUnsafe.run(`REG_URL_PARAMS.set('returnTo', '/revised-return?revision=rev-123'); regularClick('ct-return-revision');`);
+  assert.equal(rtUnsafe.run<string>(`location.href`), '/revised-return?revision=rev-123');
+});

@@ -106,6 +106,7 @@
                         {{ txt('Ref:', 'রেফারেন্স:') }}
                         <span class="text-dark fw-medium">{{ item.original.originalReturnRef }}</span>
                         · AY {{ item.assessmentYear }}
+                        · {{ isLinkedFullRevisionDraft(item) ? txt('Linked full copy', 'সংযুক্ত পূর্ণ কপি') : txt('Summary only', 'শুধু সারসংক্ষেপ') }}
                         · {{ item.updatedAtLabel }}
                       </div>
                     </div>
@@ -178,6 +179,24 @@
                 <strong class="text-dark ms-1">{{ totalOriginalFromForm() | bdCurrency }}</strong>
               </span>
             </div>
+
+            @if (origSourceContextKey) {
+              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 small mb-3" role="status">
+                <span>
+                  {{ txt(
+                    'Linked to local individual draft. Starting revision saves an immutable snapshot and creates a separate editable full copy.',
+                    'স্থানীয় ব্যক্তিগত খসড়ার সাথে সংযুক্ত। শুরু করলে মূল স্ন্যাপশট অপরিবর্তিত রেখে একটি আলাদা পূর্ণ কপি তৈরি হবে।'
+                  ) }}
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 text-decoration-underline"
+                  (click)="detachLinkedSource()"
+                >
+                  {{ txt('Use summary-only instead', 'শুধু সারসংক্ষেপ ব্যবহার করুন') }}
+                </button>
+              </div>
+            }
 
             <form id="ind-orig-form" novalidate (ngSubmit)="startRevisionFromOriginal()">
               <div class="row g-3 mb-4">
@@ -383,6 +402,42 @@
           </div>
 
           <section class="er-card p-3 p-md-4 mb-3">
+            @if (isLinkedFullRevisionDraft(draft)) {
+              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3" role="status">
+                <span class="small">
+                  <strong>{{ txt('Linked full revision copy:', 'সংযুক্ত পূর্ণ সংশোধনী কপি:') }}</strong>
+                  {{ txt(
+                    'Original snapshot is locked. Edit full forms and Ledger in the separate copy, then refresh figures.',
+                    'মূল স্ন্যাপশট লক করা। আলাদা কপিতে পূর্ণ ফর্ম ও লেজার সম্পাদনা করে তথ্য হালনাগাদ করুন।'
+                  ) }}
+                </span>
+                <div class="d-flex flex-wrap gap-2">
+                  <er-button
+                    [label]="txt('Edit full revision copy', 'পূর্ণ সংশোধনী কপি সম্পাদনা')"
+                    icon="bi-box-arrow-up-right"
+                    variant="primary"
+                    size="md"
+                    (clicked)="openLinkedRevisionCopy()"
+                  />
+                  <er-button
+                    [label]="txt('Refresh from revision copy', 'কপি থেকে হালনাগাদ')"
+                    icon="bi-arrow-clockwise"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="refreshFromLinkedCopy()"
+                  />
+                </div>
+              </div>
+            } @else {
+              <p class="small text-muted mb-3">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                {{ txt(
+                  'Summary-only draft — original form details unavailable.',
+                  'শুধুমাত্র সারসংক্ষেপ খসড়া — মূল ফর্মের বিস্তারিত তথ্য উপলব্ধ নয়।'
+                ) }}
+              </p>
+            }
+
             <div class="mb-4">
               <label class="form-label small fw-medium" for="ind-rev-reason">
                 {{ txt('Reason for Revision (U/S-180(2))', 'সংশোধনের কারণ (ধারা-১৮০(২))') }} <span class="text-danger">*</span>
@@ -604,6 +659,30 @@
           </div>
 
           <section class="er-card p-3 p-md-4 mb-3">
+            @if (isLinkedFullRevisionDraft(draft)) {
+              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 er-shell-print-hide" role="status">
+                <span class="small">
+                  {{ txt('Linked to separate editable revision copy.', 'আলাদা সম্পাদনাযোগ্য সংশোধনী কপির সাথে সংযুক্ত।') }}
+                </span>
+                <div class="d-flex flex-wrap gap-2">
+                  <er-button
+                    [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
+                    icon="bi-box-arrow-up-right"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="openLinkedRevisionCopy()"
+                  />
+                  <er-button
+                    [label]="txt('Refresh from revision copy', 'কপি থেকে হালনাগাদ')"
+                    icon="bi-arrow-clockwise"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="refreshFromLinkedCopy()"
+                  />
+                </div>
+              </div>
+            }
+
             <div class="er-ind-reason-box p-3 mb-3">
               <div class="small text-muted mb-1">{{ txt('Reason for Revision', 'সংশোধনের কারণ') }}</div>
               <div class="text-dark">{{ draft.reason }}</div>

@@ -18,16 +18,19 @@ import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
 import { buildRegularReturnPrototypeUrl } from '../entry/service-selection/regular-return-prototype-url.rules';
 import {
   computeRevisionDiff,
+  createLinkedRevisionDraftFromLocal,
   createRevisionDraftFromOriginal,
   createZeroIndividualHeads,
   deleteIndividualRevisionDraft,
   INDIVIDUAL_INCOME_HEAD_DEFS,
   IndividualIncomeHeadKey,
   IndividualRevisionDraft,
+  isLinkedFullRevisionDraft,
   isLossCapableHead,
   loadIndividualRevisionDrafts,
   loadLocalIndividualRegularRecords,
   OriginalIndividualReturnRecord,
+  refreshLinkedRevisionFromCopy,
   sanitizeAmount,
   saveIndividualRevisionDraft,
   sumIndividualHeads,
@@ -65,6 +68,7 @@ export class IndividualRevisedReturnComponent {
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly headDefs = INDIVIDUAL_INCOME_HEAD_DEFS;
   protected readonly isLossCapableHead = isLossCapableHead;
+  protected readonly isLinkedFullRevisionDraft = isLinkedFullRevisionDraft;
 
   protected readonly step = signal<RevisionViewStep>('select');
   protected readonly savedDrafts = signal<Readonly<Record<string, IndividualRevisionDraft>>>(
@@ -109,11 +113,16 @@ export class IndividualRevisedReturnComponent {
   protected origReturnRef = '';
   protected origFiledDate = '';
   protected origSource: 'user-entered' | 'individual-local-draft' = 'user-entered';
+  protected origSourceContextKey: string | null = null;
   protected origHeads: Record<IndividualIncomeHeadKey, string> = this.zeroHeadInputs();
   protected origTds = '0';
   protected origRebate = '0';
   protected origExpenditure = '0';
   protected origNetAssets = '0';
+
+  constructor() {
+    this.resumeFromQueryParam();
+  }
 
   // Editable amended values (kept strictly separate from original snapshot)
   protected amendedReason = '';
@@ -352,6 +361,7 @@ export class IndividualRevisedReturnComponent {
     }
     this.origAssessmentYear = record.assessmentYear;
     this.origSource = 'individual-local-draft';
+    this.origSourceContextKey = record.contextKey;
     this.origTaxpayerName = record.taxpayerName || '';
     this.origTaxpayerTin = record.taxpayerTin || '';
     this.origReturnRef = '';
@@ -385,12 +395,19 @@ export class IndividualRevisedReturnComponent {
     this.origReturnRef = '';
     this.origFiledDate = '';
     this.origSource = 'user-entered';
+    this.origSourceContextKey = null;
     this.origHeads = this.zeroHeadInputs();
     this.origTds = '0';
     this.origRebate = '0';
     this.origExpenditure = '0';
     this.origNetAssets = '0';
     this.errors.set({});
+    this.markOriginalChanged();
+  }
+
+  protected detachLinkedSource(): void {
+    this.origSourceContextKey = null;
+    this.origSource = 'user-entered';
     this.markOriginalChanged();
   }
 
@@ -431,10 +448,98 @@ export class IndividualRevisedReturnComponent {
       );
       return;
     }
+    if (this.origSourceContextKey) {
+      const linked = createLinkedRevisionDraftFromLocal(
+        window.localStorage,
+        this.origSourceContextKey,
+        record,
+      );
+      if (!linked.ok) {
+        this.toast.show(
+          this.txt('Could not link original draft', 'মূল খসড়া লিঙ্ক করা যায়নি'),
+          'warning',
+          linked.error,
+        );
+        return;
+      }
+      this.savedDrafts.set(this.readSavedDrafts());
+      this.errors.set({});
+      this.loadDraftIntoEditor(linked.draft, false);
+      this.step.set('edit');
+      this.toast.show(
+        this.txt('Linked revision copy created', 'সংযুক্ত সংশোধনী কপি তৈরি হয়েছে'),
+        'success',
+        this.txt(
+          'An immutable original snapshot was saved alongside a separate editable full copy.',
+          'মূল খসড়ার অপরিবর্তনীয় স্ন্যাপশট ও আলাদা সম্পাদনাযোগ্য কপি সংরক্ষিত হয়েছে।',
+        ),
+      );
+      return;
+    }
     const draft = createRevisionDraftFromOriginal(record);
     this.errors.set({});
     this.loadDraftIntoEditor(draft, false);
     this.step.set('edit');
+  }
+
+  protected openLinkedRevisionCopy(): void {
+    const base = this.buildDraftFromForm();
+    if (!base || !isLinkedFullRevisionDraft(base) || !base.revisionDraftId) {
+      return;
+    }
+    const toSave: IndividualRevisionDraft = {
+      ...base,
+      status: this.dirty() ? 'draft' : base.status,
+    };
+    const res = this.writeDraft(toSave);
+    if (!res.ok) {
+      this.toast.show(
+        this.txt('Storage warning', 'স্টোরেজ সতর্কতা'),
+        'warning',
+        res.error ?? this.txt('Could not save revision draft before opening copy.', 'কপি খোলার আগে খসড়া সংরক্ষণ করা যায়নি।'),
+      );
+      return;
+    }
+    this.activeDraft.set(toSave);
+    this.savedDrafts.set(this.readSavedDrafts());
+    this.dirty.set(false);
+    if (!toSave.revisionDraftId) {
+      return;
+    }
+    const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
+    url.searchParams.set('context', 'individual');
+    url.searchParams.set('year', toSave.assessmentYear);
+    url.searchParams.set('draft', toSave.revisionDraftId);
+    url.searchParams.set('revision', toSave.key);
+    url.searchParams.set('returnTo', `/revised-return?revision=${encodeURIComponent(toSave.key)}`);
+    url.hash = '/regular';
+    window.location.assign(url.toString());
+  }
+
+  protected refreshFromLinkedCopy(): void {
+    const base = this.buildDraftFromForm();
+    if (!base || !isLinkedFullRevisionDraft(base)) {
+      return;
+    }
+    const res = refreshLinkedRevisionFromCopy(window.localStorage, base);
+    if (!res.ok) {
+      this.toast.show(
+        this.txt('Could not refresh figures', 'তথ্য হালনাগাদ করা যায়নি'),
+        'warning',
+        res.error,
+      );
+      return;
+    }
+    this.savedDrafts.set(this.readSavedDrafts());
+    this.loadDraftIntoEditor(res.draft, false);
+    this.toast.show(
+      this.txt('Figures refreshed from revision copy', 'সংশোধনী কপি থেকে তথ্য হালনাগাদ হয়েছে'),
+      'success',
+      this.txt(
+        'Original snapshot remains unchanged. Review confirmation was reset to draft.',
+        'মূল স্ন্যাপশট অপরিবর্তিত রয়েছে। পর্যালোচনার নিশ্চিতকরণ পুনরায় খসড়ায় সেট করা হয়েছে।',
+      ),
+    );
   }
 
   protected resumeDraft(draft: IndividualRevisionDraft): void {
@@ -692,6 +797,23 @@ export class IndividualRevisedReturnComponent {
       return saveIndividualRevisionDraft(window.localStorage, draft);
     } catch {
       return { ok: false, error: 'Browser storage is unavailable.' };
+    }
+  }
+
+  private resumeFromQueryParam(): void {
+    try {
+      const revKey = new URLSearchParams(window.location.search).get('revision');
+      if (!revKey) {
+        return;
+      }
+      const existing = this.savedDrafts()[revKey];
+      if (!existing) {
+        return;
+      }
+      this.loadDraftIntoEditor(existing, false);
+      this.step.set(existing.status === 'review-confirmed' ? 'confirmed' : 'edit');
+    } catch {
+      // Ignore malformed query string
     }
   }
 }

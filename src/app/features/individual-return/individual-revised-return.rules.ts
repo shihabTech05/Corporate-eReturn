@@ -37,6 +37,8 @@ export interface OriginalIndividualReturnRecord {
   readonly originalReturnRef: string;
   readonly filedDate: string;
   readonly source: 'user-entered' | 'individual-local-draft';
+  readonly sourceContextKey?: string;
+  readonly sourceSnapshot?: Readonly<Record<string, unknown>>;
   readonly heads: IndividualHeadAmounts;
   readonly sourceTaxTds: number;
   readonly investmentRebateBase: number;
@@ -54,9 +56,21 @@ export interface IndividualRevisionDraft {
   readonly amendedInvestmentRebateBase: number;
   readonly amendedExpenditureTotal: number;
   readonly amendedNetAssetsTotal: number;
+  readonly revisionContextKey?: string;
+  readonly revisionDraftId?: string;
   readonly status: 'draft' | 'review-confirmed';
   readonly savedAtIso: string;
   readonly updatedAtLabel: string;
+}
+
+export function isLinkedFullRevisionDraft(draft: IndividualRevisionDraft | null | undefined): boolean {
+  return Boolean(
+    draft &&
+    typeof draft.revisionContextKey === 'string' &&
+    draft.revisionContextKey.startsWith(INDIVIDUAL_REGULAR_CONTEXT_PREFIX) &&
+    typeof draft.revisionDraftId === 'string' &&
+    draft.revisionDraftId.startsWith('rvr-'),
+  );
 }
 
 export interface RevisionFieldDiff {
@@ -760,9 +774,372 @@ const REV10_REBATE_NAMES: readonly string[] = [
   'Investment under SRO',
 ];
 
+const REV10_INLINE_CLAIM_CATEGORIES = new Set<string>([
+  'capitalGain',
+  'financialAssets',
+  'otherSources',
+]);
+
+function rev10SourceType(item: Record<string, unknown>): string {
+  return String(item['type'] ?? item['businessCategory'] ?? item['propertyType'] ?? '');
+}
+
+function rev10InlineClaimPurpose(cat: string, item: Record<string, unknown>): string {
+  const type = String(item['type'] ?? '');
+  if (cat === 'capitalGain' && type === 'Signing Money/Other benefits from the Developer') {
+    return 'Signing Money [ Section-115]';
+  }
+  if (cat === 'financialAssets' && type === 'Dividend (Any kind)') {
+    return 'Dividend [ Section-117]';
+  }
+  if (cat === 'financialAssets' && type === 'Interest/Profit (Bank/FI)') {
+    return 'Bank/FI Interest/Profit';
+  }
+  if (cat === 'otherSources' && type === 'Royalty') {
+    return 'Royalties [ Section-91]';
+  }
+  if (cat === 'otherSources' && type === 'Fees for Technical Services') {
+    return 'Service Payment';
+  }
+  return '';
+}
+
+function rev10SavedLedgerClaims(item: Record<string, unknown>): Array<Record<string, unknown>> {
+  const rawList = item['ledgerClaims'];
+  if (!Array.isArray(rawList)) {
+    return [];
+  }
+  const curType = rev10SourceType(item);
+  const out: Array<Record<string, unknown>> = [];
+  for (const row of rawList) {
+    if (!row || typeof row !== 'object') continue;
+    const saved = (row as Record<string, unknown>)['saved'];
+    if (!saved || typeof saved !== 'object') continue;
+    const savedObj = saved as Record<string, unknown>;
+    if (!hasNonEmptyInput(savedObj['amount'])) continue;
+    const amt = sanitizeAmount(savedObj['amount']);
+    if (!Number.isFinite(amt) || amt < 0) continue;
+    if (Object.hasOwn(savedObj, 'sourceType') && String(savedObj['sourceType'] ?? '') !== curType) {
+      continue;
+    }
+    out.push(savedObj);
+  }
+  return out;
+}
+
 /**
- * Reads only individual-context drafts saved inside the standalone regular-return store (`individual|<AY>`).
- * Corporate company keys (`padma|2026-2027`, etc.) are strictly ignored.
+ * Mirrors Rev10's exact creditable source-tax calculation:
+ * - Agriculture u/s 41(6) liability is never credited (0).
+ * - Saved inline claim snapshots stay intact when declared TDS changes.
+ * - Bank/FI interest propagates declared TDS when no saved claim/extra documents exist.
+ * - Additional saved ledgerClaims replace manual TDS without double-counting exact duplicates of inline claims.
+ * - Source-type changes exclude saved claims belonging to an earlier type.
+ */
+export function computeRev10EntryCreditableTds(cat: string, item: Record<string, unknown>): number {
+  if (cat === 'agriculture' && isRev10AgricultureU41Liability(item)) {
+    return 0;
+  }
+  const purpose = REV10_INLINE_CLAIM_CATEGORIES.has(cat) ? rev10InlineClaimPurpose(cat, item) : '';
+  const claimRaw = item['claim'];
+  const claim = claimRaw && typeof claimRaw === 'object' ? (claimRaw as Record<string, unknown>) : null;
+  const claimMatches = Boolean(
+    claim &&
+    (!claim['purpose'] || String(claim['purpose']) === purpose) &&
+    (!claim['incomeType'] || String(claim['incomeType']) === String(item['type'] ?? '')),
+  );
+  const extraSaved = rev10SavedLedgerClaims(item);
+
+  const baseCredit = (() => {
+    if (purpose) {
+      if (claim) {
+        return claimMatches ? Math.max(0, safeNum(claim['claimedAmount'])) : 0;
+      }
+      if (
+        cat === 'financialAssets' &&
+        String(item['type'] ?? '') === 'Interest/Profit (Bank/FI)' &&
+        extraSaved.length === 0 &&
+        hasNonEmptyInput(item['tds'])
+      ) {
+        return Math.max(0, safeNum(item['tds']));
+      }
+      return 0;
+    }
+    const chosen = [item['tds'], item['sourceTax'], item['taxDeducted']].find(hasNonEmptyInput);
+    return chosen !== undefined ? Math.max(0, safeNum(chosen)) : 0;
+  })();
+
+  if (extraSaved.length === 0) {
+    return baseCredit;
+  }
+
+  const legacy = claim && purpose ? baseCredit : 0;
+  let extraTotal = 0;
+  let dupTotal = 0;
+  const claimRef = claimMatches ? String(claim?.['reference'] ?? '').trim().toLowerCase() : '';
+  const claimDocType = claimMatches ? String(claim?.['documentType'] ?? '') : '';
+
+  for (const saved of extraSaved) {
+    const amt = Math.max(0, safeNum(saved['amount']));
+    extraTotal += amt;
+    if (
+      claimRef &&
+      claimDocType &&
+      String(saved['documentType'] ?? '') === claimDocType &&
+      String(saved['reference'] ?? '').trim().toLowerCase() === claimRef
+    ) {
+      dupTotal += amt;
+    }
+  }
+  return Math.max(0, legacy + extraTotal - dupTotal);
+}
+
+const REV10_SOURCE_PAYMENT_KINDS = new Set<string>(['importSource', 'vehicleSource', 'otherSource']);
+
+function computeRev10PaymentSourceTax(payment: unknown): number {
+  if (!payment || typeof payment !== 'object') {
+    return 0;
+  }
+  const items = (payment as Record<string, unknown>)['ledgerItems'];
+  if (!Array.isArray(items)) {
+    return 0;
+  }
+  let total = 0;
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    if (!REV10_SOURCE_PAYMENT_KINDS.has(String(rec['kind'] ?? ''))) continue;
+    const saved = rec['saved'];
+    if (!saved || typeof saved !== 'object') continue;
+    const amt = sanitizeAmount((saved as Record<string, unknown>)['amount']);
+    if (Number.isFinite(amt) && amt > 0) {
+      total += amt;
+    }
+  }
+  return total;
+}
+
+function deepCloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/**
+ * Extracts summary figures from a single Rev10 individual context using exact Rev10/Ledger rules.
+ */
+export function extractIndividualSummaryFromRegularContext(
+  contextKey: string,
+  rawCtx: Record<string, unknown>,
+): LocalIndividualRegularSummary {
+  const ctx = rawCtx as {
+    assessment?: {
+      year?: string;
+      taxable?: string;
+      investmentRebateClaim?: string;
+      heads?: string[];
+      taxpayerName?: string;
+      tin?: string;
+    };
+    entries?: Record<string, Array<Record<string, unknown>>>;
+    rebateEnabled?: string[];
+    rebates?: Record<string, Array<Record<string, unknown>>>;
+    expenditure?: Record<string, Record<string, { amount?: unknown }>>;
+    assets?: Record<string, Array<Record<string, unknown>>>;
+    payment?: Record<string, unknown>;
+  };
+  const keyParts = contextKey.split('|');
+  const fallbackAy = keyParts[1] ?? '';
+  const ay =
+    typeof ctx.assessment?.year === 'string' && isValidAssessmentYear(ctx.assessment.year)
+      ? ctx.assessment.year
+      : fallbackAy;
+  const taxpayerName = typeof ctx.assessment?.taxpayerName === 'string' ? ctx.assessment.taxpayerName.trim() : '';
+  const taxpayerTin = typeof ctx.assessment?.tin === 'string' ? ctx.assessment.tin.replace(/\D/g, '') : '';
+  const heads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
+  const signedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
+  const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
+  let tds = 0;
+  const entries = ctx.entries ?? {};
+  const isNonTaxable = ctx.assessment?.taxable === 'No';
+  const activeHeadSet = Array.isArray(ctx.assessment?.heads) ? new Set(ctx.assessment.heads) : null;
+  for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
+    if (isNonTaxable || (activeHeadSet && !activeHeadSet.has(def.key))) {
+      continue;
+    }
+    const list = Array.isArray(entries[def.key]) ? entries[def.key] : [];
+    let headTotal = 0;
+    let signedTotal = 0;
+    let lossTotal = 0;
+    for (const item of list) {
+      if (!item || typeof item !== 'object') {
+        continue;
+      }
+      let rawEntryTotal = 0;
+      if (def.key === 'employment') {
+        const allowanceRows = Array.isArray(item['addMoreAllowances']) ? item['addMoreAllowances'] : [];
+        const allowanceTotal = allowanceRows.reduce(
+          (sum: number, row: unknown) => sum + safeNum((row as Record<string, unknown> | null)?.['amount']),
+          0,
+        );
+        const nonCashTotal =
+          (item['nonCashRentFree'] ? safeNum(item['rentFreeValue']) : 0) +
+          (item['nonCashConcessional']
+            ? Math.max(0, safeNum(item['concessionalValue']) - safeNum(item['concessionalRentPaid']))
+            : 0) +
+          (item['nonCashOther'] ? safeNum(item['otherNonCashValue']) : 0);
+        const empTotal =
+          safeNum(item['basicSalary']) +
+          safeNum(item['houseRentAllowance']) +
+          safeNum(item['medicalAllowance']) +
+          safeNum(item['conveyanceAllowance']) +
+          safeNum(item['festivalBonus']) +
+          safeNum(item['salaryParticularsAmount']) +
+          allowanceTotal +
+          nonCashTotal;
+        rawEntryTotal =
+          empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
+      } else if (def.key === 'rent') {
+        rawEntryTotal = computeRev10RentDraftAmount(item);
+      } else if (def.key === 'agriculture') {
+        rawEntryTotal = computeRev10AgricultureDraftAmount(item);
+      } else if (def.key === 'business') {
+        rawEntryTotal = computeRev10BusinessDraftAmount(item);
+      } else if (def.key === 'capitalGain') {
+        rawEntryTotal = computeRev10CapitalGainDraftAmount(item);
+      } else if (def.key === 'financialAssets') {
+        const type = String(item['type'] ?? '');
+        if (type === 'Securities Subject to Reduced Tax Rate' || type === 'Income Subject to Reduced Tax Rate') {
+          const grossKey = type === 'Securities Subject to Reduced Tax Rate' ? 'grossInterest' : 'grossAmountReceived';
+          if ([grossKey, 'relatedExpenses', 'exemptIncome'].some((k) => hasNonEmptyInput(item[k]))) {
+            rawEntryTotal =
+              safeNum(item[grossKey]) - safeNum(item['relatedExpenses']) - safeNum(item['exemptIncome']);
+          } else {
+            rawEntryTotal = safeNum(item['taxableIncome'] || item['interestIncome'] || item['netIncome']);
+          }
+        } else {
+          const netRaw = item['netIncome'];
+          if (hasNonEmptyInput(netRaw)) {
+            rawEntryTotal = safeNum(netRaw);
+          } else {
+            const grossRaw =
+              item['grossInterest'] ??
+              item['grossDividendAmount'] ??
+              item['grossAmountReceived'] ??
+              item['grossAmount'] ??
+              item['amount'];
+            const expRaw = item['relatedFeesCharges'] ?? item['relatedExpenses'] ?? item['relatedExpense'];
+            rawEntryTotal = safeNum(grossRaw) - safeNum(expRaw);
+          }
+        }
+      } else {
+        const type = String(item['type'] ?? '');
+        if (type === 'Joint Venture/Profit Share') {
+          rawEntryTotal = safeNum(item['shareOfProfit']);
+        } else if (
+          type === 'Payment from WPPF' ||
+          type === 'Lottery, Puzzle, Card Game/Online Game, or Similar'
+        ) {
+          rawEntryTotal = safeNum(item['grossAmountReceived']);
+        } else {
+          const netRaw = item['netIncome'];
+          const netVal = hasNonEmptyInput(netRaw)
+            ? safeNum(netRaw)
+            : safeNum(item['grossAmountReceived'] ?? item['grossAmount'] ?? item['amount']) -
+              safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
+          rawEntryTotal =
+            type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal;
+        }
+      }
+      if (Number.isFinite(rawEntryTotal)) {
+        signedTotal += rawEntryTotal;
+        if (rawEntryTotal < 0) {
+          lossTotal += Math.abs(rawEntryTotal);
+          if (def.key === 'business' || def.key === 'agriculture') {
+            headTotal += rawEntryTotal;
+          }
+        } else if (rawEntryTotal > 0) {
+          headTotal += rawEntryTotal;
+        }
+      }
+      const entryTds = computeRev10EntryCreditableTds(def.key, item);
+      if (Number.isFinite(entryTds) && entryTds > 0) {
+        tds += entryTds;
+      }
+    }
+    heads[def.key] = Object.is(headTotal, -0) ? 0 : headTotal;
+    signedHeads[def.key] = Object.is(signedTotal, -0) ? 0 : signedTotal;
+    headLosses[def.key] = Object.is(lossTotal, -0) ? 0 : lossTotal;
+  }
+
+  tds += computeRev10PaymentSourceTax(ctx.payment);
+
+  let investmentRebateBase = 0;
+  const rebateNotClaimed = ctx.assessment?.investmentRebateClaim === 'No';
+  const activeRebateSet = Array.isArray(ctx.rebateEnabled) ? new Set(ctx.rebateEnabled) : null;
+  if (!rebateNotClaimed && ctx.rebates && typeof ctx.rebates === 'object') {
+    for (const [idxKey, rows] of Object.entries(ctx.rebates)) {
+      if (activeRebateSet) {
+        const catName = REV10_REBATE_NAMES[Number(idxKey)];
+        if (!catName || !activeRebateSet.has(catName)) continue;
+      }
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        if (!row || typeof row !== 'object') continue;
+        const rawAmt =
+          row['allowableAmount'] ??
+          row['investmentAmount'] ??
+          row['depositAmount'] ??
+          row['premiumPaid'] ??
+          row['contribution'] ??
+          row['contributionAmount'] ??
+          row['amount'];
+        const amt = safeNum(rawAmt);
+        if (amt > 0) investmentRebateBase += amt;
+      }
+    }
+  }
+
+  let expenditureTotal = 0;
+  if (ctx.expenditure && typeof ctx.expenditure === 'object') {
+    for (const group of Object.values(ctx.expenditure)) {
+      if (!group || typeof group !== 'object') continue;
+      for (const row of Object.values(group)) {
+        const amt = safeNum(row?.amount);
+        if (amt > 0) expenditureTotal += amt;
+      }
+    }
+  }
+
+  const netAssetsTotal = computeRev10NetAssetsTotal(ctx.assets);
+
+  return {
+    contextKey,
+    assessmentYear: ay,
+    taxpayerName,
+    taxpayerTin,
+    heads,
+    signedHeads,
+    headLosses,
+    tds: Object.is(tds, -0) ? 0 : tds,
+    investmentRebateBase,
+    expenditureTotal,
+    netAssetsTotal,
+  };
+}
+
+function summaryToRevisionHeads(summary: LocalIndividualRegularSummary): IndividualHeadAmounts {
+  return {
+    employment: summary.heads.employment,
+    rent: summary.heads.rent,
+    agriculture: summary.signedHeads.agriculture,
+    business: summary.signedHeads.business,
+    capitalGain: summary.signedHeads.capitalGain,
+    financialAssets: summary.heads.financialAssets,
+    otherSources: summary.heads.otherSources,
+  };
+}
+
+/**
+ * Reads only non-revision individual-context drafts saved inside the standalone regular-return store (`individual|<AY>`).
+ * Corporate company keys (`padma|2026-2027`, etc.) and linked revision copies (`rvr-*`) are strictly excluded.
  */
 export function loadLocalIndividualRegularRecords(
   storage: Pick<Storage, 'getItem'>,
@@ -774,21 +1151,7 @@ export function loadLocalIndividualRegularRecords(
     }
     const parsed = JSON.parse(raw) as {
       version?: number;
-      contexts?: Record<string, {
-        assessment?: {
-          year?: string;
-          taxable?: string;
-          investmentRebateClaim?: string;
-          heads?: string[];
-          taxpayerName?: string;
-          tin?: string;
-        };
-        entries?: Record<string, Array<Record<string, unknown>>>;
-        rebateEnabled?: string[];
-        rebates?: Record<string, Array<Record<string, unknown>>>;
-        expenditure?: Record<string, Record<string, { amount?: unknown }>>;
-        assets?: Record<string, Array<Record<string, unknown>>>;
-      }>;
+      contexts?: Record<string, Record<string, unknown>>;
     };
     if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object') {
       return [];
@@ -798,197 +1161,176 @@ export function loadLocalIndividualRegularRecords(
       if (!isIndividualRegularContextKey(contextKey) || !ctx || typeof ctx !== 'object') {
         continue;
       }
-      const keyParts = contextKey.split('|');
-      const fallbackAy = keyParts[1] ?? '';
-      const ay = typeof ctx.assessment?.year === 'string' && isValidAssessmentYear(ctx.assessment.year)
-        ? ctx.assessment.year
-        : fallbackAy;
-      const taxpayerName = typeof ctx.assessment?.taxpayerName === 'string' ? ctx.assessment.taxpayerName.trim() : '';
-      const taxpayerTin = typeof ctx.assessment?.tin === 'string' ? ctx.assessment.tin.replace(/\D/g, '') : '';
-      const heads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
-      const signedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
-      const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
-      let tds = 0;
-      const entries = ctx.entries ?? {};
-      const isNonTaxable = ctx.assessment?.taxable === 'No';
-      const activeHeadSet = Array.isArray(ctx.assessment?.heads) ? new Set(ctx.assessment.heads) : null;
-      for (const def of INDIVIDUAL_INCOME_HEAD_DEFS) {
-        if (isNonTaxable || (activeHeadSet && !activeHeadSet.has(def.key))) {
-          continue;
-        }
-        const list = Array.isArray(entries[def.key]) ? entries[def.key] : [];
-        let headTotal = 0;
-        let signedTotal = 0;
-        let lossTotal = 0;
-        for (const item of list) {
-          if (!item || typeof item !== 'object') {
-            continue;
-          }
-          let rawEntryTotal = 0;
-          if (def.key === 'employment') {
-            const allowanceRows = Array.isArray(item['addMoreAllowances']) ? item['addMoreAllowances'] : [];
-            const allowanceTotal = allowanceRows.reduce(
-              (sum: number, row: unknown) => sum + safeNum((row as Record<string, unknown> | null)?.['amount']),
-              0,
-            );
-            const nonCashTotal =
-              (item['nonCashRentFree'] ? safeNum(item['rentFreeValue']) : 0) +
-              (item['nonCashConcessional']
-                ? Math.max(0, safeNum(item['concessionalValue']) - safeNum(item['concessionalRentPaid']))
-                : 0) +
-              (item['nonCashOther'] ? safeNum(item['otherNonCashValue']) : 0);
-            const empTotal =
-              safeNum(item['basicSalary']) +
-              safeNum(item['houseRentAllowance']) +
-              safeNum(item['medicalAllowance']) +
-              safeNum(item['conveyanceAllowance']) +
-              safeNum(item['festivalBonus']) +
-              safeNum(item['salaryParticularsAmount']) +
-              allowanceTotal +
-              nonCashTotal;
-            rawEntryTotal = empTotal > 0 ? empTotal : Math.max(0, safeNum(item['netIncome'] ?? item['taxableIncome'] ?? item['amount']));
-          } else if (def.key === 'rent') {
-            rawEntryTotal = computeRev10RentDraftAmount(item);
-          } else if (def.key === 'agriculture') {
-            rawEntryTotal = computeRev10AgricultureDraftAmount(item);
-          } else if (def.key === 'business') {
-            rawEntryTotal = computeRev10BusinessDraftAmount(item);
-          } else if (def.key === 'capitalGain') {
-            rawEntryTotal = computeRev10CapitalGainDraftAmount(item);
-          } else if (def.key === 'financialAssets') {
-            const type = String(item['type'] ?? '');
-            if (
-              type === 'Securities Subject to Reduced Tax Rate' ||
-              type === 'Income Subject to Reduced Tax Rate'
-            ) {
-              const grossKey = type === 'Securities Subject to Reduced Tax Rate' ? 'grossInterest' : 'grossAmountReceived';
-              if ([grossKey, 'relatedExpenses', 'exemptIncome'].some((k) => hasNonEmptyInput(item[k]))) {
-                rawEntryTotal =
-                  safeNum(item[grossKey]) - safeNum(item['relatedExpenses']) - safeNum(item['exemptIncome']);
-              } else {
-                rawEntryTotal = safeNum(item['taxableIncome'] || item['interestIncome'] || item['netIncome']);
-              }
-            } else {
-              const netRaw = item['netIncome'];
-              if (hasNonEmptyInput(netRaw)) {
-                rawEntryTotal = safeNum(netRaw);
-              } else {
-                const grossRaw =
-                  item['grossInterest'] ??
-                  item['grossDividendAmount'] ??
-                  item['grossAmountReceived'] ??
-                  item['grossAmount'] ??
-                  item['amount'];
-                const expRaw =
-                  item['relatedFeesCharges'] ??
-                  item['relatedExpenses'] ??
-                  item['relatedExpense'];
-                rawEntryTotal = safeNum(grossRaw) - safeNum(expRaw);
-              }
-            }
-          } else {
-            const type = String(item['type'] ?? '');
-            if (type === 'Joint Venture/Profit Share') {
-              rawEntryTotal = safeNum(item['shareOfProfit']);
-            } else if (
-              type === 'Payment from WPPF' ||
-              type === 'Lottery, Puzzle, Card Game/Online Game, or Similar'
-            ) {
-              rawEntryTotal = safeNum(item['grossAmountReceived']);
-            } else {
-              const netRaw = item['netIncome'];
-              const netVal = hasNonEmptyInput(netRaw)
-                ? safeNum(netRaw)
-                : safeNum(item['grossAmountReceived'] ?? item['grossAmount'] ?? item['amount']) -
-                  safeNum(item['relatedExpenses'] ?? item['relatedExpense']);
-              rawEntryTotal =
-                type === 'Income Subject to Reduced Tax Rate' ? netVal - safeNum(item['exemptIncome']) : netVal;
-            }
-          }
-          if (Number.isFinite(rawEntryTotal)) {
-            signedTotal += rawEntryTotal;
-            if (rawEntryTotal < 0) {
-              lossTotal += Math.abs(rawEntryTotal);
-              // Preserve negative losses directly in business & agriculture head totals
-              if (def.key === 'business' || def.key === 'agriculture') {
-                headTotal += rawEntryTotal;
-              }
-            } else if (rawEntryTotal > 0) {
-              headTotal += rawEntryTotal;
-            }
-          }
-          if (def.key === 'agriculture' && isRev10AgricultureU41Liability(item)) {
-            continue;
-          }
-          const claim = item?.['claim'] as { claimedAmount?: unknown } | undefined;
-          const tdsVal = sanitizeAmount(
-            claim?.claimedAmount ?? item?.['tds'] ?? item?.['sourceTax'] ?? item?.['taxDeducted'],
-          );
-          if (Number.isFinite(tdsVal) && tdsVal > 0) {
-            tds += tdsVal;
-          }
-        }
-        heads[def.key] = Object.is(headTotal, -0) ? 0 : headTotal;
-        signedHeads[def.key] = Object.is(signedTotal, -0) ? 0 : signedTotal;
-        headLosses[def.key] = Object.is(lossTotal, -0) ? 0 : lossTotal;
+      const draftId = contextKey.split('|')[2] ?? '';
+      if (draftId.startsWith('rvr-')) {
+        continue;
       }
-
-      let investmentRebateBase = 0;
-      const rebateNotClaimed = ctx.assessment?.investmentRebateClaim === 'No';
-      const activeRebateSet = Array.isArray(ctx.rebateEnabled) ? new Set(ctx.rebateEnabled) : null;
-      if (!rebateNotClaimed && ctx.rebates && typeof ctx.rebates === 'object') {
-        for (const [idxKey, rows] of Object.entries(ctx.rebates)) {
-          if (activeRebateSet) {
-            const catName = REV10_REBATE_NAMES[Number(idxKey)];
-            if (!catName || !activeRebateSet.has(catName)) continue;
-          }
-          if (!Array.isArray(rows)) continue;
-          for (const row of rows) {
-            if (!row || typeof row !== 'object') continue;
-            const rawAmt =
-              row['allowableAmount'] ??
-              row['investmentAmount'] ??
-              row['depositAmount'] ??
-              row['premiumPaid'] ??
-              row['contribution'] ??
-              row['contributionAmount'] ??
-              row['amount'];
-            const amt = safeNum(rawAmt);
-            if (amt > 0) investmentRebateBase += amt;
-          }
-        }
-      }
-
-      let expenditureTotal = 0;
-      if (ctx.expenditure && typeof ctx.expenditure === 'object') {
-        for (const group of Object.values(ctx.expenditure)) {
-          if (!group || typeof group !== 'object') continue;
-          for (const row of Object.values(group)) {
-            const amt = safeNum(row?.amount);
-            if (amt > 0) expenditureTotal += amt;
-          }
-        }
-      }
-
-      const netAssetsTotal = computeRev10NetAssetsTotal(ctx.assets);
-
-      records.push({
-        contextKey,
-        assessmentYear: ay,
-        taxpayerName,
-        taxpayerTin,
-        heads,
-        signedHeads,
-        headLosses,
-        tds,
-        investmentRebateBase,
-        expenditureTotal,
-        netAssetsTotal,
-      });
+      records.push(extractIndividualSummaryFromRegularContext(contextKey, ctx));
     }
     return records;
   } catch {
     return [];
+  }
+}
+
+export function createLinkedRevisionDraftFromLocal(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
+  sourceContextKey: string,
+  original: OriginalIndividualReturnRecord,
+  now = new Date(),
+): { ok: true; draft: IndividualRevisionDraft } | { ok: false; error: string } {
+  if (!isIndividualRegularContextKey(sourceContextKey)) {
+    return { ok: false, error: 'Only individual local drafts can be linked for revision.' };
+  }
+  const sourceDraftId = sourceContextKey.split('|')[2] ?? '';
+  if (sourceDraftId.startsWith('rvr-')) {
+    return { ok: false, error: 'Cannot create a revision copy from another revision copy.' };
+  }
+  const validation = validateIndividualOriginalRecord(original);
+  if (!validation.valid) {
+    return { ok: false, error: Object.values(validation.errors)[0] ?? 'Complete the original return details first.' };
+  }
+  try {
+    const originalRaw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+    if (!originalRaw) {
+      return { ok: false, error: 'The selected original draft is no longer available in browser storage.' };
+    }
+    const parsed = JSON.parse(originalRaw) as {
+      version?: number;
+      contexts?: Record<string, Record<string, unknown>>;
+    };
+    if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object' || Array.isArray(parsed.contexts)) {
+      return { ok: false, error: 'Regular return storage is unrecognized and was left unchanged.' };
+    }
+    const sourceCtx = parsed.contexts[sourceContextKey];
+    if (!sourceCtx || typeof sourceCtx !== 'object') {
+      return { ok: false, error: 'The selected original draft could not be found.' };
+    }
+    const sourceAy = sourceContextKey.split('|')[1] ?? '';
+    if (sourceAy && sourceAy !== original.assessmentYear) {
+      return { ok: false, error: 'The assessment year does not match the selected original draft.' };
+    }
+    const liveSummary = extractIndividualSummaryFromRegularContext(sourceContextKey, sourceCtx);
+    const liveHeads = summaryToRevisionHeads(liveSummary);
+    const cleanTin = original.taxpayerTin.replace(/\D/g, '');
+    if (liveSummary.taxpayerTin && liveSummary.taxpayerTin !== cleanTin) {
+      return { ok: false, error: 'The 12-digit TIN does not match the selected original draft.' };
+    }
+    const headsMismatch = INDIVIDUAL_INCOME_HEAD_DEFS.some(
+      (def) => liveHeads[def.key] !== original.heads[def.key],
+    );
+    if (
+      headsMismatch ||
+      liveSummary.tds !== original.sourceTaxTds ||
+      liveSummary.investmentRebateBase !== original.investmentRebateBase ||
+      liveSummary.expenditureTotal !== original.expenditureTotal ||
+      liveSummary.netAssetsTotal !== original.netAssetsTotal
+    ) {
+      return { ok: false, error: 'The selected original draft changed. Reload its figures before starting the revision.' };
+    }
+
+    const revSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const revisionDraftId = `rvr-${revSuffix}`;
+    const revisionContextKey = `individual|${original.assessmentYear}|${revisionDraftId}`;
+    if (Object.hasOwn(parsed.contexts, revisionContextKey)) {
+      return { ok: false, error: 'Revision identifier collision. Please try again.' };
+    }
+
+    const snapshot = deepCloneJson(sourceCtx);
+    const copy = deepCloneJson(sourceCtx);
+    copy['localConfirmed'] = false;
+    copy['localConfirmedAt'] = '';
+    copy['lastStep'] = 'assessment';
+    const copyAssessment = (copy['assessment'] && typeof copy['assessment'] === 'object')
+      ? (copy['assessment'] as Record<string, unknown>)
+      : {};
+    copyAssessment['year'] = original.assessmentYear;
+    copyAssessment['taxpayerName'] = original.taxpayerName.trim();
+    copyAssessment['tin'] = cleanTin;
+    copy['assessment'] = copyAssessment;
+
+    const draft: IndividualRevisionDraft = {
+      ...createRevisionDraftFromOriginal(
+        {
+          ...original,
+          source: 'individual-local-draft',
+          sourceContextKey,
+          sourceSnapshot: snapshot,
+        },
+        now,
+      ),
+      revisionContextKey,
+      revisionDraftId,
+    };
+
+    const nextRegular = {
+      ...parsed,
+      contexts: {
+        ...parsed.contexts,
+        [revisionContextKey]: copy,
+      },
+    };
+    storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(nextRegular));
+
+    const revRes = saveIndividualRevisionDraft(storage, draft);
+    if (!revRes.ok) {
+      // Atomic rollback of regular-return store
+      try {
+        storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, originalRaw);
+      } catch {
+        return { ok: false, error: 'Could not save revision draft; the original draft was left untouched.' };
+      }
+      return { ok: false, error: revRes.error ?? 'Could not save linked revision draft.' };
+    }
+    return { ok: true, draft };
+  } catch {
+    return { ok: false, error: 'Could not create linked revision copy. Existing browser storage was preserved.' };
+  }
+}
+
+export function refreshLinkedRevisionFromCopy(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  draft: IndividualRevisionDraft,
+  now = new Date(),
+): { ok: true; draft: IndividualRevisionDraft } | { ok: false; error: string } {
+  if (!isLinkedFullRevisionDraft(draft) || !draft.revisionContextKey) {
+    return { ok: false, error: 'This draft is summary-only and has no linked full revision copy.' };
+  }
+  try {
+    const raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+    if (!raw) {
+      return { ok: false, error: 'The linked revision copy could not be found. Original snapshot remains unchanged.' };
+    }
+    const parsed = JSON.parse(raw) as {
+      version?: number;
+      contexts?: Record<string, Record<string, unknown>>;
+    };
+    if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object') {
+      return { ok: false, error: 'Regular return storage is unrecognized and was left unchanged.' };
+    }
+    const copyCtx = parsed.contexts[draft.revisionContextKey];
+    if (!copyCtx || typeof copyCtx !== 'object') {
+      return { ok: false, error: 'The linked revision copy is missing. Original snapshot remains unchanged.' };
+    }
+    const summary = extractIndividualSummaryFromRegularContext(draft.revisionContextKey, copyCtx);
+    const updated: IndividualRevisionDraft = {
+      ...draft,
+      amendedHeads: summaryToRevisionHeads(summary),
+      amendedSourceTaxTds: summary.tds,
+      amendedInvestmentRebateBase: summary.investmentRebateBase,
+      amendedExpenditureTotal: summary.expenditureTotal,
+      amendedNetAssetsTotal: summary.netAssetsTotal,
+      status: 'draft',
+      savedAtIso: now.toISOString(),
+      updatedAtLabel: `Refreshed at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+    };
+    const saveRes = saveIndividualRevisionDraft(storage, updated);
+    if (!saveRes.ok) {
+      return { ok: false, error: saveRes.error ?? 'Could not save refreshed revision figures.' };
+    }
+    return { ok: true, draft: updated };
+  } catch {
+    return { ok: false, error: 'Could not refresh from the linked revision copy.' };
   }
 }
 
