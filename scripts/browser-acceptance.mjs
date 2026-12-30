@@ -3671,21 +3671,21 @@ try {
   assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /0/, 'Lower derived revised liability shows 0 additional payable');
   assert.match(await simPage.locator('[data-er-rev-lower-note]').innerText(), /No refund or credit/i, 'Lower derived revised liability never fabricates refund or credit');
 
-  // Now amend linked rvr-* copy to higher gross tax (11500 - 2500 TDS = 9000 net payable -> 1,500 additional payable)
+  // Now amend linked rvr-* copy using Rev10 taxRegular (11500 - 2500 TDS = 9000 net payable -> 1,500 additional payable; tests taxRegular precedence over grossTaxBeforeRebate!)
   await simPage.getByRole('button', { name: /Edit Draft/i }).click();
   await simPage.locator('#ind-rev-reason').waitFor();
   await simPage.getByRole('button', { name: /Edit full revision copy/i }).click();
   await simPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('11500');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('11500');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
   await simPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
   await simPage.locator('#ind-rev-reason').waitFor();
   await simPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await simPage.locator('[data-er-rev-settlement-card]').waitFor();
-  assert.match(await simPage.locator('[data-er-rev-derived-liability]').innerText(), /9,000/, 'Derived revised liability updates to 9,000 from amended rvr-* copy');
+  assert.match(await simPage.locator('[data-er-rev-derived-liability]').innerText(), /9,000/, 'Derived revised liability updates to 9,000 via Rev10 taxRegular');
   assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /1,500/, 'Higher derived revised liability (9,000 - 7,500) shows 1,500 additional payable');
   await simPage.locator('[data-er-rev-sim-payment-btn]').click();
   const revPayDialog = simPage.locator('er-simulated-payment-dialog [role="dialog"]');
@@ -3703,6 +3703,17 @@ try {
   assert.equal(origStillIntact?.submissionRef, savedRec?.submissionRef, 'Original submissionRef remains unchanged');
   assert.equal(revStored?.amountDue, 1500, 'Revised settlement record persisted exact 1,500 additional payable');
   assert.equal(revStored?.submissionStatus, 'submitted', 'Revised settlement record marked submitted locally');
+
+  // Route-level account separation: active Individual session cannot enter Corporate-only routes and sees Individual-only Tax Record
+  for (const corpPath of ['businesses', 'audited-accounts', 'income-computation']) {
+    await simPage.goto(base + corpPath);
+    await simPage.waitForURL(/\/home$/);
+  }
+  await simPage.goto(base + 'tax-record');
+  await simPage.locator('[data-er-tax-record-individual-status]').waitFor();
+  const indTaxRecordText = await simPage.locator('main').innerText();
+  assert.doesNotMatch(indTaxRecordText, /Open Audited Accounts|Start new Audited Accounts|Audited Accounts Workspace|Padma Manufacturing/, 'Individual Tax Record hides corporate entity and corporate workspace links');
+  assert.match(indTaxRecordText, /Submitted Local Individual Return|Open Revised Return/, 'Individual Tax Record shows submitted Individual return & Revised Return shortcut');
 
   // Finding 5c: Vehicle Facility Provided blocks zero-due completion in Rev10 Return View; unchecking allows zero-due with no fake TX ID
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-zero-02#/regular');

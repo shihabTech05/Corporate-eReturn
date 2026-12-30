@@ -1359,25 +1359,46 @@ export interface Rev10TaxPaymentSummary {
   readonly rebateClaimed: number;
   readonly netTaxAfterRebate: number | null;
   readonly minimumTax: number;
+  readonly turnoverTax: number;
   readonly surcharge: number;
   readonly penaltyInterest: number;
+  readonly u41Liability: number;
   readonly totalPayable: number | null;
+  readonly incentive: number;
+  readonly totalAfterIncentive: number | null;
   readonly sourceTaxCredit: number;
   readonly advanceTaxPaid: number;
   readonly adjustmentTaxRefund: number;
   readonly paidWithReturn: number;
+  readonly carryForward: number;
   readonly totalCredits: number;
+  readonly refundable: number | null;
   readonly netPayable: number | null;
   readonly hasUnknownVehicleValuation: boolean;
   readonly hasUnknownTaxLiability: boolean;
   readonly unknownReason: string | null;
 }
 
+const REV10_PAYMENT_BUCKET_BY_KIND: Readonly<Record<string, 'source' | 'ait' | 'return' | 'refund' | 'carry' | 'unverified'>> = {
+  importSource: 'source',
+  vehicleSource: 'source',
+  otherSource: 'source',
+  aitCar: 'ait',
+  ait154: 'ait',
+  aitImport: 'ait',
+  advanceTax: 'ait', // legacy alias
+  returnPayment: 'return',
+  refund: 'refund',
+  carry: 'carry',
+  environment: 'unverified',
+};
+
 /**
- * Mirrors Rev10's Tax & Payment calculation pipeline (`rPaymentTotals()` + `rSummary().tds`)
- * without fabricating statutory slab rates or vehicle CC benefit schedules.
+ * Mirrors Rev10's Tax & Payment calculation pipeline (`rPaymentTotals()` + `extKinds` ledger
+ * bucket replacement + `rSummary().tds` + `rAgriU41LiabilityTotal()`) without fabricating
+ * statutory slab rates or vehicle CC benefit schedules.
  * Marks `hasUnknownTaxLiability = true` whenever:
- * - `payment.grossTaxBeforeRebate` is blank/unset, OR
+ * - no tax liability inputs exist (`totalAfterIncentive === null`), OR
  * - any active Employment entry selects `nonCashVehicle` (valuation rule unverified).
  */
 export function extractRev10TaxPaymentSummary(
@@ -1403,64 +1424,151 @@ export function extractRev10TaxPaymentSummary(
     (item) => Boolean(item && typeof item === 'object' && item['nonCashVehicle']),
   );
 
+  // Active Agriculture U/S 41(6) liability (never a credit)
+  const agricultureList =
+    !isNonTaxable && (!activeHeadSet || activeHeadSet.has('agriculture')) && Array.isArray(entries['agriculture'])
+      ? (entries['agriculture'] as Array<Record<string, unknown>>)
+      : [];
+  let u41Liability = 0;
+  for (const item of agricultureList) {
+    if (!item || typeof item !== 'object' || !isRev10AgricultureU41Liability(item)) continue;
+    const baseAmt = Math.max(0, safeNum(item['tdsApplicableAmount']));
+    u41Liability += baseAmt + Math.round(baseAmt * 0.5);
+  }
+
   const payment = (rawCtx['payment'] && typeof rawCtx['payment'] === 'object')
     ? (rawCtx['payment'] as Record<string, unknown>)
     : {};
-  const grossTaxBeforeRebate = hasNonEmptyInput(payment['grossTaxBeforeRebate'])
-    ? Math.max(0, safeNum(payment['grossTaxBeforeRebate']))
-    : null;
-  const rebateClaimed = Math.max(0, safeNum(payment['rebateClaimed']));
-  const netTaxAfterRebate =
-    grossTaxBeforeRebate !== null ? Math.max(0, grossTaxBeforeRebate - rebateClaimed) : null;
-  const minimumTax = Math.max(0, safeNum(payment['minimumTax']));
-  const surcharge = Math.max(0, safeNum(payment['surcharge']));
-  const penaltyInterest = Math.max(0, safeNum(payment['penaltyInterest']));
-  const totalPayable =
-    netTaxAfterRebate !== null ? Math.max(netTaxAfterRebate, minimumTax) + surcharge + penaltyInterest : null;
+  const optNum = (key: string): number | null => {
+    if (!hasNonEmptyInput(payment[key])) return null;
+    const parsed = safeNum(payment[key]);
+    return Number.isFinite(parsed) ? Math.max(0, parsed) : null;
+  };
 
-  let advanceTaxPaid = 0;
+  // Gross tax: Regular + u/s 163 + SRO takes precedence when any component is entered (prevents double counting)
+  const taxRegular = optNum('taxRegular');
+  const tax163 = optNum('tax163');
+  const taxSro = optNum('taxSro');
+  const hasComp = taxRegular !== null || tax163 !== null || taxSro !== null;
+  const grossTaxBeforeRebate = hasComp
+    ? (taxRegular ?? 0) + (tax163 ?? 0) + (taxSro ?? 0)
+    : optNum('grossTaxBeforeRebate');
+
+  // Rebates: mirror all 4 Rev10 rebate fields (+ legacy `rebateClaimed` fallback if none of the 4 are set)
+  const rev10RebateKeys = ['investmentRebate', 'firmAopRebate', 'foreignRebate', 'otherRebate'] as const;
+  const hasRev10Rebate = rev10RebateKeys.some((k) => optNum(k) !== null);
+  const rebateClaimed = hasRev10Rebate
+    ? rev10RebateKeys.reduce((sum, k) => sum + (optNum(k) ?? 0), 0)
+    : (optNum('rebateClaimed') ?? 0);
+
+  const netTaxAfterRebate =
+    grossTaxBeforeRebate !== null ? grossTaxBeforeRebate - rebateClaimed : null;
+
+  const minimumTaxOpt = optNum('minimumTax');
+  const turnoverTaxOpt = optNum('turnoverTax');
+  const minimumTax = minimumTaxOpt ?? 0;
+  const turnoverTax = turnoverTaxOpt ?? 0;
+  const taxCandidates = [netTaxAfterRebate, minimumTaxOpt, turnoverTaxOpt].filter(
+    (v): v is number => v !== null,
+  );
+  const taxPayable = taxCandidates.length > 0 ? Math.max(...taxCandidates) : null;
+
+  const surcharge =
+    (optNum('surcharge') ?? 0) +
+    (optNum('tobaccoSurcharge') ?? 0) +
+    (optNum('environmentalSurcharge') ?? 0);
+  const penaltyInterest =
+    (optNum('delayPenaltyOther') ?? 0) + (optNum('penaltyInterest') ?? 0);
+
+  const hasLiability =
+    taxPayable !== null || surcharge > 0 || penaltyInterest > 0 || u41Liability > 0;
+  const totalPayable = hasLiability
+    ? (taxPayable ?? 0) + surcharge + penaltyInterest + u41Liability
+    : null;
+  const incentive = optNum('incentive') ?? 0;
+  const totalAfterIncentive =
+    totalPayable === null ? null : Math.max(0, totalPayable - incentive);
+
+  // Detailed payment ledger items (exact Rev10 bucket replacement: detailed saved items replace manual field for that bucket; `environment` is unverified & excluded)
+  const bucketTotals: Record<'ait' | 'return' | 'refund' | 'carry', number> = {
+    ait: 0,
+    return: 0,
+    refund: 0,
+    carry: 0,
+  };
+  const bucketHasSaved: Record<'ait' | 'return' | 'refund' | 'carry', boolean> = {
+    ait: false,
+    return: false,
+    refund: false,
+    carry: false,
+  };
+
   const ledgerItems = Array.isArray(payment['ledgerItems']) ? payment['ledgerItems'] : [];
   for (const rawItem of ledgerItems) {
     if (!rawItem || typeof rawItem !== 'object') continue;
     const item = rawItem as Record<string, unknown>;
-    if (String(item['kind'] ?? '') !== 'advanceTax') continue;
+    const bucket = REV10_PAYMENT_BUCKET_BY_KIND[String(item['kind'] ?? '')];
+    if (!bucket || bucket === 'source' || bucket === 'unverified') continue;
     const saved = item['saved'];
     if (!saved || typeof saved !== 'object') continue;
+    bucketHasSaved[bucket] = true;
     const amt = sanitizeAmount((saved as Record<string, unknown>)['amount']);
     if (Number.isFinite(amt) && amt > 0) {
-      advanceTaxPaid += amt;
+      bucketTotals[bucket] += amt;
     }
   }
-  const adjustmentTaxRefund = Math.max(0, safeNum(payment['adjustmentTaxRefund']));
-  const paidWithReturn = Math.max(0, safeNum(payment['paidWithReturn']));
+
+  const advanceTaxPaid = bucketHasSaved.ait ? bucketTotals.ait : (optNum('advanceTax') ?? 0);
+  const paidWithReturn = bucketHasSaved.return
+    ? bucketTotals.return
+    : (optNum('taxPaidWithReturn') ?? optNum('paidWithReturn') ?? 0);
+  const adjustmentTaxRefund = bucketHasSaved.refund
+    ? bucketTotals.refund
+    : (optNum('refundAdjustment') ?? optNum('adjustmentTaxRefund') ?? 0);
+  const carryForward = bucketHasSaved.carry ? bucketTotals.carry : (optNum('carryForward') ?? 0);
+
+  // Source tax credit already includes income-level TDS + `importSource`/`vehicleSource`/`otherSource` saved items
   const sourceTaxCredit = Math.max(0, summary.tds);
-  const totalCredits = sourceTaxCredit + advanceTaxPaid + adjustmentTaxRefund + paidWithReturn;
+  const totalCredits =
+    sourceTaxCredit + advanceTaxPaid + paidWithReturn + adjustmentTaxRefund + carryForward;
 
   let unknownReason: string | null = null;
   if (hasUnknownVehicleValuation) {
     unknownReason =
       'Motor vehicle non-cash benefit is selected in Employment, and the statutory valuation rule is unverified in this prototype. Revised tax liability cannot be certified as zero or final.';
-  } else if (totalPayable === null) {
+  } else if (totalAfterIncentive === null) {
     unknownReason =
-      'Tax liability is unknown because Gross Tax Before Rebate is blank in the amended full return copy. Open the full revision copy and enter evidenced tax figures under Tax & Payment, then refresh.';
+      'Tax liability is unknown because no tax computation figures (Tax on regular / u/s 163 / SRO income, Gross Tax Before Rebate, or Minimum/Turnover Tax) are entered in the amended full return copy. Open the full revision copy and enter evidenced tax figures under Tax & Payment, then refresh.';
   }
 
   const netPayable =
-    unknownReason === null && totalPayable !== null ? Math.max(0, totalPayable - totalCredits) : null;
+    unknownReason === null && totalAfterIncentive !== null
+      ? Math.max(0, totalAfterIncentive - totalCredits)
+      : null;
+  const refundable =
+    unknownReason === null && totalAfterIncentive !== null
+      ? Math.max(0, totalCredits - totalAfterIncentive)
+      : null;
 
   return {
     grossTaxBeforeRebate,
     rebateClaimed,
     netTaxAfterRebate,
     minimumTax,
+    turnoverTax,
     surcharge,
     penaltyInterest,
+    u41Liability,
     totalPayable,
+    incentive,
+    totalAfterIncentive,
     sourceTaxCredit,
     advanceTaxPaid,
     adjustmentTaxRefund,
     paidWithReturn,
+    carryForward,
     totalCredits,
+    refundable,
     netPayable,
     hasUnknownVehicleValuation,
     hasUnknownTaxLiability: netPayable === null,

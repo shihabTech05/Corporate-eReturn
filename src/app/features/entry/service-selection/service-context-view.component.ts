@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { RecentDraftEntry } from '../../../core/state/recent-drafts.rules';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { AssessmentDraft, ShellStateService } from '../../../core/state/shell-state.service';
+import { SimulatedPaymentService } from '../../../core/state/simulated-payment.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -67,18 +69,28 @@ type RegularPageView = 'start' | 'review' | 'summary';
       } @else {
         <er-page-header [title]="pageTitle" [subtitle]="pageSubtitle">
           <div page-actions class="d-flex flex-wrap gap-2">
-            <er-button
-              label="Open Audited Accounts"
-              icon="bi-arrow-right"
-              iconPosition="end"
-              variant="primary"
-              size="xl"
-              (clicked)="goAuditedAccounts()"
-            />
+            @if (accountSession.isIndividual()) {
+              <er-button
+                label="Start new Individual Return"
+                icon="bi-plus-lg"
+                variant="primary"
+                size="xl"
+                (clicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
+              />
+            } @else {
+              <er-button
+                label="Open Audited Accounts"
+                icon="bi-arrow-right"
+                iconPosition="end"
+                variant="primary"
+                size="xl"
+                (clicked)="goAuditedAccounts()"
+              />
+            }
           </div>
         </er-page-header>
 
-        @if (businessState.selectedBusiness(); as biz) {
+        @if (!accountSession.isIndividual() && businessState.selectedBusiness(); as biz) {
           <section class="er-card er-entity-card p-3 mb-3">
             <div class="er-entity-row d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div class="min-w-0">
@@ -110,20 +122,24 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 <er-status-badge label="Local Prototype Session" variant="neutral" />
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <er-button
-                  label="Start new Individual"
-                  icon="bi-plus-lg"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
-                />
-                <er-button
-                  label="Start new Audited Accounts"
-                  icon="bi-plus-lg"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="requestStartNewCorporate()"
-                />
+                @if (!accountSession.isCompany()) {
+                  <er-button
+                    label="Start new Individual"
+                    icon="bi-plus-lg"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
+                  />
+                }
+                @if (!accountSession.isIndividual()) {
+                  <er-button
+                    label="Start new Audited Accounts"
+                    icon="bi-plus-lg"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="requestStartNewCorporate()"
+                  />
+                }
                 @if (recentWork.visibleDrafts().length > 0) {
                   <er-button
                     label="Clear recent list"
@@ -212,91 +228,127 @@ type RegularPageView = 'start' | 'review' | 'summary';
             }
           </section>
 
-          <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
-            <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <h2 id="er-working-drafts-heading" class="h6 fw-semibold mb-0">Working Drafts</h2>
-              <er-status-badge label="Local Prototype Session" variant="neutral" />
-            </div>
-
-            <div class="list-group list-group-flush">
-
-              <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                <div>
-                  <div class="fw-semibold text-dark">Audited Accounts Workspace</div>
-                  <div class="small text-secondary">
-                    Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, and Notes
+          @if (accountSession.isIndividual()) {
+            <section class="er-card p-3" data-er-tax-record-individual-status>
+              @if (submittedIndividualOriginal(); as orig) {
+                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
+                  <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                      <span class="fw-semibold text-dark">Submitted Local Individual Return (Simulated)</span>
+                      <er-status-badge [label]="'AY ' + orig.assessmentYear" variant="info" />
+                      <er-status-badge label="Revised Return Unlocked" variant="success" />
+                    </div>
+                    <div class="small text-secondary">
+                      Ref: {{ orig.submissionRef || orig.returnId }} · TIN {{ orig.entityId }} · Simulated local submission (not filed with NBR).
+                    </div>
                   </div>
+                  <er-button
+                    label="Open Revised Return"
+                    icon="bi-arrow-right"
+                    iconPosition="end"
+                    variant="primary"
+                    size="md"
+                    (clicked)="openIndividualRevisedReturn(orig)"
+                  />
                 </div>
-                <er-button
-                  label="Open Workspace"
-                  icon="bi-arrow-right"
-                  iconPosition="end"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="goAuditedAccounts()"
+              } @else {
+                <er-empty-state
+                  title="No locally submitted Individual return for this assessment year"
+                  description="Complete simulated payment and local submission inside Individual Regular eReturn to record a local receipt and unlock Revised Return U/S-180(2)."
+                  icon="bi-folder2"
+                  actionLabel="Start new Individual Return"
+                  actionIcon="bi-plus-lg"
+                  (actionClicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
                 />
+              }
+            </section>
+          } @else {
+            <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
+              <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 id="er-working-drafts-heading" class="h6 fw-semibold mb-0">Working Drafts</h2>
+                <er-status-badge label="Local Prototype Session" variant="neutral" />
               </div>
 
-              <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                <div>
-                  <div class="fw-semibold text-dark">Income Computation Sheet</div>
-                  <div class="small text-secondary">
-                    Business income, allowable/inadmissible adjustments, and tax liability schedule
-                  </div>
-                </div>
-                <er-button
-                  label="Open Computation"
-                  icon="bi-calculator"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="goIncomeComputation()"
-                />
-              </div>
+              <div class="list-group list-group-flush">
 
-              <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                <div>
-                  <div class="fw-semibold text-dark">Appendix 10 Certificate</div>
-                  <div class="small text-secondary">
-                    Certificate of Income Computation under Section 73 of the Income Tax Act, 2023
+                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
+                  <div>
+                    <div class="fw-semibold text-dark">Audited Accounts Workspace</div>
+                    <div class="small text-secondary">
+                      Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, and Notes
+                    </div>
                   </div>
+                  <er-button
+                    label="Open Workspace"
+                    icon="bi-arrow-right"
+                    iconPosition="end"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="goAuditedAccounts()"
+                  />
                 </div>
-                <er-button
-                  label="Open Appendix 10"
-                  icon="bi-patch-check"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="goAppendix10()"
-                />
-              </div>
 
-              <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                <div>
-                  <div class="fw-semibold text-dark">Auditor's Report Full View</div>
-                  <div class="small text-secondary">
-                    Unified printable Audited Accounts document stream with Index navigation
+                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
+                  <div>
+                    <div class="fw-semibold text-dark">Income Computation Sheet</div>
+                    <div class="small text-secondary">
+                      Business income, allowable/inadmissible adjustments, and tax liability schedule
+                    </div>
                   </div>
+                  <er-button
+                    label="Open Computation"
+                    icon="bi-calculator"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="goIncomeComputation()"
+                  />
                 </div>
-                <er-button
-                  label="Open Full View"
-                  icon="bi-file-earmark-text"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="goAuditorReportFullView()"
-                />
-              </div>
-            </div>
-          </section>
 
-          <section class="er-card p-3">
-            <er-empty-state
-              title="No submitted returns for this assessment year"
-              description="Final tax return submission is outside this UI-only prototype. Continue editing working drafts above."
-              icon="bi-folder2"
-              actionLabel="Continue Audited Accounts"
-              actionIcon="bi-journal-check"
-              (actionClicked)="goAuditedAccounts()"
-            />
-          </section>
+                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
+                  <div>
+                    <div class="fw-semibold text-dark">Appendix 10 Certificate</div>
+                    <div class="small text-secondary">
+                      Certificate of Income Computation under Section 73 of the Income Tax Act, 2023
+                    </div>
+                  </div>
+                  <er-button
+                    label="Open Appendix 10"
+                    icon="bi-patch-check"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="goAppendix10()"
+                  />
+                </div>
+
+                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
+                  <div>
+                    <div class="fw-semibold text-dark">Auditor's Report Full View</div>
+                    <div class="small text-secondary">
+                      Unified printable Audited Accounts document stream with Index navigation
+                    </div>
+                  </div>
+                  <er-button
+                    label="Open Full View"
+                    icon="bi-file-earmark-text"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="goAuditorReportFullView()"
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section class="er-card p-3">
+              <er-empty-state
+                title="No submitted returns for this assessment year"
+                description="Official NBR tax return submission is outside this local prototype. Continue editing working drafts or record simulated local completion inside Audited Accounts."
+                icon="bi-folder2"
+                actionLabel="Continue Audited Accounts"
+                actionIcon="bi-journal-check"
+                (actionClicked)="goAuditedAccounts()"
+              />
+            </section>
+          }
         } @else {
           <!-- Regular eReturn: Start / Resume / Saved Tax Assessment Summary -->
           @if (businessState.selectedBusiness(); as biz) {
@@ -792,10 +844,26 @@ export class ServiceContextViewComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  protected readonly accountSession = inject(AccountSessionService);
+  protected readonly simulatedPayment = inject(SimulatedPaymentService);
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly recentWork = inject(RecentWorkService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
+
+  protected readonly submittedIndividualOriginal = computed(() => {
+    if (!this.accountSession.isIndividual()) {
+      return null;
+    }
+    const activeTin = this.accountSession.activeIndividualTin();
+    if (!activeTin) {
+      return null;
+    }
+    return this.simulatedPayment.getSubmittedOriginal(
+      this.shell.selectedAssessmentYear(),
+      activeTin,
+    );
+  });
 
   protected readonly assessmentPanelOpen = signal<boolean>(false);
   protected readonly assessmentInitialStep = signal<1 | 2 | 3>(1);
@@ -987,6 +1055,20 @@ export class ServiceContextViewComponent {
 
   goTaxRecord(): void {
     void this.router.navigate(['/tax-record']);
+  }
+
+  openIndividualRevisedReturn(orig: {
+    readonly assessmentYear: string;
+    readonly entityId: string;
+    readonly key: string;
+  }): void {
+    void this.router.navigate(['/revised-return'], {
+      queryParams: {
+        year: orig.assessmentYear,
+        tin: orig.entityId,
+        origKey: orig.key,
+      },
+    });
   }
 
   goAuditedAccounts(): void {

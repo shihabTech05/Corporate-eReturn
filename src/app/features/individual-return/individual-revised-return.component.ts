@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { WorkspaceTabItem } from '../../core/models/ui.models';
@@ -75,7 +75,7 @@ type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
   templateUrl: './individual-revised-return.component.html',
   styleUrl: './individual-revised-return.component.scss',
 })
-export class IndividualRevisedReturnComponent {
+export class IndividualRevisedReturnComponent implements OnDestroy {
   private readonly router = inject(Router);
   protected readonly accountSession = inject(AccountSessionService);
   protected readonly i18n = inject(LanguageService);
@@ -258,8 +258,23 @@ export class IndividualRevisedReturnComponent {
   protected origExpenditure = '0';
   protected origNetAssets = '0';
 
+  private readonly storageListener = (): void => {
+    this.savedDrafts.set(this.readSavedDrafts());
+    this.localRegularRecords.set(this.readLocalRegularRecords());
+    this.copyRefreshTick.update((v) => v + 1);
+  };
+
   constructor() {
     this.resumeFromQueryParam();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', this.storageListener);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', this.storageListener);
+    }
   }
 
   // Editable amended values (kept strictly separate from original snapshot)

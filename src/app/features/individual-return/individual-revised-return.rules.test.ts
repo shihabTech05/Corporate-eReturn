@@ -1133,6 +1133,112 @@ describe('individual-revised-return.rules', () => {
     assert.equal(corruptRes.ok, false);
     assert.equal(corruptStorage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY), '{corrupt-reg');
   });
+
+  it('extractRev10TaxPaymentSummary matches Rev10 rPaymentTotals() and extKinds ledger replacement 1:1', () => {
+    const ctxKey = 'individual|2026-2027|rvr-parity-1';
+    const fullCtx: Record<string, unknown> = {
+      assessment: {
+        year: '2026-2027',
+        taxable: 'Yes',
+        heads: ['employment', 'agriculture'],
+      },
+      entries: {
+        employment: [
+          {
+            type: 'Private/Other than Government Pay Scale',
+            basicSalary: 900000,
+            tds: 9999, // replaced by saved ledgerClaims
+            ledgerClaims: [
+              { saved: { amount: 4000, documentType: 'Certificate', reference: 'SEC86-1', sourceType: 'Private/Other than Government Pay Scale' } },
+            ],
+          },
+        ],
+        agriculture: [
+          {
+            type: 'Special Agricultural Income',
+            specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]',
+            tdsApplicableAmount: 1000, // u41Liability = 1000 + 500 = 1500 (never a credit)
+          },
+        ],
+      },
+      payment: {
+        taxRegular: 20000,
+        tax163: 5000,
+        taxSro: 2000,
+        grossTaxBeforeRebate: 999999, // MUST be ignored because taxRegular/163/Sro are entered (no double counting)
+        investmentRebate: 3000,
+        firmAopRebate: 500,
+        foreignRebate: 250,
+        otherRebate: 250, // total rebate = 4000 -> netTaxAfterRebate = 27000 - 4000 = 23000
+        minimumTax: 5000,
+        turnoverTax: 1000, // max(23000, 5000, 1000) = 23000
+        surcharge: 1000,
+        tobaccoSurcharge: 200,
+        environmentalSurcharge: 300, // surchargeTotal = 1500
+        delayPenaltyOther: 500,
+        incentive: 1000, // totalPayable = 23000 + 1500 + 500 + 1500 = 26500; totalAfterIncentive = 25500
+        // Manual summary payment fields — ait/return/refund/carry MUST be replaced by saved ledgerItems below
+        advanceTax: 88888,
+        taxPaidWithReturn: 77777,
+        refundAdjustment: 66666,
+        carryForward: 55555,
+        ledgerItems: [
+          { kind: 'importSource', saved: { amount: 1000, reference: 'BOE-1' } }, // adds to sourceTaxCredit -> 4000 + 1000 = 5000
+          { kind: 'aitCar', saved: { amount: 2500, reference: 'AIT-CAR-1' } },
+          { kind: 'ait154', saved: { amount: 500, reference: 'AIT-154-1' } }, // replaces advanceTax -> 3000
+          { kind: 'returnPayment', saved: { amount: 2000, reference: 'RET-173-1' } }, // replaces taxPaidWithReturn -> 2000
+          { kind: 'refund', saved: { amount: 1500, returnRef: 'REF-2025' } }, // replaces refundAdjustment -> 1500
+          { kind: 'carry', saved: { amount: 500, returnRef: 'CF-2025' } }, // replaces carryForward -> 500
+          { kind: 'environment', saved: { amount: 9000, reference: 'ENV-1' } }, // unverified -> EXCLUDED from credits!
+        ],
+      },
+    };
+
+    const res = extractRev10TaxPaymentSummary(ctxKey, fullCtx);
+    assert.equal(res.grossTaxBeforeRebate, 27000);
+    assert.equal(res.rebateClaimed, 4000);
+    assert.equal(res.netTaxAfterRebate, 23000);
+    assert.equal(res.surcharge, 1500);
+    assert.equal(res.penaltyInterest, 500);
+    assert.equal(res.u41Liability, 1500);
+    assert.equal(res.totalPayable, 26500);
+    assert.equal(res.incentive, 1000);
+    assert.equal(res.totalAfterIncentive, 25500);
+    assert.equal(res.sourceTaxCredit, 5000);
+    assert.equal(res.advanceTaxPaid, 3000);
+    assert.equal(res.paidWithReturn, 2000);
+    assert.equal(res.adjustmentTaxRefund, 1500);
+    assert.equal(res.carryForward, 500);
+    assert.equal(res.totalCredits, 12000); // 5000 + 3000 + 2000 + 1500 + 500 (environment 9000 excluded)
+    assert.equal(res.netPayable, 13500); // 25500 - 12000
+    assert.equal(res.refundable, 0);
+    assert.equal(res.hasUnknownTaxLiability, false);
+
+    // Explicit zero taxRegular -> known zero-due (NOT unknown)
+    const explicitZero = extractRev10TaxPaymentSummary(ctxKey, {
+      assessment: { year: '2026-2027', taxable: 'Yes', heads: ['employment'] },
+      entries: { employment: [{ basicSalary: 200000 }] },
+      payment: { taxRegular: 0 },
+    });
+    assert.equal(explicitZero.hasUnknownTaxLiability, false);
+    assert.equal(explicitZero.netPayable, 0);
+
+    // Manual fields remain active when no saved ledgerItems exist for that bucket
+    const manualFallback = extractRev10TaxPaymentSummary(ctxKey, {
+      assessment: { year: '2026-2027', taxable: 'Yes', heads: ['employment'] },
+      entries: { employment: [{ basicSalary: 500000 }] },
+      payment: {
+        taxRegular: 10000,
+        advanceTax: 1500,
+        taxPaidWithReturn: 1000,
+        refundAdjustment: 500,
+        carryForward: 250,
+      },
+    });
+    assert.equal(manualFallback.totalCredits, 3250);
+    assert.equal(manualFallback.netPayable, 6750);
+  });
 });
+
 
 

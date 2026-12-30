@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { PortalEntryComponent } from './features/entry/portal-entry/portal-entry.component';
 import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
+import { corporateRouteGuard } from './features/entry/corporate-route.guard';
 import { revisionUnlockedGuard } from './features/entry/revision-unlocked.guard';
 
 export const APP_ROUTES: Routes = [
@@ -36,6 +37,7 @@ export const APP_ROUTES: Routes = [
       },
       {
         path: 'businesses',
+        canActivate: [corporateRouteGuard],
         loadComponent: () =>
           import('./features/business/business-list/business-list.component').then(
             (m) => m.BusinessListComponent,
@@ -48,7 +50,7 @@ export const APP_ROUTES: Routes = [
           import('./features/audited-accounts/audited-accounts-shell/audited-accounts-shell.component').then(
             (m) => m.AuditedAccountsShellComponent,
           ),
-        canActivate: [assessmentRequiredGuard],
+        canActivate: [corporateRouteGuard, assessmentRequiredGuard],
         title: 'Audited Accounts — Corporate eReturn',
       },
       {
@@ -57,11 +59,12 @@ export const APP_ROUTES: Routes = [
           import('./features/income-computation/income-computation-shell/income-computation-shell.component').then(
             (m) => m.IncomeComputationShellComponent,
           ),
-        canActivate: [assessmentRequiredGuard],
+        canActivate: [corporateRouteGuard, assessmentRequiredGuard],
         title: 'Income Computation Sheet — Corporate eReturn',
       },
       {
         path: 'regular-return',
+        canActivate: [corporateRouteGuard],
         loadComponent: () =>
           import('./features/entry/service-selection/service-context-view.component').then(
             (m) => m.ServiceContextViewComponent,
