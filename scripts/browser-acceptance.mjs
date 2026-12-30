@@ -1960,9 +1960,9 @@ try {
   await indRegPage.locator('.r-readiness-card').waitFor();
   assert.match(await indRegPage.locator('.r-readiness-card').innerText(), /6\s*\/\s*6\s*passed/i, 'all 6 stages pass in readiness panel');
   const returnGridText = await indRegPage.locator('.r-return-grid').innerText();
-  assert.match(returnGridText, /IT-10B prompts selected[\s\S]*Motor car/i, 'Return View reflects Yes IT-10B prompt');
-  assert.match(returnGridText, /IT-10B answered No[\s\S]*House property/i, 'Return View reflects explicit No IT-10B prompt');
-  assert.match(returnGridText, /IT-10B unanswered[\s\S]*Gross wealth/i, 'Return View reflects unanswered IT-10B prompt');
+  assert.match(returnGridText, /Own motor car\s+Yes/i, 'Return View reflects Yes IT-10B prompt');
+  assert.match(returnGridText, /Have any house property\s+No/i, 'Return View reflects explicit No IT-10B prompt');
+  assert.match(returnGridText, /Gross wealth over 50,00,000\s+Not answered/i, 'Return View reflects unanswered IT-10B prompt');
   assert.match(returnGridText, /Taxpayer TIN[\s\S]*123456789012/, 'Return View reflects entered individual TIN');
   assert.ok(firstRebateName && returnGridText.includes(firstRebateName), 'Return View reflects selected rebate category');
   assert.match(returnGridText, /Total expense relating to lifestyle[\s\S]*(120,000|1,20,000)/, 'Return View reflects entered lifestyle expenditure total');
