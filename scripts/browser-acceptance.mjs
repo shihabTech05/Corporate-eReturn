@@ -4020,6 +4020,9 @@ try {
   await simPage.locator('#r-confirm-ok-btn').click();
   await simPage.waitForTimeout(60);
   assert.equal(await simPage.locator('input[data-rhead="employment"]').isChecked(), false, 'Hide & uncheck sets employment unchecked');
+  assert.equal(await simPage.evaluate(() => rComputeIndividualTaxBreakdown().hasStaleManualTax), true, 'changing active income marks previously entered manual tax stale');
+  await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
 
   // Verify Ledger and Return View exclude CERT-KEEP-01 and 420,000 while storage retains them intact
   await simPage.locator('[data-act="r-step"][data-id="ledger"]').click();
@@ -4038,6 +4041,9 @@ try {
   assert.equal(await simPage.locator('input[data-rhead="financialAssets"]').isChecked(), true, 'taxable No -> Yes preserves financialAssets check state');
   await simPage.reload();
   await simPage.locator('input[data-rhead="employment"]').check();
+  assert.equal(await simPage.evaluate(() => rComputeIndividualTaxBreakdown().hasStaleManualTax), true, 'restoring income marks previously entered manual tax stale again');
+  await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
   await simPage.locator('[data-act="r-step"][data-id="ledger"]').click();
   const restoredLedger = await simPage.locator('.ledger-table').innerText();
   assert.equal(restoredLedger.includes('CERT-KEEP-01'), true, 're-checking head restores saved source-tax claim in Ledger after reload');
