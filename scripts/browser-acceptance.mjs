@@ -1774,6 +1774,8 @@ try {
   await indRegPage.locator('input[data-rbind="entries.business.1.costOfGoodsSold"]').fill('400');
   await indRegPage.locator('input[data-rbind="entries.business.1.exemptIncome"]').fill('100');
   assert.equal(await indRegPage.locator('#r-entries-business-1-taxableIncome').inputValue(), '500', 'Reduced-rate Business taxableIncome = 600 - 100 = 500');
+  assert.equal(await indRegPage.evaluate(() => rComputeIndividualTaxBreakdown().hasMissingSroTax), true, 'reduced-rate income without applicable SRO tax is not ready for settlement');
+  await indRegPage.locator('input[data-rbind="entries.business.1.applicableTax"]').fill('50');
 
   // Verify Financial Assets Bank/FI net & Reduced-Rate net/taxable calculations (Audit v119)
   await indRegPage.locator('[data-act="r-income"][data-id="financialAssets"]').click();
@@ -1793,6 +1795,8 @@ try {
   await indRegPage.locator('input[data-rbind="entries.financialAssets.1.exemptIncome"]').fill('100');
   assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-netIncome').inputValue(), '850', 'Reduced-rate Financial Asset net = 850');
   assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-taxableIncome').inputValue(), '750', 'Reduced-rate Financial Asset taxable = 750');
+  await indRegPage.locator('input[data-rbind="entries.financialAssets.1.applicableTax"]').fill('75');
+  assert.equal(await indRegPage.evaluate(() => rComputeIndividualTaxBreakdown().hasMissingSroTax), false, 'all active reduced-rate entries have explicit fixture tax');
 
   // Verify Other Sources Royalty live net calculation & Joint Venture/Profit Share (Audit v119)
   await indRegPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
@@ -3617,6 +3621,7 @@ try {
   await simPage.locator('[data-rbind="entries.employment.1.exemptIncome"]').dispatchEvent('change');
   await simPage.locator('[data-rbind="entries.employment.1.taxableIncome"]').fill('97000');
   await simPage.locator('[data-rbind="entries.employment.1.taxableIncome"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="entries.employment.1.applicableTax"]').fill('1200');
   await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
   const empSumText = await simPage.locator('[data-er-employment-summary]').innerText();
   assert.match(empSumText, /Total SRO Income[\s\S]*1,04,600[\s\S]*7,600[\s\S]*97,000/, 'SRO summary reconciles 97,000 + 7,600 = 104,600');
@@ -4253,6 +4258,7 @@ try {
                   employerName: 'SRO Tech Ltd',
                   taxableIncome: 97000,
                   exemptIncome: 7600,
+                  applicableTax: 1200,
                   tds: 400,
                 },
               ],
@@ -4298,6 +4304,7 @@ try {
   await sroPage.locator('[data-rbind="entries.employment.0.taxableIncome"]').dispatchEvent('change');
   await sroPage.locator('[data-rbind="entries.employment.0.exemptIncome"]').fill('9000');
   await sroPage.locator('[data-rbind="entries.employment.0.exemptIncome"]').dispatchEvent('change');
+  await sroPage.locator('[data-rbind="entries.employment.0.applicableTax"]').fill('1700');
   await sroPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
   await sroPage.locator('[data-rbind="payment.taxRegular"]').fill('1700');
   await sroPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
