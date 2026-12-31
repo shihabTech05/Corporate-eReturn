@@ -20,7 +20,15 @@ import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady, resolveAuditedAccountsDestination } from '../assessment-flow.rules';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
-import { buildRegularReturnPrototypeUrl } from './regular-return-prototype-url.rules';
+import { IndividualAssessmentModalComponent } from '../../individual-return/individual-assessment-modal/individual-assessment-modal.component';
+import {
+  IndividualRegularLandingStep,
+  buildIndividualRegularLandingUrl,
+} from '../../individual-return/individual-assessment-modal/individual-assessment-modal.rules';
+import {
+  REGULAR_RETURN_PROTOTYPE_FILE,
+  buildRegularReturnPrototypeUrl,
+} from './regular-return-prototype-url.rules';
 import { writeRegularReturnPrototypeContextHandoff } from './regular-return-prototype-context.rules';
 
 interface PendingDraftAction {
@@ -46,6 +54,7 @@ interface PendingDraftAction {
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
+    IndividualAssessmentModalComponent,
     StatusBadgeComponent,
   ],
   templateUrl: './service-selection.component.html',
@@ -63,20 +72,29 @@ export class ServiceSelectionComponent {
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
+  protected readonly individualAssessmentModalOpen = signal<boolean>(false);
   protected readonly pendingAction = signal<PendingDraftAction | null>(null);
   protected contextIndividualTinInput = '';
   protected readonly contextTinError = signal<string | null>(null);
 
   protected readonly visibleServices = computed<readonly EntryServiceCard[]>(() => {
     if (this.accountSession.isIndividual()) {
+      const unlocked = this.revisionUnlocked();
       return ENTRY_QUICK_SERVICES
         .filter((s) => s.id !== 'income-computation')
         .map((s) =>
           s.id === 'regular-return'
-            ? {
-                ...s,
-                description: '8-step individual income tax return, schedules, and local Ledger.',
-              }
+            ? unlocked
+              ? {
+                  ...s,
+                  title: 'Apply for Revised Return',
+                  icon: 'bi-file-earmark-diff',
+                  description: 'Original submitted locally · revise immutable snapshot copy.',
+                }
+              : {
+                  ...s,
+                  description: '8-step individual income tax return, schedules, and local Ledger.',
+                }
             : s,
         );
     }
@@ -297,6 +315,20 @@ export class ServiceSelectionComponent {
     });
   }
 
+  openAuditedAccountsSelectionFlow(): void {
+    if (this.accountSession.isIndividual()) {
+      this.toast.show(
+        'Corporate-only workspace',
+        'info',
+        'Switch to a Company account to access Audited Accounts.',
+      );
+      return;
+    }
+    void this.router.navigate(['/businesses'], {
+      queryParams: { flow: 'audited-accounts' },
+    });
+  }
+
   openTaxRecord(): void {
     void this.router.navigate(['/tax-record']);
   }
@@ -307,6 +339,10 @@ export class ServiceSelectionComponent {
 
   onServiceClick(service: EntryServiceCard): void {
     if (service.id === 'regular-return') {
+      if (this.accountSession.isIndividual()) {
+        this.openPrimaryJourney();
+        return;
+      }
       this.openRegularReturn();
       return;
     }
@@ -330,19 +366,37 @@ export class ServiceSelectionComponent {
       this.openTaxRecord();
       return;
     }
-    this.openAuditedAccounts();
+    this.openAuditedAccountsSelectionFlow();
   }
 
   openIndividualRegularReturn(): void {
-    const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
-    url.searchParams.set('context', 'individual');
-    url.searchParams.set('year', this.shell.selectedAssessmentYear());
+    this.individualAssessmentModalOpen.set(true);
+  }
+
+  onIndividualAssessmentCompleted(evt: {
+    readonly contextKey: string;
+    readonly landingStep: IndividualRegularLandingStep;
+    readonly tin: string | null;
+  }): void {
+    this.individualAssessmentModalOpen.set(false);
     const activeTin = this.accountSession.activeIndividualTin();
-    if (activeTin) {
-      url.searchParams.set('tin', activeTin);
+    const cleanEvtTin = normalizeSessionTin(evt.tin ?? '');
+    if (!activeTin && cleanEvtTin && isValidTwelveDigitTin(cleanEvtTin)) {
+      this.accountSession.setSession({
+        accountType: 'individual',
+        taxpayerTin: cleanEvtTin,
+      });
     }
-    url.hash = '/regular';
-    window.location.assign(url.toString());
+    const effectiveTin = activeTin || (isValidTwelveDigitTin(cleanEvtTin) ? cleanEvtTin : null);
+    window.location.assign(
+      buildIndividualRegularLandingUrl(
+        document.baseURI,
+        REGULAR_RETURN_PROTOTYPE_FILE,
+        this.shell.selectedAssessmentYear(),
+        effectiveTin,
+        evt.landingStep,
+      ),
+    );
   }
 
   openIndividualRevisedReturn(): void {

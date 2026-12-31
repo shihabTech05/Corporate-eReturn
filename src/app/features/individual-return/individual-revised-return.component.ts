@@ -22,6 +22,7 @@ import { SimulatedPaymentDialogComponent } from '../../shared/components/simulat
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
+import { WorkspaceCloseDialogComponent } from '../../shared/components/workspace-close-dialog/workspace-close-dialog.component';
 import { WorkspaceFooterComponent } from '../../shared/components/workspace-footer/workspace-footer.component';
 import { WorkspaceHeaderComponent } from '../../shared/components/workspace-header/workspace-header.component';
 import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
@@ -58,7 +59,7 @@ import {
 } from './individual-revised-return.rules';
 import {
   computeIndividualAssessmentYearTax,
-  type IndividualTaxComputationResult,
+  IndividualTaxComputationResult,
 } from './individual-tax-computation.rules';
 
 type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
@@ -78,6 +79,7 @@ type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
     StatusBadgeComponent,
     TabNavComponent,
     ToastContainerComponent,
+    WorkspaceCloseDialogComponent,
     WorkspaceFooterComponent,
     WorkspaceHeaderComponent,
   ],
@@ -106,6 +108,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected readonly dirty = signal<boolean>(false);
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
   protected readonly discardDialogOpen = signal<boolean>(false);
+  protected readonly closeDialogOpen = signal<boolean>(false);
   private discardTarget: 'select' | 'home' = 'select';
   protected readonly deleteTargetKey = signal<string | null>(null);
 
@@ -230,6 +233,18 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     };
   });
 
+  protected readonly originalTaxComputation = computed<IndividualTaxComputationResult | null>(() => {
+    const draft = this.activeDraft();
+    const snap =
+      draft?.original.sourceSnapshot ??
+      this.originalSettlementRecord()?.immutableOriginalSnapshot ??
+      null;
+    if (!snap || typeof snap !== 'object' || Array.isArray(snap)) {
+      return null;
+    }
+    return computeIndividualAssessmentYearTax(snap);
+  });
+
   protected readonly additionalPayableComparison = computed(() => {
     const derived = this.derivedRevisionPaymentSummary();
     if (derived.kind !== 'derived' || derived.netPayable === null) {
@@ -237,17 +252,6 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     }
     const settled = this.originalSettlementRecord()?.settledAmount ?? 0;
     return computeRevisionAdditionalPayable(settled, derived.netPayable);
-  });
-
-  protected readonly originalTaxComputation = computed<IndividualTaxComputationResult | null>(() => {
-    const snap =
-      this.originalSettlementRecord()?.immutableOriginalSnapshot ??
-      this.activeDraft()?.original.sourceSnapshot ??
-      null;
-    if (!snap || typeof snap !== 'object' || Array.isArray(snap)) {
-      return null;
-    }
-    return computeIndividualAssessmentYearTax(snap as Record<string, unknown>);
   });
 
   protected readonly deleteTargetDraft = computed<IndividualRevisionDraft | null>(() => {
@@ -549,6 +553,53 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       return;
     }
     void this.router.navigate(['/home']);
+  }
+
+  protected openCloseDialog(): void {
+    this.closeDialogOpen.set(true);
+  }
+
+  protected onSaveDraftAndExit(): void {
+    this.closeDialogOpen.set(false);
+    if (this.activeDraft()) {
+      const draft = this.buildDraftFromForm();
+      if (draft) {
+        const now = new Date();
+        const toSave: IndividualRevisionDraft = {
+          ...draft,
+          savedAtIso: now.toISOString(),
+          updatedAtLabel: `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        };
+        this.writeDraft(toSave);
+        this.activeDraft.set(toSave);
+        this.savedDrafts.set(this.readSavedDrafts());
+        this.dirty.set(false);
+        this.toast.show(
+          this.txt('Revision draft saved', 'সংশোধনী খসড়া সংরক্ষিত হয়েছে'),
+          'success',
+        );
+      }
+    }
+    void this.router.navigate(['/home']);
+  }
+
+  protected onExitWithoutSaving(): void {
+    this.closeDialogOpen.set(false);
+    this.dirty.set(false);
+    void this.router.navigate(['/home']);
+  }
+
+  protected onRestartFromCloseDialog(): void {
+    this.closeDialogOpen.set(false);
+    this.startAnotherRevision();
+    this.toast.show(
+      this.txt('Started fresh revision setup', 'নতুন সংশোধনী শুরু হয়েছে'),
+      'info',
+      this.txt(
+        'Your submitted original return remains intact.',
+        'আপনার দাখিলকৃত মূল রিটার্ন অপরিবর্তিত রয়েছে।',
+      ),
+    );
   }
 
   protected openIndividualRegularPrototype(): void {
@@ -1142,10 +1193,10 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   private syncStaleRevisionSettlementIfNeeded(): void {
     const draft = this.activeDraft();
     const rec = this.activeRevisionSettlement();
-    const comp = this.additionalPayableComparison();
-    if (!draft || !rec) {
+    if (!draft || !rec || rec.submissionStatus === 'submitted') {
       return;
     }
+    const comp = this.additionalPayableComparison();
     this.simulatedPayment.invalidateStale(
       'individual-revised',
       draft.original.taxpayerTin,

@@ -1,22 +1,58 @@
 <div class="er-manage-business" [class.er-manage-business--embedded]="embedded">
   @if (!embedded) {
+    @if (auditSelectionFlow()) {
+      <div class="mb-2">
+        <er-button
+          label="Return to Dashboard"
+          icon="bi-arrow-left"
+          variant="quiet"
+          size="md"
+          (clicked)="returnToDashboard()"
+        />
+      </div>
+    }
+
     <er-page-header
-      title="Manage Business"
-      subtitle="Select, add, edit, or remove businesses for Corporate eReturn Audited Accounts"
+      [title]="auditSelectionFlow() ? 'Select a Business for Audited Accounts' : 'Businesses'"
+      [subtitle]="
+        auditSelectionFlow()
+          ? 'Step 1 of 3 — Choose an existing business or add a new one, then proceed to audit start.'
+          : 'View, add, or edit your registered businesses and start Audited Accounts for any business.'
+      "
     >
       <div page-actions class="d-flex flex-wrap align-items-center gap-2">
         <er-button
-          label="Open Audited Accounts"
-          icon="bi-arrow-right"
-          iconPosition="end"
+          label="Add Business"
+          icon="bi-plus-lg"
           variant="primary"
           size="xl"
-          [disabled]="!businessState.selectedBusiness()"
-          disabledReason="Add and select a business before opening Audited Accounts"
-          (clicked)="openAuditedWorkspace()"
+          (clicked)="openAddForm()"
         />
       </div>
     </er-page-header>
+
+    @if (auditSelectionFlow()) {
+      <nav
+        class="er-audit-flow-steps mb-3"
+        aria-label="Audited Accounts start steps"
+        data-er-audit-selection-flow
+      >
+        <div class="er-audit-flow-step is-active" aria-current="step">
+          <span class="er-audit-flow-num">1</span>
+          <span>Select business</span>
+        </div>
+        <i class="bi bi-chevron-right er-audit-flow-sep" aria-hidden="true"></i>
+        <div class="er-audit-flow-step">
+          <span class="er-audit-flow-num">2</span>
+          <span>Audit start</span>
+        </div>
+        <i class="bi bi-chevron-right er-audit-flow-sep" aria-hidden="true"></i>
+        <div class="er-audit-flow-step">
+          <span class="er-audit-flow-num">3</span>
+          <span>Audited accounts</span>
+        </div>
+      </nav>
+    }
   }
 
   <!-- Saved / Selection Confirmation Feedback -->
@@ -78,15 +114,17 @@
           </select>
         </div>
 
-        <div class="d-grid d-md-flex align-items-center justify-content-md-end gap-2 flex-shrink-0">
-          <er-button
-            label="Add Business"
-            icon="bi-plus-circle"
-            variant="secondary"
-            size="md"
-            (clicked)="openAddForm()"
-          />
-        </div>
+        @if (embedded) {
+          <div class="d-grid d-md-flex align-items-center justify-content-md-end gap-2 flex-shrink-0">
+            <er-button
+              label="Add Business"
+              icon="bi-plus-circle"
+              variant="secondary"
+              size="md"
+              (clicked)="openAddForm()"
+            />
+          </div>
+        }
       </div>
 
       <!-- List Body -->
@@ -122,11 +160,13 @@
           <div class="d-flex flex-column gap-2" role="list" aria-label="Registered businesses">
             @for (business of filteredBusinesses(); track business.id) {
               @let isSelected = businessState.selectedBusinessId() === business.id;
+              @let assessmentReady = isBusinessAssessmentReady(business.id);
               <article
                 class="er-biz-card p-3"
                 [class.is-selected]="isSelected"
                 role="listitem"
                 [attr.aria-current]="isSelected ? 'true' : null"
+                [attr.data-er-biz-card]="business.id"
               >
                 <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3">
                   <div class="min-w-0 flex-grow-1">
@@ -134,6 +174,12 @@
                       <h2 class="er-biz-name mb-0">{{ business.name }}</h2>
                       @if (isSelected) {
                         <er-status-badge label="Selected" variant="info" icon="bi-check-circle-fill" />
+                      }
+                      @if (!embedded) {
+                        <er-status-badge
+                          [label]="assessmentReady ? 'Assessment ready' : 'Assessment pending'"
+                          [variant]="assessmentReady ? 'success' : 'neutral'"
+                        />
                       }
                     </div>
 
@@ -152,12 +198,29 @@
                         <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>
                         {{ business.statementBasis === 'consolidated' ? 'Consolidated' : 'Separate' }}
                       </span>
+                      @if (!embedded) {
+                        <span>
+                          <i class="bi bi-journal-check me-1" aria-hidden="true"></i>
+                          AY {{ shell.selectedAssessmentYear() }}
+                        </span>
+                      }
                     </div>
                   </div>
 
-                  <!-- Row Actions matching 1. Manage Business.png (View only on non-selected, Edit & Delete on all) -->
+                  <!-- Row Actions -->
                   <div class="er-biz-actions d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-                    @if (!isSelected) {
+                    @if (!embedded) {
+                      <er-button
+                        [label]="assessmentReady && !auditSelectionFlow() ? 'Continue Audited Accounts' : 'Start Audited Accounts'"
+                        icon="bi-arrow-right"
+                        iconPosition="end"
+                        variant="primary"
+                        size="md"
+                        [attr.data-er-start-audit-for-biz]="business.id"
+                        [ariaLabel]="'Start Audited Accounts for ' + business.name"
+                        (clicked)="startAuditedAccountsForBusiness(business)"
+                      />
+                    } @else if (!isSelected) {
                       <er-button
                         label="View"
                         icon="bi-eye"

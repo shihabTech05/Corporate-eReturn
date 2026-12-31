@@ -97,6 +97,17 @@
   line-height: 1.35;
 }
 
+.er-pm-stepper-slot {
+  flex-shrink: 0;
+  padding: 0 1.4rem 0.9rem;
+  border-bottom: 1px solid var(--er-border);
+  background-color: var(--er-bg-surface);
+
+  &:empty {
+    display: none;
+  }
+}
+
 .er-pm-body {
   padding: 1.25rem 1.4rem 1.35rem;
   -webkit-overflow-scrolling: touch;
@@ -204,6 +215,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .er-pm-stepper-slot {
+    padding: 0 0.85rem 0.65rem;
   }
 
   .er-pm-body {

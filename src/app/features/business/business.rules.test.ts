@@ -4,6 +4,7 @@ import { BusinessRecord } from './business.models.ts';
 import {
   filterBusinesses,
   resolveActiveBusinessAfterDelete,
+  resolveBusinessAuditStartDestination,
   validateBusinessForm,
 } from './business.rules.ts';
 
@@ -119,5 +120,24 @@ describe('business.rules: filterBusinesses & active deletion fallback', () => {
     );
 
     assert.equal(resolveActiveBusinessAfterDelete([], 'aci-plc', 'aci-plc'), null);
+  });
+
+  it('routes Audited Accounts start through assessment when incomplete or during guided selection flow', () => {
+    assert.deepEqual(resolveBusinessAuditStartDestination(false, false), {
+      path: '/regular-return',
+      queryParams: { start: 'assessment' },
+    });
+    assert.deepEqual(resolveBusinessAuditStartDestination(false, true), {
+      path: '/regular-return',
+      queryParams: { start: 'assessment' },
+    });
+    assert.deepEqual(resolveBusinessAuditStartDestination(true, true), {
+      path: '/regular-return',
+      queryParams: {},
+    });
+    assert.deepEqual(resolveBusinessAuditStartDestination(true, false), {
+      path: '/audited-accounts',
+      queryParams: {},
+    });
   });
 });

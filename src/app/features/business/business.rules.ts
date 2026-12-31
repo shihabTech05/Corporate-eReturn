@@ -92,3 +92,28 @@ export function resolveActiveBusinessAfterDelete(
   }
   return remainingBusinesses[0]?.id ?? null;
 }
+
+export interface BusinessAuditStartDestination {
+  readonly path: '/regular-return' | '/audited-accounts';
+  readonly queryParams: Readonly<Record<string, string>>;
+}
+
+/**
+ * Resolves the next step when a user starts Audited Accounts from a single business card
+ * in the Businesses list or during the Audited Accounts business-selection flow.
+ * Always routes through Audit Start (Tax Assessment) when assessment is incomplete or
+ * when entered via the guided Audited Accounts selection flow.
+ */
+export function resolveBusinessAuditStartDestination(
+  assessmentReady: boolean,
+  auditSelectionFlow: boolean,
+): BusinessAuditStartDestination {
+  if (!assessmentReady) {
+    return { path: '/regular-return', queryParams: { start: 'assessment' } };
+  }
+  if (auditSelectionFlow) {
+    return { path: '/regular-return', queryParams: {} };
+  }
+  return { path: '/audited-accounts', queryParams: {} };
+}
+

@@ -72,9 +72,9 @@ export class TaxAssessmentComponent implements OnChanges {
   @Output() draftSaved = new EventEmitter<AssessmentDraft>();
 
   protected readonly stepItems: readonly AssessmentStepNavItem[] = [
-    { step: 1, label: 'Assessment' },
-    { step: 2, label: 'Status' },
-    { step: 3, label: 'Income' },
+    { step: 1, label: 'Assessment Info' },
+    { step: 2, label: 'Status of assessee' },
+    { step: 3, label: 'Heads of income' },
   ];
   protected readonly statusOptions = ASSESSEE_STATUS_OPTIONS;
   protected readonly locationOptions = LOCATION_OPTIONS;

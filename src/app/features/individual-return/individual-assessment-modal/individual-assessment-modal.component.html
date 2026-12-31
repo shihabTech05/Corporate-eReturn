@@ -1,0 +1,826 @@
+<er-progress-modal
+  [open]="open"
+  [title]="modalTitle()"
+  [currentStep]="currentStep()"
+  size="lg"
+  backdropMode="scrim"
+  [showBack]="false"
+  [showProgressBar]="false"
+  [useCustomFooter]="true"
+  closeAriaLabel="Close tax assessment"
+  (closed)="onCancel()"
+>
+  <!-- Reusable Card Stepper Header pinned above scrollable body (Screenshots 1-8) -->
+  <div modal-stepper class="er-ind-stepper-pinned">
+    <er-assessment-step-nav
+      [items]="stepItems"
+      [activeStep]="currentStep() === 4 ? 0 : currentStep()"
+      [completedSteps]="completedSteps()"
+      [maxReachableStep]="maxReachableStep()"
+      ariaLabel="Individual tax assessment steps"
+      variant="cards"
+      (stepSelected)="onStepSelect($event)"
+    />
+  </div>
+
+  <div class="er-ind-assess-shell" data-er-individual-assessment-modal>
+
+    @if (errorList().length > 0) {
+      <div class="alert alert-danger py-2 px-3 small mb-3" role="alert" data-er-ind-assess-error>
+        @for (msg of errorList(); track msg) {
+          <div>{{ msg }}</div>
+        }
+      </div>
+    }
+
+    <!-- STEP 1: Assessment Info (Progressive: dates appear ONLY after Income Year is selected) -->
+    @if (currentStep() === 1) {
+      <section class="d-flex flex-column gap-3" data-er-ind-assess-step="1" aria-label="Step 1: Assessment Info">
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-3">Assessment Information</div>
+          <div class="d-flex flex-column gap-3">
+            <div>
+              <div class="d-flex align-items-center gap-1 mb-1">
+                <label for="ind-assess-scheme" class="form-label small fw-medium text-dark mb-0">
+                  Return Scheme <span class="text-danger">*</span>
+                </label>
+                <er-help-tip
+                  ariaLabel="About return scheme"
+                  text="Self-assessment scheme under the Income Tax Act or Normal assessment."
+                />
+              </div>
+              <select
+                id="ind-assess-scheme"
+                class="form-select"
+                [(ngModel)]="form.scheme"
+                name="indScheme"
+                (ngModelChange)="markDirty()"
+              >
+                <option value="Self">Self</option>
+                <option value="Normal">Normal</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="d-flex align-items-center gap-1 mb-1">
+                <label for="ind-assess-year" class="form-label small fw-medium text-dark mb-0">
+                  Assessment Year
+                </label>
+                <er-help-tip
+                  ariaLabel="About assessment year"
+                  text="Assessment year matching your selected dashboard period."
+                />
+              </div>
+              <input
+                id="ind-assess-year"
+                type="text"
+                class="form-control er-ind-readonly er-tabular"
+                [value]="form.year"
+                readonly
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-2">
+            Income year <span class="text-danger">*</span>
+          </div>
+          <div class="row g-2">
+            @for (choice of periodChoices; track choice.value) {
+              <div class="col-12 col-md-4">
+                <div class="er-option-card" [class.is-selected]="form.period === choice.value">
+                  <label class="er-option-card-main flex-grow-1 mb-0 er-cursor-pointer">
+                    <input
+                      type="radio"
+                      name="indPeriod"
+                      class="form-check-input mt-0"
+                      [value]="choice.value"
+                      [checked]="form.period === choice.value"
+                      [attr.data-er-ind-period]="choice.value"
+                      (change)="onPeriodChange(choice.value)"
+                    />
+                    <span class="small fw-medium text-dark">{{ choice.label }}</span>
+                  </label>
+                  <er-help-tip [ariaLabel]="'About ' + choice.label" [text]="choice.tip" />
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (form.period) {
+            <div class="er-modal-subcard mt-3" data-er-ind-period-dates>
+              <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                  <label for="ind-assess-from" class="form-label small fw-medium text-dark">
+                    From <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="ind-assess-from"
+                    type="date"
+                    class="form-control er-tabular"
+                    [class.er-ind-readonly]="form.period !== 'Custom'"
+                    [(ngModel)]="form.from"
+                    name="indFrom"
+                    [readonly]="form.period !== 'Custom'"
+                    (ngModelChange)="markDirty()"
+                  />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <label for="ind-assess-to" class="form-label small fw-medium text-dark">
+                    To <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="ind-assess-to"
+                    type="date"
+                    class="form-control er-tabular"
+                    [class.er-ind-readonly]="form.period !== 'Custom'"
+                    [(ngModel)]="form.to"
+                    name="indTo"
+                    [readonly]="form.period !== 'Custom'"
+                    (ngModelChange)="markDirty()"
+                  />
+                </div>
+              </div>
+              <div class="small fw-semibold text-secondary mt-2">
+                Assessment year {{ form.year }}
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- STEP 2: Taxpayer & Status (Progressive: Location/Country & Categories appear after Resident Status) -->
+    @if (currentStep() === 2) {
+      <section class="d-flex flex-column gap-3" data-er-ind-assess-step="2" aria-label="Step 2: Taxpayer & Status">
+        <div class="er-modal-section-card d-flex flex-column gap-3">
+          <div class="er-modal-section-title">Taxpayer &amp; Residency</div>
+
+          <div class="row g-3">
+            <div class="col-12 col-sm-6">
+              <label for="ind-assess-name" class="form-label small fw-medium text-dark">
+                Taxpayer name
+              </label>
+              <input
+                id="ind-assess-name"
+                type="text"
+                class="form-control"
+                placeholder="e.g. Rahim Uddin"
+                [(ngModel)]="form.taxpayerName"
+                name="indTaxpayerName"
+                (ngModelChange)="markDirty()"
+              />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label for="ind-assess-tin" class="form-label small fw-medium text-dark">
+                TIN (12 digits)
+              </label>
+              <input
+                id="ind-assess-tin"
+                type="text"
+                inputmode="numeric"
+                maxlength="12"
+                class="form-control er-tabular"
+                placeholder="12-digit Individual TIN"
+                [(ngModel)]="form.tin"
+                name="indTin"
+                (ngModelChange)="markDirty()"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="ind-assess-resident" class="form-label small fw-medium text-dark">
+              Select Resident Status <span class="text-danger">*</span>
+            </label>
+            <select
+              id="ind-assess-resident"
+              class="form-select"
+              [ngModel]="form.resident"
+              name="indResident"
+              data-er-ind-resident
+              (ngModelChange)="onResidentChange($event)"
+            >
+              <option value="">Select</option>
+              <option value="Resident">Resident</option>
+              <option value="Non Resident">Non Resident</option>
+            </select>
+          </div>
+
+          @if (form.resident === 'Non Resident') {
+            <div class="row g-3" data-er-ind-nonresident-fields>
+              <div class="col-12 col-sm-6">
+                <label for="ind-assess-country" class="form-label small fw-medium text-dark">
+                  Country of Residence <span class="text-danger">*</span>
+                </label>
+                <select
+                  id="ind-assess-country"
+                  class="form-select"
+                  [(ngModel)]="form.country"
+                  name="indCountry"
+                  (ngModelChange)="markDirty()"
+                >
+                  <option value="">Select country</option>
+                  @for (c of countryOptions; track c) {
+                    <option [value]="c">{{ c }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="ind-assess-nr-nat" class="form-label small fw-medium text-dark">
+                  Non-resident Nationality
+                </label>
+                <select
+                  id="ind-assess-nr-nat"
+                  class="form-select"
+                  [(ngModel)]="form.nonResidentNationality"
+                  name="indNrNat"
+                  (ngModelChange)="markDirty()"
+                >
+                  <option value="">Not specified</option>
+                  <option value="Bangladeshi">Bangladeshi citizen (NRB slab rates)</option>
+                  <option value="Foreign">Foreign citizen (30% flat rate)</option>
+                </select>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (form.resident === 'Resident') {
+          <div class="er-modal-section-card" data-er-ind-location-card>
+            <div class="er-modal-section-title mb-2">
+              Location <span class="text-danger">*</span>
+            </div>
+            <div class="row g-2">
+              @for (loc of locationOptions; track loc) {
+                <div class="col-12 col-sm-6">
+                  <div class="er-option-card" [class.is-selected]="form.location === loc">
+                    <label class="er-option-card-main flex-grow-1 mb-0 er-cursor-pointer">
+                      <input
+                        type="radio"
+                        name="indLocation"
+                        class="form-check-input mt-0"
+                        [value]="loc"
+                        [checked]="form.location === loc"
+                        [attr.data-er-ind-location]="loc"
+                        (change)="form.location = loc; markDirty()"
+                      />
+                      <span class="small fw-medium text-dark">{{ loc }}</span>
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (form.resident) {
+          <div class="er-modal-section-card" data-er-ind-category-card>
+            <div class="er-modal-section-title mb-1">Taxpayer Category</div>
+            <p class="small text-secondary mb-3">
+              Select any applicable statutory category for exemption threshold and minimum tax calculation.
+            </p>
+            <div class="er-ind-check-grid">
+              <label class="er-ind-check-tile" [class.is-checked]="form.womanOrSenior65">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [(ngModel)]="form.womanOrSenior65"
+                  name="indWomanOrSenior"
+                  (ngModelChange)="markDirty()"
+                />
+                <span>Woman or Senior Citizen (65+ years)</span>
+              </label>
+              <label class="er-ind-check-tile" [class.is-checked]="form.freedomFighter">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [(ngModel)]="form.freedomFighter"
+                  name="indFreedomFighter"
+                  (ngModelChange)="markDirty()"
+                />
+                <span>War-wounded Gazetted Freedom / July Fighter</span>
+              </label>
+              <label class="er-ind-check-tile" [class.is-checked]="form.disabilityOrThirdGender">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [(ngModel)]="form.disabilityOrThirdGender"
+                  name="indDisability"
+                  (ngModelChange)="markDirty()"
+                />
+                <span>Person with Disability / Third Gender</span>
+              </label>
+              <label class="er-ind-check-tile" [class.is-checked]="form.guardianOfDisabled">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [(ngModel)]="form.guardianOfDisabled"
+                  name="indGuardian"
+                  (ngModelChange)="markDirty()"
+                />
+                <span>Parent / Guardian of a Person with Disability</span>
+              </label>
+              <label class="er-ind-check-tile" [class.is-checked]="form.isNewTaxpayer">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [(ngModel)]="form.isNewTaxpayer"
+                  name="indNewTaxpayer"
+                  (ngModelChange)="markDirty()"
+                />
+                <span>New Taxpayer (first-time minimum tax)</span>
+              </label>
+            </div>
+            @if (form.guardianOfDisabled) {
+              <div class="er-modal-subcard mt-3" style="max-width: 280px;">
+                <label for="ind-assess-guard-deps" class="form-label small fw-medium text-dark">
+                  Number of disabled dependents
+                </label>
+                <input
+                  id="ind-assess-guard-deps"
+                  type="number"
+                  min="1"
+                  max="10"
+                  class="form-control form-control-sm er-tabular"
+                  [(ngModel)]="form.guardianDisabledDependents"
+                  name="indGuardDeps"
+                  (ngModelChange)="markDirty()"
+                />
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- STEP 3: Heads of Income (Progressive: head checkboxes appear ONLY when taxable === 'Yes') -->
+    @if (currentStep() === 3) {
+      <section class="d-flex flex-column gap-3" data-er-ind-assess-step="3" aria-label="Step 3: Heads of income">
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-2">Heads of Income</div>
+          <div class="d-flex align-items-center gap-1 mb-2">
+            <span class="small fw-medium text-dark">
+              Any taxable income in the income year? <span class="text-danger">*</span>
+            </span>
+            <er-help-tip
+              ariaLabel="About taxable income"
+              text="Select Yes to pick your income heads and supplementary sources, or No for a nil return."
+            />
+          </div>
+          <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Any taxable income">
+            <label class="er-ind-radio-inline">
+              <input
+                type="radio"
+                name="indTaxable"
+                class="form-check-input mt-0"
+                value="Yes"
+                [checked]="form.taxable === 'Yes'"
+                data-er-ind-taxable="Yes"
+                (change)="onTaxableChange('Yes')"
+              />
+              <span>Yes</span>
+            </label>
+            <label class="er-ind-radio-inline">
+              <input
+                type="radio"
+                name="indTaxable"
+                class="form-check-input mt-0"
+                value="No"
+                [checked]="form.taxable === 'No'"
+                data-er-ind-taxable="No"
+                (change)="onTaxableChange('No')"
+              />
+              <span>No</span>
+            </label>
+          </div>
+
+          @if (form.taxable === 'Yes') {
+            <div class="mt-3 pt-3 border-top" data-er-ind-heads-list>
+              <div class="d-flex flex-column gap-2">
+                @for (head of headDefs; track head.key) {
+                  <label class="er-ind-check-row" [class.is-checked]="isHeadSelected(head.key)">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [checked]="isHeadSelected(head.key)"
+                      [attr.data-er-ind-head]="head.key"
+                      (change)="toggleHead(head.key)"
+                    />
+                    <span>{{ head.labelEn }}</span>
+                  </label>
+                }
+              </div>
+
+              <div class="mt-3 pt-3 border-top">
+                <div class="small fw-medium text-dark mb-2">
+                  Any income from the following sources?
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="er-ind-check-row" [class.is-checked]="form.firm">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [(ngModel)]="form.firm"
+                      name="indFirm"
+                      (ngModelChange)="markDirty()"
+                    />
+                    <span>Partner of a Firm</span>
+                  </label>
+                  <label class="er-ind-check-row" [class.is-checked]="form.aop">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [(ngModel)]="form.aop"
+                      name="indAop"
+                      (ngModelChange)="markDirty()"
+                    />
+                    <span>Member of an AoP</span>
+                  </label>
+                  <label class="er-ind-check-row" [class.is-checked]="form.spouseMinor">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [(ngModel)]="form.spouseMinor"
+                      name="indSpouseMinor"
+                      (ngModelChange)="markDirty()"
+                    />
+                    <span>Spouse / Minor Children Income</span>
+                  </label>
+                  @if (form.resident !== 'Non Resident') {
+                    <label class="er-ind-check-row" [class.is-checked]="form.foreign">
+                      <input
+                        type="checkbox"
+                        class="form-check-input mt-0"
+                        [(ngModel)]="form.foreign"
+                        name="indForeign"
+                        (ngModelChange)="markDirty()"
+                      />
+                      <span>Income earned outside Bangladesh</span>
+                    </label>
+                  }
+                  <label class="er-ind-check-row" [class.is-checked]="form.voluntary">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [(ngModel)]="form.voluntary"
+                      name="indVoluntary"
+                      (ngModelChange)="markDirty()"
+                    />
+                    <span>Voluntary Disclosure under First Schedule</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="er-modal-section-card">
+          <div class="er-modal-section-title mb-2">Tax Exempted Income</div>
+          <div class="d-flex align-items-center gap-1 mb-2">
+            <span class="small fw-medium text-dark">
+              Any income which is fully exempted from tax? <span class="text-danger">*</span>
+            </span>
+            <er-help-tip
+              ariaLabel="About tax exempted income"
+              text="Enable this if you have fully tax-exempt income under the Income Tax Act."
+            />
+          </div>
+          <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Any tax-exempt income">
+            <label class="er-ind-radio-inline">
+              <input
+                type="radio"
+                name="indExempt"
+                class="form-check-input mt-0"
+                value="Yes"
+                [checked]="form.exempt === 'Yes'"
+                data-er-ind-exempt="Yes"
+                (change)="form.exempt = 'Yes'; markDirty()"
+              />
+              <span>Yes</span>
+            </label>
+            <label class="er-ind-radio-inline">
+              <input
+                type="radio"
+                name="indExempt"
+                class="form-check-input mt-0"
+                value="No"
+                [checked]="form.exempt === 'No'"
+                data-er-ind-exempt="No"
+                (change)="form.exempt = 'No'; markDirty()"
+              />
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="er-modal-section-card d-flex flex-column gap-3">
+          <div>
+            <div class="er-modal-section-title mb-2">Investment Tax Rebate</div>
+            <div class="d-flex align-items-center gap-1 mb-2">
+              <span class="small fw-medium text-dark">
+                Claim investment tax rebate? <span class="text-danger">*</span>
+              </span>
+              <er-help-tip
+                ariaLabel="About investment tax rebate"
+                text="Life insurance, DPS, savings certificates, mutual funds, or listed shares under the Sixth Schedule."
+              />
+            </div>
+            <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Claim investment tax rebate">
+              <label class="er-ind-radio-inline">
+                <input
+                  type="radio"
+                  name="indRebate"
+                  class="form-check-input mt-0"
+                  value="Yes"
+                  [checked]="form.investmentRebateClaim === 'Yes'"
+                  data-er-ind-rebate="Yes"
+                  (change)="form.investmentRebateClaim = 'Yes'; markDirty()"
+                />
+                <span>Yes</span>
+              </label>
+              <label class="er-ind-radio-inline">
+                <input
+                  type="radio"
+                  name="indRebate"
+                  class="form-check-input mt-0"
+                  value="No"
+                  [checked]="form.investmentRebateClaim === 'No'"
+                  data-er-ind-rebate="No"
+                  (change)="form.investmentRebateClaim = 'No'; markDirty()"
+                />
+                <span>No</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-3 border-top">
+            <div class="er-modal-section-title mb-2">Sixth Schedule Part 2 Donation</div>
+            <div class="d-flex align-items-center gap-1 mb-2">
+              <span class="small fw-medium text-dark">
+                Do you have any donation under Sixth Schedule Part 2? <span class="text-danger">*</span>
+              </span>
+            </div>
+            <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Donation under Sixth Schedule Part 2">
+              <label class="er-ind-radio-inline">
+                <input
+                  type="radio"
+                  name="indDonation6"
+                  class="form-check-input mt-0"
+                  value="Yes"
+                  [checked]="form.donation6 === 'Yes'"
+                  data-er-ind-donation6="Yes"
+                  (change)="form.donation6 = 'Yes'; markDirty()"
+                />
+                <span>Yes</span>
+              </label>
+              <label class="er-ind-radio-inline">
+                <input
+                  type="radio"
+                  name="indDonation6"
+                  class="form-check-input mt-0"
+                  value="No"
+                  [checked]="form.donation6 === 'No'"
+                  data-er-ind-donation6="No"
+                  (change)="form.donation6 = 'No'; markDirty()"
+                />
+                <span>No</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        @if (showIt10bSection()) {
+          <div class="er-modal-section-card" data-er-ind-it10b-card>
+            <div class="er-modal-section-title mb-1">Statement of Assets &amp; Liabilities (IT-10B)</div>
+            <p class="small text-secondary mb-3">
+              Answer these triggers to confirm whether mandatory IT-10B asset disclosure applies.
+            </p>
+            <div class="d-flex flex-column gap-2">
+              @for (q of it10bQuestions; track q.key) {
+                <div class="er-ind-yesno-row">
+                  <span class="small text-dark">{{ q.label }}</span>
+                  <div class="d-flex align-items-center gap-3 flex-shrink-0" role="radiogroup" [attr.aria-label]="q.label">
+                    <label class="er-ind-radio-inline">
+                      <input
+                        type="radio"
+                        [name]="q.key"
+                        class="form-check-input mt-0"
+                        value="Yes"
+                        [checked]="form[q.key] === 'Yes'"
+                        (change)="form[q.key] = 'Yes'; markDirty()"
+                      />
+                      <span>Yes</span>
+                    </label>
+                    <label class="er-ind-radio-inline">
+                      <input
+                        type="radio"
+                        [name]="q.key"
+                        class="form-check-input mt-0"
+                        value="No"
+                        [checked]="form[q.key] === 'No'"
+                        (change)="form[q.key] = 'No'; markDirty()"
+                      />
+                      <span>No</span>
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- STEP 4: Review Summary (matching Screenshot 8 with Edit pencil button on each block) -->
+    @if (currentStep() === 4) {
+      <section class="d-flex flex-column gap-3" data-er-ind-assess-step="4" aria-label="Review Tax Assessment">
+        <article class="er-ind-review-card">
+          <header class="er-ind-review-head">
+            <div class="d-flex align-items-center gap-2">
+              <span class="er-ind-review-check" aria-hidden="true">
+                <i class="bi bi-check-lg"></i>
+              </span>
+              <h3 class="er-ind-review-title mb-0">Assessment Information</h3>
+            </div>
+            <button
+              type="button"
+              class="er-ind-edit-link"
+              data-er-ind-review-edit="1"
+              (click)="editFromReview(1)"
+            >
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+              <span>Edit</span>
+            </button>
+          </header>
+          <dl class="er-ind-review-dl mb-0">
+            <div class="er-ind-review-row">
+              <dt>Return Scheme</dt>
+              <dd>{{ form.scheme || 'Self' }}</dd>
+            </div>
+            <div class="er-ind-review-row">
+              <dt>Assessment Year</dt>
+              <dd class="er-tabular">{{ form.year }}</dd>
+            </div>
+            <div class="er-ind-review-row">
+              <dt>Income Year</dt>
+              <dd>{{ form.period }}</dd>
+            </div>
+            <div class="er-ind-review-row">
+              <dt>Income Period</dt>
+              <dd class="er-tabular">{{ formatDate(form.from) }} to {{ formatDate(form.to) }}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="er-ind-review-card">
+          <header class="er-ind-review-head">
+            <div class="d-flex align-items-center gap-2">
+              <span class="er-ind-review-check" aria-hidden="true">
+                <i class="bi bi-check-lg"></i>
+              </span>
+              <h3 class="er-ind-review-title mb-0">Taxpayer &amp; Residency</h3>
+            </div>
+            <button
+              type="button"
+              class="er-ind-edit-link"
+              data-er-ind-review-edit="2"
+              (click)="editFromReview(2)"
+            >
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+              <span>Edit</span>
+            </button>
+          </header>
+          <dl class="er-ind-review-dl mb-0">
+            @if (form.taxpayerName.trim()) {
+              <div class="er-ind-review-row">
+                <dt>Taxpayer Name</dt>
+                <dd>{{ form.taxpayerName }}</dd>
+              </div>
+            }
+            @if (form.tin.trim()) {
+              <div class="er-ind-review-row">
+                <dt>TIN</dt>
+                <dd class="er-tabular">{{ form.tin }}</dd>
+              </div>
+            }
+            <div class="er-ind-review-row">
+              <dt>Resident Status</dt>
+              <dd>{{ form.resident }}</dd>
+            </div>
+            @if (form.resident === 'Non Resident') {
+              <div class="er-ind-review-row">
+                <dt>Country of Residence</dt>
+                <dd>{{ form.country }}</dd>
+              </div>
+              @if (form.nonResidentNationality) {
+                <div class="er-ind-review-row">
+                  <dt>Nationality</dt>
+                  <dd>{{ form.nonResidentNationality }}</dd>
+                </div>
+              }
+            } @else {
+              <div class="er-ind-review-row">
+                <dt>Location</dt>
+                <dd>{{ form.location }}</dd>
+              </div>
+            }
+            <div class="er-ind-review-row">
+              <dt>Taxpayer Category</dt>
+              <dd>{{ selectedCategoryLabels() }}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="er-ind-review-card">
+          <header class="er-ind-review-head">
+            <div class="d-flex align-items-center gap-2">
+              <span class="er-ind-review-check" aria-hidden="true">
+                <i class="bi bi-check-lg"></i>
+              </span>
+              <h3 class="er-ind-review-title mb-0">Heads of Income</h3>
+            </div>
+            <button
+              type="button"
+              class="er-ind-edit-link"
+              data-er-ind-review-edit="3"
+              (click)="editFromReview(3)"
+            >
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+              <span>Edit</span>
+            </button>
+          </header>
+          <dl class="er-ind-review-dl mb-0">
+            <div class="er-ind-review-row">
+              <dt>Any taxable income?</dt>
+              <dd>{{ form.taxable }}</dd>
+            </div>
+            @if (form.taxable === 'Yes') {
+              <div class="er-ind-review-row">
+                <dt>Selected Heads</dt>
+                <dd>{{ selectedHeadLabels() }}</dd>
+              </div>
+              @if (selectedSupplementaryLabels()) {
+                <div class="er-ind-review-row">
+                  <dt>Additional Sources</dt>
+                  <dd>{{ selectedSupplementaryLabels() }}</dd>
+                </div>
+              }
+            }
+            <div class="er-ind-review-row">
+              <dt>Tax-exempted income?</dt>
+              <dd>{{ form.exempt }}</dd>
+            </div>
+            <div class="er-ind-review-row">
+              <dt>Investment rebate claim?</dt>
+              <dd>{{ form.investmentRebateClaim }}</dd>
+            </div>
+            <div class="er-ind-review-row">
+              <dt>6th Sch. Part 2 donation?</dt>
+              <dd>{{ form.donation6 }}</dd>
+            </div>
+            <div class="er-ind-review-row">
+              <dt>IT-10B asset triggers</dt>
+              <dd>{{ selectedIt10bLabels() }}</dd>
+            </div>
+          </dl>
+        </article>
+      </section>
+    }
+  </div>
+
+  <!-- Custom Footer matching Screenshots 1-8 (Back left | Cancel + Primary CTA right) -->
+  <div modal-footer class="er-ind-footer">
+    <div>
+      @if (currentStep() > 1) {
+        <er-button
+          label="Back"
+          variant="secondary"
+          size="md"
+          data-er-ind-back
+          (clicked)="onBack()"
+        />
+      }
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <button
+        type="button"
+        class="er-ind-cancel-link"
+        data-er-ind-cancel
+        (click)="onCancel()"
+      >
+        Cancel
+      </button>
+      <er-button
+        [label]="primaryLabel()"
+        variant="primary"
+        size="xl"
+        [disabled]="!canAdvanceCurrentStep()"
+        data-er-ind-primary
+        (clicked)="onPrimary()"
+      />
+    </div>
+  </div>
+</er-progress-modal>

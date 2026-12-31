@@ -12,6 +12,11 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     icon: 'bi-house-door',
   },
   {
+    id: 'businesses',
+    label: 'Businesses',
+    icon: 'bi-building',
+  },
+  {
     id: 'tax-record',
     label: 'Tax Record',
     icon: 'bi-folder2-open',

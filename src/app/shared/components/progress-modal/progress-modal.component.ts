@@ -41,6 +41,7 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
   @Input() progressPercent: number | null = null;
   @Input() currentStep: number | null = null;
   @Input() totalSteps: number | null = null;
+  @Input() showProgressBar = true;
   @Input() progressAriaLabel = '';
   @Input() size: ProgressModalSize = 'lg';
   @Input() backdropMode: ProgressModalBackdropMode = 'scrim';
@@ -73,6 +74,7 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
   @Output() primaryClicked = new EventEmitter<void>();
 
   @ViewChild('dialogSurface') private dialogSurface?: ElementRef<HTMLElement>;
+  @ViewChild('dialogBody') private dialogBody?: ElementRef<HTMLElement>;
 
   private readonly overlayId = `er-pm-${Math.random().toString(36).slice(2, 9)}`;
   readonly titleId = `er-pm-title-${Math.random().toString(36).slice(2, 8)}`;
@@ -86,6 +88,13 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
   );
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['currentStep'] && !changes['currentStep'].firstChange) {
+      window.setTimeout(() => {
+        if (this.dialogBody?.nativeElement) {
+          this.dialogBody.nativeElement.scrollTop = 0;
+        }
+      }, 0);
+    }
     if (changes['open']) {
       if (this.open) {
         if (!this.isRegistered) {

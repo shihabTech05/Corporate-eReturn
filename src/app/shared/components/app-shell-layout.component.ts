@@ -1,20 +1,26 @@
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { SidebarNavItem } from '../../core/models/ui.models';
+import { isValidTwelveDigitTin, normalizeSessionTin } from '../../core/state/account-session.rules';
 import { AccountSessionService } from '../../core/state/account-session.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
 import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { ToastService } from '../../core/state/toast.service';
 import { PORTAL_NAV_ITEMS } from '../../features/design-system/design-system.mock-data';
-import { buildRegularReturnPrototypeUrl } from '../../features/entry/service-selection/regular-return-prototype-url.rules';
+import { REGULAR_RETURN_PROTOTYPE_FILE } from '../../features/entry/service-selection/regular-return-prototype-url.rules';
+import { IndividualAssessmentModalComponent } from '../../features/individual-return/individual-assessment-modal/individual-assessment-modal.component';
+import {
+  IndividualRegularLandingStep,
+  buildIndividualRegularLandingUrl,
+} from '../../features/individual-return/individual-assessment-modal/individual-assessment-modal.rules';
 import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.component';
 
 @Component({
   selector: 'er-app-shell-layout',
   standalone: true,
-  imports: [RouterOutlet, AppShellComponent],
+  imports: [RouterOutlet, AppShellComponent, IndividualAssessmentModalComponent],
   template: `
     <er-app-shell
       [navItems]="navItems()"
@@ -26,19 +32,31 @@ import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.compo
     >
       <router-outlet />
     </er-app-shell>
+    @if (accountSession.isIndividual()) {
+      <er-individual-assessment-modal
+        [open]="individualAssessmentModalOpen()"
+        [assessmentYear]="shell.selectedAssessmentYear()"
+        [activeTin]="accountSession.activeIndividualTin()"
+        (closed)="individualAssessmentModalOpen.set(false)"
+        (completed)="onIndividualAssessmentCompleted($event)"
+      />
+    }
   `,
 })
 export class AppShellLayoutComponent {
   private readonly router = inject(Router);
   protected readonly accountSession = inject(AccountSessionService);
-  private readonly shell = inject(ShellStateService);
+  protected readonly shell = inject(ShellStateService);
   private readonly simulatedPayment = inject(SimulatedPaymentService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly individualAssessmentModalOpen = signal<boolean>(false);
 
   protected readonly navItems = computed<readonly SidebarNavItem[]>(() => {
     if (this.accountSession.isIndividual()) {
-      return PORTAL_NAV_ITEMS.filter((item) => item.id !== 'income-computation');
+      return PORTAL_NAV_ITEMS.filter(
+        (item) => item.id !== 'income-computation' && item.id !== 'businesses',
+      );
     }
     return PORTAL_NAV_ITEMS;
   });
@@ -69,17 +87,21 @@ export class AppShellLayoutComponent {
   }
 
   onNavSelected(item: SidebarNavItem): void {
-    if (this.accountSession.isIndividual() && (item.id === 'audited-accounts' || item.id === 'income-computation')) {
+    if (
+      this.accountSession.isIndividual() &&
+      (item.id === 'businesses' || item.id === 'audited-accounts' || item.id === 'income-computation')
+    ) {
       this.toast.show(
         'Corporate-only workspace',
         'info',
-        'Switch to a Company account to access Audited Accounts or Corporate Income Computation.',
+        'Switch to a Company account to access Businesses, Audited Accounts, or Corporate Income Computation.',
       );
       void this.router.navigate(['/home']);
       return;
     }
     const routeMap: Record<string, string> = {
       home: '/home',
+      businesses: '/businesses',
       'regular-return': '/regular-return',
       'tax-record': '/tax-record',
       'audited-accounts': '/audited-accounts',
@@ -117,15 +139,7 @@ export class AppShellLayoutComponent {
     }
     if (choice === 'regular-return') {
       if (this.accountSession.isIndividual()) {
-        const url = new URL(buildRegularReturnPrototypeUrl(document.baseURI));
-        url.searchParams.set('context', 'individual');
-        url.searchParams.set('year', this.shell.selectedAssessmentYear());
-        const activeTin = this.accountSession.activeIndividualTin();
-        if (activeTin) {
-          url.searchParams.set('tin', activeTin);
-        }
-        url.hash = '/regular';
-        window.location.assign(url.toString());
+        this.individualAssessmentModalOpen.set(true);
         return;
       }
       void this.router.navigate(['/regular-return']);
@@ -138,8 +152,36 @@ export class AppShellLayoutComponent {
         );
         return;
       }
-      void this.router.navigate(['/audited-accounts']);
+      void this.router.navigate(['/businesses'], {
+        queryParams: { flow: 'audited-accounts' },
+      });
     }
+  }
+
+  onIndividualAssessmentCompleted(evt: {
+    readonly contextKey: string;
+    readonly landingStep: IndividualRegularLandingStep;
+    readonly tin: string | null;
+  }): void {
+    this.individualAssessmentModalOpen.set(false);
+    const activeTin = this.accountSession.activeIndividualTin();
+    const cleanEvtTin = normalizeSessionTin(evt.tin ?? '');
+    if (!activeTin && cleanEvtTin && isValidTwelveDigitTin(cleanEvtTin)) {
+      this.accountSession.setSession({
+        accountType: 'individual',
+        taxpayerTin: cleanEvtTin,
+      });
+    }
+    const effectiveTin = activeTin || (isValidTwelveDigitTin(cleanEvtTin) ? cleanEvtTin : null);
+    window.location.assign(
+      buildIndividualRegularLandingUrl(
+        document.baseURI,
+        REGULAR_RETURN_PROTOTYPE_FILE,
+        this.shell.selectedAssessmentYear(),
+        effectiveTin,
+        evt.landingStep,
+      ),
+    );
   }
 
   onYearChanged(year: string): void {
@@ -154,7 +196,9 @@ export class AppShellLayoutComponent {
     const isWorkspace = url.startsWith('/audited-accounts') || url.startsWith('/income-computation');
     this.shell.isWorkspaceRoute.set(isWorkspace);
 
-    if (url.startsWith('/income-computation')) {
+    if (url.startsWith('/businesses')) {
+      this.shell.activeSidebarId.set('businesses');
+    } else if (url.startsWith('/income-computation')) {
       this.shell.activeSidebarId.set('income-computation');
     } else if (url.startsWith('/tax-record')) {
       this.shell.activeSidebarId.set('tax-record');
@@ -166,7 +210,7 @@ export class AppShellLayoutComponent {
       this.shell.activeSidebarId.set('home');
     } else if (url.startsWith('/audited-accounts')) {
       this.shell.activeSidebarId.set('home');
-    } else if (url.startsWith('/businesses') || url.startsWith('/design-system')) {
+    } else if (url.startsWith('/design-system')) {
       this.shell.activeSidebarId.set('home');
     } else {
       this.shell.activeSidebarId.set('home');

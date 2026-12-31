@@ -146,6 +146,29 @@ try {
     assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
   }
   await entryPage.setViewportSize({ width: 1440, height: 900 });
+  // Sign In must not render the full Account type toggle block; clicking TIN opens the 2-account dropdown
+  assert.equal(await entryPage.locator('[data-er-signin-account-type]').count(), 0, 'Sign In removes full Account type toggle block');
+  await entryPage.locator('#signin-tin').click();
+  await entryPage.locator('[data-er-signin-tin-dropdown]').waitFor();
+  assert.equal(await entryPage.locator('[data-er-signin-account-option]').count(), 2, 'TIN dropdown lists exactly 2 account types');
+  // Select Company account from TIN dropdown and verify Company dashboard + clean sidebar utility card
+  await entryPage.locator('[data-er-signin-account-option="company"]').click();
+  await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await entryPage.waitForURL(/\/home$/);
+  await entryPage.locator('er-app-shell').waitFor();
+  await entryPage.locator('.er-dashboard').waitFor();
+  assert.equal(await entryPage.locator('[data-er-shell-account-indicator]').count(), 0, 'sidebar utility card has nothing above Profile');
+  assert.match(await entryPage.locator('.er-utility-card > :first-child').innerText(), /Profile/i, 'sidebar utility card starts directly with Profile');
+  assert.match(await entryPage.locator('[data-er-company-tin]').innerText(), /819203746512/, 'Company selection persists Company TIN');
+  assert.match(await entryPage.locator('[data-er-director-tin]').innerText(), /482910374652/, 'Company selection persists Director TIN');
+  assert.ok((await entryPage.locator('[data-er-corporate-hero]').count()) === 1, 'Company selection opens corporate Audited Accounts dashboard');
+
+  // Switch back to Sign In and select Individual account from the TIN dropdown
+  await entryPage.locator('[data-er-switch-account]').click();
+  await entryPage.locator('#signin-tin').waitFor();
+  await entryPage.locator('#signin-tin').click();
+  await entryPage.locator('[data-er-signin-tin-dropdown]').waitFor();
+  await entryPage.locator('[data-er-signin-account-option="individual"]').click();
   if (process.env.LOGIN_PARITY_ARTIFACTS) {
     await entryPage.screenshot({ path: join(process.env.LOGIN_PARITY_ARTIFACTS, 'login-desktop.png') });
   }
@@ -153,6 +176,9 @@ try {
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('er-app-shell').waitFor();
   await entryPage.locator('.er-dashboard').waitFor();
+  assert.equal(await entryPage.locator('[data-er-corporate-hero]').count(), 0, 'Individual selection hides corporate Audited Accounts hero');
+  assert.equal(await entryPage.locator('[data-er-individual-tin-bar]').count(), 0, 'Individual dropdown selection signs in with confirmed 12-digit TIN');
+  assert.equal(await entryPage.locator('[data-er-shell-account-indicator]').count(), 0, 'Individual sidebar utility card has nothing above Profile');
   assert.deepEqual(entryErrors, []);
 
   await entryPage.goto(base);
@@ -2371,8 +2397,7 @@ try {
   await revPage.waitForURL(/\/home/);
   // Switch to Individual account with matching 12-digit TIN 222233334444 via Sign In
   await revPage.locator('[data-er-switch-account]').click();
-  await revPage.locator('#signin-type-individual').waitFor();
-  await revPage.locator('#signin-type-individual').click();
+  await revPage.locator('#signin-tin').waitFor();
   await revPage.locator('#signin-tin').fill('222233334444');
   await revPage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await revPage.waitForURL(/\/home$/);
@@ -2904,25 +2929,28 @@ try {
       const vw = window.innerWidth;
       const head = document.querySelector('.r-workspace .work-head-inner');
       const headRect = head ? head.getBoundingClientRect() : null;
-      const btns = Array.from(document.querySelectorAll('.r-workspace .r-head-draft-btn')).map((el) => {
+      const backBtn = document.querySelector('.r-workspace .er-ws-back-btn');
+      const centerBtn = document.querySelector('.r-workspace [data-act="r-open-assessment-drawer"]');
+      const closeBtn = document.querySelector('.r-workspace [data-act="r-close-dialog"]');
+      const box = (el) => {
+        if (!el) return null;
         const r = el.getBoundingClientRect();
         return { text: el.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom, sw: el.scrollWidth, cw: el.clientWidth };
-      });
-      const titleEl = document.querySelector('.r-workspace .company strong');
-      const tr = titleEl ? titleEl.getBoundingClientRect() : null;
-      return { vw, headBottom: headRect?.bottom ?? 0, btns, title: titleEl ? { left: tr.left, right: tr.right, bottom: tr.bottom, sw: titleEl.scrollWidth, cw: titleEl.clientWidth } : null };
+      };
+      return {
+        vw,
+        headBottom: headRect?.bottom ?? 0,
+        back: box(backBtn),
+        center: box(centerBtn),
+        close: box(closeBtn),
+      };
     });
-    assert.equal(headCheck.btns.length, 2, `Expected 2 header draft buttons at ${vp.width}x${vp.height}`);
-    for (const b of headCheck.btns) {
-      assert.equal(b.left >= 0 && b.right <= headCheck.vw + 1, true, `Header button "${b.text}" clipped horizontally at ${vp.width}px (${b.left}..${b.right})`);
-      assert.equal(b.sw <= b.cw + 1, true, `Header button "${b.text}" text overflowed at ${vp.width}px (${b.sw}>${b.cw})`);
-      if (headCheck.title) {
-        assert.equal(b.top >= headCheck.title.bottom - 1, true, `Header button "${b.text}" overlaps title vertically at ${vp.width}px`);
-      }
+    assert.ok(headCheck.back && headCheck.center && headCheck.close, `Expected unified 3-slot header at ${vp.width}x${vp.height}`);
+    for (const b of [headCheck.back, headCheck.center, headCheck.close]) {
+      assert.equal(b.left >= -1 && b.right <= headCheck.vw + 1, true, `Header control "${b.text}" clipped horizontally at ${vp.width}px (${b.left}..${b.right})`);
     }
-    if (headCheck.title) {
-      assert.equal(headCheck.title.sw <= headCheck.title.cw + 1, true, `Header title truncated at ${vp.width}px (${headCheck.title.sw}>${headCheck.title.cw})`);
-    }
+    assert.equal(headCheck.back.right <= headCheck.center.left + 1, true, `Header back button overlaps center trigger at ${vp.width}px`);
+    assert.equal(headCheck.center.right <= headCheck.close.left + 1, true, `Header center trigger overlaps close button at ${vp.width}px`);
     const priorAndFootCheck = await indParityPage.evaluate(() => {
       const vw = window.innerWidth;
       const priorBtns = Array.from(document.querySelectorAll('.r-prior-actions .btn')).map((el) => {
@@ -2930,7 +2958,7 @@ try {
         const card = el.closest('.r-card')?.getBoundingClientRect();
         return { text: el.textContent.trim(), right: r.right, cardRight: card ? card.right : vw };
       });
-      const footBtns = Array.from(document.querySelectorAll('.r-workspace .work-foot .btn')).map((el) => {
+      const footBtns = Array.from(document.querySelectorAll('.r-workspace .work-foot button')).map((el) => {
         const r = el.getBoundingClientRect();
         return { text: el.textContent.trim(), left: r.left, right: r.right, sw: el.scrollWidth, cw: el.clientWidth, vw };
       });
@@ -3277,15 +3305,15 @@ try {
   await s7dPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual.*draft=d-.*new=1#\/regular/);
   await s7dPage.getByRole('heading', { name: /Assessment/i }).first().waitFor();
   await s7dPage.locator('input[data-rbind="assessment.taxpayerName"]').fill('Brand New Draft');
-  // Test Clear & start new inside rev10.html (Cancel preserves; Confirm clears only this draft)
-  await s7dPage.locator('[data-act="r-clear-start-new"]').click();
-  await s7dPage.locator('#r-confirm-modal-backdrop').waitFor();
-  await s7dPage.locator('#r-confirm-cancel-btn').click();
-  assert.equal(await s7dPage.locator('input[data-rbind="assessment.taxpayerName"]').inputValue(), 'Brand New Draft', 'Cancel preserves current rev10 draft');
-  await s7dPage.locator('[data-act="r-clear-start-new"]').click();
-  await s7dPage.locator('[data-act="r-confirm-ok"]').click();
+  // Test 3-option Close Dialog inside rev10.html (Keep working preserves; Start over clears only this draft)
+  await s7dPage.locator('[data-act="r-close-dialog"]').click();
+  await s7dPage.locator('#r-close-dialog-backdrop').waitFor();
+  await s7dPage.locator('[data-act="r-close-cancel"]').last().click();
+  assert.equal(await s7dPage.locator('input[data-rbind="assessment.taxpayerName"]').inputValue(), 'Brand New Draft', 'Keep working preserves current rev10 draft');
+  await s7dPage.locator('[data-act="r-close-dialog"]').click();
+  await s7dPage.locator('[data-act="r-close-restart"]').click();
   await s7dPage.waitForTimeout(80);
-  assert.equal(await s7dPage.locator('input[data-rbind="assessment.taxpayerName"]').inputValue(), '', 'Confirm Clear & start new resets current draft cleanly');
+  assert.equal(await s7dPage.locator('input[data-rbind="assessment.taxpayerName"]').inputValue(), '', 'Start over resets current draft cleanly');
   const retainedAfterRev10Clear = await s7dPage.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') || '{}').contexts || {}));
   assert.equal(retainedAfterRev10Clear.includes('individual|2026-2027'), true, 'clearing new draft keeps retained confirmed individual draft intact');
   assert.equal(retainedAfterRev10Clear.includes('individual|2026-2027|d-second'), true, 'clearing new draft keeps second individual draft intact');
@@ -3748,8 +3776,7 @@ try {
 
   // Switch to the submitted Individual TIN (333344445555) via Sign In: Dashboard flips primary button #1 to Apply for Revised Return and survives reload
   await simPage.locator('[data-er-switch-account]').click();
-  await simPage.locator('#signin-type-individual').waitFor();
-  await simPage.locator('#signin-type-individual').click();
+  await simPage.locator('#signin-tin').waitFor();
   await simPage.locator('#signin-tin').fill('333344445555');
   await simPage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await simPage.waitForURL(/\/home$/);
@@ -4351,6 +4378,125 @@ try {
 
   assert.deepEqual(sroErrors, [], 'No pageerrors across Suite 22 reduced-rate salary revised-return E2E checks');
   await sroCtx.close();
+
+  // 23. Unified Workspace Header/Footer, Dedicated Businesses Menu, Audited Accounts Flow,
+  // Read-Only Assessment Detail Drawer, and 3-Option Close Dialog
+  const s23Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const s23Page = await s23Ctx.newPage();
+  const s23Errors = [];
+  s23Page.on('pageerror', (error) => s23Errors.push(error.message));
+
+  // Sign in as Company via TIN-click dropdown
+  await s23Page.goto(base + '#/sign-in');
+  await s23Page.locator('#signin-tin').click();
+  await s23Page.locator('[data-er-signin-tin-dropdown] [role="option"]', { hasText: /Company/i }).click();
+  await s23Page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await s23Page.waitForURL(/\/home/);
+
+  // Dedicated Businesses sidebar menu item is visible for Company accounts
+  const bizNavItem = s23Page.locator('aside .er-v13-nav-item', { hasText: /^Businesses$/ });
+  await bizNavItem.waitFor();
+  await bizNavItem.click();
+  await s23Page.waitForURL(/\/businesses$/);
+  await s23Page.getByRole('heading', { name: /^Businesses$/ }).waitFor();
+
+  // Add a new business, edit it, and start Audited Accounts directly from the single business card
+  await s23Page.getByRole('button', { name: /Add Business/i }).first().click();
+  await s23Page.locator('#er-biz-name').fill('Jamuna Agro Processing Ltd.');
+  await s23Page.locator('er-business-form').getByRole('checkbox', { name: 'Trading', exact: true }).check();
+  await s23Page.locator('er-business-form').getByRole('button', { name: /Save Business/i }).click();
+  const jamunaCard = s23Page.locator('.er-biz-card', { hasText: 'Jamuna Agro Processing Ltd.' });
+  await jamunaCard.waitFor();
+  await jamunaCard.getByRole('button', { name: /^Edit Jamuna Agro Processing Ltd\.$/ }).click();
+  await s23Page.locator('#er-biz-name').fill('Jamuna Agro Foods Ltd.');
+  await s23Page.locator('er-business-form').getByRole('button', { name: /Save Changes/i }).click();
+  const editedCard = s23Page.locator('.er-biz-card', { hasText: 'Jamuna Agro Foods Ltd.' });
+  await editedCard.waitFor();
+  await editedCard.locator('[data-er-start-audit-for-biz] button').click();
+  await s23Page.waitForURL(/\/regular-return\?start=assessment/);
+
+  // Guided Audited Accounts flow: Dashboard Audited Accounts button -> Business selection -> Audit start -> Regular flow
+  await s23Page.goto(base + 'home');
+  await s23Page.locator('[data-er-desktop-primary-2]').click();
+  await s23Page.waitForURL(/\/businesses\?flow=audited-accounts/);
+  await s23Page.locator('[data-er-audit-selection-flow]').waitFor();
+  const padmaAuditCard = s23Page.locator('.er-biz-card', { hasText: 'Padma Textiles Ltd.' });
+  await padmaAuditCard.locator('[data-er-start-audit-for-biz] button').click();
+  await s23Page.waitForURL(/\/regular-return/);
+
+  // Complete Audit Start (Assessment) -> lands in Audited Accounts regular flow
+  await s23Page.getByRole('button', { name: 'Next', exact: true }).click();
+  await s23Page.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Manufacturing/ }).check();
+  await s23Page.getByRole('button', { name: 'Next', exact: true }).click();
+  await s23Page.getByRole('button', { name: 'Review assessment', exact: true }).click();
+  await s23Page.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await s23Page.waitForURL(/\/audited-accounts/);
+
+  // Verify reusable 3-option Close Dialog on [x] inside Audited Accounts
+  await s23Page.locator('er-workspace-header .er-ws-close-btn').click();
+  const auditCloseDlg = s23Page.locator('[data-er-workspace-close-dialog]');
+  await auditCloseDlg.waitFor();
+  await auditCloseDlg.locator('[data-er-close-option="save-and-exit"]').waitFor();
+  await auditCloseDlg.locator('[data-er-close-option="exit-without-saving"]').waitFor();
+  await auditCloseDlg.locator('[data-er-close-option="restart-work"]').waitFor();
+  await auditCloseDlg.locator('[data-er-close-option="cancel"]').click();
+  assert.equal(await auditCloseDlg.count(), 0, 'Keep working closes Audited Accounts close dialog');
+
+  // Sign in as Individual via TIN-click dropdown: Businesses menu must NOT appear in sidebar
+  await s23Page.goto(base + '#/sign-in');
+  await s23Page.locator('#signin-tin').click();
+  await s23Page.locator('[data-er-signin-tin-dropdown] [role="option"]', { hasText: /Individual/i }).click();
+  await s23Page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await s23Page.waitForURL(/\/home/);
+  assert.equal(await s23Page.locator('aside .er-v13-nav-item', { hasText: /^Businesses$/ }).count(), 0, 'Individual sidebar hides Businesses menu');
+
+  // Open Individual Regular eReturn and verify unified Audited Accounts header/footer, read-only Assessment drawer, and 3-option Close Dialog
+  await s23Page.locator('[data-er-desktop-primary-1]').click();
+  await s23Page.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual/);
+  await s23Page.locator('.er-ws-unified-head').waitFor();
+  assert.equal(await s23Page.locator('.er-ws-unified-head [data-act="r-new-draft"]').count(), 0, 'No Start new clutter in unified header');
+  assert.equal(await s23Page.locator('.er-ws-unified-head [data-act="r-clear-start-new"]').count(), 0, 'No Clear & start new clutter in unified header');
+  assert.equal(await s23Page.locator('.er-ws-unified-head .er-ws-back-btn').count(), 1, 'Unified header renders Return to Dashboard pill on left');
+  assert.equal(await s23Page.locator('.er-ws-unified-head [data-act="r-close-dialog"]').count(), 1, 'Unified header renders single close [x] button on right');
+  assert.equal(await s23Page.locator('.er-ws-unified-foot .er-ws-action-btn--save').count(), 1, 'Unified footer renders Save draft pill on left');
+  assert.equal(await s23Page.locator('.er-ws-unified-foot .er-ws-foot-btn--next').count(), 1, 'Unified footer renders primary Continue pill on right');
+
+  // Fill taxpayer name and save draft first, then make an unsaved edit to test Exit without saving rollback
+  await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').fill('Nasim Rahman');
+  await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').dispatchEvent('change');
+  await s23Page.locator('.er-ws-unified-foot [data-act="r-save"]').click();
+  await s23Page.waitForTimeout(80);
+
+  // Click middle header section -> Read-Only Assessment Detail Drawer opens with zero editable controls
+  await s23Page.locator('[data-act="r-open-assessment-drawer"]').click();
+  const assessDrawer = s23Page.locator('[data-er-assessment-readonly-drawer]');
+  await assessDrawer.waitFor();
+  assert.equal(await assessDrawer.locator('input, select, textarea').count(), 0, 'Assessment Detail Drawer is strictly read-only');
+  assert.match(await assessDrawer.innerText(), /Nasim Rahman/, 'Assessment Detail Drawer displays live taxpayer name');
+  assert.match(await assessDrawer.innerText(), /Assessment information/i, 'Assessment Detail Drawer shows title');
+  await assessDrawer.locator('[data-act="r-close-assessment-drawer"]').first().click();
+  assert.equal(await s23Page.locator('[data-er-assessment-readonly-drawer]').count(), 0, 'Close button dismisses Assessment Detail Drawer');
+
+  // Make an unsaved edit, open [x] Close Dialog, click Exit without saving -> rolls back unsaved edit and returns to Dashboard
+  await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').fill('Unsaved Temporary Name');
+  await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').dispatchEvent('change');
+  await s23Page.locator('[data-act="r-close-dialog"]').click();
+  const revCloseDlg = s23Page.locator('#r-close-dialog-backdrop');
+  await revCloseDlg.waitFor();
+  await revCloseDlg.locator('[data-act="r-close-save-exit"]').waitFor();
+  await revCloseDlg.locator('[data-act="r-close-discard-exit"]').waitFor();
+  await revCloseDlg.locator('[data-act="r-close-restart"]').waitFor();
+  await revCloseDlg.locator('[data-act="r-close-discard-exit"]').click();
+  await s23Page.waitForURL(/\/home/);
+
+  // Reopen Individual Regular eReturn and verify unsaved edit was discarded while saved name persisted
+  await s23Page.locator('[data-er-desktop-primary-1]').click();
+  await s23Page.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual/);
+  await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').waitFor();
+  assert.equal(await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').inputValue(), 'Nasim Rahman', 'Exit without saving restores last saved session baseline');
+
+  assert.deepEqual(s23Errors, [], 'No pageerrors across Suite 23 unified header/footer, Businesses, Assessment drawer, and Close Dialog checks');
+  await s23Ctx.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {

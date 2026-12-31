@@ -56,23 +56,29 @@
         </div>
       </header>
 
-      <!-- Edge-to-Edge Linear Progress Bar -->
-      <div
-        class="er-linear-progress-track"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        [attr.aria-valuenow]="resolvedProgress()"
-        [attr.aria-label]="progressAriaLabel || title + ' progress'"
-      >
+      @if (showProgressBar) {
+        <!-- Edge-to-Edge Linear Progress Bar -->
         <div
-          class="er-linear-progress-fill"
-          [style.width.%]="resolvedProgress()"
-        ></div>
+          class="er-linear-progress-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="resolvedProgress()"
+          [attr.aria-label]="progressAriaLabel || title + ' progress'"
+        >
+          <div
+            class="er-linear-progress-fill"
+            [style.width.%]="resolvedProgress()"
+          ></div>
+        </div>
+      }
+
+      <div class="er-pm-stepper-slot">
+        <ng-content select="[modal-stepper]"></ng-content>
       </div>
 
       <!-- Scrollable Body -->
-      <div class="er-pm-body flex-grow-1 overflow-auto">
+      <div #dialogBody class="er-pm-body flex-grow-1 overflow-auto">
         @if (instruction) {
           <p [id]="instructionId" class="er-pm-instruction mb-3">{{ instruction }}</p>
         }

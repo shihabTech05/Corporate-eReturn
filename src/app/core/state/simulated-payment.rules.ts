@@ -442,15 +442,17 @@ export function invalidateStaleSettlement(
   if (existing.submissionStatus === 'submitted') {
     return { ok: true, record: existing };
   }
-  if (newAmountDue !== null && !isSettlementStale(existing, newAmountDue)) {
+  const isUnknownDue = newAmountDue === null || !isValidAmountDue(newAmountDue);
+  if (!isUnknownDue && !isSettlementStale(existing, newAmountDue)) {
     return { ok: true, record: existing };
   }
-  if (newAmountDue === null && !isSettlementComplete(existing)) {
+  if (!isSettlementComplete(existing) && existing.submissionStatus !== 'paid-not-submitted') {
     return { ok: true, record: existing };
   }
+  const safeNewAmount = isUnknownDue ? 0 : newAmountDue;
   const updated: SimulatedSettlementRecord = {
     ...existing,
-    amountDue: newAmountDue !== null ? newAmountDue : existing.amountDue,
+    amountDue: safeNewAmount,
     paymentOutcome: 'none',
     settledAmountFingerprint: null,
     submissionStatus: 'draft',

@@ -22,7 +22,7 @@
           (change)="onYearChange($event)"
         >
           @for (year of assessmentYears; track year) {
-            <option [value]="year">{{ year }}</option>
+            <option [value]="year" [selected]="year === shell.selectedAssessmentYear()">{{ year }}</option>
           }
         </select>
 
@@ -182,26 +182,8 @@
           }
         </nav>
 
-        <!-- 4. Bottom Floating Utility Card (Account, Profile, Language, Logout) -->
+        <!-- 4. Bottom Floating Utility Card (Profile, Language, Logout) -->
         <div class="er-utility-card" aria-label="Account and preferences">
-          <button
-            type="button"
-            class="er-utility-row"
-            data-er-shell-account-indicator
-            (click)="switchAccount()"
-          >
-            <i
-              class="bi er-utility-icon"
-              [class.bi-person-badge]="accountType === 'individual'"
-              [class.bi-building]="accountType === 'company'"
-              [class.bi-person-gear]="accountType === 'unknown'"
-              aria-hidden="true"
-            ></i>
-            <span class="er-utility-label text-truncate">
-              {{ accountType === 'individual' ? 'Individual account' : accountType === 'company' ? 'Company account' : 'Choose account' }}
-            </span>
-          </button>
-
           <button
             type="button"
             class="er-utility-row"

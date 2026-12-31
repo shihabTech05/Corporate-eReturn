@@ -11,7 +11,7 @@
     [progressPercent]="progressPercent()"
     (backClicked)="returnToDashboard()"
     (centerClicked)="manageDrawerOpen.set(true)"
-    (closeClicked)="returnToDashboard()"
+    (closeClicked)="closeDialogOpen.set(true)"
   >
     <ng-container header-meta>
       @if (activeBusiness(); as biz) {
@@ -96,3 +96,13 @@
     />
   </ng-container>
 </er-detail-drawer>
+
+<er-workspace-close-dialog
+  [open]="closeDialogOpen()"
+  workspaceName="Income Computation"
+  [showRestart]="!!activeBusiness()"
+  (cancelled)="closeDialogOpen.set(false)"
+  (saveAndExit)="onSaveDraftAndExit()"
+  (exitWithoutSaving)="onExitWithoutSaving()"
+  (restartWork)="onRestartFromCloseDialog()"
+/>

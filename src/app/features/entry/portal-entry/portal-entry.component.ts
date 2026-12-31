@@ -274,8 +274,10 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
     const res = this.accountSession.setSession({
       accountType: payload.accountType,
       taxpayerTin: payload.taxpayerTin,
+      taxpayerName: payload.taxpayerName,
       companyTin: payload.companyTin,
       directorTin: payload.directorTin,
+      companyId: payload.companyId,
     });
     if (!res.ok) {
       this.toast.show(

@@ -1,7 +1,12 @@
 import type { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
 import {
+  computeTaxBasisFingerprint,
+  computeTaxValuesFingerprint,
+  evaluateTaxBasisStaleness,
+} from './individual-tax-calculation.rules';
+import {
   computeIndividualAssessmentYearTax,
-  type IndividualTaxComputationResult,
+  IndividualTaxComputationResult,
 } from './individual-tax-computation.rules';
 
 export const INDIVIDUAL_REVISED_RETURN_STORAGE_KEY = 'ereturn-individual-revised-return-v1';
@@ -1736,6 +1741,13 @@ export interface Rev10TaxPaymentSummary {
   readonly totalCredits: number;
   readonly refundable: number | null;
   readonly netPayable: number | null;
+  readonly derivedSroTax: number;
+  readonly hasDerivedSroTax: boolean;
+  readonly hasSroTaxMismatch: boolean;
+  readonly sroTaxMismatchMessage: string | null;
+  readonly isTaxComputationStale: boolean;
+  readonly staleReason: string | null;
+  readonly isNonTaxableZero: boolean;
   readonly hasUnknownVehicleValuation: boolean;
   readonly hasUnknownTaxLiability: boolean;
   readonly unknownReason: string | null;
@@ -1808,13 +1820,31 @@ export function extractRev10TaxPaymentSummary(
     return Number.isFinite(parsed) ? Math.max(0, parsed) : null;
   };
 
-  // Gross tax: Regular + u/s 163 + SRO takes precedence when any component is entered (prevents double counting)
+  const staleness = evaluateTaxBasisStaleness(rawCtx);
+  const taxComputation = computeIndividualAssessmentYearTax(rawCtx);
+
+  // Gross tax: Regular + u/s 163 + SRO takes precedence when any component is entered (prevents double counting).
+  // When Tax on SRO income is blank and active reduced-rate/SRO declarations supply Applicable Tax,
+  // auto-derive SRO tax deterministically without double-counting (also avoiding legacy taxRegular duplication
+  // when there is zero regular taxable income and taxRegular equals derivedSroTax).
   const taxRegular = optNum('taxRegular');
   const tax163 = optNum('tax163');
-  const taxSro = optNum('taxSro');
-  const hasComp = taxRegular !== null || tax163 !== null || taxSro !== null;
+  const manualTaxSro = optNum('taxSro');
+  const taxRegularMirrorsSroOnly =
+    manualTaxSro === null &&
+    staleness.sroRollup.hasDerivedSroTax &&
+    taxComputation.regularTaxableIncome === 0 &&
+    taxRegular !== null &&
+    Math.abs(taxRegular - staleness.sroRollup.derivedSroTax) < 0.01;
+  const effectiveTaxSro =
+    manualTaxSro !== null
+      ? manualTaxSro
+      : staleness.sroRollup.hasDerivedSroTax && !taxRegularMirrorsSroOnly
+        ? staleness.sroRollup.derivedSroTax
+        : null;
+  const hasComp = taxRegular !== null || tax163 !== null || effectiveTaxSro !== null;
   const grossTaxBeforeRebate = hasComp
-    ? (taxRegular ?? 0) + (tax163 ?? 0) + (taxSro ?? 0)
+    ? (taxRegular ?? 0) + (tax163 ?? 0) + (effectiveTaxSro ?? 0)
     : optNum('grossTaxBeforeRebate');
 
   // Rebates: mirror all 4 Rev10 rebate fields (+ legacy `rebateClaimed` fallback if none of the 4 are set)
@@ -1845,9 +1875,12 @@ export function extractRev10TaxPaymentSummary(
 
   const hasLiability =
     taxPayable !== null || surcharge > 0 || penaltyInterest > 0 || u41Liability > 0;
+  const isNonTaxableZero = isNonTaxable && !hasLiability;
   const totalPayable = hasLiability
     ? (taxPayable ?? 0) + surcharge + penaltyInterest + u41Liability
-    : null;
+    : isNonTaxableZero
+      ? 0
+      : null;
   const incentive = optNum('incentive') ?? 0;
   const totalAfterIncentive =
     totalPayable === null ? null : Math.max(0, totalPayable - incentive);
@@ -1895,23 +1928,25 @@ export function extractRev10TaxPaymentSummary(
   const totalCredits =
     sourceTaxCredit + advanceTaxPaid + paidWithReturn + adjustmentTaxRefund + carryForward;
 
-  const taxComputation = computeIndividualAssessmentYearTax(rawCtx);
+  const isStaleAny =
+    !isNonTaxableZero &&
+    (staleness.isStale || taxComputation.hasStaleSroTax || taxComputation.hasStaleManualTax);
 
   let unknownReason: string | null = null;
   if (hasUnknownVehicleValuation) {
     unknownReason =
       'Motor vehicle non-cash benefit is selected in Employment, and the statutory valuation rule is unverified in this prototype. Revised tax liability cannot be certified as zero or final.';
-  } else if (taxComputation.hasStaleSroTax || taxComputation.hasStaleManualTax) {
+  } else if (taxComputation.hasStaleSroTax && !isNonTaxableZero) {
     unknownReason =
+      'SRO taxable or exempt income changed after applicable SRO tax was entered. Re-enter applicable SRO tax on the reduced-rate declaration before settling or submitting.';
+  } else if (taxComputation.derivedEnvironmentalSurcharge === null && !isNonTaxableZero) {
+    unknownReason =
+      'Environmental surcharge for >1 motor vehicle with electric (KW) rating or unspecified engine capacity is UNVERIFIED. Revised tax liability cannot be certified as final.';
+  } else if (isStaleAny) {
+    unknownReason =
+      staleness.staleReason ??
       taxComputation.staleReasons[0] ??
-      'Declared income, SRO, assessment, or wealth inputs changed after tax figures were entered. Open the full revision copy and recalculate Tax & Payment before settling.';
-  } else if (taxComputation.hasMissingSroTax) {
-    unknownReason =
-      'Reduced-rate (SRO) income in the amended copy is missing Applicable Tax as per SRO.';
-  } else if (taxComputation.derivedEnvironmentalSurcharge === null) {
-    unknownReason =
-      taxComputation.unverifiedReasons.find((r) => r.includes('Environmental')) ??
-      'Environmental surcharge for multiple motor vehicles is UNVERIFIED.';
+      'Tax-affecting return figures changed after tax liability was entered. Review and update tax figures before settling.';
   } else if (totalAfterIncentive === null) {
     unknownReason =
       'Tax liability is unknown because no tax computation figures (Tax on regular / u/s 163 / SRO income, Gross Tax Before Rebate, or Minimum/Turnover Tax) are entered in the amended full return copy. Open the full revision copy and enter evidenced tax figures under Tax & Payment, then refresh.';
@@ -1946,6 +1981,13 @@ export function extractRev10TaxPaymentSummary(
     totalCredits,
     refundable,
     netPayable,
+    derivedSroTax: staleness.sroRollup.derivedSroTax,
+    hasDerivedSroTax: staleness.sroRollup.hasDerivedSroTax,
+    hasSroTaxMismatch: staleness.hasSroTaxMismatch,
+    sroTaxMismatchMessage: staleness.sroTaxMismatchMessage,
+    isTaxComputationStale: isStaleAny,
+    staleReason: isStaleAny ? unknownReason : null,
+    isNonTaxableZero,
     hasUnknownVehicleValuation,
     hasUnknownTaxLiability: netPayable === null,
     unknownReason,
@@ -2097,6 +2139,17 @@ export function createLinkedRevisionDraftFromSubmittedOriginal(
     copyAssessment['taxpayerName'] = taxpayerName;
     copyAssessment['tin'] = cleanTin;
     copy['assessment'] = copyAssessment;
+    const copyPayment =
+      copy['payment'] && typeof copy['payment'] === 'object'
+        ? (copy['payment'] as Record<string, unknown>)
+        : {};
+    if (!copyPayment['taxBasisFingerprint']) {
+      copyPayment['taxBasisFingerprint'] = computeTaxBasisFingerprint(copy);
+    }
+    if (!copyPayment['taxValuesFingerprint']) {
+      copyPayment['taxValuesFingerprint'] = computeTaxValuesFingerprint(copy);
+    }
+    copy['payment'] = copyPayment;
 
     const draft: IndividualRevisionDraft = {
       ...createRevisionDraftFromOriginal(originalRecord, now),

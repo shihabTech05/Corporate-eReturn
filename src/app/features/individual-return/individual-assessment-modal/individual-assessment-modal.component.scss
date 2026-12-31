@@ -1,0 +1,240 @@
+.er-ind-assess-shell {
+  padding: 0;
+}
+
+.er-ind-stepper-pinned {
+  margin: 0;
+}
+
+.er-ind-readonly {
+  background-color: var(--er-bg-readonly, #f1f5f9);
+  border-color: var(--er-border, #e2e8f0);
+  color: var(--er-ink, #0f172a);
+}
+
+.er-ind-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.er-ind-check-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--er-border, #e2e8f0);
+  border-radius: 0.625rem;
+  background: var(--er-bg-surface, #ffffff);
+  font-size: 0.875rem;
+  color: var(--er-ink, #0f172a);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    border-color: var(--er-primary, #145da0);
+    background: var(--er-primary-soft, #eff6ff);
+  }
+
+  &.is-checked {
+    border-color: var(--er-primary, #145da0);
+    background: #eef4fa;
+  }
+
+  .form-check-input:checked {
+    background-color: #0e4f8c;
+    border-color: #0e4f8c;
+  }
+}
+
+.er-ind-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.35rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--er-ink, #0f172a);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  .form-check-input {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+
+  .form-check-input:checked {
+    background-color: #0b666a;
+    border-color: #0b666a;
+  }
+}
+
+.er-ind-radio-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--er-ink, #0f172a);
+  cursor: pointer;
+  min-height: 36px;
+
+  .form-check-input {
+    width: 1.15rem;
+    height: 1.15rem;
+    cursor: pointer;
+  }
+
+  .form-check-input:checked {
+    background-color: #0e4f8c;
+    border-color: #0e4f8c;
+  }
+}
+
+.er-ind-yesno-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--er-border, #e2e8f0);
+  border-radius: 0.625rem;
+  background: #ffffff;
+}
+
+/* Review Summary Cards matching Screenshot 8 */
+.er-ind-review-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+
+.er-ind-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.er-ind-review-check {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #0e4f8c;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.er-ind-review-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.er-ind-edit-link {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: #eef4fa;
+    color: #145da0;
+  }
+}
+
+.er-ind-review-dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.er-ind-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 0.75rem;
+  align-items: start;
+
+  dt {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: #64748b;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    text-align: right;
+    word-break: break-word;
+  }
+}
+
+.er-ind-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.er-ind-cancel-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #145da0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+
+  &:hover {
+    background: #eef4fa;
+    color: #0f4c84;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .er-ind-check-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .er-ind-yesno-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .er-ind-review-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+
+    dd {
+      text-align: left;
+    }
+  }
+}

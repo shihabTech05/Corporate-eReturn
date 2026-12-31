@@ -20,6 +20,7 @@ export const UI_TRANSLATIONS = {
 
     // Nav items
     'nav.home': 'Home',
+    'nav.businesses': 'Businesses',
     'nav.submission': 'Submission',
     'nav.revised-return': 'Revised Return U/S-180(2)',
     'nav.tax-record': 'Tax Record',
@@ -124,6 +125,7 @@ export const UI_TRANSLATIONS = {
 
     // Nav items
     'nav.home': 'হোম',
+    'nav.businesses': 'ব্যবসা সমূহ',
     'nav.submission': 'দাখিল',
     'nav.revised-return': 'সংশোধিত রিটার্ন ধারা-১৮০(২)',
     'nav.tax-record': 'কর রেকর্ড',

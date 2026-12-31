@@ -423,7 +423,7 @@
           type="button"
           class="btn btn-primary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
           data-er-desktop-primary-2
-          (click)="openAuditedAccounts()"
+          (click)="openAuditedAccountsSelectionFlow()"
         >
           <span class="d-flex align-items-center gap-3 min-w-0">
             <i class="bi bi-journal-check fs-5 flex-shrink-0" aria-hidden="true"></i>
@@ -664,4 +664,15 @@
       </div>
     }
   </er-confirm-dialog>
+}
+
+<!-- Individual 3-Step Tax Assessment Modal (launches before Individual Regular eReturn) -->
+@if (accountSession.isIndividual()) {
+  <er-individual-assessment-modal
+    [open]="individualAssessmentModalOpen()"
+    [assessmentYear]="shell.selectedAssessmentYear()"
+    [activeTin]="accountSession.activeIndividualTin()"
+    (closed)="individualAssessmentModalOpen.set(false)"
+    (completed)="onIndividualAssessmentCompleted($event)"
+  />
 }

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import {
@@ -17,6 +18,7 @@ import { BusinessListComponent } from '../../business/business-list/business-lis
 import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
 import { JourneyGuideComponent } from '../../../shared/components/journey-guide/journey-guide.component';
+import { WorkspaceCloseDialogComponent } from '../../../shared/components/workspace-close-dialog/workspace-close-dialog.component';
 import { WorkspaceFooterComponent } from '../../../shared/components/workspace-footer/workspace-footer.component';
 import { WorkspaceHeaderComponent } from '../../../shared/components/workspace-header/workspace-header.component';
 import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
@@ -38,6 +40,7 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
     IncomeComputationViewComponent,
     JourneyGuideComponent,
     TabNavComponent,
+    WorkspaceCloseDialogComponent,
     WorkspaceFooterComponent,
     WorkspaceHeaderComponent,
   ],
@@ -49,6 +52,7 @@ export class IncomeComputationShellComponent {
   protected readonly businessState = inject(BusinessStateService);
   private readonly icState = inject(IncomeComputationStateService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
+  private readonly recentWork = inject(RecentWorkService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -60,6 +64,7 @@ export class IncomeComputationShellComponent {
   protected readonly activeSubTab = signal<IncomeComputationSubTab>('computation');
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
+  protected readonly closeDialogOpen = signal<boolean>(false);
   private readonly journeyMode = signal<boolean>(false);
 
   protected readonly activeBusiness = computed(() => this.businessState.selectedBusiness());
@@ -115,6 +120,31 @@ export class IncomeComputationShellComponent {
 
   returnToDashboard(): void {
     void this.router.navigate(['/home']);
+  }
+
+  onSaveDraftAndExit(): void {
+    this.closeDialogOpen.set(false);
+    this.saveDraft();
+    this.returnToDashboard();
+  }
+
+  onExitWithoutSaving(): void {
+    this.closeDialogOpen.set(false);
+    this.returnToDashboard();
+  }
+
+  onRestartFromCloseDialog(): void {
+    this.closeDialogOpen.set(false);
+    const active = this.activeBusiness();
+    if (!active) {
+      return;
+    }
+    this.recentWork.deleteCorporateDraft(
+      active.id,
+      this.shell.selectedAssessmentYear(),
+      active.name,
+      true,
+    );
   }
 
   saveDraft(): void {

@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
   NgZone,
   OnChanges,
@@ -32,6 +33,12 @@ import {
   type AccountType,
   type AuthView,
 } from './portal-auth.validation';
+import {
+  SIGN_IN_DEMO_ACCOUNTS,
+  findDemoAccountByTin,
+  resolveSignInAccountPayload,
+  type SignInDemoAccount,
+} from './portal-demo-accounts.rules';
 
 type PortalLanguage = 'en' | 'bn';
 type SignupStep = 1 | 2 | 3;
@@ -49,8 +56,10 @@ interface PortalSlide {
 export interface AuthContinuePayload {
   readonly accountType: AccountType;
   readonly taxpayerTin?: string;
+  readonly taxpayerName?: string;
   readonly companyTin?: string;
   readonly directorTin?: string;
+  readonly companyId?: string;
 }
 
 @Component({
@@ -65,6 +74,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   private readonly ngZone = inject(NgZone);
 
   @ViewChild('completionModalDialog') private completionModalDialog?: ElementRef<HTMLElement>;
+  @ViewChild('signInTinPicker') private signInTinPicker?: ElementRef<HTMLElement>;
 
   @Input({ required: true }) language: PortalLanguage = 'en';
   @Input({ required: true }) authView: AuthView = 'signin';
@@ -154,6 +164,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     signIn: { en: 'Sign in', bn: 'সাইন ইন' },
     signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন' },
     tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'টিআইএন নম্বর (TIN)' },
+    selectAccountPrompt: { en: 'Select an account to sign in', bn: 'সাইন ইন করতে অ্যাকাউন্ট নির্বাচন করুন' },
     password: { en: 'Password', bn: 'পাসওয়ার্ড' },
     remember: { en: 'Remember me', bn: 'মনে রাখুন' },
     forgotPassword: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
@@ -215,9 +226,13 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     errorEmail: { en: 'Enter a valid email address.', bn: 'সঠিক ইমেইল ঠিকানা লিখুন।' },
   };
 
+  readonly demoAccounts: readonly SignInDemoAccount[] = SIGN_IN_DEMO_ACCOUNTS;
+
   showPassword = false;
   rememberMe = true;
   accountType: AccountType = 'individual';
+  tinDropdownOpen = false;
+  selectedDemoAccountId: AccountType | null = null;
   signupStep: SignupStep = 1;
   changeStep: ChangeMobileStep = 1;
   forgotStep: 1 | 2 | 3 = 1;
@@ -248,6 +263,16 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
   private otpTimer?: number;
   private lastModalTrigger: HTMLElement | null = null;
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.tinDropdownOpen) return;
+    const target = event.target as Node | null;
+    const picker = this.signInTinPicker?.nativeElement;
+    if (target && picker && !picker.contains(target)) {
+      this.tinDropdownOpen = false;
+    }
+  }
+
   ngOnInit(): void {
     this.startCarousel();
   }
@@ -269,6 +294,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     this.nrbSubmitted = false;
     this.completionModal = null;
     this.otpResentNotice = false;
+    this.tinDropdownOpen = false;
     this.stopOtpTimer();
     if (this.authView === 'signup') this.signupStep = 1;
     if (this.authView === 'change-mobile') this.changeStep = 1;
@@ -503,13 +529,80 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
+  openTinDropdown(): void {
+    if (this.authView !== 'signin') return;
+    this.tinDropdownOpen = true;
+  }
+
+  selectDemoAccount(account: SignInDemoAccount): void {
+    this.selectedDemoAccountId = account.id;
+    this.accountType = account.accountType;
+    this.signInTin = account.tin;
+    this.signInPassword = account.demoPassword;
+    this.errors = {};
+    this.tinDropdownOpen = false;
+    this.cdr.detectChanges();
+  }
+
+  onSignInTinChange(value: string): void {
+    this.signInTin = value;
+    this.clearError('tin');
+    const matched = findDemoAccountByTin(value);
+    if (matched) {
+      this.selectedDemoAccountId = matched.id;
+      this.accountType = matched.accountType;
+    } else {
+      this.selectedDemoAccountId = null;
+      this.accountType = 'individual';
+    }
+    if (value.length > 0) {
+      this.tinDropdownOpen = false;
+    }
+  }
+
+  onTinPickerFocusOut(event: FocusEvent): void {
+    const picker = this.signInTinPicker?.nativeElement;
+    const nextTarget = event.relatedTarget as Node | null;
+    if (picker && (!nextTarget || !picker.contains(nextTarget))) {
+      this.tinDropdownOpen = false;
+    }
+  }
+
+  onTinPickerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.tinDropdownOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.tinDropdownOpen = false;
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const picker = this.signInTinPicker?.nativeElement;
+      if (!picker) return;
+      if (!this.tinDropdownOpen) {
+        event.preventDefault();
+        this.tinDropdownOpen = true;
+        this.cdr.detectChanges();
+        const firstOption = picker.querySelector<HTMLButtonElement>('.tp-tin-option');
+        firstOption?.focus();
+        return;
+      }
+      const options = Array.from(picker.querySelectorAll<HTMLButtonElement>('.tp-tin-option'));
+      if (!options.length) return;
+      const activeIdx = options.indexOf(document.activeElement as HTMLButtonElement);
+      if (activeIdx >= 0 || event.key === 'ArrowDown') {
+        event.preventDefault();
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx = activeIdx < 0 ? 0 : (activeIdx + delta + options.length) % options.length;
+        options[nextIdx].focus();
+      }
+    }
+  }
+
   submitSignIn(): void {
     this.errors = {};
-    this.continueDashboard.emit({
-      accountType: this.accountType,
-      taxpayerTin: this.accountType === 'individual' ? this.signInTin : undefined,
-      companyTin: this.accountType === 'company' ? this.signInTin : undefined,
-    });
+    this.tinDropdownOpen = false;
+    const resolved = resolveSignInAccountPayload(this.signInTin, this.selectedDemoAccountId);
+    this.continueDashboard.emit(resolved);
   }
 
   emitSignupContinue(): void {

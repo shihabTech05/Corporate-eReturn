@@ -11,7 +11,7 @@
     [progressPercent]="progressPercent()"
     (backClicked)="returnToDashboard()"
     (centerClicked)="manageDrawerOpen.set(true)"
-    (closeClicked)="returnToDashboard()"
+    (closeClicked)="closeDialogOpen.set(true)"
   >
     <ng-container header-meta>
       @if (activeBusiness(); as biz) {
@@ -253,6 +253,16 @@
     (confirmed)="confirmClearWorkspace()"
   />
 }
+
+<er-workspace-close-dialog
+  [open]="closeDialogOpen()"
+  workspaceName="Audited Accounts"
+  [showRestart]="!!activeBusiness()"
+  (cancelled)="closeDialogOpen.set(false)"
+  (saveAndExit)="onSaveDraftAndExit()"
+  (exitWithoutSaving)="onExitWithoutSaving()"
+  (restartWork)="onRestartFromCloseDialog()"
+/>
 
 @if (activeBusiness(); as biz) {
   <er-simulated-payment-dialog

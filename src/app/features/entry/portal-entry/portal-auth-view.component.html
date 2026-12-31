@@ -115,42 +115,61 @@
         @if (authView === 'signin') {
           <form class="tp-form" (ngSubmit)="submitSignIn()" novalidate>
             <div class="tp-field">
-              <span class="d-block small fw-semibold mb-1">{{ t('accountType') }}</span>
-              <div class="btn-group w-100" role="group" [attr.aria-label]="t('accountType')" data-er-signin-account-type>
-                <button
-                  id="signin-type-individual"
-                  type="button"
-                  class="btn btn-sm"
-                  [class.btn-primary]="accountType === 'individual'"
-                  [class.btn-outline-secondary]="accountType !== 'individual'"
-                  [attr.aria-pressed]="accountType === 'individual'"
-                  (click)="setAccountType('individual')"
-                >
-                  <i class="bi bi-person me-1" aria-hidden="true"></i>{{ t('individual') }}
-                </button>
-                <button
-                  id="signin-type-company"
-                  type="button"
-                  class="btn btn-sm"
-                  [class.btn-primary]="accountType === 'company'"
-                  [class.btn-outline-secondary]="accountType !== 'company'"
-                  [attr.aria-pressed]="accountType === 'company'"
-                  (click)="setAccountType('company')"
-                >
-                  <i class="bi bi-building me-1" aria-hidden="true"></i>{{ t('company') }}
-                </button>
+              <label for="signin-tin">{{ t('tinLabel') }}</label>
+              <div
+                #signInTinPicker
+                class="tp-tin-picker"
+                (focusout)="onTinPickerFocusOut($event)"
+                (keydown)="onTinPickerKeydown($event)"
+              >
+                <er-digit-box-input
+                  inputId="signin-tin"
+                  [value]="signInTin"
+                  [invalid]="!!errors['tin']"
+                  [describedBy]="errors['tin'] ? 'signin-tin-error' : null"
+                  [language]="language"
+                  (click)="openTinDropdown()"
+                  (valueChange)="onSignInTinChange($event)"
+                />
+                @if (tinDropdownOpen) {
+                  <div
+                    class="tp-tin-dropdown"
+                    role="listbox"
+                    [attr.aria-label]="t('selectAccountPrompt')"
+                    data-er-signin-tin-dropdown
+                    (mousedown)="$event.preventDefault()"
+                  >
+                    <div class="tp-tin-dropdown-header">{{ t('selectAccountPrompt') }}</div>
+                    @for (account of demoAccounts; track account.id) {
+                      <button
+                        type="button"
+                        role="option"
+                        class="tp-tin-option"
+                        [class.is-selected]="selectedDemoAccountId === account.id"
+                        [attr.aria-selected]="selectedDemoAccountId === account.id"
+                        [attr.data-er-signin-account-option]="account.id"
+                        (click)="selectDemoAccount(account)"
+                      >
+                        <span class="tp-tin-option-icon" aria-hidden="true">
+                          <i class="bi" [class.bi-person]="account.accountType === 'individual'" [class.bi-building]="account.accountType === 'company'"></i>
+                        </span>
+                        <span class="tp-tin-option-body">
+                          <span class="tp-tin-option-top">
+                            <strong>{{ language === 'bn' ? account.labelBn : account.labelEn }}</strong>
+                            <span class="tp-tin-option-tin">{{ account.formattedTin }}</span>
+                          </span>
+                          <span class="tp-tin-option-meta">
+                            {{ account.displayName }} · {{ language === 'bn' ? account.subtitleBn : account.subtitleEn }}
+                          </span>
+                        </span>
+                        @if (selectedDemoAccountId === account.id) {
+                          <i class="bi bi-check2 tp-tin-option-check" aria-hidden="true"></i>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
               </div>
-            </div>
-            <div class="tp-field">
-              <label for="signin-tin">{{ accountType === 'company' ? t('companyTin') : t('tinLabel') }}</label>
-              <er-digit-box-input
-                inputId="signin-tin"
-                [value]="signInTin"
-                [invalid]="!!errors['tin']"
-                [describedBy]="errors['tin'] ? 'signin-tin-error' : null"
-                [language]="language"
-                (valueChange)="onTinValueChange('signInTin', 'tin', $event)"
-              />
               @if (errors['tin']) { <div id="signin-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
             </div>
             <div class="tp-field">

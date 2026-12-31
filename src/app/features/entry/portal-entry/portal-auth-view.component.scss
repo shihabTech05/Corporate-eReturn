@@ -378,6 +378,121 @@
   font-weight: 500;
 }
 
+.tp-tin-picker {
+  position: relative;
+}
+
+.tp-tin-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: 0.4rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 14px 32px rgb(15 23 42 / 14%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tp-tin-dropdown-header {
+  padding: 0.25rem 0.55rem 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.tp-tin-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #1e293b;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+
+  &:hover,
+  &:focus-visible {
+    background: #f1f6fc;
+    border-color: #c7dcef;
+    outline: none;
+  }
+
+  &.is-selected {
+    background: #eef5fc;
+    border-color: #145da0;
+  }
+}
+
+.tp-tin-option-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  color: #145da0;
+  font-size: 1rem;
+}
+
+.tp-tin-option.is-selected .tp-tin-option-icon {
+  background: #145da0;
+  color: #fff;
+}
+
+.tp-tin-option-body {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.tp-tin-option-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.6rem;
+
+  strong {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+}
+
+.tp-tin-option-tin {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #145da0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-tin-option-meta {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-tin-option-check {
+  flex: 0 0 auto;
+  color: #145da0;
+  font-size: 1.05rem;
+}
+
 .tp-field .form-control {
   min-height: 48px;
   padding: 0.65rem 0.9rem;

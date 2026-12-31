@@ -14,7 +14,7 @@
     [hasRightExtra]="true"
     (backClicked)="goBack()"
     (centerClicked)="manageDrawerOpen.set(true)"
-    (closeClicked)="goBack()"
+    (closeClicked)="openCloseDialog()"
   >
     <ng-container header-meta>
       @if (activeDraft(); as draft) {
@@ -1069,6 +1069,19 @@
                       />
                     }
                   </div>
+                } @else if (derivedPay.summary?.hasSroTaxMismatch && derivedPay.summary.sroTaxMismatchMessage) {
+                  <div class="alert alert-warning small py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert" data-er-rev-sro-mismatch>
+                    <span>{{ derivedPay.summary.sroTaxMismatchMessage }}</span>
+                    @if (isLinkedFullRevisionDraft(draft)) {
+                      <er-button
+                        [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
+                        icon="bi-box-arrow-up-right"
+                        variant="secondary"
+                        size="md"
+                        (clicked)="openLinkedRevisionCopy()"
+                      />
+                    }
+                  </div>
                 } @else if (comp?.lowerOrEqualNote; as lowerNote) {
                   <div class="small text-muted mt-2" data-er-rev-lower-note>{{ lowerNote }}</div>
                 }
@@ -1605,5 +1618,15 @@
     />
   }
 }
+
+<er-workspace-close-dialog
+  [open]="closeDialogOpen()"
+  [workspaceName]="txt('Revised Return', 'সংশোধিত রিটার্ন')"
+  [showRestart]="true"
+  (cancelled)="closeDialogOpen.set(false)"
+  (saveAndExit)="onSaveDraftAndExit()"
+  (exitWithoutSaving)="onExitWithoutSaving()"
+  (restartWork)="onRestartFromCloseDialog()"
+/>
 
 <er-toast-container />

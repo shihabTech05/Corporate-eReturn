@@ -1,3 +1,54 @@
+.er-audit-flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+  border-radius: var(--er-radius-md);
+}
+
+.er-audit-flow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--er-ink-muted);
+
+  &.is-active {
+    color: var(--er-primary);
+    font-weight: 600;
+
+    .er-audit-flow-num {
+      background: var(--er-primary);
+      color: #ffffff;
+      border-color: var(--er-primary);
+    }
+  }
+}
+
+.er-audit-flow-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--er-border-strong);
+  background: var(--er-bg-subtle);
+  color: var(--er-ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.er-audit-flow-sep {
+  font-size: 0.72rem;
+  color: var(--er-ink-muted);
+}
+
 .er-search-group {
   flex: 1 1 200px;
   min-width: 190px;

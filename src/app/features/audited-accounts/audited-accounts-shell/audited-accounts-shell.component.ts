@@ -20,6 +20,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { SimulatedPaymentDialogComponent } from '../../../shared/components/simulated-payment-dialog/simulated-payment-dialog.component';
 import { TabNavComponent } from '../../../shared/components/tab-nav/tab-nav.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
+import { WorkspaceCloseDialogComponent } from '../../../shared/components/workspace-close-dialog/workspace-close-dialog.component';
 import { WorkspaceFooterComponent } from '../../../shared/components/workspace-footer/workspace-footer.component';
 import { WorkspaceHeaderComponent } from '../../../shared/components/workspace-header/workspace-header.component';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
@@ -65,6 +66,7 @@ import { AuditedAccountsNoteRegistryService } from '../audited-accounts-note-reg
     SimulatedPaymentDialogComponent,
     TabNavComponent,
     ValidationMessageComponent,
+    WorkspaceCloseDialogComponent,
     WorkspaceFooterComponent,
     WorkspaceHeaderComponent,
   ],
@@ -92,6 +94,7 @@ export class AuditedAccountsShellComponent {
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly reportEditorOpen = signal<boolean>(false);
   protected readonly clearConfirmOpen = signal<boolean>(false);
+  protected readonly closeDialogOpen = signal<boolean>(false);
   protected readonly paymentDialogOpen = signal<boolean>(false);
   protected readonly paymentError = signal<string>('');
   protected readonly paymentBusy = signal<boolean>(false);
@@ -275,6 +278,22 @@ export class AuditedAccountsShellComponent {
 
   returnToDashboard(): void {
     void this.router.navigate(['/home']);
+  }
+
+  onSaveDraftAndExit(): void {
+    this.closeDialogOpen.set(false);
+    this.saveDraft();
+    this.returnToDashboard();
+  }
+
+  onExitWithoutSaving(): void {
+    this.closeDialogOpen.set(false);
+    this.returnToDashboard();
+  }
+
+  onRestartFromCloseDialog(): void {
+    this.closeDialogOpen.set(false);
+    this.confirmClearWorkspace();
   }
 
   openIncomeComputation(): void {

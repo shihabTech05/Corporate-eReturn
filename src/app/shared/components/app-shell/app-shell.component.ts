@@ -107,13 +107,6 @@ export class AppShellComponent {
     void this.router.navigate(['/']);
   }
 
-  switchAccount(): void {
-    this.desktopMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
-    this.shell.closeMobileSidebar();
-    void this.router.navigate(['/'], { fragment: '/sign-in' });
-  }
-
   goHome(): void {
     this.desktopMenuOpen.set(false);
     this.mobileMenuOpen.set(false);
