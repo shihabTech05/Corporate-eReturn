@@ -425,7 +425,7 @@ export function invalidateStaleSettlement(
   entityId: string,
   assessmentYear: string,
   returnId: string,
-  newAmountDue: number,
+  newAmountDue: number | null,
   now = new Date(),
 ): SettlementWriteResult {
   const read = readSimulatedPaymentStore(storage);
@@ -442,12 +442,15 @@ export function invalidateStaleSettlement(
   if (existing.submissionStatus === 'submitted') {
     return { ok: true, record: existing };
   }
-  if (!isSettlementStale(existing, newAmountDue)) {
+  if (newAmountDue !== null && !isSettlementStale(existing, newAmountDue)) {
+    return { ok: true, record: existing };
+  }
+  if (newAmountDue === null && !isSettlementComplete(existing)) {
     return { ok: true, record: existing };
   }
   const updated: SimulatedSettlementRecord = {
     ...existing,
-    amountDue: newAmountDue,
+    amountDue: newAmountDue !== null ? newAmountDue : existing.amountDue,
     paymentOutcome: 'none',
     settledAmountFingerprint: null,
     submissionStatus: 'draft',

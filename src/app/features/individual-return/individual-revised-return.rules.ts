@@ -1,4 +1,8 @@
 import type { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
+import {
+  computeIndividualAssessmentYearTax,
+  type IndividualTaxComputationResult,
+} from './individual-tax-computation.rules';
 
 export const INDIVIDUAL_REVISED_RETURN_STORAGE_KEY = 'ereturn-individual-revised-return-v1';
 export const INDIVIDUAL_REGULAR_STORAGE_KEY = 'corporate-ereturn-regular-v2';
@@ -1735,6 +1739,7 @@ export interface Rev10TaxPaymentSummary {
   readonly hasUnknownVehicleValuation: boolean;
   readonly hasUnknownTaxLiability: boolean;
   readonly unknownReason: string | null;
+  readonly taxComputation: IndividualTaxComputationResult;
 }
 
 const REV10_PAYMENT_BUCKET_BY_KIND: Readonly<Record<string, 'source' | 'ait' | 'return' | 'refund' | 'carry' | 'unverified'>> = {
@@ -1890,10 +1895,23 @@ export function extractRev10TaxPaymentSummary(
   const totalCredits =
     sourceTaxCredit + advanceTaxPaid + paidWithReturn + adjustmentTaxRefund + carryForward;
 
+  const taxComputation = computeIndividualAssessmentYearTax(rawCtx);
+
   let unknownReason: string | null = null;
   if (hasUnknownVehicleValuation) {
     unknownReason =
       'Motor vehicle non-cash benefit is selected in Employment, and the statutory valuation rule is unverified in this prototype. Revised tax liability cannot be certified as zero or final.';
+  } else if (taxComputation.hasStaleSroTax || taxComputation.hasStaleManualTax) {
+    unknownReason =
+      taxComputation.staleReasons[0] ??
+      'Declared income, SRO, assessment, or wealth inputs changed after tax figures were entered. Open the full revision copy and recalculate Tax & Payment before settling.';
+  } else if (taxComputation.hasMissingSroTax) {
+    unknownReason =
+      'Reduced-rate (SRO) income in the amended copy is missing Applicable Tax as per SRO.';
+  } else if (taxComputation.derivedEnvironmentalSurcharge === null) {
+    unknownReason =
+      taxComputation.unverifiedReasons.find((r) => r.includes('Environmental')) ??
+      'Environmental surcharge for multiple motor vehicles is UNVERIFIED.';
   } else if (totalAfterIncentive === null) {
     unknownReason =
       'Tax liability is unknown because no tax computation figures (Tax on regular / u/s 163 / SRO income, Gross Tax Before Rebate, or Minimum/Turnover Tax) are entered in the amended full return copy. Open the full revision copy and enter evidenced tax figures under Tax & Payment, then refresh.';
@@ -1931,6 +1949,7 @@ export function extractRev10TaxPaymentSummary(
     hasUnknownVehicleValuation,
     hasUnknownTaxLiability: netPayable === null,
     unknownReason,
+    taxComputation,
   };
 }
 

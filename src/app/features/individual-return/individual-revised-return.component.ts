@@ -56,6 +56,10 @@ import {
   validateIndividualOriginalRecord,
   validateIndividualRevisionDraft,
 } from './individual-revised-return.rules';
+import {
+  computeIndividualAssessmentYearTax,
+  type IndividualTaxComputationResult,
+} from './individual-tax-computation.rules';
 
 type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
 
@@ -233,6 +237,17 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     }
     const settled = this.originalSettlementRecord()?.settledAmount ?? 0;
     return computeRevisionAdditionalPayable(settled, derived.netPayable);
+  });
+
+  protected readonly originalTaxComputation = computed<IndividualTaxComputationResult | null>(() => {
+    const snap =
+      this.originalSettlementRecord()?.immutableOriginalSnapshot ??
+      this.activeDraft()?.original.sourceSnapshot ??
+      null;
+    if (!snap || typeof snap !== 'object' || Array.isArray(snap)) {
+      return null;
+    }
+    return computeIndividualAssessmentYearTax(snap as Record<string, unknown>);
   });
 
   protected readonly deleteTargetDraft = computed<IndividualRevisionDraft | null>(() => {
@@ -1128,7 +1143,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     const draft = this.activeDraft();
     const rec = this.activeRevisionSettlement();
     const comp = this.additionalPayableComparison();
-    if (!draft || !rec || comp === null) {
+    if (!draft || !rec) {
       return;
     }
     this.simulatedPayment.invalidateStale(
@@ -1136,7 +1151,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       draft.original.taxpayerTin,
       draft.assessmentYear,
       draft.key,
-      comp.additionalDue,
+      comp ? comp.additionalDue : null,
     );
   }
 

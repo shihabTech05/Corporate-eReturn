@@ -131,7 +131,7 @@ export class SimulatedPaymentService {
     entityId: string,
     assessmentYear: string,
     returnId: string,
-    newAmountDue: number,
+    newAmountDue: number | null,
   ): SettlementWriteResult {
     if (typeof window === 'undefined') {
       return { ok: false, error: 'Browser storage is unavailable.' };

@@ -1659,7 +1659,7 @@ describe('individual-revised-return.rules', () => {
     const immutableSnap: Record<string, unknown> = {
       assessment: { year: '2026-2027', taxpayerName: 'SRO Reviser', tin: '556677889900', resident: 'Resident', taxable: 'Yes', exempt: 'No', heads: ['employment'] },
       entries: {
-        employment: [{ type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 400 }],
+        employment: [{ type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, applicableTax: 1200, tds: 400 }],
       },
       payment: { taxRegular: 1200 },
     };
@@ -1706,6 +1706,7 @@ describe('individual-revised-return.rules', () => {
     const revCtx = regStore.contexts[created.draft.revisionContextKey!];
     revCtx.entries.employment[0].taxableIncome = 112000;
     revCtx.entries.employment[0].exemptIncome = 9000;
+    revCtx.entries.employment[0].applicableTax = 1700;
     revCtx.payment.taxRegular = 1700;
     storage.setItem(INDIVIDUAL_REGULAR_STORAGE_KEY, JSON.stringify(regStore));
 

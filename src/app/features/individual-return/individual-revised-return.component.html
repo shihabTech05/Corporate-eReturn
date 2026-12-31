@@ -1072,6 +1072,125 @@
                 } @else if (comp?.lowerOrEqualNote; as lowerNote) {
                   <div class="small text-muted mt-2" data-er-rev-lower-note>{{ lowerNote }}</div>
                 }
+                @if (derivedPay.summary?.taxComputation; as revTax) {
+                  @let origTax = originalTaxComputation();
+                  <div class="mt-3 pt-3 border-top" data-er-rev-tax-breakdown-card>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                      <div>
+                        <div class="fw-semibold text-dark small">
+                          {{ txt('Statutory AY Tax Computation (Before Original vs After Amended)', 'করবর্ষের বিধিগত কর হিসাব (মূল বনাম সংশোধিত)') }}
+                        </div>
+                        <div class="small text-secondary">
+                          {{ revTax.categoryLabel }} · {{ txt('Zero-rate threshold:', 'করমুক্ত সীমা:') }}
+                          <span class="er-tabular fw-medium text-dark">{{ revTax.zeroRateThreshold | bdCurrency }}</span>
+                        </div>
+                      </div>
+                      <er-status-badge
+                        [attr.data-er-rev-tax-verification]="revTax.verificationStatus"
+                        [label]="revTax.verificationStatus"
+                        [variant]="revTax.verificationStatus === 'VERIFIED' ? 'success' : 'warning'"
+                      />
+                    </div>
+                    <div class="table-responsive">
+                      <table class="table table-sm align-middle mb-2 small bg-white">
+                        <thead class="table-light">
+                          <tr>
+                            <th scope="col">{{ txt('Tax Component', 'করের অংশ') }}</th>
+                            @if (origTax) {
+                              <th scope="col" class="text-end">{{ txt('Original (Before)', 'মূল (আগে)') }}</th>
+                            }
+                            <th scope="col" class="text-end">{{ txt('Amended (After)', 'সংশোধিত (পরে)') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody class="er-tabular">
+                          <tr>
+                            <td>{{ txt('Regular Taxable Income', 'সাধারণ করযোগ্য আয়') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">{{ origTax.regularTaxableIncome | bdCurrency }}</td>
+                            }
+                            <td class="text-end">{{ revTax.regularTaxableIncome | bdCurrency }}</td>
+                          </tr>
+                          <tr>
+                            <td>{{ txt('Reduced-Rate (SRO) Income', 'হ্রাসকৃত হার (এসআরও) আয়') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">{{ origTax.sroTaxableIncome | bdCurrency }}</td>
+                            }
+                            <td class="text-end">{{ revTax.sroTaxableIncome | bdCurrency }}</td>
+                          </tr>
+                          <tr>
+                            <td>{{ txt('Derived Regular Tax (Slabs)', 'হিসাবকৃত সাধারণ কর (স্ল্যাব)') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">
+                                {{ origTax.derivedTaxRegular !== null ? (origTax.derivedTaxRegular | bdCurrency) : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                              </td>
+                            }
+                            <td class="text-end">
+                              {{ revTax.derivedTaxRegular !== null ? (revTax.derivedTaxRegular | bdCurrency) : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>{{ txt('Recorded SRO Tax', 'নথিভুক্ত এসআরও কর') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">{{ origTax.derivedTaxSro | bdCurrency }}</td>
+                            }
+                            <td class="text-end">{{ revTax.derivedTaxSro | bdCurrency }}</td>
+                          </tr>
+                          <tr>
+                            <td>{{ txt('Derived Investment Rebate', 'হিসাবকৃত বিনিয়োগ রেয়াত') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">
+                                {{ origTax.derivedInvestmentRebate !== null ? (origTax.derivedInvestmentRebate | bdCurrency) : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                              </td>
+                            }
+                            <td class="text-end">
+                              {{ revTax.derivedInvestmentRebate !== null ? (revTax.derivedInvestmentRebate | bdCurrency) : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>{{ txt('Derived Minimum Tax', 'হিসাবকৃত ন্যূনতম কর') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">
+                                {{ origTax.derivedMinimumTax !== null ? (origTax.derivedMinimumTax | bdCurrency) : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                              </td>
+                            }
+                            <td class="text-end">
+                              {{ revTax.derivedMinimumTax !== null ? (revTax.derivedMinimumTax | bdCurrency) : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>{{ txt('Wealth & Environmental Surcharge', 'সম্পদ ও পরিবেশ সারচার্জ') }}</td>
+                            @if (origTax) {
+                              <td class="text-end">
+                                {{ origTax.derivedWealthSurcharge !== null && origTax.derivedEnvironmentalSurcharge !== null
+                                  ? ((origTax.derivedWealthSurcharge + origTax.derivedEnvironmentalSurcharge) | bdCurrency)
+                                  : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                              </td>
+                            }
+                            <td class="text-end">
+                              {{ revTax.derivedWealthSurcharge !== null && revTax.derivedEnvironmentalSurcharge !== null
+                                ? ((revTax.derivedWealthSurcharge + revTax.derivedEnvironmentalSurcharge) | bdCurrency)
+                                : txt('UNVERIFIED', 'অযাচাইকৃত') }}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    @if (revTax.staleReasons.length > 0) {
+                      <div class="alert alert-danger small py-2 px-3 mb-2" role="alert" data-er-rev-stale-warning>
+                        @for (reason of revTax.staleReasons; track reason) {
+                          <div>{{ reason }}</div>
+                        }
+                      </div>
+                    }
+                    @if (revTax.unverifiedReasons.length > 0) {
+                      <div class="alert alert-warning small py-2 px-3 mb-0" role="alert" data-er-rev-unverified-warning>
+                        @for (reason of revTax.unverifiedReasons; track reason) {
+                          <div>{{ reason }}</div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
                 @if (activeRevisionSettlement(); as revSet) {
                   @if (revSet.transactionId || revSet.submissionRef) {
                     <div class="small text-secondary mt-2 er-tabular">
@@ -1093,8 +1212,8 @@
             <p class="er-ind-quiet-note small text-muted mb-0">
               <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
               {{ txt(
-                'Tax-liability recomputation and official NBR submission are unverified in this local prototype.',
-                'চূড়ান্ত কর হিসাব এবং এনবিআরে চূড়ান্ত দাখিল এই প্রোটোটাইপে যাচাইকৃত নয়।'
+                'Official NBR filing, iBAS++ / challan verification, and online payment are outside this local browser prototype; unverified rules remain flagged above.',
+                'চূড়ান্ত এনবিআর দাখিল, iBAS++/চালান যাচাই এবং অনলাইন পেমেন্ট এই স্থানীয় ব্রাউজার প্রোটোটাইপের বাইরে; অযাচাইকৃত নিয়ম উপরে চিহ্নিত রয়েছে।'
               ) }}
             </p>
           </section>
