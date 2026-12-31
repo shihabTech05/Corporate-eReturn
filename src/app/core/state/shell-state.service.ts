@@ -19,7 +19,7 @@ export interface RevisionDraft {
 export interface AssessmentDraft {
   readonly businessId: string;
   readonly assessmentYear: string;
-  readonly periodPreset: 'july-june' | 'jan-dec' | 'custom';
+  readonly periodPreset: 'july-june' | 'jan-dec' | 'custom' | '';
   readonly incomeFromDate: string;
   readonly incomeToDate: string;
   readonly assesseeStatus: string;

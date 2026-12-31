@@ -72,11 +72,12 @@ export const BUSINESS_TYPE_CHOICES: readonly BusinessTypeChoice[] = [
 ];
 
 export interface AssessmentFormSnapshot {
-  readonly periodPreset: 'july-june' | 'jan-dec' | 'custom';
+  readonly periodPreset: 'july-june' | 'jan-dec' | 'custom' | '';
   readonly incomeFromDate: string;
   readonly incomeToDate: string;
   readonly assesseeStatus: string;
   readonly isPublicCompany: boolean;
+  readonly companyTypeSelected?: boolean;
   readonly businessLocation: 'City Corporation' | 'EPZ' | 'Others' | '';
   readonly businessType: BusinessCategory | '';
   readonly hasTaxableIncome: 'yes' | 'no' | '';
@@ -123,6 +124,9 @@ export function validateAssessmentStep(
   const errors: Record<string, string> = {};
 
   if (step === 1) {
+    if (!values.periodPreset) {
+      errors['periodPreset'] = 'Select a financial year option.';
+    }
     const from = values.incomeFromDate.trim();
     const to = values.incomeToDate.trim();
     if (!from) {
@@ -141,6 +145,8 @@ export function validateAssessmentStep(
   } else if (step === 2) {
     if (!values.assesseeStatus.trim()) {
       errors['assesseeStatus'] = 'Select status of assessee.';
+    } else if (values.assesseeStatus === 'Company' && values.companyTypeSelected === false) {
+      errors['companyType'] = 'Select company type.';
     }
     if (!values.businessLocation) {
       errors['businessLocation'] = 'Select a location.';
@@ -167,6 +173,52 @@ export function validateAssessmentStep(
   }
 
   return errors;
+}
+
+export function isCorporateAssessmentStepComplete(
+  step: 1 | 2 | 3,
+  values: AssessmentFormSnapshot,
+): boolean {
+  return Object.keys(validateAssessmentStep(step, values)).length === 0;
+}
+
+export function getCompletedCorporateAssessmentSteps(
+  values: AssessmentFormSnapshot,
+): readonly number[] {
+  const done: number[] = [];
+  if (isCorporateAssessmentStepComplete(1, values)) done.push(1);
+  if (isCorporateAssessmentStepComplete(2, values)) done.push(2);
+  if (isCorporateAssessmentStepComplete(3, values)) done.push(3);
+  return done;
+}
+
+export function getMaxReachableCorporateAssessmentStep(
+  values: AssessmentFormSnapshot,
+): 1 | 2 | 3 | 4 {
+  if (!isCorporateAssessmentStepComplete(1, values)) return 1;
+  if (!isCorporateAssessmentStepComplete(2, values)) return 2;
+  if (!isCorporateAssessmentStepComplete(3, values)) return 3;
+  return 4;
+}
+
+export function isCorporateStatusSectionReady(values: AssessmentFormSnapshot): boolean {
+  if (!values.assesseeStatus.trim()) {
+    return false;
+  }
+  if (values.assesseeStatus === 'Company' && values.companyTypeSelected === false) {
+    return false;
+  }
+  return true;
+}
+
+export function isCorporateTaxableStageReady(values: AssessmentFormSnapshot): boolean {
+  if (values.hasTaxableIncome === 'no') {
+    return true;
+  }
+  if (values.hasTaxableIncome === 'yes') {
+    return values.incomeHeads.length > 0 || values.incomeSourceFlags.length > 0;
+  }
+  return false;
 }
 
 export function validateAllAssessmentSteps(values: AssessmentFormSnapshot): {
@@ -265,14 +317,16 @@ export function formatReadableDate(iso: string | null | undefined): string {
   return month ? `${match[3]} ${month} ${match[1]}` : trimmed;
 }
 
-export function getPeriodPresetLabel(preset: 'july-june' | 'jan-dec' | 'custom'): string {
+export function getPeriodPresetLabel(preset: 'july-june' | 'jan-dec' | 'custom' | ''): string {
   switch (preset) {
     case 'july-june':
       return 'July–June';
     case 'jan-dec':
       return 'January–December';
-    default:
+    case 'custom':
       return 'Custom';
+    default:
+      return 'Not set';
   }
 }
 

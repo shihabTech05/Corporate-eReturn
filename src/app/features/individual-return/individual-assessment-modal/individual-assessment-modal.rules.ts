@@ -201,7 +201,7 @@ function readYesNoFromAssessment(
       ? (assessment['it10bAnswers'] as Record<string, unknown>)
       : null;
   const nested = it10bMap ? it10bMap[key] : undefined;
-  if (nested === 'Yes' || nested === 'No') {
+  if (nested === 'Yes' || nested === 'No' || nested === '') {
     return nested;
   }
   const direct = assessment[key];
@@ -407,10 +407,41 @@ export function getMaxReachableIndividualAssessmentStep(
   return 4;
 }
 
+export function areIndividualStep2ResidencyComplete(
+  form: IndividualAssessmentFormState,
+): boolean {
+  if (form.resident === 'Resident') {
+    return form.location.trim().length > 0;
+  }
+  if (form.resident === 'Non Resident') {
+    return form.country.trim().length > 0;
+  }
+  return false;
+}
+
+export function isIndividualStep3TaxableComplete(
+  form: IndividualAssessmentFormState,
+): boolean {
+  if (form.taxable === 'No') {
+    return true;
+  }
+  if (form.taxable === 'Yes') {
+    return (
+      form.heads.length > 0 ||
+      form.firm ||
+      form.aop ||
+      form.spouseMinor ||
+      (form.resident !== 'Non Resident' && form.foreign) ||
+      form.voluntary
+    );
+  }
+  return false;
+}
+
 export function areCoreStep3DeclarationsAnswered(
   form: IndividualAssessmentFormState,
 ): boolean {
-  const taxableOk = form.taxable === 'Yes' || form.taxable === 'No';
+  const taxableOk = isIndividualStep3TaxableComplete(form);
   const exemptOk = form.exempt === 'Yes' || form.exempt === 'No';
   const rebateOk = form.investmentRebateClaim === 'Yes' || form.investmentRebateClaim === 'No';
   const donationOk = form.donation6 === 'Yes' || form.donation6 === 'No';
@@ -493,7 +524,8 @@ export function commitIndividualAssessmentToStorage(
         ? { ...(existing['assessment'] as Record<string, unknown>) }
         : {};
 
-    const it10b = (v: MaybeYesNoChoice) => (v === 'Yes' ? 'Yes' : 'No');
+    const it10b = (v: MaybeYesNoChoice): '' | 'Yes' | 'No' =>
+      v === 'Yes' ? 'Yes' : v === 'No' ? 'No' : '';
     const updatedAssessment: Record<string, unknown> = {
       ...existingAssessment,
       scheme: form.scheme || 'Self',

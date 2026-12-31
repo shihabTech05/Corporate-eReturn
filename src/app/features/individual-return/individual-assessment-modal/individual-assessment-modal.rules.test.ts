@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areCoreStep3DeclarationsAnswered,
+  areIndividualStep2ResidencyComplete,
   buildIndividualRegularLandingUrl,
   commitIndividualAssessmentToStorage,
   computeIndividualPeriodDates,
@@ -9,6 +10,7 @@ import {
   getCompletedIndividualAssessmentSteps,
   getMaxReachableIndividualAssessmentStep,
   hydrateIndividualAssessmentFromStorage,
+  isIndividualStep3TaxableComplete,
   validateIndividualAssessmentStep,
 } from './individual-assessment-modal.rules';
 import { INDIVIDUAL_REGULAR_STORAGE_KEY } from '../individual-revised-return.rules';
@@ -59,17 +61,22 @@ test('fresh assessment form starts progressively unselected and gates steps stri
   assert.equal(validateIndividualAssessmentStep(2, form).valid, false);
 
   // Non-resident without country stays blocked
+  assert.equal(areIndividualStep2ResidencyComplete(form), false);
   form.resident = 'Non Resident';
+  assert.equal(areIndividualStep2ResidencyComplete(form), false);
   assert.equal(validateIndividualAssessmentStep(2, form).valid, false);
   form.country = 'United Kingdom';
+  assert.equal(areIndividualStep2ResidencyComplete(form), true);
   assert.equal(validateIndividualAssessmentStep(2, form).valid, true);
   assert.equal(getMaxReachableIndividualAssessmentStep(form), 3);
 
   // Resident without location stays blocked
   form.resident = 'Resident';
   form.location = '';
+  assert.equal(areIndividualStep2ResidencyComplete(form), false);
   assert.equal(validateIndividualAssessmentStep(2, form).valid, false);
   form.location = 'Dhaka North City Corporation';
+  assert.equal(areIndividualStep2ResidencyComplete(form), true);
   assert.equal(validateIndividualAssessmentStep(2, form).valid, true);
 
   // Invalid TIN blocks Step 2
@@ -79,16 +86,20 @@ test('fresh assessment form starts progressively unselected and gates steps stri
   assert.equal(validateIndividualAssessmentStep(2, form).valid, true);
 
   // Step 3 blocked until all core Yes/No declarations are answered AND if taxable=Yes at least 1 head selected
+  assert.equal(isIndividualStep3TaxableComplete(form), false);
   assert.equal(areCoreStep3DeclarationsAnswered(form), false);
   assert.equal(validateIndividualAssessmentStep(3, form).valid, false);
   form.taxable = 'Yes';
+  assert.equal(isIndividualStep3TaxableComplete(form), false);
   form.exempt = 'No';
   form.investmentRebateClaim = 'No';
   form.donation6 = 'No';
-  assert.equal(areCoreStep3DeclarationsAnswered(form), true);
+  assert.equal(areCoreStep3DeclarationsAnswered(form), false);
   assert.equal(validateIndividualAssessmentStep(3, form).valid, false); // zero heads!
 
   form.heads = ['employment'];
+  assert.equal(isIndividualStep3TaxableComplete(form), true);
+  assert.equal(areCoreStep3DeclarationsAnswered(form), true);
   assert.equal(validateIndividualAssessmentStep(3, form).valid, true);
   assert.equal(getMaxReachableIndividualAssessmentStep(form), 4);
   assert.deepEqual(getCompletedIndividualAssessmentSteps(form), [1, 2, 3]);

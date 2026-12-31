@@ -666,13 +666,16 @@
   </er-confirm-dialog>
 }
 
-<!-- Individual 3-Step Tax Assessment Modal (launches before Individual Regular eReturn) -->
-@if (accountSession.isIndividual()) {
-  <er-individual-assessment-modal
+<!-- Reusable Tax Assessment Modal in Individual mode (launches before Individual Regular eReturn) -->
+@if (!accountSession.isCompany()) {
+  <er-tax-assessment
+    mode="individual"
+    presentation="modal"
     [open]="individualAssessmentModalOpen()"
     [assessmentYear]="shell.selectedAssessmentYear()"
     [activeTin]="accountSession.activeIndividualTin()"
     (closed)="individualAssessmentModalOpen.set(false)"
-    (completed)="onIndividualAssessmentCompleted($event)"
+    (individualCompleted)="onIndividualAssessmentCompleted($event)"
   />
 }
+

@@ -10,7 +10,7 @@ import { SimulatedPaymentService } from '../../core/state/simulated-payment.serv
 import { ToastService } from '../../core/state/toast.service';
 import { PORTAL_NAV_ITEMS } from '../../features/design-system/design-system.mock-data';
 import { REGULAR_RETURN_PROTOTYPE_FILE } from '../../features/entry/service-selection/regular-return-prototype-url.rules';
-import { IndividualAssessmentModalComponent } from '../../features/individual-return/individual-assessment-modal/individual-assessment-modal.component';
+import { TaxAssessmentComponent } from './tax-assessment/tax-assessment.component';
 import {
   IndividualRegularLandingStep,
   buildIndividualRegularLandingUrl,
@@ -20,7 +20,7 @@ import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.compo
 @Component({
   selector: 'er-app-shell-layout',
   standalone: true,
-  imports: [RouterOutlet, AppShellComponent, IndividualAssessmentModalComponent],
+  imports: [RouterOutlet, AppShellComponent, TaxAssessmentComponent],
   template: `
     <er-app-shell
       [navItems]="navItems()"
@@ -33,12 +33,14 @@ import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.compo
       <router-outlet />
     </er-app-shell>
     @if (accountSession.isIndividual()) {
-      <er-individual-assessment-modal
+      <er-tax-assessment
+        mode="individual"
+        presentation="modal"
         [open]="individualAssessmentModalOpen()"
         [assessmentYear]="shell.selectedAssessmentYear()"
         [activeTin]="accountSession.activeIndividualTin()"
         (closed)="individualAssessmentModalOpen.set(false)"
-        (completed)="onIndividualAssessmentCompleted($event)"
+        (individualCompleted)="onIndividualAssessmentCompleted($event)"
       />
     }
   `,

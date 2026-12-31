@@ -783,9 +783,13 @@
 
 <!-- Reusable Tax Assessment Component Demo -->
 <er-tax-assessment
+  mode="corporate"
+  presentation="modal"
   [open]="taxAssessmentDemoOpen()"
   businessId="biz-padma"
   [assessmentYear]="shell.selectedAssessmentYear()"
   (closed)="taxAssessmentDemoOpen.set(false)"
   (reviewRequested)="taxAssessmentDemoOpen.set(false)"
+  (corporateConfirmed)="taxAssessmentDemoOpen.set(false)"
 />
+

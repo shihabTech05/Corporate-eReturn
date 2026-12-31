@@ -591,8 +591,10 @@ type RegularPageView = 'start' | 'review' | 'summary';
       }
 
       @if (mode === 'regular-return' && businessState.selectedBusiness(); as biz) {
-        <!-- Reusable 3-Step Right-Side Tax Assessment Panel with Progress Bar -->
+        <!-- Reusable Progressive 3-Step + Review Tax Assessment Modal -->
         <er-tax-assessment
+          mode="corporate"
+          presentation="modal"
           [open]="assessmentPanelOpen()"
           [businessId]="biz.id"
           [assessmentYear]="shell.selectedAssessmentYear()"
@@ -600,6 +602,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
           [returnToReview]="editingFromReview()"
           (closed)="assessmentPanelOpen.set(false)"
           (reviewRequested)="onReviewRequested($event)"
+          (corporateConfirmed)="onCorporateConfirmedFromModal($event)"
         />
       }
 
@@ -943,7 +946,7 @@ export class ServiceContextViewComponent {
     return formatReadableDate(iso);
   }
 
-  protected presetLabel(preset: 'july-june' | 'jan-dec' | 'custom'): string {
+  protected presetLabel(preset: 'july-june' | 'jan-dec' | 'custom' | ''): string {
     return getPeriodPresetLabel(preset);
   }
 
@@ -972,6 +975,12 @@ export class ServiceContextViewComponent {
     this.assessmentPanelOpen.set(false);
     this.editingFromReview.set(false);
     this.viewModeOverride.set('review');
+  }
+
+  protected onCorporateConfirmedFromModal(_draft: AssessmentDraft): void {
+    this.assessmentPanelOpen.set(false);
+    this.editingFromReview.set(false);
+    this.confirmAndStartAssessment();
   }
 
   protected saveReviewDraft(): void {

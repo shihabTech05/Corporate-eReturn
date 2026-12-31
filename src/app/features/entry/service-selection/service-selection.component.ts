@@ -20,7 +20,7 @@ import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady, resolveAuditedAccountsDestination } from '../assessment-flow.rules';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { ENTRY_QUICK_SERVICES, EntryServiceCard } from './entry.mock-data';
-import { IndividualAssessmentModalComponent } from '../../individual-return/individual-assessment-modal/individual-assessment-modal.component';
+import { TaxAssessmentComponent } from '../../../shared/components/tax-assessment/tax-assessment.component';
 import {
   IndividualRegularLandingStep,
   buildIndividualRegularLandingUrl,
@@ -54,8 +54,8 @@ interface PendingDraftAction {
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
-    IndividualAssessmentModalComponent,
     StatusBadgeComponent,
+    TaxAssessmentComponent,
   ],
   templateUrl: './service-selection.component.html',
   styleUrl: './service-selection.component.scss',

@@ -4,9 +4,13 @@ import {
   AssessmentFormSnapshot,
   formatReadableDate,
   getAssessmentStepMeta,
+  getCompletedCorporateAssessmentSteps,
+  getMaxReachableCorporateAssessmentStep,
   getTerminologyForBusinessType,
   isAssessmentDraftDirty,
   isAssessmentReady,
+  isCorporateStatusSectionReady,
+  isCorporateTaxableStageReady,
   resolveAuditedAccountsDestination,
   validateAllAssessmentSteps,
   validateAssessmentStep,
@@ -178,5 +182,46 @@ describe('assessment-flow.rules', () => {
       path: '/income-computation',
       queryParams: { tab: 'appendix-10', journey: '1' },
     });
+  });
+
+  it('tracks corporate progressive gating across steps 1-4', () => {
+    const empty: AssessmentFormSnapshot = {
+      periodPreset: '',
+      incomeFromDate: '',
+      incomeToDate: '',
+      assesseeStatus: '',
+      isPublicCompany: false,
+      companyTypeSelected: false,
+      businessLocation: '',
+      businessType: '',
+      hasTaxableIncome: '',
+      incomeHeads: [],
+      incomeSourceFlags: [],
+      incomeSources: '',
+      isFullyTaxExempt: '',
+      taxExemptDescription: '',
+      hasCsrDonation: '',
+      csrDonationDescription: '',
+    };
+    assert.deepEqual(getCompletedCorporateAssessmentSteps(empty), []);
+    assert.equal(getMaxReachableCorporateAssessmentStep(empty), 1);
+    assert.equal(isCorporateStatusSectionReady(empty), false);
+    assert.equal(isCorporateTaxableStageReady(empty), false);
+
+    assert.equal(
+      isCorporateStatusSectionReady({ ...empty, assesseeStatus: 'Company', companyTypeSelected: false }),
+      false,
+    );
+    assert.equal(
+      isCorporateStatusSectionReady({ ...empty, assesseeStatus: 'Company', companyTypeSelected: true }),
+      true,
+    );
+    assert.equal(
+      isCorporateStatusSectionReady({ ...empty, assesseeStatus: 'Firm', companyTypeSelected: false }),
+      true,
+    );
+
+    assert.deepEqual(getCompletedCorporateAssessmentSteps(VALID_BASE), [1, 2, 3]);
+    assert.equal(getMaxReachableCorporateAssessmentStep(VALID_BASE), 4);
   });
 });

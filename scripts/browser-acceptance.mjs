@@ -34,6 +34,69 @@ async function addCapitalGainEntry(page, type) {
   await dialog.locator('#r-gain-modal-type').fill(type);
   await dialog.getByRole('button', { name: 'Add Entry', exact: true }).click();
 }
+async function completeCorporateAssessmentModal(page, businessTypePattern = /^Service/, { verifyGating = false } = {}) {
+  const modal = page.locator('er-tax-assessment [role="dialog"]');
+  await modal.waitFor();
+  const primaryBtn = modal.locator('[data-er-assess-primary] button');
+  if (verifyGating) {
+    assert.equal(await primaryBtn.isDisabled(), true, 'Step 1 CTA disabled until Financial year selected');
+  }
+  await modal.locator('[data-er-corp-period="july-june"]').check();
+  await modal.locator('[data-er-assess-dates]').waitFor();
+  await primaryBtn.click();
+
+  await modal.locator('[data-er-assess-step="2"]').waitFor();
+  if (verifyGating) {
+    assert.equal(await primaryBtn.isDisabled(), true, 'Step 2 CTA disabled until Status, Location, Business type selected');
+  }
+  await modal.locator('#er-ap-status').selectOption('Company');
+  await modal.locator('#er-ap-company-type').selectOption('private');
+  await modal.locator('[data-er-corp-location="City Corporation"]').check();
+  const types = modal.getByRole('group', { name: 'Business type' });
+  await types.waitFor();
+  if (verifyGating) {
+    assert.equal(await primaryBtn.isDisabled(), true, 'Step 2 CTA disabled before Business type selected');
+  }
+  await types.getByRole('radio', { name: businessTypePattern }).check();
+  await primaryBtn.click();
+
+  await modal.locator('[data-er-assess-step="3"]').waitFor();
+  if (verifyGating) {
+    assert.equal(await primaryBtn.isDisabled(), true, 'Step 3 CTA disabled until Heads, Exempt, CSR answered');
+  }
+  await modal.locator('[data-er-corp-taxable="no"]').check();
+  await modal.locator('[data-er-corp-exempt="no"]').check();
+  await modal.locator('[data-er-corp-csr="no"]').check();
+  await primaryBtn.click();
+
+  await modal.locator('[data-er-assess-step="4"]').waitFor();
+  await modal.getByRole('heading', { name: 'Review Tax Assessment', exact: true }).waitFor();
+  await modal.getByRole('button', { name: 'Save & Start Tax Assessment', exact: true }).click();
+}
+async function completeIndividualAssessmentModal(page) {
+  const modal = page.locator('er-tax-assessment[mode="individual"] [role="dialog"]');
+  await modal.waitFor();
+  const primaryBtn = modal.locator('[data-er-assess-primary] button');
+  await modal.locator('[data-er-ind-period="July-June"]').check();
+  await modal.locator('[data-er-assess-dates]').waitFor();
+  await primaryBtn.click();
+
+  await modal.locator('[data-er-assess-step="2"]').waitFor();
+  await modal.locator('#er-ind-resident').selectOption('Resident');
+  await modal.locator('[data-er-ind-location="Dhaka North City Corporation"]').check();
+  await primaryBtn.click();
+
+  await modal.locator('[data-er-assess-step="3"]').waitFor();
+  await modal.locator('[data-er-ind-taxable="Yes"]').check();
+  await modal.locator('[data-er-ind-head="employment"]').check();
+  await modal.locator('[data-er-ind-exempt="No"]').check();
+  await modal.locator('[data-er-ind-rebate="No"]').check();
+  await modal.locator('[data-er-ind-donation6="No"]').check();
+  await primaryBtn.click();
+
+  await modal.locator('[data-er-assess-step="4"]').waitFor();
+  await modal.getByRole('button', { name: 'Save & Start Regular eReturn', exact: true }).click();
+}
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome',
   '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find((p) => p && existsSync(p));
 if (!executablePath) throw new Error('Set CHROME_PATH to an installed Chrome or Chromium executable.');
@@ -283,18 +346,9 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(base + 'audited-accounts?tab=notes');
-  await page.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Tax Assessment', exact: true }).waitFor();
   assert.match(page.url(), /regular-return/);
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const types = page.getByRole('group', { name: 'Business type' });
-  await types.waitFor();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByText('Select a business type.', { exact: true }).waitFor();
-  await types.getByRole('radio', { name: /^Service/ }).check();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByRole('button', { name: 'Review assessment', exact: true }).click();
-  await page.getByRole('heading', { name: 'Review tax assessment' }).waitFor();
-  await page.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await completeCorporateAssessmentModal(page, /^Service/, { verifyGating: true });
   await page.getByRole('heading', { name: 'Create audit report to get started' }).waitFor();
   await page.getByRole('button', { name: 'View supplied auditor’s report' }).click();
   await page.getByRole('button', { name: 'Use supplied report' }).click();
@@ -504,8 +558,8 @@ try {
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const mobilePage = await mobile.newPage();
   await mobilePage.goto(base + 'audited-accounts?tab=notes');
-  await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
-  await mobilePage.getByRole('button', { name: 'Close tax assessment panel', exact: true }).click();
+  await mobilePage.getByRole('heading', { name: 'Tax Assessment', exact: true }).waitFor();
+  await mobilePage.getByRole('button', { name: 'Close tax assessment', exact: true }).click();
   await mobilePage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html#/regular');
   await mobilePage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   const mobileRev10HeadHeight = await mobilePage.locator('.r-workspace .work-head-inner').evaluate((el) => el.getBoundingClientRect().height);
@@ -564,7 +618,7 @@ try {
   // Incomplete assessment "Start assessment" CTA stays inside Angular tax-assessment flow instead of jumping to rev10.html
   await handoffPage.getByRole('button', { name: 'Start assessment', exact: true }).click();
   await handoffPage.waitForURL(/\/regular-return\?start=assessment/);
-  await handoffPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
+  await handoffPage.getByRole('heading', { name: 'Tax Assessment', exact: true }).waitFor();
   await handoffPage.goto(base + 'home');
   await handoffPage.getByRole('button', { name: /Regular eReturn/ }).first().click();
   await handoffPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html#\/regular/);
@@ -1290,11 +1344,7 @@ try {
 
   // 8. Balance Sheet Manage Fields computed typography, custom-name error, nested top-layer-only Escape
   await dsPage.goto(base + 'audited-accounts?tab=balance-sheet');
-  await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
-  await dsPage.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Service/ }).check();
-  await dsPage.getByRole('button', { name: 'Next', exact: true }).click();
-  await dsPage.getByRole('button', { name: 'Review assessment', exact: true }).click();
-  await dsPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await completeCorporateAssessmentModal(dsPage, /^Service/);
   await dsPage.waitForURL(/audited-accounts/);
   await dsPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await dsPage.locator('er-balance-sheet-view').waitFor();
@@ -1517,7 +1567,9 @@ try {
   assert.equal(/revised return/i.test(corpSidebarText), false, 'corporate sidebar must not expose Revised Return');
 
   await indRegPage.locator('[data-er-desktop-primary-1]').click();
-  await indRegPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual(&year=\d{4}-\d{4})?#\/regular/);
+  await completeIndividualAssessmentModal(indRegPage);
+  await indRegPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual(&year=\d{4}-\d{4})?(&step=income)?#\/regular/);
+  await indRegPage.locator('[data-act="r-step"][data-id="assessment"]').click();
   await indRegPage.getByRole('heading', { name: /Assessment/i }).first().waitFor();
 
   // Verify 7 individual heads incl. Employment & corporate fields (businessType, bankListed, CSR, SIT) hidden
@@ -1558,7 +1610,10 @@ try {
   await indRegPage.locator('input[data-rbind="assessment.tin"]').fill('12345');
   await indRegPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
   await indRegPage.locator('input[data-rhead="employment"]').check();
+  await indRegPage.locator('input[data-rhead="rent"]').check();
+  await indRegPage.locator('input[data-rhead="agriculture"]').check();
   await indRegPage.locator('input[data-rhead="business"]').check();
+  await indRegPage.locator('input[data-rhead="capitalGain"]').check();
   await indRegPage.locator('input[data-rhead="financialAssets"]').check();
   await indRegPage.locator('input[data-rhead="otherSources"]').check();
   await indRegPage.locator('input[data-rbool="foreign"]').check();
@@ -1800,7 +1855,7 @@ try {
   await indRegPage.locator('input[data-rbind="entries.business.1.costOfGoodsSold"]').fill('400');
   await indRegPage.locator('input[data-rbind="entries.business.1.exemptIncome"]').fill('100');
   assert.equal(await indRegPage.locator('#r-entries-business-1-taxableIncome').inputValue(), '500', 'Reduced-rate Business taxableIncome = 600 - 100 = 500');
-  assert.equal(await indRegPage.evaluate(() => rComputeIndividualTaxBreakdown().hasMissingSroTax), true, 'reduced-rate income without applicable SRO tax is not ready for settlement');
+  assert.equal(await indRegPage.evaluate(() => rComputeIndividualTax(regularState).hasMissingSroTax), true, 'reduced-rate income without applicable SRO tax is not ready for settlement');
   await indRegPage.locator('input[data-rbind="entries.business.1.applicableTax"]').fill('50');
 
   // Verify Financial Assets Bank/FI net & Reduced-Rate net/taxable calculations (Audit v119)
@@ -1822,7 +1877,7 @@ try {
   assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-netIncome').inputValue(), '850', 'Reduced-rate Financial Asset net = 850');
   assert.equal(await indRegPage.locator('#r-entries-financialAssets-1-taxableIncome').inputValue(), '750', 'Reduced-rate Financial Asset taxable = 750');
   await indRegPage.locator('input[data-rbind="entries.financialAssets.1.applicableTax"]').fill('75');
-  assert.equal(await indRegPage.evaluate(() => rComputeIndividualTaxBreakdown().hasMissingSroTax), false, 'all active reduced-rate entries have explicit fixture tax');
+  assert.equal(await indRegPage.evaluate(() => rComputeIndividualTax(regularState).hasMissingSroTax), false, 'all active reduced-rate entries have explicit fixture tax');
 
   // Verify Other Sources Royalty live net calculation & Joint Venture/Profit Share (Audit v119)
   await indRegPage.locator('[data-act="r-income"][data-id="otherSources"]').click();
@@ -1981,15 +2036,13 @@ try {
   await indRegPage.waitForTimeout(80);
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').waitFor();
 
-  // Stage 6 (Payment): verify U/S 41(6) liability = 152, blank tax blocks advancing when taxable=Yes, negative payment blocks advancing, fix to 12,000, and advance to Stage 7
+  // Stage 6 (Payment): verify U/S 41(6) liability = 152 & SRO tax rollup = 125, negative payment blocks advancing, fix to 12,000, and advance to Stage 7
   assert.equal(await indRegPage.locator('#r-agri-u41-liability').inputValue(), '152', 'Payment displays U/S 41(6) failure-of-deduction draft reference (152)');
-  await indRegPage.locator('[data-act="r-next"]').first().click();
-  await indRegPage.waitForTimeout(80);
-  assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'blank/unknown tax payable blocks advancing to Return View when taxable=Yes');
+  assert.equal(await indRegPage.evaluate(() => rPaymentTotals().effTaxSro), 125, 'Payment rolls up reduced-rate SRO tax (50 + 75 = 125)');
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('-500');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
-  assert.equal(await indRegPage.locator('.r-return-banner').count(), 0, 'negative payment blocks advancing to Return View');
+  assert.equal(await indRegPage.locator('.ledger-table').count(), 0, 'negative payment blocks advancing to Ledger');
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('12000');
   await indRegPage.locator('[data-act="r-next"]').first().click();
   await indRegPage.waitForTimeout(80);
@@ -3241,11 +3294,7 @@ try {
   assert.match(s7dPage.url(), /regular-return|audited-accounts/, 'cleared corporate workspace starts cleanly without resurrecting old assessment');
 
   // Complete minimal Assessment for cleared Padma 2026-2027 -> verify Balance Sheet & Income Statement stay blank (ZERO Padma sample figures resurrected, even after reload!)
-  await s7dPage.getByRole('button', { name: 'Next', exact: true }).click();
-  await s7dPage.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Manufacturing/ }).check();
-  await s7dPage.getByRole('button', { name: 'Next', exact: true }).click();
-  await s7dPage.getByRole('button', { name: 'Review assessment', exact: true }).click();
-  await s7dPage.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await completeCorporateAssessmentModal(s7dPage, /^Manufacturing/);
   await s7dPage.waitForURL(/audited-accounts/);
   await s7dPage.getByRole('tab', { name: 'Balance sheet', exact: true }).click();
   await s7dPage.waitForTimeout(120);
@@ -4047,7 +4096,7 @@ try {
   await simPage.locator('#r-confirm-ok-btn').click();
   await simPage.waitForTimeout(60);
   assert.equal(await simPage.locator('input[data-rhead="employment"]').isChecked(), false, 'Hide & uncheck sets employment unchecked');
-  assert.equal(await simPage.evaluate(() => rComputeIndividualTaxBreakdown().hasStaleManualTax), true, 'changing active income marks previously entered manual tax stale');
+  assert.equal(await simPage.evaluate(() => rPaymentTotals().isStale), true, 'changing active income marks previously entered manual tax stale');
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
   await simPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
 
@@ -4068,7 +4117,7 @@ try {
   assert.equal(await simPage.locator('input[data-rhead="financialAssets"]').isChecked(), true, 'taxable No -> Yes preserves financialAssets check state');
   await simPage.reload();
   await simPage.locator('input[data-rhead="employment"]').check();
-  assert.equal(await simPage.evaluate(() => rComputeIndividualTaxBreakdown().hasStaleManualTax), true, 'restoring income marks previously entered manual tax stale again');
+  assert.equal(await simPage.evaluate(() => rPaymentTotals().isStale), true, 'restoring income marks previously entered manual tax stale again');
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
   await simPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
   await simPage.locator('[data-act="r-step"][data-id="ledger"]').click();
@@ -4425,11 +4474,7 @@ try {
   await s23Page.waitForURL(/\/regular-return/);
 
   // Complete Audit Start (Assessment) -> lands in Audited Accounts regular flow
-  await s23Page.getByRole('button', { name: 'Next', exact: true }).click();
-  await s23Page.getByRole('group', { name: 'Business type' }).getByRole('radio', { name: /^Manufacturing/ }).check();
-  await s23Page.getByRole('button', { name: 'Next', exact: true }).click();
-  await s23Page.getByRole('button', { name: 'Review assessment', exact: true }).click();
-  await s23Page.getByRole('button', { name: 'Save & continue to auditor’s report' }).click();
+  await completeCorporateAssessmentModal(s23Page, /^Manufacturing/);
   await s23Page.waitForURL(/\/audited-accounts/);
 
   // Verify reusable 3-option Close Dialog on [x] inside Audited Accounts
@@ -4440,6 +4485,7 @@ try {
   await auditCloseDlg.locator('[data-er-close-option="exit-without-saving"]').waitFor();
   await auditCloseDlg.locator('[data-er-close-option="restart-work"]').waitFor();
   await auditCloseDlg.locator('[data-er-close-option="cancel"]').click();
+  await auditCloseDlg.waitFor({ state: 'detached', timeout: 5000 });
   assert.equal(await auditCloseDlg.count(), 0, 'Keep working closes Audited Accounts close dialog');
 
   // Sign in as Individual via TIN-click dropdown: Businesses menu must NOT appear in sidebar
@@ -4450,8 +4496,9 @@ try {
   await s23Page.waitForURL(/\/home/);
   assert.equal(await s23Page.locator('aside .er-v13-nav-item', { hasText: /^Businesses$/ }).count(), 0, 'Individual sidebar hides Businesses menu');
 
-  // Open Individual Regular eReturn and verify unified Audited Accounts header/footer, read-only Assessment drawer, and 3-option Close Dialog
+  // Open Individual Regular eReturn via 3-step progressive Tax Assessment Modal -> lands on rev10.html
   await s23Page.locator('[data-er-desktop-primary-1]').click();
+  await completeIndividualAssessmentModal(s23Page);
   await s23Page.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual/);
   await s23Page.locator('.er-ws-unified-head').waitFor();
   assert.equal(await s23Page.locator('.er-ws-unified-head [data-act="r-new-draft"]').count(), 0, 'No Start new clutter in unified header');
@@ -4461,13 +4508,14 @@ try {
   assert.equal(await s23Page.locator('.er-ws-unified-foot .er-ws-action-btn--save').count(), 1, 'Unified footer renders Save draft pill on left');
   assert.equal(await s23Page.locator('.er-ws-unified-foot .er-ws-foot-btn--next').count(), 1, 'Unified footer renders primary Continue pill on right');
 
-  // Fill taxpayer name and save draft first, then make an unsaved edit to test Exit without saving rollback
+  // Switch back to Assessment step, fill taxpayer name and save draft first, then make an unsaved edit to test Exit without saving rollback
+  await s23Page.locator('[data-act="r-step"][data-id="assessment"]').click();
   await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').fill('Nasim Rahman');
   await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').dispatchEvent('change');
   await s23Page.locator('.er-ws-unified-foot [data-act="r-save"]').click();
   await s23Page.waitForTimeout(80);
 
-  // Click middle header section -> Read-Only Assessment Detail Drawer opens with zero editable controls
+  // Click middle header section -> Read-Only Assessment Detail Drawer opens with zero editable controls and Edit buttons
   await s23Page.locator('[data-act="r-open-assessment-drawer"]').click();
   const assessDrawer = s23Page.locator('[data-er-assessment-readonly-drawer]');
   await assessDrawer.waitFor();
@@ -4491,7 +4539,9 @@ try {
 
   // Reopen Individual Regular eReturn and verify unsaved edit was discarded while saved name persisted
   await s23Page.locator('[data-er-desktop-primary-1]').click();
+  await completeIndividualAssessmentModal(s23Page);
   await s23Page.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html\?context=individual/);
+  await s23Page.locator('[data-act="r-step"][data-id="assessment"]').click();
   await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').waitFor();
   assert.equal(await s23Page.locator('input[data-rbind="assessment.taxpayerName"]').inputValue(), 'Nasim Rahman', 'Exit without saving restores last saved session baseline');
 

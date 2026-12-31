@@ -31,7 +31,7 @@ export class TaxAssessmentReviewComponent {
     return formatReadableDate(iso);
   }
 
-  protected presetLabel(preset: 'july-june' | 'jan-dec' | 'custom'): string {
+  protected presetLabel(preset: 'july-june' | 'jan-dec' | 'custom' | ''): string {
     return getPeriodPresetLabel(preset);
   }
 }
