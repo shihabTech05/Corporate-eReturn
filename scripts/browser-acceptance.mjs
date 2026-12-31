@@ -3661,10 +3661,11 @@ try {
   await simPage.locator('[data-ext-source-summary]').waitFor();
   assert.match(await simPage.locator('[data-ext-source-summary]').innerText(), /Saved documents:\s*1.*2,500/, 'source-tax summary shows count 1 and total 2,500');
 
-  // Set explicit tax due 10,000 -> net payable 7,500 after 2,500 source tax
+  // Synthetic components: regular 8,800 + SRO 1,200 = gross 10,000; less 2,500 TDS = 7,500.
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('10000');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('8800');
+  assert.equal(await simPage.locator('[data-rbind="payment.taxSro"]').inputValue(), '1200');
+  assert.equal(await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').inputValue(), '10000');
 
   // Verify Ledger displays Section 86 claim strictly read-only
   await simPage.locator('[data-act="r-step"][data-id="ledger"]').click();
@@ -3709,8 +3710,7 @@ try {
 
   // Gap D: Editing the working regular draft AFTER local submission MUST NOT downgrade or alter the submitted original
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('15000');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('13800');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Submitted locally \(simulated\)/, 'Gap D: editing working draft never downgrades submitted original');
   await simPage.locator('[data-er-sim-original-immutable-note]').waitFor();
@@ -3719,21 +3719,20 @@ try {
   assert.equal(savedRecAfterEdit?.submissionStatus, 'submitted', 'Gap D: persisted submissionStatus stays submitted');
   assert.equal(savedRecAfterEdit?.submissionRef, savedRec?.submissionRef, 'Gap D: persisted submissionRef unchanged');
   assert.equal(savedRecAfterEdit?.settledAmount, 7500, 'Gap D: persisted settledAmount stays 7,500');
-  assert.equal(savedRecAfterEdit?.immutableOriginalSnapshot?.payment?.grossTaxBeforeRebate, 10000, 'Gap D: immutableOriginalSnapshot preserves original 10,000 grossTaxBeforeRebate');
+  assert.equal(savedRecAfterEdit?.immutableOriginalSnapshot?.payment?.taxRegular, 8800, 'Gap D: immutable snapshot preserves the original regular tax');
+  assert.equal(savedRecAfterEdit?.immutableOriginalSnapshot?.payment?.taxSro, 1200, 'Gap D: immutable snapshot preserves the original SRO tax');
 
   // Stale-payment invalidation check on a separate throwaway draft
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-stale-03#/regular');
   await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Stale Test');
   await simPage.locator('[data-rbind="assessment.tin"]').fill('555566667777');
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('2000');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('2000');
   await simPage.locator('[data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-act="r-sim-pay-success"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Paid locally/);
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('3000');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('3000');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Draft \(not paid\)/, 'changing net payable invalidates stale simulated payment');
 
@@ -3825,8 +3824,8 @@ try {
   await simPage.getByRole('button', { name: /Edit full revision copy/i }).click();
   await simPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('7500');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('6300');
+  assert.equal(await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').inputValue(), '7500');
   await simPage.locator('[data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-er-sim-rev-copy-panel]').waitFor();
   assert.equal(await simPage.locator('[data-act="r-sim-pay-success"]').count(), 0, 'rvr-* linked copy never renders individual-regular settlement button');
@@ -3843,13 +3842,13 @@ try {
   assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /0/, 'Lower derived revised liability shows 0 additional payable');
   assert.match(await simPage.locator('[data-er-rev-lower-note]').innerText(), /No refund or credit/i, 'Lower derived revised liability never fabricates refund or credit');
 
-  // Now amend linked rvr-* copy using Rev10 taxRegular (11500 - 2500 TDS = 9000 net payable -> 1,500 additional payable; tests taxRegular precedence over grossTaxBeforeRebate!)
+  // Amend the linked copy: regular 10,300 + SRO 1,200 - TDS 2,500 = 9,000 net; 1,500 additional.
   await simPage.getByRole('button', { name: /Edit Draft/i }).click();
   await simPage.locator('#ind-rev-reason').waitFor();
   await simPage.getByRole('button', { name: /Edit full revision copy/i }).click();
   await simPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('11500');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('10300');
   await simPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
@@ -3899,8 +3898,7 @@ try {
   await simPage.locator('input[data-rbind="entries.employment.0.nonCashVehicle"]').check();
   await simPage.locator('[data-er-vehicle-unknown-notice]').waitFor();
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('0');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-er-sim-unknown-warning]').waitFor();
   assert.equal(await simPage.locator('[data-act="r-sim-pay-zero"]').isDisabled(), true, 'unknown vehicle facility valuation disables Record Zero-Due');
@@ -4007,8 +4005,7 @@ try {
   await simPage.locator('[data-ext-source-summary]').waitFor();
   assert.match(await simPage.locator('[data-ext-source-summary]').innerText(), /Saved documents:\s*1.*3,500/);
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').fill('0');
-  await simPage.locator('[data-rbind="payment.grossTaxBeforeRebate"]').dispatchEvent('change');
+  await simPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
 
   await simPage.locator('[data-act="r-step"][data-id="assessment"]').click();
   await simPage.locator('input[data-rhead="employment"]').click();
@@ -4264,7 +4261,8 @@ try {
               ],
             },
             payment: {
-              taxRegular: 1200,
+              taxRegular: 0,
+              taxSro: 1200,
             },
           },
           attempts: [],
@@ -4306,8 +4304,8 @@ try {
   await sroPage.locator('[data-rbind="entries.employment.0.exemptIncome"]').dispatchEvent('change');
   await sroPage.locator('[data-rbind="entries.employment.0.applicableTax"]').fill('1700');
   await sroPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
-  await sroPage.locator('[data-rbind="payment.taxRegular"]').fill('1700');
-  await sroPage.locator('[data-rbind="payment.taxRegular"]').dispatchEvent('change');
+  await sroPage.locator('[data-rbind="payment.taxRegular"]').fill('0');
+  await sroPage.locator('[data-rbind="payment.taxSro"]').fill('1700');
   await sroPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
   assert.match(await sroPage.locator('.r-return-grid').innerText(), /Tax-exempt income subtotal[\s\S]*9,000/, 'Rev10 Return View shows 9,000 separate exempt subtotal');
   await sroPage.locator('[data-er-sim-rev-copy-panel] [data-act="ct-return-revision"]').click();
