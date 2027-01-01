@@ -323,7 +323,7 @@ export class CashFlowStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated line items for ${groupTitle} in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated line items for ${groupTitle} for this session; could not save.`,
         );
       }
     }
@@ -379,7 +379,7 @@ export class CashFlowStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated "${targetLabel}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated "${targetLabel}" for this session; could not save.`,
         );
       }
     }
@@ -425,7 +425,7 @@ export class CashFlowStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Unlinked "${unlinkedLabel}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Unlinked "${unlinkedLabel}" for this session; could not save.`,
         );
       }
     }
@@ -475,13 +475,13 @@ export class CashFlowStateService {
       this.toast.show(
         'Cash Flow draft saved',
         'success',
-        `Saved in browser storage at ${formattedTime}.`,
+        `Saved at ${formattedTime}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Could not save Cash Flow to browser storage. Changes remain in memory.',
+        writeRes.error ?? 'Could not save Cash Flow. Changes remain active for this session.',
       );
     }
     return writeRes;

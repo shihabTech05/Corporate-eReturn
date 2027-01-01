@@ -473,7 +473,7 @@ export function resolveSimulatedSignatory(
   if (!match) {
     return {
       found: false,
-      message: `No simulated ${designation} match for "${rawIdentifier.trim()}". Check the identifier and retry, or enter the name manually.`,
+      message: `No ${designation} match found for "${rawIdentifier.trim()}". Check the identifier and retry, or enter the name manually.`,
     };
   }
 
@@ -505,7 +505,7 @@ export function resolveSimulatedSignatory(
     isProvisional: !!match.isProvisional,
     message: match.isProvisional
       ? `Found ${match.name} (provisional CA lookup — TIN vs DVC format pending confirmation).`
-      : `Matched ${match.name} from simulated directory.`,
+      : `Matched ${match.name}.`,
   };
 }
 

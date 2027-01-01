@@ -1,20 +1,28 @@
 <div class="er-workspace er-ic-workspace">
   <!-- Shared Full-Screen Workspace Header -->
   <er-workspace-header
-    [title]="activeBusiness()?.name ?? 'Income Computation Sheet'"
+    [title]="headerTitle()"
     backLabel="Return to Dashboard"
     backAriaLabel="Return to Dashboard"
-    triggerAriaLabel="Manage business details"
-    triggerTitle="Manage business"
+    [triggerAriaLabel]="accountSession.isIndividual() ? 'Income Computation context' : 'Manage business details'"
+    [triggerTitle]="accountSession.isIndividual() ? 'Individual Account' : 'Manage business'"
     closeAriaLabel="Close workspace and return to Dashboard"
     closeTitle="Close workspace"
     [progressPercent]="progressPercent()"
     (backClicked)="returnToDashboard()"
-    (centerClicked)="manageDrawerOpen.set(true)"
+    (centerClicked)="accountSession.isIndividual() ? null : manageDrawerOpen.set(true)"
     (closeClicked)="closeDialogOpen.set(true)"
   >
     <ng-container header-meta>
-      @if (activeBusiness(); as biz) {
+      @if (accountSession.isIndividual()) {
+        <span>Individual Account</span>
+        @if (accountSession.activeIndividualTin(); as tin) {
+          <span aria-hidden="true">·</span>
+          <span class="er-tabular">TIN {{ tin }}</span>
+        }
+        <span aria-hidden="true">·</span>
+        <span>AY {{ shell.selectedAssessmentYear() }}</span>
+      } @else if (activeBusiness(); as biz) {
         <span class="d-none d-md-inline">{{ biz.categories.join(', ') }}</span>
         <span class="d-none d-md-inline" aria-hidden="true">·</span>
         <span>AY {{ shell.selectedAssessmentYear() }}</span>
@@ -27,7 +35,9 @@
   </er-workspace-header>
 
   <div class="er-ic-body">
-    <er-journey-guide [step]="activeSubTab() === 'computation' ? 9 : 10" />
+    @if (!accountSession.isIndividual()) {
+      <er-journey-guide [step]="activeSubTab() === 'computation' ? 9 : 10" />
+    }
     <!-- Shared Segmented Pill Sub-Tab Strip -->
     <div class="d-flex justify-content-center mb-3 er-print-hide er-ic-tabs-wrap">
       <er-tab-nav
@@ -70,6 +80,7 @@
   />
 </div>
 
+@if (!accountSession.isIndividual()) {
 <er-detail-drawer
   [open]="manageDrawerOpen()"
   title="Manage Business"
@@ -96,6 +107,7 @@
     />
   </ng-container>
 </er-detail-drawer>
+}
 
 <er-workspace-close-dialog
   [open]="closeDialogOpen()"

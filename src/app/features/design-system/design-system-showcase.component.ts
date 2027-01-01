@@ -382,7 +382,7 @@ export class DesignSystemShowcaseComponent {
     this.simulateMismatch.update((v) => !v);
     const check = this.balanceCheck();
     this.toast.show(
-      check.isBalanced ? 'Balance Sheet Reconciled' : 'Balance Sheet Mismatch Simulated',
+      check.isBalanced ? 'Balance Sheet Reconciled' : 'Balance Sheet Mismatch Detected',
       check.isBalanced ? 'success' : 'warning',
       check.isBalanced
         ? 'Total Assets now equals Total Equity and Liabilities.'
@@ -405,8 +405,8 @@ export class DesignSystemShowcaseComponent {
   triggerToast(variant: 'success' | 'warning' | 'danger'): void {
     const map = {
       success: {
-        title: 'Draft saved locally',
-        detail: 'Mock UI state updated in memory (no server submission).',
+        title: 'Draft saved',
+        detail: 'Draft changes saved for this session.',
       },
       warning: {
         title: 'Unresolved specification reminder',
@@ -490,7 +490,7 @@ export class DesignSystemShowcaseComponent {
     this.toast.show(
       'Drawer changes applied',
       'success',
-      `Updated prototype view for ${this.drawerTitle()}.`
+      `Updated details for ${this.drawerTitle()}.`
     );
   }
 
@@ -513,7 +513,7 @@ export class DesignSystemShowcaseComponent {
       noteDescription:
         'Property, plant and equipment are stated at cost or revalued amount less accumulated depreciation.',
     });
-    this.toast.show('Showcase reset', 'info', 'All demo controls restored to initial values.');
+    this.toast.show('Showcase reset', 'info', 'All controls restored to initial values.');
   }
 
   onStepPrevious(): void {
@@ -538,9 +538,9 @@ export class DesignSystemShowcaseComponent {
       this.isSavingDraft.set(false);
       this.shell.markDraftSaved();
       this.toast.show(
-        'Draft saved locally',
+        'Draft saved',
         'success',
-        'Prototype draft timestamp updated for this session.'
+        'Draft timestamp updated for this session.'
       );
     }, 450);
   }
@@ -567,7 +567,7 @@ export class DesignSystemShowcaseComponent {
     this.progressModalStatus.set(
       `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     );
-    this.toast.show('Modal draft saved', 'success', 'Progress modal demo draft saved.');
+    this.toast.show('Modal draft saved', 'success', 'Progress modal draft saved.');
   }
 
   onProgressModalNext(): void {

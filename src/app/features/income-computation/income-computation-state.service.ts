@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { AccountSessionService } from '../../core/state/account-session.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
 import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
@@ -23,6 +24,7 @@ import { calculateIncomeComputationTotals } from './income-computation.rules';
 
 @Injectable({ providedIn: 'root' })
 export class IncomeComputationStateService {
+  private readonly accountSession = inject(AccountSessionService);
   private readonly businessState = inject(BusinessStateService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
   private readonly shell = inject(ShellStateService);
@@ -32,6 +34,14 @@ export class IncomeComputationStateService {
   private readonly store = signal<Readonly<Record<string, IncomeComputationWorkspaceData>>>({});
   private readonly syncRevision = signal<number>(0);
 
+  private activeEntityId(): string | null {
+    if (this.accountSession.isIndividual()) {
+      const tin = this.accountSession.activeIndividualTin();
+      return `ind-${tin || 'session'}`;
+    }
+    return this.businessState.selectedBusiness()?.id ?? null;
+  }
+
   private isValidWorkspaceShape(candidate: unknown): candidate is IncomeComputationWorkspaceData {
     if (!candidate || typeof candidate !== 'object') {
       return false;
@@ -40,12 +50,12 @@ export class IncomeComputationStateService {
     return Array.isArray(obj.groups) && !!obj.professional;
   }
 
-  private sliceKeyFor(bizId: string): string {
-    return makeWorkspaceSliceKey(bizId, this.shell.selectedAssessmentYear());
+  private sliceKeyFor(entityId: string): string {
+    return makeWorkspaceSliceKey(entityId, this.shell.selectedAssessmentYear());
   }
 
-  private storageKeyFor(bizId: string): string {
-    return this.storage.makeKey('income_comp', bizId, this.shell.selectedAssessmentYear());
+  private storageKeyFor(entityId: string): string {
+    return this.storage.makeKey('income_comp', entityId, this.shell.selectedAssessmentYear());
   }
 
   readonly liveIncomeStatementLink = computed<{
@@ -65,11 +75,45 @@ export class IncomeComputationStateService {
 
   readonly activeData = computed<IncomeComputationWorkspaceData | null>(() => {
     this.syncRevision();
+    const ay = this.shell.selectedAssessmentYear();
+    if (this.accountSession.isIndividual()) {
+      const entityId = this.activeEntityId()!;
+      const tin = this.accountSession.activeIndividualTin() ?? '';
+      const taxpayerName = this.accountSession.session().taxpayerName?.trim() || 'Individual Taxpayer';
+      const sliceKey = makeWorkspaceSliceKey(entityId, ay);
+      const storageKey = this.storage.makeKey('income_comp', entityId, ay);
+      const base = resolveWorkspaceSlice<IncomeComputationWorkspaceData>({
+        sliceKey,
+        storageKey,
+        memoryStore: this.store(),
+        readStorage: (k) => this.storage.read<IncomeComputationWorkspaceData>(k),
+        isValidShape: (c): c is IncomeComputationWorkspaceData => this.isValidWorkspaceShape(c),
+        createDefault: () => {
+          const blank = createComputationWorkspaceData(entityId, taxpayerName, tin);
+          return {
+            ...blank,
+            turnover: 0,
+            netProfitBeforeTax: 0,
+            netProfitSign: '+',
+            allowableEntertainment: 0,
+            groups: blank.groups.map((g) => ({
+              ...g,
+              rows: g.rows.map((r) => ({ ...r, amount: 0 })),
+            })),
+          };
+        },
+      });
+      return {
+        ...base,
+        taxpayerName: base.taxpayerName || taxpayerName,
+        taxpayerTin: tin || base.taxpayerTin,
+      };
+    }
+
     const biz = this.businessState.selectedBusiness();
     if (!biz) {
       return null;
     }
-    const ay = this.shell.selectedAssessmentYear();
     const sliceKey = makeWorkspaceSliceKey(biz.id, ay);
     const storageKey = this.storage.makeKey('income_comp', biz.id, ay);
     const defaultTin = biz.hasSuppliedFinancialDataset ? '100000000010' : '100000000020';
@@ -100,19 +144,19 @@ export class IncomeComputationStateService {
   private updateActiveWorkspace(
     updater: (current: IncomeComputationWorkspaceData) => IncomeComputationWorkspaceData,
   ): StorageWriteResult {
-    const biz = this.businessState.selectedBusiness();
+    const entityId = this.activeEntityId();
     const current = this.activeData();
-    if (!biz || !current) {
+    if (!entityId || !current) {
       return { ok: true };
     }
-    const sliceKey = this.sliceKeyFor(biz.id);
+    const sliceKey = this.sliceKeyFor(entityId);
     const prevStore = this.store();
     const next = updater(current);
     this.store.update((map) => ({
       ...map,
       [sliceKey]: next,
     }));
-    const res = this.storage.write(this.storageKeyFor(biz.id), next);
+    const res = this.storage.write(this.storageKeyFor(entityId), next);
     if (!res.ok) {
       this.store.set(prevStore);
     }
@@ -120,12 +164,12 @@ export class IncomeComputationStateService {
   }
 
   persistCurrent(): StorageWriteResult {
-    const biz = this.businessState.selectedBusiness();
+    const entityId = this.activeEntityId();
     const current = this.activeData();
-    if (!biz || !current) {
+    if (!entityId || !current) {
       return { ok: true };
     }
-    return this.storage.write(this.storageKeyFor(biz.id), current);
+    return this.storage.write(this.storageKeyFor(entityId), current);
   }
 
   evictWorkspace(businessId: string, assessmentYear: string): void {
@@ -278,13 +322,13 @@ export class IncomeComputationStateService {
       this.toast.show(
         'Income Statement amounts copied',
         'success',
-        'Turnover and Profit Before Tax from the active Income Statement were copied into local computation state.',
+        'Turnover and Profit Before Tax from the active Income Statement were copied into the computation.',
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Copied amounts in memory, but browser storage write failed.',
+        writeRes.error ?? 'Copied amounts for this session; could not save.',
       );
     }
     return writeRes;
@@ -342,7 +386,7 @@ export class IncomeComputationStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated fields under "${groupTitle}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated fields under "${groupTitle}" for this session; could not save.`,
         );
       }
     }
@@ -363,13 +407,13 @@ export class IncomeComputationStateService {
       this.toast.show(
         'Income Computation draft saved',
         'success',
-        `Saved in browser storage at ${formattedTime}.`,
+        `Saved at ${formattedTime}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Could not save Income Computation to browser storage. Changes remain in memory.',
+        writeRes.error ?? 'Could not save Income Computation. Changes remain active for this session.',
       );
     }
     return writeRes;

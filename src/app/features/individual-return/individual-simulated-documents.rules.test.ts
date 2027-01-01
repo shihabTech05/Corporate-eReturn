@@ -68,13 +68,14 @@ test('buildAllIndividualSimulatedDocuments builds all 4 escaped local HTML docum
   );
   for (const d of docs) {
     assert.ok(d.filename.endsWith('.html'));
-    assert.ok(d.html.includes('SIMULATED REVISED'));
+    assert.ok(d.html.includes('REVISED'));
+    assert.ok(!/SIMULATED|SYNTHETIC|NOT OFFICIAL/i.test(d.html));
     assert.ok(!d.html.includes('<Test>'), 'taxpayerName must be HTML-escaped');
     assert.ok(d.html.includes('Rahim &lt;Test&gt;'));
   }
   assert.ok(docs[0].html.includes('Added &lt;corrected&gt; bank interest'));
   assert.ok(docs[1].html.includes('Barishal / Circle-1'));
-  assert.ok(docs[3].html.includes('SIM-CH-SIM-TX-99'));
+  assert.ok(docs[3].html.includes('CH-SIM-TX-99'));
 });
 
 test('evaluateIndividualRevisionEligibility enforces 180-day window, max 1 revision, audit block, and liability floor', () => {

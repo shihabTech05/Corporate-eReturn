@@ -10,28 +10,78 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     id: 'home',
     label: 'Home',
     icon: 'bi-house-door',
+    route: '/home',
   },
   {
     id: 'businesses',
     label: 'Businesses',
     icon: 'bi-building',
+    route: '/businesses',
   },
   {
     id: 'tax-record',
     label: 'Tax Record',
     icon: 'bi-folder2-open',
+    route: '/tax-record',
+    children: [
+      {
+        id: 'tax-record-return',
+        label: 'Return',
+        icon: 'bi-file-earmark-check',
+        route: '/tax-record/return',
+      },
+    ],
   },
   {
     id: 'income-computation',
     label: 'Income Computation Sheet',
     icon: 'bi-calculator',
+    route: '/income-computation',
   },
   {
     id: 'notifications',
     label: 'Notifications',
     icon: 'bi-bell',
+    route: '/notifications',
   },
 ];
+
+export function buildIndividualPortalNavItems(): readonly SidebarNavItem[] {
+  return [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: 'bi-house-door',
+      route: '/home',
+    },
+    {
+      id: 'tax-record',
+      label: 'Tax Record',
+      icon: 'bi-folder2-open',
+      children: [
+        {
+          id: 'tax-record-return',
+          label: 'Return',
+          icon: 'bi-file-earmark-check',
+          route: '/tax-record/return',
+        },
+      ],
+    },
+    {
+      id: 'income-computation',
+      label: 'Income Computation Sheet',
+      icon: 'bi-calculator',
+      route: '/income-computation',
+    },
+    {
+      id: 'payment-transaction-history',
+      label: 'Payment & Transaction History',
+      shortLabel: 'Ledger',
+      icon: 'bi-receipt',
+      route: '/payment-transaction-history',
+    },
+  ];
+}
 
 export const BATCH0_WORKSPACE_TABS: readonly WorkspaceTabItem[] = [
   {

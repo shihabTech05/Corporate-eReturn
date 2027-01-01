@@ -106,7 +106,7 @@ export function evaluateRevisionRouteAccess(
     if (!orig) {
       return {
         allowed: false,
-        reason: 'Requested original return key is not a locally submitted immutable original.',
+        reason: 'Requested original return key is not a submitted original return.',
       };
     }
     if (normalizeTinDigits(orig.entityId) !== activeTin) {

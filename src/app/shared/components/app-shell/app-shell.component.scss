@@ -131,6 +131,13 @@
 
   .bi {
     font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  &.er-my-return-btn--direct {
+    justify-content: flex-start;
+    padding: 0.5rem 16px;
+    white-space: nowrap;
   }
 }
 
@@ -253,6 +260,18 @@
       border-radius: 0 3px 3px 0;
       background-color: var(--er-primary);
     }
+  }
+}
+
+.er-v13-subnav-item:disabled,
+.er-v13-subnav-item.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: auto;
+
+  &:hover {
+    background-color: transparent;
+    color: var(--er-ink-muted);
   }
 }
 

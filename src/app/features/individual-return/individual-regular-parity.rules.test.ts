@@ -814,7 +814,7 @@ test('Defect 2: failed storage writes roll back local confirmation, prior import
   rt.run(`regularClick('r-confirm-local');`);
   assert.equal(rt.run<boolean>(`Boolean(regularState.localConfirmed)`), false);
   assert.equal(rt.run<string>(`regularState.updatedAt`), prevUpdatedAt);
-  assert.match(rt.run<string>(`ui.rConfirmError`), /quota/i);
+  assert.match(rt.run<string>(`ui.rConfirmError`), /storage space is full/i);
   assert.equal(rt.mem.get('corporate-ereturn-regular-v2'), baselineRaw);
 
   // 3. Quota error -> prior-year import rolls back in-memory assets and previousNetWealth
@@ -831,7 +831,7 @@ test('Defect 2: failed storage writes roll back local confirmation, prior import
   `);
   assert.equal(rt.run<number>(`regularState.assets.cash[0].cashInHand`), 12345);
   assert.equal(rt.run<number>(`regularState.previousNetWealth`), 12345);
-  assert.match(rt.run<string>(`ui.rActionError`), /quota/i);
+  assert.match(rt.run<string>(`ui.rActionError`), /storage space is full/i);
 
   // 4. Quota error -> addRegularAsset and payment selection roll back cleanly
   rt.run(`
@@ -1380,7 +1380,8 @@ test('Gap D: Rev10 never downgrades or overwrites a locally submitted original w
   assert.equal(after.settledAmount, 5000);
   assert.equal(after.snapGross, 5000);
   const panel = rt.run<string>(`rSimPanelHtml(rValidateAllStages(), rPaymentTotals())`);
-  assert.equal(panel.includes('Submitted locally (simulated)'), true);
+  assert.equal(panel.includes('>Submitted<'), true);
+  assert.equal(panel.includes('Simulated'), false);
   assert.equal(panel.includes('data-er-sim-original-immutable-note'), true);
   assert.equal(panel.includes('data-er-sim-open-revision'), true);
 });

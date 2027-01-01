@@ -32,7 +32,7 @@ export const ACI_SUPPLIED_AUDITOR_REPORT: AuditorReportRecord = {
   businessId: 'aci-plc',
   hasReport: true,
   isDraft: false,
-  updatedAtLabel: 'Illustrative sample report',
+  updatedAtLabel: 'Reference report',
   formatting: { ...DEFAULT_REPORT_FORMATTING },
   sections: {
     opinionIntro:
@@ -135,7 +135,7 @@ export const PADMA_AUDITOR_REPORT: AuditorReportRecord = {
   businessId: 'biz-padma',
   hasReport: true,
   isDraft: true,
-  updatedAtLabel: 'Illustrative seed draft',
+  updatedAtLabel: 'Initial draft',
   formatting: { ...DEFAULT_REPORT_FORMATTING },
   sections: {
     opinionIntro:

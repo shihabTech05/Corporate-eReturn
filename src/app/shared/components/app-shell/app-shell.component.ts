@@ -51,7 +51,7 @@ export class AppShellComponent {
   @Output() returnChoiceSelected = new EventEmitter<ReturnMenuChoice>();
   @Output() assessmentYearChanged = new EventEmitter<string>();
 
-  protected expandedGroupIds = new Set<string>([]);
+  protected expandedGroupIds = new Set<string>(['tax-record']);
   protected readonly desktopMenuOpen = signal<boolean>(false);
   protected readonly mobileMenuOpen = signal<boolean>(false);
   protected readonly logoutDialogOpen = signal<boolean>(false);
@@ -191,6 +191,9 @@ export class AppShellComponent {
   }
 
   isGroupExpanded(id: string): boolean {
+    if (id === 'tax-record' && this.shell.activeSidebarId() === 'tax-record-return') {
+      return true;
+    }
     return this.expandedGroupIds.has(id);
   }
 
@@ -200,6 +203,11 @@ export class AppShellComponent {
         this.expandedGroupIds.delete(item.id);
       } else {
         this.expandedGroupIds.add(item.id);
+      }
+      if (item.route) {
+        this.desktopMenuOpen.set(false);
+        this.mobileMenuOpen.set(false);
+        this.navItemSelected.emit(item);
       }
       return;
     }
@@ -214,7 +222,7 @@ export class AppShellComponent {
     this.navItemSelected.emit(item);
   }
 
-  onDockNav(target: 'home' | 'tax-record' | 'report'): void {
+  onDockNav(target: 'home' | 'tax-record' | 'report' | 'transactions'): void {
     this.mobileMenuOpen.set(false);
     if (target === 'report') {
       this.shell.setActiveSidebar('audited-accounts');
@@ -223,8 +231,18 @@ export class AppShellComponent {
       });
       return;
     }
+    if (target === 'transactions') {
+      this.shell.setActiveSidebar('payment-transaction-history');
+      void this.router.navigate(['/payment-transaction-history']);
+      return;
+    }
+    if (target === 'tax-record') {
+      this.shell.setActiveSidebar('tax-record-return');
+      void this.router.navigate(['/tax-record/return']);
+      return;
+    }
     this.shell.setActiveSidebar(target);
-    void this.router.navigate([target === 'home' ? '/home' : `/${target}`]);
+    void this.router.navigate(['/home']);
   }
 
   onYearChange(event: Event): void {

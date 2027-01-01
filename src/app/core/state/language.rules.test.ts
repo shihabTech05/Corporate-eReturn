@@ -33,6 +33,20 @@ describe('language.rules', () => {
   it('translates nav items and falls back cleanly for unknown ids', () => {
     assert.equal(translate('en', 'utility.logout'), 'Logout');
     assert.equal(translate('bn', 'utility.logout'), 'লগআউট');
+    assert.equal(translate('en', 'shell.submission'), 'Submission');
+    assert.equal(translate('bn', 'shell.submission'), 'দাখিল');
+    assert.equal(translate('en', 'shell.transactionsShort'), 'Ledger');
+    assert.equal(translate('bn', 'shell.transactionsShort'), 'লেজার');
+    assert.equal(translateNavItem('en', 'tax-record-return', 'Return'), 'Return');
+    assert.equal(translateNavItem('bn', 'tax-record-return', 'Return'), 'রিটার্ন');
+    assert.equal(
+      translateNavItem('en', 'payment-transaction-history', 'Fallback'),
+      'Payment & Transaction History',
+    );
+    assert.equal(
+      translateNavItem('bn', 'payment-transaction-history', 'Fallback'),
+      'পেমেন্ট ও লেনদেন ইতিহাস',
+    );
     assert.equal(translateNavItem('bn', 'notifications', 'Notifications'), 'নোটিফিকেশন');
     assert.equal(translateNavItem('bn', 'unknown-item', 'Fallback'), 'Fallback');
   });

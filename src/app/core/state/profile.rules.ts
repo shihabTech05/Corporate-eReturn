@@ -26,12 +26,12 @@ export function defaultTaxpayerProfile(): TaxpayerProfile {
   return {
     displayName: 'Nasim Rahman',
     designation: 'Chief Financial Officer',
-    email: 'nasim@padmatextiles.example',
+    email: 'nasim@padmatextiles.com.bd',
     mobile: '01711223344',
     eTin: '482910374652',
     circle: 'Circle-04 (Companies)',
     zone: 'Tax Zone-01, Dhaka',
-    updatedAtLabel: 'Initial sample profile',
+    updatedAtLabel: 'Default profile',
   };
 }
 

@@ -41,6 +41,8 @@ test('Pages fallback leaves missing assets and unknown routes alone', () => {
 test('entry restores allowed routes and rejects external destinations', () => {
   for (const [target, expected] of [
     ['/audited-accounts?tab=notes#section', '/Corporate-eReturn/audited-accounts?tab=notes#section'],
+    ['/tax-record/return', '/Corporate-eReturn/tax-record/return'],
+    ['/payment-transaction-history', '/Corporate-eReturn/payment-transaction-history'],
     ['/notifications', '/Corporate-eReturn/notifications'],
     ['/profile', '/Corporate-eReturn/profile'],
     ['//example.org', ''],

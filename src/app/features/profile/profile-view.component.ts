@@ -265,11 +265,6 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
               <span class="er-pref-label">{{ i18n.t('profile.ayLabel') }}</span>
               <span class="er-pref-value">AY {{ shell.selectedAssessmentYear() }}</span>
             </div>
-
-            <div class="er-local-note">
-              <i class="bi bi-shield-check" aria-hidden="true"></i>
-              <span>{{ i18n.t('profile.localNotice') }}</span>
-            </div>
           </section>
 
           <section class="er-profile-card">
@@ -309,7 +304,7 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       .er-page-shell {
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 14px;
         width: 100%;
       }
 
@@ -317,19 +312,19 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       .er-profile-card {
         background: var(--er-bg-surface);
         border: 1px solid var(--er-border);
-        border-radius: var(--er-radius-lg);
-        padding: 22px 24px;
+        border-radius: 16px;
+        padding: 18px 20px;
         box-shadow: var(--er-shadow-xs);
       }
 
       .er-profile-avatar {
-        width: 56px;
-        height: 56px;
-        border-radius: 16px;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
         background: var(--er-primary-soft);
         border: 1px solid var(--er-info-border);
         color: var(--er-primary);
-        font-size: var(--er-fs-lg);
+        font-size: 1.15rem;
         font-weight: var(--er-fw-semibold);
         display: inline-flex;
         align-items: center;

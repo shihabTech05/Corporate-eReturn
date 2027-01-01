@@ -156,7 +156,7 @@ describe('recent-drafts.rules (Section 7D scoped storage, enumeration & atomic r
     assert.equal(snapshot.drafts[1].statusLabel, 'Draft');
 
     assert.equal(snapshot.drafts[2].id, 'ind::individual|2026-2027');
-    assert.equal(snapshot.drafts[2].statusLabel, 'Local review confirmed');
+    assert.equal(snapshot.drafts[2].statusLabel, 'Review confirmed');
     assert.equal(snapshot.drafts[2].isConfirmed, true);
   });
 

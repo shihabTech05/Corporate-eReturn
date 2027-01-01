@@ -71,12 +71,11 @@ function wrapPrintableDocument(title: string, badge: string, bodyHtml: string): 
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
   .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; margin-bottom: 4px; }
   h1 { font-size: 20px; margin: 0; color: #0f172a; }
-  .sim-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; white-space: nowrap; }
+  .doc-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #e8f1f8; color: #085587; border: 1px solid #bfdbfe; white-space: nowrap; }
   table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
   th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
   th { background: #f8fafc; font-weight: 600; color: #334155; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .note { margin-top: 18px; padding: 10px 12px; border-radius: 6px; background: #f1f5f9; color: #334155; font-size: 12px; }
   @media print { body { margin: 0; } .doc { border: none; padding: 0; } }
 </style>
 </head>
@@ -84,15 +83,12 @@ function wrapPrintableDocument(title: string, badge: string, bodyHtml: string): 
   <div class="doc">
     <div class="head">
       <div>
-        <div class="kicker">Sample Document · Not Official NBR Filing</div>
+        <div class="kicker">eReturn Document</div>
         <h1>${escapeHtml(title)}</h1>
       </div>
-      <div class="sim-badge">${escapeHtml(badge)}</div>
+      <div class="doc-badge">${escapeHtml(badge)}</div>
     </div>
     ${bodyHtml}
-    <div class="note">
-      Generated from simulated return data on this device. It is not an official NBR acknowledgement, certificate, or Treasury challan.
-    </div>
   </div>
 </body>
 </html>`;
@@ -147,14 +143,14 @@ export function buildSimulatedDocumentSourceFromSettlement(
     totalPayable,
     totalCredits,
     settledAmount: Math.max(0, record.settledAmount),
-    paymentMethod: record.method || 'simulated',
+    paymentMethod: record.method || 'Online payment',
     transactionId: record.transactionId || '',
-    challanRef: record.transactionId ? `SIM-CH-${record.transactionId}` : `SIM-CH-${record.returnId}`,
+    challanRef: record.transactionId ? `CH-${record.transactionId}` : `CH-${record.returnId}`,
     isRevision: options?.isRevision ?? record.context === 'individual-revised',
     originalRef: options?.originalRef,
     revisionReason: options?.revisionReason,
-    zone: String(assessment['zone'] ?? 'Taxes Zone (Local)'),
-    circle: String(assessment['circle'] ?? 'Circle (Local)'),
+    zone: String(assessment['zone'] ?? 'Taxes Zone'),
+    circle: String(assessment['circle'] ?? 'Circle'),
   };
 }
 
@@ -164,7 +160,7 @@ export function buildAllIndividualSimulatedDocuments(
   const aySlug = slugPart(source.assessmentYear);
   const tinSlug = slugPart(source.taxpayerTin);
   const prefix = source.isRevision ? 'revised' : 'individual';
-  const badge = source.isRevision ? 'SIMULATED REVISED' : 'SIMULATED LOCAL';
+  const badge = source.isRevision ? 'REVISED' : 'SUBMITTED';
   const returnHeading = source.isRevision
     ? `Individual Revised Income Tax Return — AY ${source.assessmentYear}`
     : `Individual Income Tax Return — AY ${source.assessmentYear}`;
@@ -186,7 +182,7 @@ export function buildAllIndividualSimulatedDocuments(
         <tr><th>Taxpayer Name</th><td>${escapeHtml(source.taxpayerName)}</td></tr>
         <tr><th>TIN (12-digit)</th><td>${escapeHtml(source.taxpayerTin)}</td></tr>
         <tr><th>Assessment Year</th><td>${escapeHtml(source.assessmentYear)}</td></tr>
-        <tr><th>Local Reference No.</th><td>${escapeHtml(source.referenceNo)}</td></tr>
+        <tr><th>Reference No.</th><td>${escapeHtml(source.referenceNo)}</td></tr>
         <tr><th>Submission Date</th><td>${escapeHtml(source.submittedDateIso)}</td></tr>
         ${revisionMetaRow}
       </table>
@@ -212,16 +208,16 @@ export function buildAllIndividualSimulatedDocuments(
     html: wrapPrintableDocument(
       `Acknowledgement Receipt — AY ${source.assessmentYear}`,
       badge,
-      `<p>This certifies that a <strong>simulated local</strong> ${source.isRevision ? 'revised ' : ''}return has been recorded in browser storage with the following details:</p>
+      `<p>This certifies that ${source.isRevision ? 'a revised' : 'an'} income tax return has been submitted with the following details:</p>
       <table>
         <tr><th>Acknowledgement / Ref No.</th><td>${escapeHtml(source.referenceNo)}</td></tr>
         <tr><th>Name of Taxpayer</th><td>${escapeHtml(source.taxpayerName)}</td></tr>
         <tr><th>TIN</th><td>${escapeHtml(source.taxpayerTin)}</td></tr>
         <tr><th>Assessment Year</th><td>${escapeHtml(source.assessmentYear)}</td></tr>
-        <tr><th>Date of Local Submission</th><td>${escapeHtml(source.submittedDateIso)}</td></tr>
+        <tr><th>Date of Submission</th><td>${escapeHtml(source.submittedDateIso)}</td></tr>
         <tr><th>Zone / Circle</th><td>${escapeHtml(source.zone || '—')} / ${escapeHtml(source.circle || '—')}</td></tr>
         <tr><th>Total Income Shown</th><td>${fmtBdt(source.totalIncome)}</td></tr>
-        <tr><th>Tax Paid / Settled (Simulated)</th><td>${fmtBdt(source.settledAmount)}</td></tr>
+        <tr><th>Tax Paid / Settled</th><td>${fmtBdt(source.settledAmount)}</td></tr>
         ${revisionMetaRow}
       </table>`,
     ),
@@ -233,14 +229,14 @@ export function buildAllIndividualSimulatedDocuments(
     labelBn: 'আয়কর সনদপত্র',
     filename: `${prefix}-tax-certificate-${aySlug}-${tinSlug}.html`,
     html: wrapPrintableDocument(
-      `Income Tax Certificate (Simulated) — AY ${source.assessmentYear}`,
+      `Income Tax Certificate — AY ${source.assessmentYear}`,
       badge,
-      `<p>This simulated certificate confirms that <strong>${escapeHtml(source.taxpayerName)}</strong> (TIN: <strong>${escapeHtml(source.taxpayerTin)}</strong>) has recorded a local ${source.isRevision ? 'revised ' : ''}income tax return snapshot for Assessment Year <strong>${escapeHtml(source.assessmentYear)}</strong> under Reference <strong>${escapeHtml(source.referenceNo)}</strong> dated <strong>${escapeHtml(source.submittedDateIso)}</strong>.</p>
+      `<p>This certificate confirms that <strong>${escapeHtml(source.taxpayerName)}</strong> (TIN: <strong>${escapeHtml(source.taxpayerTin)}</strong>) has submitted ${source.isRevision ? 'a revised' : 'an'} income tax return for Assessment Year <strong>${escapeHtml(source.assessmentYear)}</strong> under Reference <strong>${escapeHtml(source.referenceNo)}</strong> dated <strong>${escapeHtml(source.submittedDateIso)}</strong>.</p>
       <table>
         <tr><th>Assessment Year</th><td>${escapeHtml(source.assessmentYear)}</td></tr>
         <tr><th>Declared Total Income</th><td class="num">${fmtBdt(source.totalIncome)}</td></tr>
         <tr><th>Total Tax Payable</th><td class="num">${fmtBdt(source.totalPayable)}</td></tr>
-        <tr><th>Tax Settled (Simulated)</th><td class="num">${fmtBdt(source.settledAmount)}</td></tr>
+        <tr><th>Tax Settled</th><td class="num">${fmtBdt(source.settledAmount)}</td></tr>
       </table>`,
     ),
   };
@@ -251,15 +247,15 @@ export function buildAllIndividualSimulatedDocuments(
     labelBn: 'পেমেন্ট চালান',
     filename: `${prefix}-payment-challan-${aySlug}-${tinSlug}.html`,
     html: wrapPrintableDocument(
-      `Treasury Challan (Simulated Preview) — AY ${source.assessmentYear}`,
+      `Treasury Challan — AY ${source.assessmentYear}`,
       badge,
       `<table>
-        <tr><th>Simulated Challan Ref</th><td>${escapeHtml(source.challanRef || source.referenceNo)}</td></tr>
+        <tr><th>Challan Ref</th><td>${escapeHtml(source.challanRef || source.referenceNo)}</td></tr>
         <tr><th>Transaction ID</th><td>${escapeHtml(source.transactionId || 'NO-PAYMENT-DUE')}</td></tr>
         <tr><th>Depositor / Taxpayer</th><td>${escapeHtml(source.taxpayerName)}</td></tr>
         <tr><th>TIN</th><td>${escapeHtml(source.taxpayerTin)}</td></tr>
         <tr><th>Assessment Year</th><td>${escapeHtml(source.assessmentYear)}</td></tr>
-        <tr><th>Payment Method</th><td>${escapeHtml(source.paymentMethod || 'simulated')}</td></tr>
+        <tr><th>Payment Method</th><td>${escapeHtml(source.paymentMethod || 'Online payment')}</td></tr>
         <tr><th>Payment Date</th><td>${escapeHtml(source.submittedDateIso)}</td></tr>
         <tr><th>Amount Paid (BDT)</th><td class="num">${fmtBdt(source.settledAmount)}</td></tr>
       </table>`,

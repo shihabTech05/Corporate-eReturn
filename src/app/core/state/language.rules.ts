@@ -4,7 +4,10 @@ export const UI_TRANSLATIONS = {
   en: {
     // Shell & navigation
     'shell.skipToMain': 'Skip to main content',
-    'shell.myTaxReturn': 'My Tax Return',
+    'shell.myTaxReturn': 'Submission',
+    'shell.submission': 'Submission',
+    'shell.startRegularReturn': 'Start Regular Return',
+    'shell.submitRevisedReturn': 'Submit Revised Return',
     'shell.regularReturn': 'Regular eReturn',
     'shell.regularReturnSub': 'Assessment details & return setup',
     'shell.regularReturnSubShort': 'Assessment details',
@@ -17,14 +20,18 @@ export const UI_TRANSLATIONS = {
     'shell.returnShort': 'Return',
     'shell.recordsShort': 'Records',
     'shell.reportShort': 'Report',
+    'shell.transactionsShort': 'Ledger',
 
     // Nav items
     'nav.home': 'Home',
     'nav.businesses': 'Businesses',
     'nav.submission': 'Submission',
+    'nav.submission-regular': 'Regular e-Return',
     'nav.revised-return': 'Revised Return U/S-180(2)',
     'nav.tax-record': 'Tax Record',
+    'nav.tax-record-return': 'Return',
     'nav.income-computation': 'Income Computation Sheet',
+    'nav.payment-transaction-history': 'Payment & Transaction History',
     'nav.notifications': 'Notifications',
 
     // Utility card
@@ -36,7 +43,7 @@ export const UI_TRANSLATIONS = {
     // Logout dialog
     'logout.title': 'Sign out of Corporate eReturn?',
     'logout.message':
-      'You will return to the Taxpayer Services entry page. Your saved local drafts and preferences stay safely in this browser.',
+      'You will return to the Taxpayer Services entry page. Your saved drafts and preferences will be preserved.',
     'logout.confirm': 'Logout',
     'logout.cancel': 'Cancel',
     'logout.toastTitle': 'Signed out',
@@ -59,7 +66,7 @@ export const UI_TRANSLATIONS = {
     'notif.open': 'Open',
     'notif.dismiss': 'Dismiss',
     'notif.clearAll': 'Clear all',
-    'notif.restoreSamples': 'Restore sample notifications',
+    'notif.restoreSamples': 'Restore default notifications',
     'notif.emptyAllTitle': 'No notifications yet',
     'notif.emptyAllBody': 'Filing updates, audit alerts, and draft reminders will appear here.',
     'notif.emptyUnreadTitle': 'No unread notifications',
@@ -70,7 +77,7 @@ export const UI_TRANSLATIONS = {
     'notif.catDraft': 'Draft',
     'notif.toastAllRead': 'All notifications marked as read',
     'notif.toastDismissed': 'Notification dismissed',
-    'notif.toastRestored': 'Sample notifications restored',
+    'notif.toastRestored': 'Default notifications restored',
     'notif.toastCleared': 'All notifications cleared',
 
     // Profile page
@@ -93,23 +100,26 @@ export const UI_TRANSLATIONS = {
     'profile.reset': 'Reset changes',
     'profile.savedAt': 'Last updated',
     'profile.sectionPrefs': 'Portal preferences',
-    'profile.sectionPrefsDesc': 'Choose your preferred display language for the Corporate eReturn shell.',
+    'profile.sectionPrefsDesc': 'Choose your preferred display language for eReturn.',
     'profile.langLabel': 'Display language',
     'profile.langEn': 'English',
     'profile.langBn': 'বাংলা',
     'profile.ayLabel': 'Current assessment year',
     'profile.sectionAccount': 'Session',
-    'profile.sectionAccountDesc': 'Saved on this device — not connected to a live account server.',
+    'profile.sectionAccountDesc': 'Manage your active portal session.',
     'profile.logoutBtn': 'Logout from session',
     'profile.toastSaved': 'Profile saved',
-    'profile.toastSavedDetail': 'Authorized representative details updated locally.',
+    'profile.toastSavedDetail': 'Authorized representative details updated.',
     'profile.toastReset': 'Changes discarded',
-    'profile.localNotice': 'Saved on this device — no data is sent to an external server.',
+    'profile.localNotice': 'Preferences are saved automatically.',
   },
   bn: {
     // Shell & navigation
     'shell.skipToMain': 'মূল অংশে যান',
-    'shell.myTaxReturn': 'আমার কর রিটার্ন',
+    'shell.myTaxReturn': 'দাখিল',
+    'shell.submission': 'দাখিল',
+    'shell.startRegularReturn': 'নিয়মিত রিটার্ন শুরু করুন',
+    'shell.submitRevisedReturn': 'সংশোধিত রিটার্ন দাখিল করুন',
     'shell.regularReturn': 'নিয়মিত ই-রিটার্ন',
     'shell.regularReturnSub': 'অ্যাসেসমেন্ট তথ্য ও রিটার্ন সেটআপ',
     'shell.regularReturnSubShort': 'অ্যাসেসমেন্ট তথ্য',
@@ -122,14 +132,18 @@ export const UI_TRANSLATIONS = {
     'shell.returnShort': 'রিটার্ন',
     'shell.recordsShort': 'রেকর্ড',
     'shell.reportShort': 'রিপোর্ট',
+    'shell.transactionsShort': 'লেজার',
 
     // Nav items
     'nav.home': 'হোম',
     'nav.businesses': 'ব্যবসা সমূহ',
     'nav.submission': 'দাখিল',
+    'nav.submission-regular': 'নিয়মিত ই-রিটার্ন',
     'nav.revised-return': 'সংশোধিত রিটার্ন ধারা-১৮০(২)',
     'nav.tax-record': 'কর রেকর্ড',
+    'nav.tax-record-return': 'রিটার্ন',
     'nav.income-computation': 'আয় পরিগণনা বিবরণী',
+    'nav.payment-transaction-history': 'পেমেন্ট ও লেনদেন ইতিহাস',
     'nav.notifications': 'নোটিফিকেশন',
 
     // Utility card
@@ -141,7 +155,7 @@ export const UI_TRANSLATIONS = {
     // Logout dialog
     'logout.title': 'কর্পোরেট ই-রিটার্ন থেকে লগআউট করবেন?',
     'logout.message':
-      'আপনি অনলাইন কর সেবা পোর্টালে ফিরে যাবেন। আপনার সংরক্ষিত খসড়া এবং পছন্দসমূহ এই ব্রাউজারে নিরাপদে থাকবে।',
+      'আপনি অনলাইন কর সেবা পোর্টালে ফিরে যাবেন। আপনার সংরক্ষিত খসড়া এবং পছন্দসমূহ সংরক্ষিত থাকবে।',
     'logout.confirm': 'লগআউট',
     'logout.cancel': 'বাতিল',
     'logout.toastTitle': 'লগআউট সম্পন্ন',
@@ -164,7 +178,7 @@ export const UI_TRANSLATIONS = {
     'notif.open': 'খুলুন',
     'notif.dismiss': 'বাদ দিন',
     'notif.clearAll': 'সব মুছুন',
-    'notif.restoreSamples': 'নমুনা নোটিফিকেশন ফিরিয়ে আনুন',
+    'notif.restoreSamples': 'ডিফল্ট নোটিফিকেশন ফিরিয়ে আনুন',
     'notif.emptyAllTitle': 'কোনো নোটিফিকেশন নেই',
     'notif.emptyAllBody': 'দাখিল সংক্রান্ত আপডেট, নিরীক্ষা সতর্কতা এবং খসড়া স্মারক এখানে দেখাবে।',
     'notif.emptyUnreadTitle': 'কোনো অপঠিত নোটিফিকেশন নেই',
@@ -175,7 +189,7 @@ export const UI_TRANSLATIONS = {
     'notif.catDraft': 'খসড়া',
     'notif.toastAllRead': 'সব নোটিফিকেশন পঠিত চিহ্নিত হয়েছে',
     'notif.toastDismissed': 'নোটিফিকেশন বাদ দেওয়া হয়েছে',
-    'notif.toastRestored': 'নমুনা নোটিফিকেশন ফিরিয়ে আনা হয়েছে',
+    'notif.toastRestored': 'ডিফল্ট নোটিফিকেশন ফিরিয়ে আনা হয়েছে',
     'notif.toastCleared': 'সব নোটিফিকেশন মুছে ফেলা হয়েছে',
 
     // Profile page
@@ -198,18 +212,18 @@ export const UI_TRANSLATIONS = {
     'profile.reset': 'পরিবর্তন বাতিল',
     'profile.savedAt': 'সর্বশেষ হালনাগাদ',
     'profile.sectionPrefs': 'পোর্টাল পছন্দসমূহ',
-    'profile.sectionPrefsDesc': 'কর্পোরেট ই-রিটার্ন পোর্টালের প্রদর্শনের ভাষা নির্বাচন করুন।',
+    'profile.sectionPrefsDesc': 'ই-রিটার্ন পোর্টালের প্রদর্শনের ভাষা নির্বাচন করুন।',
     'profile.langLabel': 'প্রদর্শনের ভাষা',
     'profile.langEn': 'English',
     'profile.langBn': 'বাংলা',
     'profile.ayLabel': 'বর্তমান করবর্ষ',
     'profile.sectionAccount': 'সেশন',
-    'profile.sectionAccountDesc': 'এই ডিভাইসে সংরক্ষিত — লাইভ সার্ভারের সাথে সংযুক্ত নয়।',
+    'profile.sectionAccountDesc': 'আপনার সক্রিয় পোর্টাল সেশন পরিচালনা করুন।',
     'profile.logoutBtn': 'সেশন থেকে লগআউট',
     'profile.toastSaved': 'প্রোফাইল সংরক্ষিত',
-    'profile.toastSavedDetail': 'অনুমোদিত প্রতিনিধির তথ্য স্থানীয়ভাবে হালনাগাদ হয়েছে।',
+    'profile.toastSavedDetail': 'অনুমোদিত প্রতিনিধির তথ্য হালনাগাদ হয়েছে।',
     'profile.toastReset': 'পরিবর্তন বাতিল করা হয়েছে',
-    'profile.localNotice': 'এই ডিভাইসে সংরক্ষিত — কোনো তথ্য বাহ্যিক সার্ভারে পাঠানো হয় না।',
+    'profile.localNotice': 'পছন্দসমূহ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়।',
   },
 } as const satisfies Record<AppLanguage, Record<string, string>>;
 

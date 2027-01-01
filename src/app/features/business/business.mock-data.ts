@@ -14,7 +14,7 @@ export const INITIAL_BUSINESS_RECORDS: readonly BusinessRecord[] = [
     financialYearEnd: '2026-06-30',
     statementBasis: 'separate',
     hasSuppliedFinancialDataset: true,
-    updatedAtLabel: 'Illustrative V13 dataset',
+    updatedAtLabel: 'Financial statements loaded',
   },
   {
     id: 'biz-shapla',

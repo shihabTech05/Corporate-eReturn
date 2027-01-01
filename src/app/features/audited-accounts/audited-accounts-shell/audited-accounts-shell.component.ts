@@ -266,7 +266,7 @@ export class AuditedAccountsShellComponent {
 
     const shellRes = this.shell.markDraftSaved();
     if (shellRes.ok) {
-      this.toast.show('Draft saved', 'success', 'Workspace progress saved in browser storage.');
+      this.toast.show('Draft saved', 'success', 'Workspace progress saved.');
     } else {
       this.toast.show(
         'Storage warning',
@@ -399,15 +399,15 @@ export class AuditedAccountsShellComponent {
       return;
     }
     if (event.outcome === 'failed') {
-      this.paymentError.set('Simulated payment failed. Corporate statements and notes are preserved — retry anytime.');
+      this.paymentError.set('Payment failed. Corporate statements and notes are preserved — retry anytime.');
     } else if (event.outcome === 'cancelled') {
       this.toast.show('Payment cancelled', 'info', 'All corporate statements and notes remain intact.');
       this.paymentDialogOpen.set(false);
     } else {
       this.toast.show(
-        event.outcome === 'no-payment-due' ? 'Zero-due recorded' : 'Simulated payment recorded',
+        event.outcome === 'no-payment-due' ? 'Zero-due recorded' : 'Payment recorded',
         'success',
-        'Complete local submission to save the local completion state.',
+        'Complete submission to finalize this filing.',
       );
     }
   }
@@ -430,9 +430,9 @@ export class AuditedAccountsShellComponent {
       return;
     }
     this.toast.show(
-      'Local completion saved',
+      'Submission completed',
       'success',
-      'Audited accounts marked complete locally (not an official audit certification or NBR filing).',
+      'Audited accounts marked complete.',
     );
   }
 

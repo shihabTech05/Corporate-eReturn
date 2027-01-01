@@ -569,6 +569,8 @@
 .er-recent-list {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px 18px;
 }
 
 .er-recent-row {
@@ -577,11 +579,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--er-border);
+  padding: 13px 16px;
+  border: 1px solid var(--er-border);
+  border-radius: 12px;
+  background: var(--er-bg-surface);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 
-  &:last-child {
-    border-bottom: 0;
+  &:hover {
+    border-color: var(--er-border-strong);
+    background: var(--er-bg-hover);
   }
 }
 
@@ -590,17 +596,52 @@
 }
 
 .er-recent-title {
-  font-size: var(--er-fs-base);
+  font-size: 0.94rem;
   font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
+}
+
+.er-recent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: var(--er-fw-medium);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--er-neutral-bg);
+  color: var(--er-neutral-ink);
+
+  &[data-variant='warning'] {
+    background: var(--er-warning-bg);
+    color: var(--er-warning);
+  }
+
+  &[data-variant='success'] {
+    background: var(--er-success-bg);
+    color: var(--er-success);
+  }
+
+  &[data-variant='info'] {
+    background: var(--er-primary-soft);
+    color: var(--er-primary-dark);
+  }
+}
+
+.er-recent-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
 .er-recent-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: var(--er-fs-sm);
+  gap: 5px 6px;
+  font-size: 0.82rem;
   color: var(--er-ink-muted);
   margin-top: 2px;
 }
@@ -632,10 +673,15 @@
       min-width: 0;
     }
 
+    ::ng-deep er-button:only-child {
+      grid-column: 1 / -1;
+    }
+
     ::ng-deep er-button button {
       width: 100%;
       min-height: 42px;
       padding-inline: 10px;
+      white-space: nowrap;
       border-radius: 10px;
       font-size: 0.8125rem;
       justify-content: center;

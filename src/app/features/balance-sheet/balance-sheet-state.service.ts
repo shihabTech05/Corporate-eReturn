@@ -308,7 +308,7 @@ export class BalanceSheetStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Unlinked "${unlinkedLabel}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Unlinked "${unlinkedLabel}" for this session; could not save.`,
         );
       }
     }
@@ -378,7 +378,7 @@ export class BalanceSheetStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated fields for ${groupTitle} in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated fields for ${groupTitle} for this session; could not save.`,
         );
       }
     }
@@ -450,7 +450,7 @@ export class BalanceSheetStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated "${targetLabel}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated "${targetLabel}" for this session; could not save.`,
         );
       }
     }
@@ -474,13 +474,13 @@ export class BalanceSheetStateService {
       this.toast.show(
         'Balance Sheet draft saved',
         'success',
-        `Saved in browser storage at ${formattedTime}.`,
+        `Saved at ${formattedTime}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Could not save Balance Sheet to browser storage. Changes remain in memory.',
+        writeRes.error ?? 'Could not save Balance Sheet. Changes remain active for this session.',
       );
     }
     return writeRes;

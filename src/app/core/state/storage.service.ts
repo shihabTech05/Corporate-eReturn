@@ -66,7 +66,7 @@ export class StorageService {
   write<T>(key: string, data: T): StorageWriteResult {
     try {
       if (typeof window === 'undefined' || !window.localStorage) {
-        const message = 'Browser storage is unavailable in this session.';
+        const message = 'Storage is unavailable in this session.';
         this.lastError.message = message;
         this.failedWrites.set(key, message);
         return { ok: false, error: message };
@@ -83,8 +83,8 @@ export class StorageService {
     } catch (err) {
       const message =
         err instanceof DOMException && err.name === 'QuotaExceededError'
-          ? 'Browser storage is full (QuotaExceededError). Changes remain in memory for this session.'
-          : 'Unable to save to browser storage. Changes remain in memory for this session.';
+          ? 'Storage is full. Changes remain active for this session.'
+          : 'Unable to save changes. Changes remain active for this session.';
       this.lastError.message = message;
       this.failedWrites.set(key, message);
       return { ok: false, error: message };

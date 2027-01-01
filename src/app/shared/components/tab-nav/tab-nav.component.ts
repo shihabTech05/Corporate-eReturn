@@ -30,7 +30,7 @@ import { WorkspaceTabItem } from '../../../core/models/ui.models';
               [selected]="tab.id === activeTabId"
               [disabled]="tab.disabled"
             >
-              {{ tab.label }}{{ tab.disabled ? ' (Upcoming batch)' : '' }}
+              {{ tab.label }}
             </option>
           }
         </select>

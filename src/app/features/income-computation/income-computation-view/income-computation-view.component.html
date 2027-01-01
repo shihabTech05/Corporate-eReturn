@@ -1,4 +1,4 @@
-@if (businessState.selectedBusiness(); as biz) {
+@if (accountSession.isIndividual() || businessState.selectedBusiness()) {
   @if (icState.activeData(); as data) {
     @if (icState.totals(); as totals) {
       <div class="er-ic-workspace">
@@ -17,14 +17,16 @@
           (expandAllClicked)="expandAllGroups()"
           (collapseAllClicked)="collapseAllGroups()"
         >
-          <er-button
-            toolbar-left-extra
-            label="Edit Income Statement"
-            icon="bi-box-arrow-up-right"
-            variant="secondary"
-            size="md"
-            (clicked)="openIncomeStatement()"
-          />
+          @if (!accountSession.isIndividual()) {
+            <er-button
+              toolbar-left-extra
+              label="Edit Income Statement"
+              icon="bi-box-arrow-up-right"
+              variant="secondary"
+              size="md"
+              (clicked)="openIncomeStatement()"
+            />
+          }
           <er-status-badge
             toolbar-status
             [label]="'Income From Business: ' + (totals.incomeFromBusiness | bdCurrency)"
@@ -33,7 +35,7 @@
         </er-statement-toolbar>
 
         <div class="small text-dark mb-3">
-          <span class="fw-semibold">Company Name:</span>
+          <span class="fw-semibold">{{ accountSession.isIndividual() ? 'Taxpayer Name:' : 'Company Name:' }}</span>
           <span class="ms-1 text-uppercase fw-semibold">{{ data.taxpayerName }}</span>
         </div>
 
@@ -112,40 +114,87 @@
           </div>
 
           <div class="p-3 d-flex flex-column gap-2">
-            <!-- Starting Row 1: Business Sell/Receipt (Turnover) — Live read-only link -->
-            <div class="er-ic-row er-ic-row--linked d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+            <!-- Starting Row 1: Business Sell/Receipt (Turnover) -->
+            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2" [class.er-ic-row--linked]="!accountSession.isIndividual()">
               <div>
-                <div class="er-ic-row-label mb-0">Business Sell/Receipt (Turnover)</div>
-                <div class="small text-secondary">Linked live from Income Statement</div>
+                @if (accountSession.isIndividual()) {
+                  <label class="er-ic-row-label mb-0" for="er-ic-turnover">Business Sell/Receipt (Turnover)</label>
+                  <div class="small text-secondary">Entered directly for your individual return</div>
+                } @else {
+                  <div class="er-ic-row-label mb-0">Business Sell/Receipt (Turnover)</div>
+                  <div class="small text-secondary">Linked live from Income Statement</div>
+                }
               </div>
               <div class="er-ic-amount-col">
-                <div
-                  id="er-ic-turnover"
-                  class="er-ic-linked-value text-end er-tabular fw-semibold"
-                  aria-label="Turnover linked live from Income Statement"
-                >
-                  {{ data.turnover | bdCurrency }}
-                </div>
+                @if (accountSession.isIndividual()) {
+                  <input
+                    id="er-ic-turnover"
+                    type="text"
+                    inputmode="numeric"
+                    class="form-control er-stmt-input text-end er-tabular"
+                    [value]="data.turnover | bdCurrency"
+                    (change)="onTurnoverChange($event)"
+                    aria-label="Business Sell/Receipt (Turnover)"
+                  />
+                } @else {
+                  <div
+                    id="er-ic-turnover"
+                    class="er-ic-linked-value text-end er-tabular fw-semibold"
+                    aria-label="Turnover linked live from Income Statement"
+                  >
+                    {{ data.turnover | bdCurrency }}
+                  </div>
+                }
               </div>
             </div>
 
-            <!-- Starting Row 2: Net Profit Before Tax — Live read-only link -->
-            <div class="er-ic-row er-ic-row--linked d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+            <!-- Starting Row 2: Net Profit Before Tax -->
+            <div class="er-ic-row d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2" [class.er-ic-row--linked]="!accountSession.isIndividual()">
               <div>
-                <div class="er-ic-row-label mb-0">
-                  Net Profit Before Tax As Per Statement Of Comprehensive Income
-                </div>
-                <div class="small text-secondary">Linked live from Income Statement</div>
+                @if (accountSession.isIndividual()) {
+                  <label class="er-ic-row-label mb-0" for="er-ic-net-profit">
+                    Net Profit Before Tax As Per Statement Of Comprehensive Income
+                  </label>
+                  <div class="small text-secondary">Entered directly for your individual return</div>
+                } @else {
+                  <div class="er-ic-row-label mb-0">
+                    Net Profit Before Tax As Per Statement Of Comprehensive Income
+                  </div>
+                  <div class="small text-secondary">Linked live from Income Statement</div>
+                }
               </div>
               <div class="er-ic-amount-col">
-                <div
-                  id="er-ic-net-profit"
-                  class="er-ic-linked-value text-end er-tabular fw-semibold"
-                  [class.text-danger]="data.netProfitBeforeTax < 0"
-                  aria-label="Net Profit Before Tax linked live from Income Statement"
-                >
-                  {{ formatSignedDisplay(data.netProfitBeforeTax, data.netProfitSign) }}
-                </div>
+                @if (accountSession.isIndividual()) {
+                  <div class="input-group er-amount-group">
+                    <button
+                      type="button"
+                      class="btn er-amount-sign-btn"
+                      [class.is-neg]="data.netProfitSign === '-'"
+                      aria-label="Toggle sign for Net Profit Before Tax"
+                      (click)="icState.toggleNetProfitSign()"
+                    >
+                      {{ data.netProfitSign }}
+                    </button>
+                    <input
+                      id="er-ic-net-profit"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control text-end er-tabular"
+                      [class.text-danger]="data.netProfitBeforeTax < 0"
+                      [value]="formatSignedDisplay(data.netProfitBeforeTax, data.netProfitSign)"
+                      (change)="onNetProfitChange($event)"
+                    />
+                  </div>
+                } @else {
+                  <div
+                    id="er-ic-net-profit"
+                    class="er-ic-linked-value text-end er-tabular fw-semibold"
+                    [class.text-danger]="data.netProfitBeforeTax < 0"
+                    aria-label="Net Profit Before Tax linked live from Income Statement"
+                  >
+                    {{ formatSignedDisplay(data.netProfitBeforeTax, data.netProfitSign) }}
+                  </div>
+                }
               </div>
             </div>
 
@@ -320,7 +369,7 @@
         <!-- Unified Statement Metadata & Save Draft Bar -->
         <er-statement-footer
           [lastSavedAt]="data.lastSavedAt"
-          defaultLabel="Local UI workspace state"
+          defaultLabel="Working draft"
           (saveClicked)="saveDraft()"
         />
       </div>

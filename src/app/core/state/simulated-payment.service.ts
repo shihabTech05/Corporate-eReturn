@@ -112,7 +112,7 @@ export class SimulatedPaymentService {
 
   recoverCorruptStore(): { readonly ok: true; readonly backupKey: string | null } | { readonly ok: false; readonly error: string } {
     if (typeof window === 'undefined') {
-      return { ok: false, error: 'Browser storage is unavailable.' };
+      return { ok: false, error: 'Storage is unavailable.' };
     }
     const res = archiveAndResetCorruptPaymentStore(window.localStorage);
     if (res.ok) {
@@ -126,7 +126,7 @@ export class SimulatedPaymentService {
     outcome: Exclude<SimulatedPaymentOutcome, 'none'>,
   ): SettlementWriteResult {
     if (typeof window === 'undefined') {
-      return { ok: false, error: 'Browser storage is unavailable.' };
+      return { ok: false, error: 'Storage is unavailable.' };
     }
     const res = recordSimulatedPaymentAttempt(window.localStorage, input, outcome);
     if (res.ok) {
@@ -143,7 +143,7 @@ export class SimulatedPaymentService {
     newAmountDue: number | null,
   ): SettlementWriteResult {
     if (typeof window === 'undefined') {
-      return { ok: false, error: 'Browser storage is unavailable.' };
+      return { ok: false, error: 'Storage is unavailable.' };
     }
     const res = invalidateStaleSettlement(
       window.localStorage,
@@ -168,7 +168,7 @@ export class SimulatedPaymentService {
     immutableSnapshot?: Readonly<Record<string, unknown>> | null,
   ): SettlementWriteResult {
     if (typeof window === 'undefined') {
-      return { ok: false, error: 'Browser storage is unavailable.' };
+      return { ok: false, error: 'Storage is unavailable.' };
     }
     const res = completeSimulatedSubmission(
       window.localStorage,

@@ -152,22 +152,15 @@
   @if (supplied) {
     <er-detail-drawer
       [open]="suppliedPreviewOpen()"
-      title="Supplied auditor’s report"
-      [subtitle]="biz.name + ' · Illustrative source preview'"
+      title="Reference auditor’s report"
+      [subtitle]="biz.name"
       size="lg"
       presentation="drawer"
       [contentWidthHint]="720"
       resizeKey="supplied-report-preview"
-      closeAriaLabel="Close supplied auditor’s report preview"
+      closeAriaLabel="Close reference auditor’s report preview"
       (closed)="suppliedPreviewOpen.set(false)"
     >
-      <div class="mb-3">
-        <er-validation-message
-          mode="banner"
-          variant="info"
-          message="Sample preview. Use report to replace draft."
-        />
-      </div>
 
       <article class="p-3 p-md-4 rounded-3 border bg-white">
         <header class="text-center mb-4">

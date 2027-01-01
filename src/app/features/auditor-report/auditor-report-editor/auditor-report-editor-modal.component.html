@@ -441,14 +441,6 @@
           />
         </div>
 
-        <div class="mb-3">
-          <er-validation-message
-            mode="banner"
-            variant="info"
-            message="Simulated lookup — verify signatory TIN or DVC before official filing."
-          />
-        </div>
-
         @if (step2ListError(); as listErr) {
           <div class="mb-3">
             <er-validation-message mode="banner" variant="danger" [message]="listErr" />

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
@@ -48,6 +49,7 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
   styleUrl: './income-computation-shell.component.scss',
 })
 export class IncomeComputationShellComponent {
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   private readonly icState = inject(IncomeComputationStateService);
@@ -67,7 +69,14 @@ export class IncomeComputationShellComponent {
   protected readonly closeDialogOpen = signal<boolean>(false);
   private readonly journeyMode = signal<boolean>(false);
 
-  protected readonly activeBusiness = computed(() => this.businessState.selectedBusiness());
+  protected readonly activeBusiness = computed(() =>
+    this.accountSession.isIndividual() ? null : this.businessState.selectedBusiness(),
+  );
+  protected readonly headerTitle = computed(() =>
+    this.accountSession.isIndividual()
+      ? 'Income Computation Sheet'
+      : (this.activeBusiness()?.name ?? 'Income Computation Sheet'),
+  );
   protected readonly effectivePeriod = computed(() => {
     const biz = this.activeBusiness();
     const ay = this.shell.selectedAssessmentYear();
@@ -148,31 +157,35 @@ export class IncomeComputationShellComponent {
   }
 
   saveDraft(): void {
-    const checks: SliceWriteCheck[] = [
-      { slice: 'Income computation', ...this.icState.persistCurrent() },
-      { slice: 'Income statement', ...this.incomeStatementState.persistCurrent() },
-    ];
+    const checks: SliceWriteCheck[] = this.accountSession.isIndividual()
+      ? [{ slice: 'Income computation', ...this.icState.persistCurrent() }]
+      : [
+          { slice: 'Income computation', ...this.icState.persistCurrent() },
+          { slice: 'Income statement', ...this.incomeStatementState.persistCurrent() },
+        ];
     const aggregate = aggregateSaveResults(checks);
     if (!aggregate.ok) {
       this.toast.show(
         'Storage warning',
         'warning',
-        aggregate.error ?? 'Could not save computation draft to browser storage. Changes remain in memory.',
+        aggregate.error ?? 'Could not save computation draft. Changes remain active for this session.',
       );
       return;
     }
 
     const res = this.shell.markDraftSaved();
     if (res.ok) {
-      this.toast.show('Draft saved', 'success', 'Income computation draft saved in browser storage.');
+      this.toast.show('Draft saved', 'success', 'Income computation draft saved.');
     } else {
-      this.toast.show('Storage warning', 'warning', res.error ?? 'Changes kept in memory.');
+      this.toast.show('Storage warning', 'warning', res.error ?? 'Changes kept for this session.');
     }
   }
 
   goPrevious(): void {
     if (this.activeSubTab() === 'appendix-10') {
       this.selectSubTab('computation');
+    } else if (this.accountSession.isIndividual()) {
+      this.returnToDashboard();
     } else {
       this.openAuditedAccounts('auditor-report-view');
     }

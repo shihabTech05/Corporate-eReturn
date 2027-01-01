@@ -196,7 +196,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     registeredMobilePlaceholder: { en: 'e.g. 1712345678', bn: 'যেমন: ১৭১২৩৪৫৬৭৮' },
     verify: { en: 'Verify', bn: 'যাচাই করুন' },
     continueBtn: { en: 'Continue', bn: 'পরবর্তী' },
-    otpHint: { en: 'Enter the 6-digit code sent to your phone (any 6 digits accepted).', bn: 'ফোনে পাঠানো ৬ ডিজিটের কোডটি লিখুন।' },
+    otpHint: { en: 'Enter the 6-digit code sent to your phone.', bn: 'ফোনে পাঠানো ৬ ডিজিটের কোডটি লিখুন।' },
     otpTimerWait: { en: 'Resend in', bn: 'পুনরায় পাঠান' },
     otpExpiredPrompt: { en: 'Code expired?', bn: 'কোড পাননি?' },
     resendOtp: { en: 'Resend OTP', bn: 'পুনরায় ওটিপি পাঠান' },

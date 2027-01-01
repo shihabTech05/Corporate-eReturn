@@ -11,6 +11,7 @@ import {
   INDIVIDUAL_HISTORICAL_IDEMPOTENCY_KEY,
   INDIVIDUAL_HISTORICAL_STORAGE_KEY,
   buildHistoricalSimulatedDocuments,
+  cleanHistoricalDisplayLabel,
   confirmAutofillPreviousNetWealthFor2026,
   getDesignatedIndividualDemoAccount,
   getEmptyCategoryStates,
@@ -215,7 +216,7 @@ test('2026-2027 previousNetWealth autofill requires explicit confirmation, carri
   assert.equal(corruptRegular.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY), '{corrupt');
 });
 
-test('simulated historical document generator escapes HTML and labels synthetic provenance', () => {
+test('historical document generator escapes HTML cleanly without simulation disclaimers', () => {
   const storage = createMemoryStorage();
   const seeded = seedIndividualHistoricalFixtureForDemo(storage, DEMO_INDIVIDUAL);
   const snaps = getHistoricalSnapshotsOrdered(seeded.envelope);
@@ -225,10 +226,19 @@ test('simulated historical document generator escapes HTML and labels synthetic 
   for (const d of docs2023) {
     assert.equal(d.simulated, true);
     assert.equal(d.readOnly, true);
-    assert.match(d.html, /SYNTHETIC \/ SIMULATED/);
+    assert.doesNotMatch(d.html, /SYNTHETIC|SIMULATED|NOT OFFICIAL/i);
     assert.doesNotMatch(d.html, /<script>alert\(1\)<\/script>/);
     assert.match(d.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   }
   assert.equal(buildHistoricalSimulatedDocuments(snaps[1], 'Nasim Rahman', '482910374652').length, 3);
   assert.equal(buildHistoricalSimulatedDocuments(snaps[2], 'Nasim Rahman', '482910374652').length, 3);
+});
+
+test('cleanHistoricalDisplayLabel strips Sample and Simulated qualifiers cleanly', () => {
+  assert.equal(cleanHistoricalDisplayLabel('Sample refund adjustment record'), 'Refund adjustment record');
+  assert.equal(cleanHistoricalDisplayLabel('Sample Services Ltd'), 'Dhaka Services Ltd');
+  assert.equal(cleanHistoricalDisplayLabel('Internet Banking (simulated)'), 'Internet Banking');
+  assert.equal(cleanHistoricalDisplayLabel('Submitted (simulated historical snapshot)'), 'Submitted');
+  assert.equal(cleanHistoricalDisplayLabel('Simulated payment with return'), 'Payment with return');
+  assert.equal(cleanHistoricalDisplayLabel('Sample custom note'), 'Custom note');
 });

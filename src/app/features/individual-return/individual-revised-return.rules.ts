@@ -650,7 +650,7 @@ export function saveIndividualRevisionDraft(
     storage.setItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY, JSON.stringify(next));
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Could not save revision draft. Existing browser storage was preserved.' };
+    return { ok: false, error: 'Could not save revision draft. Existing saved data was preserved.' };
   }
 }
 
@@ -675,7 +675,7 @@ export function deleteIndividualRevisionDraft(
     storage.setItem(INDIVIDUAL_REVISED_RETURN_STORAGE_KEY, JSON.stringify(next));
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Could not delete revision draft. Existing browser storage was preserved.' };
+    return { ok: false, error: 'Could not delete revision draft. Existing saved data was preserved.' };
   }
 }
 
@@ -1683,7 +1683,7 @@ export function createLinkedRevisionDraftFromLocal(
   now = new Date(),
 ): { ok: true; draft: IndividualRevisionDraft; reused?: boolean } | { ok: false; error: string } {
   if (!isIndividualRegularContextKey(sourceContextKey)) {
-    return { ok: false, error: 'Only individual local drafts can be linked for revision.' };
+    return { ok: false, error: 'Only individual drafts can be linked for revision.' };
   }
   const sourceDraftId = sourceContextKey.split('|')[2] ?? '';
   if (sourceDraftId.startsWith('rvr-')) {
@@ -1696,7 +1696,7 @@ export function createLinkedRevisionDraftFromLocal(
   try {
     const originalRaw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
     if (!originalRaw) {
-      return { ok: false, error: 'The selected original draft is no longer available in browser storage.' };
+      return { ok: false, error: 'The selected original draft is no longer available.' };
     }
     const parsed = JSON.parse(originalRaw) as {
       version?: number;
@@ -1812,7 +1812,7 @@ export function createLinkedRevisionDraftFromLocal(
     }
     return { ok: true, draft };
   } catch {
-    return { ok: false, error: 'Could not create linked revision copy. Existing browser storage was preserved.' };
+    return { ok: false, error: 'Could not create linked revision copy. Existing saved data was preserved.' };
   }
 }
 
@@ -2202,7 +2202,7 @@ export function createLinkedRevisionDraftFromSubmittedOriginal(
   now = new Date(),
 ): { ok: true; draft: IndividualRevisionDraft; reused?: boolean } | { ok: false; error: string } {
   if (submittedRecord.context !== 'individual-regular' || submittedRecord.submissionStatus !== 'submitted') {
-    return { ok: false, error: 'Only a locally submitted Individual Regular return can seed a revision copy.' };
+    return { ok: false, error: 'Only a submitted Individual Regular return can seed a revision copy.' };
   }
   const snapRaw = submittedRecord.immutableOriginalSnapshot;
   if (!snapRaw || typeof snapRaw !== 'object' || Array.isArray(snapRaw)) {
@@ -2385,7 +2385,7 @@ export function evaluateIndividualRevisionEligibility(
   if (!originalRecord) {
     return {
       eligible: false,
-      reasons: ['Select a locally submitted original return before starting a revision.'],
+      reasons: ['Select a submitted original return before starting a revision.'],
       daysSinceOriginal: null,
       alreadyRevisedCount: 0,
       auditBlocked: false,

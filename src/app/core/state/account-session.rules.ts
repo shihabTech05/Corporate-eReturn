@@ -71,7 +71,7 @@ export function readAccountSession(
       ok: false,
       corrupt: true,
       raw: '',
-      error: 'Browser storage could not be read for the active account session.',
+      error: 'Could not read the active account session.',
     };
   }
   if (raw === null || raw === '') {
@@ -137,7 +137,7 @@ export function saveAccountSession(
   now = new Date(),
 ): AccountSessionWriteResult {
   if (!storage) {
-    return { ok: false, error: 'Browser storage is unavailable.' };
+    return { ok: false, error: 'Storage is unavailable.' };
   }
   const existing = readAccountSession(storage);
   if (!existing.ok) {
@@ -170,7 +170,7 @@ export function saveAccountSession(
   } catch {
     return {
       ok: false,
-      error: 'Browser storage could not save the active account session. Existing data was preserved.',
+      error: 'Could not save the active account session. Existing data was preserved.',
     };
   }
 }
@@ -183,7 +183,7 @@ export function clearAccountSession(
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null | undefined,
 ): { readonly ok: boolean; readonly corrupt?: boolean; readonly error?: string } {
   if (!storage) {
-    return { ok: false, error: 'Browser storage is unavailable.' };
+    return { ok: false, error: 'Storage is unavailable.' };
   }
   const existing = readAccountSession(storage);
   if (!existing.ok) {
@@ -193,7 +193,7 @@ export function clearAccountSession(
     storage.removeItem(ACCOUNT_SESSION_STORAGE_KEY);
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Browser storage could not clear the active account session.' };
+    return { ok: false, error: 'Could not clear the active account session.' };
   }
 }
 
@@ -206,7 +206,7 @@ export function archiveAndResetCorruptAccountSession(
   now = new Date(),
 ): { readonly ok: true; readonly backupKey: string | null } | { readonly ok: false; readonly error: string } {
   if (!storage) {
-    return { ok: false, error: 'Browser storage is unavailable.' };
+    return { ok: false, error: 'Storage is unavailable.' };
   }
   let raw: string | null = null;
   try {

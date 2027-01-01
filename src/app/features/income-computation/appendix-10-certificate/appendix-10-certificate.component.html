@@ -1,4 +1,4 @@
-@if (businessState.selectedBusiness(); as biz) {
+@if (accountSession.isIndividual() || businessState.selectedBusiness()) {
   @if (icState.activeData(); as data) {
     @if (icState.totals(); as totals) {
       <div class="er-cert-workspace">
@@ -138,7 +138,7 @@
 
             <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 small">
               <div>
-                <strong class="text-dark">Company Name:</strong>
+                <strong class="text-dark">{{ accountSession.isIndividual() ? 'Taxpayer Name:' : 'Company Name:' }}</strong>
                 <span class="ms-1 text-uppercase">{{ data.taxpayerName }}</span>
               </div>
               <div>

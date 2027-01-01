@@ -171,8 +171,8 @@ export class AuditorReportStateService {
       hasReport: true,
       isDraft: asDraft,
       updatedAtLabel: asDraft
-        ? `Draft saved locally (${timestamp})`
-        : `Saved locally (${timestamp})`,
+        ? `Draft saved (${timestamp})`
+        : `Saved (${timestamp})`,
       sections: {
         opinionIntro: sections.opinionIntro.trim(),
         opinionConclusion: sections.opinionConclusion.trim(),
@@ -215,7 +215,7 @@ export class AuditorReportStateService {
       this.reportsMapSignal.set(prevMap);
       const warnMsg =
         writeResult.error ??
-        'Could not save Auditor’s report to browser storage. Previous saved state was preserved.';
+        'Could not save Auditor’s report. Previous saved state was preserved.';
       this.lastSavedNoticeVariant.set('warning');
       this.lastSavedNotice.set(warnMsg);
       this.toast.show('Storage warning', 'warning', warnMsg);

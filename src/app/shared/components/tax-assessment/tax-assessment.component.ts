@@ -698,7 +698,7 @@ export class TaxAssessmentComponent implements OnChanges {
       this.toast.show(
         'Could not save assessment',
         'danger',
-        res.error ?? 'Check browser storage and try again.',
+        res.error ?? 'Please try saving again.',
       );
       return;
     }
@@ -731,7 +731,7 @@ export class TaxAssessmentComponent implements OnChanges {
           this.toast.show(
             'Storage warning',
             'warning',
-            res.error ?? 'Could not save changes to browser storage. Please retry.',
+            res.error ?? 'Could not save changes. Please retry.',
           );
           return;
         }
@@ -751,7 +751,7 @@ export class TaxAssessmentComponent implements OnChanges {
         this.toast.show(
           'Storage warning',
           'warning',
-          res.error ?? 'Could not save assessment progress to browser storage. Please retry.',
+          res.error ?? 'Could not save assessment progress. Please retry.',
         );
         return;
       }
@@ -779,7 +779,7 @@ export class TaxAssessmentComponent implements OnChanges {
       this.toast.show(
         'Storage warning',
         'warning',
-        res.error ?? 'Could not save assessment to browser storage. Please retry.',
+        res.error ?? 'Could not save assessment. Please retry.',
       );
       return;
     }

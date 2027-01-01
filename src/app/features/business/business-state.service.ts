@@ -99,7 +99,7 @@ export class BusinessStateService {
           ? {
               ...item,
               financialYearEnd: trimmed,
-              updatedAtLabel: `Updated locally at ${timeLabel}`,
+              updatedAtLabel: `Updated at ${timeLabel}`,
             }
           : item,
       ),
@@ -145,7 +145,7 @@ export class BusinessStateService {
       financialYearEnd: input.financialYearEnd.trim(),
       statementBasis: input.statementBasis,
       hasSuppliedFinancialDataset: false,
-      updatedAtLabel: `Saved locally at ${timeLabel}`,
+      updatedAtLabel: `Saved at ${timeLabel}`,
     };
 
     this.businessesSignal.update((current) => [record, ...current]);
@@ -158,7 +158,7 @@ export class BusinessStateService {
     const writeResult = this.persist();
     this.lastSavedNoticeSignal.set(
       writeResult.ok
-        ? `Added "${record.name}" to your local business list.`
+        ? `Added "${record.name}" to your business list.`
         : null,
     );
     return { ok: true, record, writeResult };
@@ -186,7 +186,7 @@ export class BusinessStateService {
       categories: [...input.categories],
       financialYearEnd: input.financialYearEnd.trim(),
       statementBasis: input.statementBasis,
-      updatedAtLabel: `Updated locally at ${timeLabel}`,
+      updatedAtLabel: `Updated at ${timeLabel}`,
     };
 
     this.businessesSignal.update((current) =>
@@ -231,7 +231,7 @@ export class BusinessStateService {
     const writeResult = this.persist();
     this.lastSavedNoticeSignal.set(
       writeResult.ok
-        ? `Removed "${target.name}" from the local business list.`
+        ? `Removed "${target.name}" from the business list.`
         : null,
     );
     return { record: target, writeResult };
@@ -245,13 +245,13 @@ export class BusinessStateService {
     this.shell.activeBusinessId.set(first?.id ?? '');
     this.errorStateSignal.set(null);
     const writeResult = this.persist();
-    this.lastSavedNoticeSignal.set(writeResult.ok ? 'Sample businesses restored.' : null);
+    this.lastSavedNoticeSignal.set(writeResult.ok ? 'Default businesses restored.' : null);
     return writeResult;
   }
 
   simulateLoadError(): void {
     this.errorStateSignal.set(
-      'Unable to refresh business records in this mock preview. Retry to restore the local business list.'
+      'Unable to refresh business records. Retry to restore the business list.'
     );
   }
 

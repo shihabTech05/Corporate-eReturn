@@ -11,6 +11,7 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
@@ -46,6 +47,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
     ConfirmDialogComponent,
     EmptyStateComponent,
     PageHeaderComponent,
+    RecordRegisterComponent,
     StatusBadgeComponent,
     TaxAssessmentComponent,
     TaxAssessmentReviewComponent,
@@ -53,15 +55,17 @@ type RegularPageView = 'start' | 'review' | 'summary';
   ],
   template: `
     <div class="er-service-context">
-      <div class="mb-2 d-none d-md-block">
-        <er-button
-          label="Return to Dashboard"
-          icon="bi-arrow-left"
-          variant="quiet"
-          size="md"
-          (clicked)="goHome()"
-        />
-      </div>
+      @if (mode !== 'tax-record') {
+        <div class="mb-2 d-none d-md-block">
+          <er-button
+            label="Return to Dashboard"
+            icon="bi-arrow-left"
+            variant="quiet"
+            size="md"
+            (clicked)="goHome()"
+          />
+        </div>
+      }
 
       @if (mode === 'regular-return' && regularView() === 'review' && businessState.selectedBusiness(); as biz) {
         <!-- Reusable Full-Page Review Tax Assessment -->
@@ -101,17 +105,19 @@ type RegularPageView = 'start' | 'review' | 'summary';
         </er-page-header>
 
         @if (!accountSession.isIndividual() && businessState.selectedBusiness(); as biz) {
-          <section class="er-card er-entity-card p-3 mb-3">
+          <section class="er-surface-strip er-entity-card mb-3">
             <div class="er-entity-row d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div class="min-w-0">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="small text-secondary">Active Entity</span>
-                  <er-status-badge class="er-entity-badge-mobile" [label]="'AY ' + shell.selectedAssessmentYear()" variant="info" />
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fw-semibold text-dark text-truncate">{{ biz.name }}</span>
+                  <span class="er-inline-meta er-entity-badge-desktop">AY {{ shell.selectedAssessmentYear() }}</span>
                 </div>
-                <div class="fw-semibold text-dark text-truncate">{{ biz.name }}</div>
+                <div class="small text-secondary">
+                  Active entity
+                  <span class="er-entity-badge-mobile"> · AY {{ shell.selectedAssessmentYear() }}</span>
+                </div>
               </div>
               <div class="er-entity-actions d-flex flex-wrap align-items-center gap-2">
-                <er-status-badge class="er-entity-badge-desktop" [label]="'AY ' + shell.selectedAssessmentYear()" variant="info" />
                 <er-button
                   label="Manage Business"
                   icon="bi-gear"
@@ -125,12 +131,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
         }
 
         @if (mode === 'tax-record') {
-          <section class="er-card overflow-hidden mb-3" aria-labelledby="er-saved-drafts-heading" data-er-tax-record-drafts>
-            <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                <h2 id="er-saved-drafts-heading" class="h6 fw-semibold mb-0">Saved Working Drafts</h2>
-              </div>
-              <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="mb-3" data-er-tax-record-drafts>
+            <er-record-register
+              title="Saved Working Drafts"
+              [countLabel]="recentWork.visibleDrafts().length + (recentWork.visibleDrafts().length === 1 ? ' draft' : ' drafts')"
+              [customBody]="true"
+              aria-labelledby="er-saved-drafts-heading"
+            >
+              <div register-actions class="d-flex flex-wrap align-items-center gap-2">
                 @if (!accountSession.isIndividual()) {
                   <er-button
                     label="Start new Audited Accounts"
@@ -159,90 +167,97 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   />
                 }
               </div>
-            </div>
 
-            @if (recentWork.storageError(); as err) {
-              <div class="p-3 border-bottom" role="alert">
-                <div class="alert alert-warning mb-0 small">{{ err }}</div>
-              </div>
-            }
+              @if (recentWork.storageError(); as err) {
+                <div register-notice class="mb-2" role="alert">
+                  <div class="alert alert-warning mb-0 small">{{ err }}</div>
+                </div>
+              }
 
-            @if (recentWork.visibleDrafts().length > 0) {
-              <div class="list-group list-group-flush">
-                @for (draft of recentWork.visibleDrafts(); track draft.id) {
-                  <div class="list-group-item d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 py-3">
-                    <div class="min-w-0">
-                      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                        <er-status-badge
-                          [label]="draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts'"
-                          [variant]="draft.journey === 'individual-regular' ? 'info' : 'neutral'"
-                        />
-                        <er-status-badge [label]="'AY ' + draft.assessmentYear" variant="neutral" />
-                        <er-status-badge [label]="draft.statusLabel" [variant]="draft.statusVariant" />
+              <div register-body class="er-tr-row-list">
+                @if (recentWork.visibleDrafts().length > 0) {
+                  @for (draft of recentWork.visibleDrafts(); track draft.id) {
+                    <article class="er-tr-row-card list-group-item">
+                      <div class="er-tr-row-main min-w-0">
+                        <div class="er-tr-row-title-line">
+                          <span class="er-tr-row-title">{{ draft.title }}</span>
+                          <span class="er-tr-status-pill" [attr.data-variant]="draft.statusVariant">
+                            <span class="er-tr-status-dot" aria-hidden="true"></span>
+                            {{ draft.statusLabel }}
+                          </span>
+                        </div>
+                        <div class="er-tr-row-meta">
+                          <span>{{ draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts' }}</span>
+                          <span aria-hidden="true">·</span>
+                          <span class="er-tabular">AY {{ draft.assessmentYear }}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{{ draft.subtitle }}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{{ draft.updatedAtLabel }}</span>
+                        </div>
                       </div>
-                      <div class="fw-semibold text-dark">{{ draft.title }}</div>
-                      <div class="small text-secondary">{{ draft.subtitle }} · {{ draft.updatedAtLabel }}</div>
-                    </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                      <er-button
-                        label="Resume"
-                        icon="bi-arrow-right"
-                        iconPosition="end"
-                        variant="secondary"
-                        size="md"
-                        (clicked)="recentWork.resumeDraft(draft)"
-                      />
-                      <er-button
-                        label="Clear & start new"
-                        icon="bi-arrow-repeat"
-                        variant="quiet"
-                        size="md"
-                        (clicked)="requestDeleteDraft(draft, true)"
-                      />
-                      <er-button
-                        label="Delete draft"
-                        icon="bi-trash"
-                        variant="destructive"
-                        size="md"
-                        (clicked)="requestDeleteDraft(draft, false)"
-                      />
-                    </div>
+
+                      <div class="er-tr-row-actions">
+                        <er-button
+                          label="Resume"
+                          icon="bi-arrow-right"
+                          iconPosition="end"
+                          variant="secondary"
+                          size="md"
+                          (clicked)="recentWork.resumeDraft(draft)"
+                        />
+                        <er-button
+                          label="Clear & start new"
+                          icon="bi-arrow-repeat"
+                          variant="quiet"
+                          size="md"
+                          (clicked)="requestDeleteDraft(draft, true)"
+                        />
+                        <er-button
+                          label="Delete draft"
+                          icon="bi-trash"
+                          variant="destructive-outline"
+                          size="md"
+                          (clicked)="requestDeleteDraft(draft, false)"
+                        />
+                      </div>
+                    </article>
+                  }
+                } @else if (recentWork.hiddenDraftCount() > 0) {
+                  <div class="er-tr-compact-empty">
+                    <span>Recent shortcuts are hidden ({{ recentWork.hiddenDraftCount() }} saved drafts retained).</span>
+                    <er-button
+                      label="Show saved drafts"
+                      icon="bi-arrow-counterclockwise"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="recentWork.restoreRecentList()"
+                    />
+                  </div>
+                } @else {
+                  <div class="er-tr-compact-empty">
+                    <span>No saved drafts for this assessment year.</span>
                   </div>
                 }
               </div>
-            } @else if (recentWork.hiddenDraftCount() > 0) {
-              <div class="p-3 small text-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <span>Recent shortcuts are hidden ({{ recentWork.hiddenDraftCount() }} saved drafts retained in browser storage).</span>
-                <er-button
-                  label="Show saved drafts"
-                  icon="bi-arrow-counterclockwise"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="recentWork.restoreRecentList()"
-                />
-              </div>
-            } @else {
-              <div class="p-3 small text-secondary">
-                No saved drafts.
-              </div>
-            }
-          </section>
+            </er-record-register>
+          </div>
 
           @if (accountSession.isIndividual()) {
-            <section class="er-card p-3" data-er-tax-record-individual-status>
+            <section class="er-surface-strip mb-3" data-er-tax-record-individual-status>
               @if (submittedIndividualOriginal(); as orig) {
                 <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
-                  <div>
+                  <div class="min-w-0">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                      <span class="fw-semibold text-dark">Submitted Return (Simulated)</span>
-                      <er-status-badge [label]="'AY ' + orig.assessmentYear" variant="info" />
+                      <span class="fw-semibold text-dark">Submitted Return</span>
+                      <span class="er-inline-meta er-tabular">AY {{ orig.assessmentYear }}</span>
                       @if (revisionEligibility()?.eligible) {
                         <er-status-badge label="Eligible for revision" variant="success" data-er-tax-record-revision-badge />
                       } @else {
                         <er-status-badge label="Revision unavailable" variant="neutral" data-er-tax-record-revision-badge />
                       }
                     </div>
-                    <div class="small text-secondary">
+                    <div class="small text-secondary er-tabular">
                       Ref: {{ orig.submissionRef || orig.returnId }} · TIN {{ orig.entityId }}
                       @if (!revisionEligibility()?.eligible && revisionEligibility()?.reasons?.[0]; as reason) {
                         <span class="d-block mt-1 text-secondary" data-er-tax-record-ineligible-reason>{{ reason }}</span>
@@ -261,7 +276,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   }
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top" data-er-tax-record-sim-docs>
-                  <span class="small text-secondary me-1">Sample documents:</span>
+                  <span class="small text-secondary me-1">Documents:</span>
                   @for (doc of individualSimulatedDocsFor(orig); track doc.kind) {
                     <er-button
                       [label]="doc.labelEn"
@@ -274,99 +289,136 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   }
                 </div>
               } @else {
-                <er-empty-state
-                  title="No submitted return for this assessment year"
-                  description="Submit your return to apply for revision."
-                  icon="bi-folder2"
-                />
+                <div class="er-tr-inline-status">
+                  <div class="d-flex align-items-center gap-3 min-w-0">
+                    <span class="er-tr-inline-icon" aria-hidden="true">
+                      <i class="bi bi-folder2"></i>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="fw-semibold text-dark er-tr-inline-title">No submitted return for AY {{ shell.selectedAssessmentYear() }}</div>
+                      <div class="small text-secondary">Submit your return to apply for revision.</div>
+                    </div>
+                  </div>
+                </div>
               }
+            </section>
+
+            <section class="er-surface-strip mb-3" data-er-tax-record-ledger-link>
+              <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
+                <div class="min-w-0">
+                  <div class="fw-semibold text-dark">Payment &amp; Transaction History</div>
+                  <div class="small text-secondary">
+                    Review TDS, AIT, return payments, refunds, adjustments, and live draft transactions in the integrated eLedger.
+                  </div>
+                </div>
+                <er-button
+                  label="Open eLedger"
+                  icon="bi-receipt"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="goPaymentTransactionHistory()"
+                />
+              </div>
             </section>
 
             <er-individual-historical-section />
           } @else {
-            <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
-              <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <h2 id="er-working-drafts-heading" class="h6 fw-semibold mb-0">Working Drafts</h2>
-              </div>
-
-              <div class="list-group list-group-flush">
-
-                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                  <div>
-                    <div class="fw-semibold text-dark">Audited Accounts Workspace</div>
-                    <div class="small text-secondary">
-                      Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, and Notes
+            <div class="mb-3">
+              <er-record-register
+                title="Corporate Modules"
+                countLabel="4 modules"
+                [customBody]="true"
+              >
+                <div register-body class="er-tr-row-list">
+                  <article class="er-tr-row-card">
+                    <div class="er-tr-row-main min-w-0">
+                      <div class="er-tr-row-title">Audited Accounts Workspace</div>
+                      <div class="er-tr-row-meta">
+                        Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, and Notes
+                      </div>
                     </div>
+                    <er-button
+                      label="Open Workspace"
+                      icon="bi-arrow-right"
+                      iconPosition="end"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="goAuditedAccounts()"
+                    />
+                  </article>
+
+                  <article class="er-tr-row-card">
+                    <div class="er-tr-row-main min-w-0">
+                      <div class="er-tr-row-title">Income Computation Sheet</div>
+                      <div class="er-tr-row-meta">
+                        Business income, allowable/inadmissible adjustments, and tax liability schedule
+                      </div>
+                    </div>
+                    <er-button
+                      label="Open Computation"
+                      icon="bi-calculator"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="goIncomeComputation()"
+                    />
+                  </article>
+
+                  <article class="er-tr-row-card">
+                    <div class="er-tr-row-main min-w-0">
+                      <div class="er-tr-row-title">Appendix 10 Certificate</div>
+                      <div class="er-tr-row-meta">
+                        Certificate of Income Computation under Section 73 of the Income Tax Act, 2023
+                      </div>
+                    </div>
+                    <er-button
+                      label="Open Appendix 10"
+                      icon="bi-patch-check"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="goAppendix10()"
+                    />
+                  </article>
+
+                  <article class="er-tr-row-card">
+                    <div class="er-tr-row-main min-w-0">
+                      <div class="er-tr-row-title">Auditor's Report Full View</div>
+                      <div class="er-tr-row-meta">
+                        Unified printable Audited Accounts document stream with Index navigation
+                      </div>
+                    </div>
+                    <er-button
+                      label="Open Full View"
+                      icon="bi-file-earmark-text"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="goAuditorReportFullView()"
+                    />
+                  </article>
+                </div>
+              </er-record-register>
+            </div>
+
+            <section class="er-surface-strip">
+              <div class="er-tr-inline-status flex-column flex-md-row align-items-start align-items-md-center gap-3">
+                <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+                  <span class="er-tr-inline-icon" aria-hidden="true">
+                    <i class="bi bi-folder2"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="fw-semibold text-dark er-tr-inline-title">No submitted returns for AY {{ shell.selectedAssessmentYear() }}</div>
+                    <div class="small text-secondary">Continue working on your drafts or complete a return submission.</div>
                   </div>
+                </div>
+                <div class="flex-shrink-0">
                   <er-button
-                    label="Open Workspace"
-                    icon="bi-arrow-right"
-                    iconPosition="end"
+                    label="Continue Audited Accounts"
+                    icon="bi-journal-check"
                     variant="secondary"
                     size="md"
                     (clicked)="goAuditedAccounts()"
                   />
                 </div>
-
-                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                  <div>
-                    <div class="fw-semibold text-dark">Income Computation Sheet</div>
-                    <div class="small text-secondary">
-                      Business income, allowable/inadmissible adjustments, and tax liability schedule
-                    </div>
-                  </div>
-                  <er-button
-                    label="Open Computation"
-                    icon="bi-calculator"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="goIncomeComputation()"
-                  />
-                </div>
-
-                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                  <div>
-                    <div class="fw-semibold text-dark">Appendix 10 Certificate</div>
-                    <div class="small text-secondary">
-                      Certificate of Income Computation under Section 73 of the Income Tax Act, 2023
-                    </div>
-                  </div>
-                  <er-button
-                    label="Open Appendix 10"
-                    icon="bi-patch-check"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="goAppendix10()"
-                  />
-                </div>
-
-                <div class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 py-3">
-                  <div>
-                    <div class="fw-semibold text-dark">Auditor's Report Full View</div>
-                    <div class="small text-secondary">
-                      Unified printable Audited Accounts document stream with Index navigation
-                    </div>
-                  </div>
-                  <er-button
-                    label="Open Full View"
-                    icon="bi-file-earmark-text"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="goAuditorReportFullView()"
-                  />
-                </div>
               </div>
-            </section>
-
-            <section class="er-card p-3">
-              <er-empty-state
-                title="No submitted returns for this assessment year"
-                description="Official NBR filing is not connected here. Continue working on drafts or record a simulated submission."
-                icon="bi-folder2"
-                actionLabel="Continue Audited Accounts"
-                actionIcon="bi-journal-check"
-                (actionClicked)="goAuditedAccounts()"
-              />
             </section>
           }
         } @else {
@@ -642,17 +694,216 @@ type RegularPageView = 'start' | 'review' | 'summary';
   `,
   styles: [
     `
+      .er-surface-strip {
+        background: var(--er-bg-surface);
+        border: 1px solid var(--er-border);
+        border-radius: 16px;
+        padding: 14px 18px;
+        box-shadow: var(--er-shadow-xs);
+      }
+
+      .er-inline-meta {
+        font-size: 0.8rem;
+        font-weight: var(--er-fw-medium);
+        color: var(--er-ink-muted);
+        white-space: nowrap;
+      }
+
+      .er-tr-row-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .er-tr-row-card {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding: 13px 16px;
+        border: 1px solid var(--er-border);
+        border-radius: 12px;
+        background: var(--er-bg-surface);
+        transition: border-color 0.14s ease, background-color 0.14s ease;
+
+        &:hover {
+          border-color: var(--er-border-strong);
+          background: var(--er-bg-hover);
+        }
+      }
+
+      .er-tr-row-main {
+        flex: 1 1 auto;
+      }
+
+      .er-tr-row-title-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+
+      .er-tr-row-title {
+        font-size: 0.94rem;
+        font-weight: var(--er-fw-semibold);
+        color: var(--er-ink);
+        line-height: 1.32;
+      }
+
+      .er-tr-row-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 6px;
+        font-size: 0.82rem;
+        color: var(--er-ink-muted);
+        line-height: 1.35;
+      }
+
+      .er-tr-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.76rem;
+        font-weight: var(--er-fw-medium);
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--er-neutral-bg);
+        color: var(--er-neutral-ink);
+
+        &[data-variant='warning'] {
+          background: var(--er-warning-bg);
+          color: var(--er-warning);
+        }
+
+        &[data-variant='success'] {
+          background: var(--er-success-bg);
+          color: var(--er-success);
+        }
+
+        &[data-variant='info'] {
+          background: var(--er-primary-soft);
+          color: var(--er-primary-dark);
+        }
+
+        &[data-variant='danger'] {
+          background: var(--er-danger-bg);
+          color: var(--er-danger);
+        }
+      }
+
+      .er-tr-status-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        flex-shrink: 0;
+      }
+
+      .er-tr-row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .er-tr-compact-empty {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--er-bg-subtle);
+        border: 1px solid var(--er-border);
+        font-size: 0.85rem;
+        color: var(--er-ink-muted);
+      }
+
+      .er-tr-inline-status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .er-tr-inline-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--er-bg-subtle);
+        border: 1px solid var(--er-border);
+        color: var(--er-ink-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+      }
+
+      .er-tr-inline-title {
+        font-size: 0.92rem;
+        line-height: 1.3;
+      }
+
       .er-entity-badge-mobile {
         display: none;
       }
 
+      @media (max-width: 900px) {
+        .er-tr-row-card {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+        }
+
+        .er-tr-row-actions {
+          width: 100%;
+          padding-top: 8px;
+          border-top: 1px solid var(--er-border);
+        }
+      }
+
       @media (max-width: 760px) {
         .er-entity-badge-mobile {
-          display: inline-flex;
+          display: inline;
         }
 
         .er-entity-badge-desktop {
           display: none;
+        }
+
+        .er-surface-strip {
+          padding: 12px 14px;
+          border-radius: 16px;
+        }
+
+        .er-tr-row-actions {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+
+          ::ng-deep er-button {
+            width: 100%;
+            min-width: 0;
+          }
+
+          ::ng-deep er-button button {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            justify-content: center;
+          }
+
+          ::ng-deep er-button:first-child {
+            grid-column: 1 / -1;
+          }
         }
 
         .er-entity-card {
@@ -907,7 +1158,7 @@ export class ServiceContextViewComponent {
     const doc = this.individualSimulatedDocsFor(orig).find((d) => d.kind === kind);
     if (!doc) return;
     triggerSimulatedDocumentDownload(doc);
-    this.toast.show(`Downloaded ${doc.labelEn} (Simulated Local)`, 'success');
+    this.toast.show(`Downloaded ${doc.labelEn}`, 'success');
   }
 
   protected readonly assessmentPanelOpen = signal<boolean>(false);
@@ -1036,12 +1287,12 @@ export class ServiceContextViewComponent {
       updatedAtLabel: `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     });
     if (res.ok) {
-      this.toast.show('Assessment draft saved', 'success', 'Saved locally.');
+      this.toast.show('Assessment draft saved', 'success', 'Changes saved.');
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        res.error ?? 'Could not save assessment draft to browser storage.',
+        res.error ?? 'Could not save assessment draft.',
       );
     }
   }
@@ -1108,6 +1359,10 @@ export class ServiceContextViewComponent {
     void this.router.navigate(['/tax-record']);
   }
 
+  goPaymentTransactionHistory(): void {
+    void this.router.navigate(['/payment-transaction-history']);
+  }
+
   openIndividualRevisedReturn(orig: {
     readonly assessmentYear: string;
     readonly entityId: string;
@@ -1172,7 +1427,7 @@ export class ServiceContextViewComponent {
     const ay = this.shell.selectedAssessmentYear();
     this.pendingDraftConfirm.set({
       title: `Clear & start new · ${biz.name} (AY ${ay})`,
-      message: `Audited Accounts · ${biz.name} · AY ${ay}. Removes only this company's AY ${ay} assessment, financial statements, linked notes, computation, and auditor's report draft, and starts blank without reloading sample data. Other businesses, other assessment years, and individual drafts remain untouched.`,
+      message: `Audited Accounts · ${biz.name} · AY ${ay}. Removes only this company's AY ${ay} assessment, financial statements, linked notes, computation, and auditor's report draft, and starts a blank draft. Other businesses, other assessment years, and individual drafts remain untouched.`,
       confirmLabel: 'Clear & start new',
       run: () => {
         const res = this.recentWork.deleteCorporateDraft(biz.id, ay, biz.name, false);
@@ -1193,8 +1448,8 @@ export class ServiceContextViewComponent {
         : `Delete draft · ${draft.title} (AY ${draft.assessmentYear})`,
       message:
         draft.journey === 'individual-regular'
-          ? `${journeyLabel} · ${draft.title} · AY ${draft.assessmentYear}. Removes only this individual regular draft from browser storage without affecting other drafts or corporate workspaces.`
-          : `${journeyLabel} · ${draft.title} · AY ${draft.assessmentYear}. Removes only this company's AY ${draft.assessmentYear} working draft and starts blank without reloading sample data.`,
+          ? `${journeyLabel} · ${draft.title} · AY ${draft.assessmentYear}. Removes only this individual regular draft without affecting other drafts or corporate workspaces.`
+          : `${journeyLabel} · ${draft.title} · AY ${draft.assessmentYear}. Removes only this company's AY ${draft.assessmentYear} working draft and starts a blank draft.`,
       confirmLabel: startNew ? 'Clear & start new' : 'Delete draft',
       run: () => {
         if (draft.journey === 'individual-regular') {

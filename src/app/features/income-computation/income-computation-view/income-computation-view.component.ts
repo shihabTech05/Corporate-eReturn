@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { formatBdCurrency, parseCurrencyInput } from '../../../core/utils/financial-rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
@@ -55,6 +56,7 @@ import {
   styleUrl: './income-computation-view.component.scss',
 })
 export class IncomeComputationViewComponent {
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly icState = inject(IncomeComputationStateService);
   private readonly router = inject(Router);
@@ -312,7 +314,7 @@ export class IncomeComputationViewComponent {
         this.toast.show(
           'Professional details incomplete',
           'warning',
-          'Saved numeric draft locally; complete the required professional name, designation, and registration number before issuing the certificate.',
+          'Numeric draft saved; complete the required professional name, designation, and registration number before issuing the certificate.',
         );
       }
     }

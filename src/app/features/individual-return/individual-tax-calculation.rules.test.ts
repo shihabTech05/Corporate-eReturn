@@ -340,7 +340,8 @@ test('reassessment reconciliation: unchanged due reuses prior payment without do
   assert.equal(rtSame.run<string>(`rSimGetRecord().submissionStatus`), 'draft');
 
   const panelHigher = rtSame.run<string>(`rSimPanelHtml(rValidateAllStages(), rPaymentTotals())`);
-  assert.match(panelHigher, /Simulate Additional Payment/i);
+  assert.match(panelHigher, /Pay Additional \(1,200\)/i);
+  assert.doesNotMatch(panelHigher, /Simulate/i);
   assert.match(panelHigher, /1,200/);
 
   // Simulate payment failure and cancel on incremental payment -> draft & prior payment stay intact
@@ -375,7 +376,7 @@ test('reassessment reconciliation: unchanged due reuses prior payment without do
   assert.equal(afterLower.submissionStatus, 'paid-not-submitted');
   assert.equal(afterLower.amountDue, 1500);
   assert.equal(afterLower.settledAmount, 2400);
-  assert.match(afterLower.reconciliationNote, /No refund is fabricated/i);
+  assert.match(afterLower.reconciliationNote, /No additional payment is due/i);
 
   // Local submission succeeds and permanently freezes original
   rtSame.run(`rSimCompleteSubmit()`);
@@ -517,7 +518,7 @@ test('TDS credit change updates net payable deterministically without false tax-
   assert.equal(rt.run<boolean>(`rPaymentTotals().isStale`), false);
   assert.equal(rt.run<number>(`rPaymentTotals().netPayable`), 1500);
   assert.equal(rt.run<number>(`rSimGetRecord().priorSettledAmount`), 2000);
-  assert.match(rt.run<string>(`rSimGetRecord().reconciliationNote`), /No refund is fabricated/i);
+  assert.match(rt.run<string>(`rSimGetRecord().reconciliationNote`), /No additional payment is due/i);
 });
 
 test('linked revised return (rvr-*): editing income without updating tax marks revision stale and invalidates unsubmitted revision settlement', () => {

@@ -144,13 +144,13 @@ export class NotesStateService {
       this.toast.show(
         'Note created',
         'success',
-        `Added Note ${newItem.noteNumber} — ${newItem.title} in browser storage.`,
+        `Added Note ${newItem.noteNumber} — ${newItem.title}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? `Added Note ${newItem.noteNumber} in memory, but browser storage write failed.`,
+        writeRes.error ?? `Added Note ${newItem.noteNumber} for this session; could not save.`,
       );
     }
     return { id, writeResult: writeRes };
@@ -182,13 +182,13 @@ export class NotesStateService {
       this.toast.show(
         'Note updated',
         'success',
-        `Saved changes to Note ${payload.noteNumber.trim()} — ${payload.title.trim()} in browser storage.`,
+        `Saved changes to Note ${payload.noteNumber.trim()} — ${payload.title.trim()}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Note updated in memory, but browser storage write failed.',
+        writeRes.error ?? 'Note updated for this session; could not save.',
       );
     }
     return writeRes;
@@ -230,7 +230,7 @@ export class NotesStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Removed Note ${removedLabel} in memory, but browser storage write failed.`,
+          writeRes.error ?? `Removed Note ${removedLabel} for this session; could not save.`,
         );
       }
     }

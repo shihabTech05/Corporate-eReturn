@@ -2067,12 +2067,12 @@ try {
   assert.equal(/Statement of International Transactions/i.test(returnGridText), false, 'Individual Return View never shows corporate SIT summary');
   await indRegPage.locator('[data-act="r-confirm-local"]').click();
   await indRegPage.waitForTimeout(80);
-  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local review confirmed');
+  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Review confirmed/i, 'review confirmed');
 
   // Reload and assert confirmation persisted in isolated individual storage key
   await indRegPage.reload();
   await indRegPage.locator('.r-readiness-card').waitFor();
-  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'local confirmation persists across reload');
+  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /Review confirmed/i, 'review confirmation persists across reload');
 
   // Editing an amount invalidates localConfirmed cleanly
   await indRegPage.locator('[data-act="r-step"][data-id="payment"]').first().click();
@@ -2080,7 +2080,7 @@ try {
   await indRegPage.locator('input[data-rbind="payment.taxRegular"]').fill('15000');
   await indRegPage.locator('[data-act="r-step"][data-id="return"]').first().click();
   await indRegPage.waitForTimeout(80);
-  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /^Confirm local review$/i, 'editing a field resets local confirmation');
+  assert.match(await indRegPage.locator('[data-act="r-confirm-local"]').innerText(), /^Confirm review$/i, 'editing a field resets review confirmation');
 
   // Verify isolated individual storage context & zero corporate er_v13_shell mutation
   const indStorageCheck = await indRegPage.evaluate(() => {
@@ -2587,15 +2587,15 @@ try {
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
   assert.match(await revPage.locator('main').innerText(), /Changed/, 'Before/After review highlights changed rows');
-  await revPage.getByRole('button', { name: /Confirm Local Review/i }).click();
-  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.getByRole('button', { name: /Confirm Review/i }).click();
+  await revPage.getByRole('heading', { name: /Revision Review Confirmed/i }).waitFor();
   await revPage.reload();
-  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.getByRole('heading', { name: /Revision Review Confirmed/i }).waitFor();
   await revPage.goto(base + 'revised-return');
   await revPage.locator('#ind-saved-drafts-heading').waitFor();
-  assert.match(await revPage.locator('main').innerText(), /Review confirmed \(local\)/i, 'local confirmation badge persists across reload');
+  assert.match(await revPage.locator('main').innerText(), /Review confirmed/i, 'review confirmation badge persists across reload');
   await revPage.getByRole('button', { name: /^View$/i }).click();
-  await revPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await revPage.getByRole('heading', { name: /Revision Review Confirmed/i }).waitFor();
 
   // Verify print media hides chrome/steps/boundary banner while keeping summary visible
   await revPage.emulateMedia({ media: 'print' });
@@ -3057,7 +3057,7 @@ try {
   });
   await indParityPage.locator('[data-act="r-confirm-local"]').click();
   await indParityPage.waitForTimeout(80);
-  assert.match(await indParityPage.locator('[data-act="r-confirm-local"]').innerText(), /^Confirm local review$/i, 'corrupt storage must NOT display false local confirmation');
+  assert.match(await indParityPage.locator('[data-act="r-confirm-local"]').innerText(), /^Confirm review$/i, 'corrupt storage must NOT display false review confirmation');
   assert.equal(await indParityPage.locator('#r-storage-error-banner').isHidden(), false, 'inline storage error alert must be visible');
   assert.match(await indParityPage.locator('#r-storage-error-banner').innerText(), /corrupted/i, 'inline storage error alert must explain corrupted storage');
   assert.equal(await indParityPage.evaluate(() => localStorage.getItem('corporate-ereturn-regular-v2')), '{corrupt-test-payload', 'corrupt storage left untouched');
@@ -3066,7 +3066,7 @@ try {
   await indParityPage.evaluate((raw) => localStorage.setItem('corporate-ereturn-regular-v2', raw), savedGoodRaw);
   await indParityPage.locator('[data-act="r-confirm-local"]').click();
   await indParityPage.waitForTimeout(80);
-  assert.match(await indParityPage.locator('[data-act="r-confirm-local"]').innerText(), /Local review confirmed/i, 'retry after storage recovery confirms local review');
+  assert.match(await indParityPage.locator('[data-act="r-confirm-local"]').innerText(), /Review confirmed/i, 'retry after storage recovery confirms review');
   assert.equal(await indParityPage.locator('#r-storage-error-banner').isHidden(), true, 'inline storage error alert clears on successful retry');
 
   assert.deepEqual(indParityErrors, []);
@@ -3616,20 +3616,19 @@ try {
   const simDialog = case19Page.locator('er-simulated-payment-dialog [role="dialog"]');
   await simDialog.waitFor();
   const simDialogText = await simDialog.innerText();
-  assert.match(simDialogText, /Local simulation only/i, 'corporate payment dialog clearly labels simulation-only status');
-  assert.match(simDialogText, /does not certify an audit opinion/i, 'corporate dialog states non-certification boundary');
+  assert.doesNotMatch(simDialogText, /Local simulation only|Simulated payment/i, 'corporate payment dialog omits simulation disclaimer copy');
   await simDialog.locator('#er-sim-pay-amount').fill('2500');
-  await simDialog.getByRole('button', { name: /Simulate Failure/i }).click();
+  await simDialog.getByRole('button', { name: /Payment Failed/i }).click();
   await simDialog.locator('[role="alert"]').waitFor();
-  assert.match(await simDialog.locator('[role="alert"]').innerText(), /Simulated payment failed/i, 'corporate failure preserves data and allows retry');
-  await simDialog.getByRole('button', { name: /Simulate Payment Success/i }).click();
-  await simDialog.getByRole('button', { name: /Complete Locally/i }).click();
+  assert.match(await simDialog.locator('[role="alert"]').innerText(), /Payment failed/i, 'corporate failure preserves data and allows retry');
+  await simDialog.getByRole('button', { name: /Pay Now/i }).click();
+  await simDialog.getByRole('button', { name: /Complete Submission/i }).click();
   await simDialog.getByRole('button', { name: /^Done$/i }).click();
   await case19Page.locator('[data-er-corp-completion-banner]').waitFor();
-  assert.match(await case19Page.locator('[data-er-corp-completion-banner]').innerText(), /SIM-SUB-.*SIM-PAY-|SIM-PAY-.*SIM-SUB-/, 'corporate completion banner shows local refs');
+  assert.match(await case19Page.locator('[data-er-corp-completion-banner]').innerText(), /SIM-SUB-.*SIM-PAY-|SIM-PAY-.*SIM-SUB-/, 'corporate completion banner shows refs');
   await case19Page.reload();
   await case19Page.locator('[data-er-corp-completion-banner]').waitFor();
-  assert.match(await case19Page.locator('[data-er-corp-completion-banner]').innerText(), /Not an official audit certification/i, 'corporate completion persists across reload with non-certification notice');
+  assert.match(await case19Page.locator('[data-er-corp-completion-banner]').innerText(), /Submitted:/i, 'corporate completion persists across reload');
   await case19Page.setViewportSize({ width: 390, height: 844 });
   await case19Page.waitForTimeout(100);
   const case19Overflow = await case19Page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -3761,18 +3760,18 @@ try {
   await simPage.locator('[data-act="r-sim-pay-cancel"]').click();
   assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Payment cancelled/);
   await simPage.locator('[data-act="r-sim-pay-success"]').click();
-  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Paid locally \(not yet submitted\)/);
+  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Paid \(not yet submitted\)/);
 
   // Confirm paid-not-submitted keeps Dashboard button #1 as Regular eReturn
   await simPage.goto(base + 'home');
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
   assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, 'paid-not-submitted keeps revision locked on Dashboard');
 
-  // Return to Return View and explicitly submit locally (simulated)
+  // Return to Return View and explicitly submit
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-sim-01#/regular');
   await simPage.locator('[data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-act="r-sim-submit"]').click();
-  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Submitted locally \(simulated\)/);
+  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /^Submitted$/);
   const revDeepLink = await simPage.locator('[data-er-sim-open-revision]').getAttribute('href');
   assert.equal(
     revDeepLink,
@@ -3780,16 +3779,16 @@ try {
     'Return View deep-links Apply for Revised Return with taxpayer TIN, AY, and exact origKey',
   );
   const savedRec = await simPage.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}').records || {}).find((r) => r.returnId === 'e2e-sim-01'));
-  assert.equal(savedRec?.amountDue, 7500, 'simulated payment settled exact net payable 7,500');
-  assert.ok(savedRec?.transactionId?.startsWith('SIM-PAY-'), 'persisted simulated transaction ID');
-  assert.ok(savedRec?.submissionRef?.startsWith('SIM-SUB-'), 'persisted simulated submission ref');
+  assert.equal(savedRec?.amountDue, 7500, 'payment settled exact net payable 7,500');
+  assert.ok(savedRec?.transactionId?.startsWith('SIM-PAY-'), 'persisted transaction ID');
+  assert.ok(savedRec?.submissionRef?.startsWith('SIM-SUB-'), 'persisted submission ref');
   assert.ok(savedRec?.immutableOriginalSnapshot, 'persisted immutable original snapshot');
 
-  // Gap D: Editing the working regular draft AFTER local submission MUST NOT downgrade or alter the submitted original
+  // Gap D: Editing the working regular draft AFTER submission MUST NOT downgrade or alter the submitted original
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
   await simPage.locator('[data-rbind="payment.taxRegular"]').fill('13800');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
-  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Submitted locally \(simulated\)/, 'Gap D: editing working draft never downgrades submitted original');
+  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /^Submitted$/, 'Gap D: editing working draft never downgrades submitted original');
   await simPage.locator('[data-er-sim-original-immutable-note]').waitFor();
   assert.equal(await simPage.locator('[data-er-sim-open-revision]').count(), 1, 'Gap D: Apply for Revised Return remains active on submitted original');
   const savedRecAfterEdit = await simPage.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}').records || {}).find((r) => r.returnId === 'e2e-sim-01'));
@@ -3807,7 +3806,7 @@ try {
   await simPage.locator('[data-rbind="payment.taxRegular"]').fill('2000');
   await simPage.locator('[data-act="r-step"][data-id="return"]').click();
   await simPage.locator('[data-act="r-sim-pay-success"]').click();
-  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Paid locally/);
+  assert.match(await simPage.locator('[data-er-sim-status]').innerText(), /Paid \(not yet submitted\)/);
   await simPage.locator('.r-steps [data-act="r-step"][data-id="payment"]').click();
   await simPage.locator('[data-rbind="payment.taxRegular"]').fill('3000');
   await simPage.locator('.r-steps [data-act="r-step"][data-id="return"]').click();
@@ -3917,7 +3916,7 @@ try {
   assert.match(await simPage.locator('[data-er-rev-orig-settled]').innerText(), /7,500/, 'Original settled amount 7,500 displayed on Review');
   assert.match(await simPage.locator('[data-er-rev-derived-liability]').innerText(), /5,000/, 'Derived revised liability 5,000 read directly from amended rvr-* copy');
   assert.match(await simPage.locator('[data-er-rev-additional-due]').innerText(), /0/, 'Lower derived revised liability shows 0 additional payable');
-  assert.match(await simPage.locator('[data-er-rev-lower-note]').innerText(), /No refund or credit/i, 'Lower derived revised liability never fabricates refund or credit');
+  assert.match(await simPage.locator('[data-er-rev-lower-note]').innerText(), /No additional payment is due/i, 'Lower derived revised liability shows no additional payment due');
 
   // Amend the linked copy: regular 10,300 + SRO 1,200 - TDS 2,500 = 9,000 net; 1,500 additional.
   await simPage.getByRole('button', { name: /Edit Draft/i }).click();
@@ -3939,8 +3938,8 @@ try {
   const revPayDialog = simPage.locator('er-simulated-payment-dialog [role="dialog"]');
   await revPayDialog.waitFor();
   assert.match(await revPayDialog.innerText(), /1,500/, 'Payment dialog charges exact 1,500 derived additional payable');
-  await revPayDialog.getByRole('button', { name: /Simulate Payment Success/i }).click();
-  await revPayDialog.getByRole('button', { name: /Submit Revised Return Locally/i }).click();
+  await revPayDialog.getByRole('button', { name: /Pay Now/i }).click();
+  await revPayDialog.getByRole('button', { name: /Submit Revised Return/i }).click();
   await simPage.locator('[data-er-rev-settlement-card]').filter({ hasText: /SIM-SUB-/ }).waitFor({ timeout: 5000 });
   assert.match(await simPage.locator('[data-er-rev-settlement-card]').innerText(), /SIM-PAY-/, 'Revised settlement displays payment transaction ID');
   assert.match(await simPage.locator('[data-er-rev-settlement-card]').innerText(), /SIM-SUB-/, 'Revised settlement displays local submission ref');
@@ -3952,16 +3951,23 @@ try {
   assert.equal(revStored?.amountDue, 1500, 'Revised settlement record persisted exact 1,500 additional payable');
   assert.equal(revStored?.submissionStatus, 'submitted', 'Revised settlement record marked submitted locally');
 
-  // Route-level account separation: active Individual session cannot enter Corporate-only routes and sees Individual-only Tax Record
-  for (const corpPath of ['businesses', 'audited-accounts', 'income-computation']) {
+  // Route-level account separation: active Individual session cannot enter Corporate-only routes,
+  // can access Individual-scoped Income Computation Sheet without corporate data, and sees Individual-only Tax Record
+  for (const corpPath of ['businesses', 'audited-accounts']) {
     await simPage.goto(base + corpPath);
     await simPage.waitForURL(/\/home$/);
   }
+  await simPage.goto(base + 'income-computation');
+  await simPage.locator('er-income-computation-view').waitFor();
+  const indIcText = await simPage.locator('er-income-computation-view').innerText();
+  assert.doesNotMatch(indIcText, /Padma Manufacturing|Manage Business|Edit Income Statement/i, 'Individual Income Computation hides corporate entity and corporate Income Statement links');
+  assert.match(indIcText, /Taxpayer Name:/i, 'Individual Income Computation labels Taxpayer Name');
   await simPage.goto(base + 'tax-record');
   await simPage.locator('[data-er-tax-record-individual-status]').waitFor();
   const indTaxRecordText = await simPage.locator('main').innerText();
   assert.doesNotMatch(indTaxRecordText, /Open Audited Accounts|Start new Audited Accounts|Audited Accounts Workspace|Padma Manufacturing/, 'Individual Tax Record hides corporate entity and corporate workspace links');
-  assert.match(indTaxRecordText, /Submitted Return \(Simulated\)/, 'Individual Tax Record shows submitted Individual return');
+  assert.match(indTaxRecordText, /Submitted Return/, 'Individual Tax Record shows submitted Individual return');
+  assert.doesNotMatch(indTaxRecordText, /Submitted Return \(Simulated\)|Sample documents/i, 'Individual Tax Record omits simulated/sample meta labels');
   assert.match(indTaxRecordText, /Revision unavailable/, 'Individual Tax Record marks already-revised original unavailable');
   assert.match(indTaxRecordText, /already been submitted/i, 'Individual Tax Record explains u/s 180(2) single-revision limit');
   assert.doesNotMatch(indTaxRecordText, /Open Revised Return/, 'Already-revised original does not advertise Open Revised Return');
@@ -4259,7 +4265,7 @@ try {
   await supPage.locator('[data-er-rev-sim-payment-btn]').click();
   const supPayDlg = supPage.locator('er-simulated-payment-dialog [role="dialog"]');
   await supPayDlg.waitFor();
-  await supPayDlg.getByRole('button', { name: /Simulate Payment Success/i }).click();
+  await supPayDlg.getByRole('button', { name: /Pay Now/i }).click();
   await supPayDlg.getByRole('button', { name: /Close/i }).first().click();
   await supPage.getByRole('button', { name: /Edit Draft/i }).click();
   await supPage.getByRole('button', { name: /Edit full revision copy/i }).click();
@@ -4414,11 +4420,11 @@ try {
   await sroPayDlg.getByRole('button', { name: /Cancel Payment/i }).click();
   await sroPage.locator('[data-er-rev-sim-payment-btn]').click();
   await sroPayDlg.waitFor();
-  await sroPayDlg.getByRole('button', { name: /Simulate Failure/i }).click();
-  await sroPayDlg.getByRole('button', { name: /Simulate Payment Success/i }).click();
-  await sroPayDlg.getByRole('button', { name: /Submit Revised Return Locally/i }).click();
+  await sroPayDlg.getByRole('button', { name: /Payment Failed/i }).click();
+  await sroPayDlg.getByRole('button', { name: /Pay Now/i }).click();
+  await sroPayDlg.getByRole('button', { name: /Submit Revised Return/i }).click();
   await sroPayDlg.getByRole('button', { name: /Close/i }).first().click();
-  await sroPage.getByRole('heading', { name: /Local Revision Review Confirmed/i }).waitFor();
+  await sroPage.getByRole('heading', { name: /Revision Review Confirmed/i }).waitFor();
 
   const finalCheck = await sroPage.evaluate(() => JSON.parse(localStorage.getItem('ereturn-simulated-payment-v1') || '{}'));
   const origFinal = Object.values(finalCheck.records || {}).find((r) => r.returnId === 'orig-sro-01');

@@ -97,7 +97,7 @@
                         <span class="small text-secondary er-tabular">TIN {{ item.original.taxpayerTin }}</span>
                         <er-status-badge
                           [label]="item.status === 'review-confirmed'
-                            ? txt('Review confirmed (local)', 'স্থানীয় পর্যালোচনা নিশ্চিত')
+                            ? txt('Review confirmed', 'পর্যালোচনা নিশ্চিত')
                             : txt('Draft', 'খসড়া')"
                           [variant]="item.status === 'review-confirmed' ? 'success' : 'neutral'"
                         />
@@ -133,8 +133,8 @@
               <er-empty-state
                 [title]="txt('No individual revision drafts yet', 'এখনো কোনো ব্যক্তিগত সংশোধনী খসড়া নেই')"
                 [description]="txt(
-                  'Select a locally submitted original return below to create an independent editable full revision copy.',
-                  'আলাদা পূর্ণ সংশোধনী কপি তৈরি করতে নিচে স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।'
+                  'Select a submitted original return below to create an independent editable full revision copy.',
+                  'আলাদা পূর্ণ সংশোধনী কপি তৈরি করতে নিচে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।'
                 )"
                 icon="bi-file-earmark-diff"
               />
@@ -198,7 +198,7 @@
               <div class="alert alert-warning py-2 px-3 small mb-3" role="alert" data-er-no-submitted-original-banner>
                 {{ errors()['originalSelection'] || txt(
                   'No eligible original return found for this assessment year and TIN. Complete and submit Regular eReturn first to start a revision.',
-                  'এই করবর্ষ এবং সক্রিয় টিআইএন-এর জন্য কোনো স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন পাওয়া যায়নি। নতুন সংশোধনী শুরু করতে প্রথমে নিয়মিত ই-রিটার্নের সিমুলেটেড পেমেন্ট ও স্থানীয় দাখিল সম্পন্ন করুন।'
+                  'এই করবর্ষ এবং সক্রিয় টিআইএন-এর জন্য কোনো দাখিলকৃত মূল রিটার্ন পাওয়া যায়নি। নতুন সংশোধনী শুরু করতে প্রথমে নিয়মিত ই-রিটার্ন সম্পন্ন ও দাখিল করুন।'
                 ) }}
               </div>
             }
@@ -216,8 +216,8 @@
                   >
                   <label class="form-check-label text-secondary" for="ind-orig-audit-sim">
                     {{ txt(
-                      'Local simulation: mark original return as selected for audit (u/s 182)',
-                      'স্থানীয় সিমুলেশন: মূল রিটার্ন অডিটের জন্য নির্বাচিত হিসেবে চিহ্নিত করুন (ধারা ১৮২)'
+                      'Original return selected for audit (u/s 182)',
+                      'মূল রিটার্ন অডিটের জন্য নির্বাচিত (ধারা ১৮২)'
                     ) }}
                   </label>
                 </div>
@@ -513,8 +513,8 @@
                 <span class="small">
                   <strong>{{ txt('Linked full revision copy:', 'সংযুক্ত পূর্ণ সংশোধনী কপি:') }}</strong>
                   {{ txt(
-                    'Original snapshot is locked and summary figures below are read-only from the separate full revision copy. Edit incomes, exemptions, credits, and tax inside the linked copy, and edit Reason for Revision here.',
-                    'মূল স্ন্যাপশট লক করা এবং নিচের সারসংক্ষেপ ঘরগুলো আলাদা পূর্ণ সংশোধনী কপি থেকে স্বয়ংক্রিয়ভাবে আসে (শুধু পাঠযোগ্য)। আয়, অব্যাহতি, ক্রেডিট ও কর সংযুক্ত কপিতে সম্পাদনা করুন এবং সংশোধনের কারণ এখানে লিখুন।'
+                    'Original snapshot is locked and summary figures below are synced from the separate full revision copy. Edit incomes, exemptions, credits, and tax inside the linked copy, and edit Reason for Revision here.',
+                    'মূল স্ন্যাপশট লক করা এবং নিচের সারসংক্ষেপ ঘরগুলো আলাদা পূর্ণ সংশোধনী কপি থেকে স্বয়ংক্রিয়ভাবে আসে। আয়, অব্যাহতি, ক্রেডিট ও কর সংযুক্ত কপিতে সম্পাদনা করুন এবং সংশোধনের কারণ এখানে লিখুন।'
                   ) }}
                 </span>
                 <div class="d-flex flex-wrap gap-2">
@@ -571,7 +571,7 @@
                 >
                 <label class="form-check-label small text-dark" for="ind-rev-supporting-docs">
                   {{ txt(
-                    'Supporting documents / revised schedules are attached (required before local submission)',
+                    'Supporting documents / revised schedules are attached (required before submission)',
                     'সহায়ক দলিলাদি ও সংশোধিত তফসিল সংযুক্ত আছে (দাখিলের পূর্বে আবশ্যক)'
                   ) }} <span class="text-danger">*</span>
                 </label>
@@ -908,13 +908,13 @@
           <div class="er-ind-page-head d-flex align-items-center justify-content-between gap-2 mb-3">
             <h1 class="er-stmt-page-title er-ind-main-h1 mb-0">
               {{ step() === 'confirmed'
-                ? txt('Local Revision Review Confirmed', 'স্থানীয় সংশোধনী পর্যালোচনা নিশ্চিত হয়েছে')
+                ? txt('Revision Review Confirmed', 'সংশোধনী পর্যালোচনা নিশ্চিত হয়েছে')
                 : txt('Review Before / After Changes', 'পরিবর্তনের তুলনামূলক পর্যালোচনা') }}
             </h1>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
               <er-status-badge
                 [label]="step() === 'confirmed'
-                  ? txt('Saved Locally', 'স্থানীয়ভাবে সংরক্ষিত')
+                  ? txt('Confirmed', 'নিশ্চিত')
                   : txt('{n} changed', '{n}টি পরিবর্তিত').replace('{n}', '' + (diff?.changedCount ?? 0))"
                 [variant]="step() === 'confirmed' ? 'success' : 'neutral'"
               />
@@ -1057,12 +1057,12 @@
               <div class="p-3 rounded-3 border bg-light mb-3" data-er-rev-settlement-card>
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                   <div class="fw-semibold text-dark small">
-                    {{ txt('Original vs revised tax (Simulated)', 'মূল বনাম সংশোধিত কর (সিমুলেটেড)') }}
+                    {{ txt('Original vs revised tax', 'মূল বনাম সংশোধিত কর') }}
                   </div>
                   @if (activeRevisionSettlement(); as revSet) {
                     <er-status-badge
                       [label]="revSet.submissionStatus === 'submitted'
-                        ? txt('Submitted locally', 'স্থানীয়ভাবে দাখিল')
+                        ? txt('Submitted', 'দাখিলকৃত')
                         : (revSet.paymentOutcome === 'success' || revSet.paymentOutcome === 'no-payment-due')
                           ? txt('Settled · Not submitted', 'পরিশোধিত · অদাখিলকৃত')
                           : txt('Pending settlement', 'অপেক্ষমাণ')"
@@ -1271,8 +1271,8 @@
             }
 
             @if (step() === 'confirmed') {
-              <div class="d-flex flex-wrap align-items-center gap-2 mb-3 pt-2 border-top er-shell-print-hide" data-er-rev-confirmed-sim-docs>
-                <span class="small text-secondary me-1">{{ txt('Local simulated documents:', 'স্থানীয় সিমুলেটেড দলিলাদি:') }}</span>
+              <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top er-shell-print-hide" data-er-rev-confirmed-sim-docs>
+                <span class="small text-secondary me-1">{{ txt('Return documents:', 'রিটার্ন দলিলাদি:') }}</span>
                 @for (doc of confirmedSimulatedDocs(); track doc.kind) {
                   <er-button
                     [label]="lang === 'bn' ? doc.labelBn : doc.labelEn"
@@ -1285,14 +1285,6 @@
                 }
               </div>
             }
-
-            <p class="er-ind-quiet-note small text-muted mb-0">
-              <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-              {{ txt(
-                'Simulated return only — not connected to NBR, iBAS++, or live payment gateways. Items requiring manual review are flagged above.',
-                'সিমুলেটেড রিটার্ন — এনবিআর, iBAS++ বা লাইভ পেমেন্ট গেটওয়ের সাথে সংযুক্ত নয়। যাচাইযোগ্য বিষয়গুলো উপরে চিহ্নিত রয়েছে।'
-              ) }}
-            </p>
           </section>
         }
       </main>
@@ -1348,7 +1340,7 @@
       [saveDraftAriaLabel]="txt('Save Draft', 'খসড়া সংরক্ষণ')"
       [savedAt]="activeDraft()?.updatedAtLabel || null"
       [previousLabel]="txt('Edit Draft', 'খসড়া সম্পাদনা')"
-      [nextLabel]="txt('Confirm Local Review', 'স্থানীয় পর্যালোচনা নিশ্চিত করুন')"
+      [nextLabel]="txt('Confirm Review', 'পর্যালোচনা নিশ্চিত করুন')"
       [nextMobileLabel]="txt('Confirm', 'নিশ্চিত')"
       nextIcon="bi-check2-circle"
       (saveDraftClicked)="saveDraft(true)"
@@ -1364,7 +1356,7 @@
         (click)="openRevisionPaymentDialog()"
       >
         <i class="bi bi-credit-card" aria-hidden="true"></i>
-        <span class="d-none d-sm-inline">{{ txt('Simulated payment', 'সিমুলেটেড পেমেন্ট') }}</span>
+        <span class="d-none d-sm-inline">{{ txt('Pay & submit', 'পেমেন্ট ও দাখিল') }}</span>
       </button>
     </er-workspace-footer>
   } @else {
@@ -1663,8 +1655,8 @@
   @if (additionalPayableComparison(); as comp) {
     <er-simulated-payment-dialog
       [open]="paymentDialogOpen()"
-      [title]="txt('Revised Return — Simulated Settlement', 'সংশোধিত রিটার্ন — সিমুলেটেড পেমেন্ট')"
-      [subtitle]="txt('Original settled vs derived revised position (local simulation)', 'মূল পরিশোধ বনাম হিসাবকৃত সংশোধিত অবস্থা')"
+      [title]="txt('Revised Return — Payment & Submission', 'সংশোধিত রিটার্ন — পেমেন্ট ও দাখিল')"
+      [subtitle]="txt('Original settled vs derived revised position', 'মূল পরিশোধ বনাম হিসাবকৃত সংশোধিত অবস্থা')"
       [entityLabel]="txt('Individual Taxpayer', 'ব্যক্তিগত করদাতা')"
       [entityName]="draft.original.taxpayerName + ' · TIN ' + draft.original.taxpayerTin"
       [assessmentYear]="draft.assessmentYear"
@@ -1673,7 +1665,7 @@
       [allowCustomAmount]="false"
       [note]="comp.lowerOrEqualNote || txt('Original settled payment is preserved and never double-used.', 'মূল পরিশোধ সংরক্ষিত থাকে এবং পুনরায় ব্যবহৃত হয় না।')"
       [settlement]="activeRevisionSettlement()"
-      [submitLabel]="txt('Submit Revised Return Locally', 'সংশোধিত রিটার্ন স্থানীয়ভাবে দাখিল করুন')"
+      [submitLabel]="txt('Submit Revised Return', 'সংশোধিত রিটার্ন দাখিল করুন')"
       [busy]="paymentBusy()"
       [errorMessage]="paymentError()"
       (closed)="paymentDialogOpen.set(false)"

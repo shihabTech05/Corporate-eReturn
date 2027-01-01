@@ -35,16 +35,12 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
       (closed)="closed.emit()"
     >
       <div class="d-flex flex-column gap-3">
-        <div class="p-3 rounded-3 border bg-light d-flex align-items-start gap-2 small">
-          <i class="bi bi-info-circle text-primary mt-1 flex-shrink-0" aria-hidden="true"></i>
-          <div>
-            <strong>Local simulation only.</strong>
-            No real bank, card, mobile banking, or NBR payment is processed here.
-            @if (note) {
-              <div class="text-secondary mt-1">{{ note }}</div>
-            }
+        @if (note) {
+          <div class="p-3 rounded-3 border bg-light d-flex align-items-start gap-2 small">
+            <i class="bi bi-info-circle text-primary mt-1 flex-shrink-0" aria-hidden="true"></i>
+            <div class="text-secondary">{{ note }}</div>
           </div>
-        </div>
+        }
 
         <div class="p-3 rounded-3 border bg-white">
           <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
@@ -61,7 +57,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         @if (allowCustomAmount && !isSettledValid()) {
           <div>
             <label class="form-label small fw-medium" for="er-sim-pay-amount">
-              Configurable local simulation amount (BDT)
+              Payment amount (BDT)
             </label>
             <input
               id="er-sim-pay-amount"
@@ -94,10 +90,10 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
           <div class="p-3 rounded-3 border border-success-subtle bg-success-subtle" role="status">
             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
               <span class="fw-semibold text-success-emphasis">
-                {{ settlement.paymentOutcome === 'no-payment-due' ? 'Zero-due recorded (no transaction)' : 'Simulated payment recorded' }}
+                {{ settlement.paymentOutcome === 'no-payment-due' ? 'Zero-due recorded' : 'Payment recorded' }}
               </span>
               <er-status-badge
-                [label]="settlement.submissionStatus === 'submitted' ? 'Submitted locally' : 'Paid · Not submitted'"
+                [label]="settlement.submissionStatus === 'submitted' ? 'Submitted' : 'Paid · Not submitted'"
                 [variant]="settlement.submissionStatus === 'submitted' ? 'success' : 'warning'"
               />
             </div>
@@ -118,7 +114,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
               </div>
               @if (settlement.submissionRef) {
                 <div class="d-flex justify-content-between gap-2">
-                  <span class="text-secondary">Local ref</span>
+                  <span class="text-secondary">Submission ref</span>
                   <span class="er-tabular fw-medium">{{ settlement.submissionRef }}</span>
                 </div>
               }
@@ -126,7 +122,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
           </div>
         } @else if (effectiveAmountDue() > 0) {
           <div>
-            <div class="small fw-medium text-dark mb-2">Select simulated payment method</div>
+            <div class="small fw-medium text-dark mb-2">Select payment method</div>
             <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-label="Payment method">
               @for (m of methods; track m) {
                 <button
@@ -145,7 +141,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
           </div>
         } @else {
           <div class="p-3 rounded-3 border bg-light small text-secondary">
-            Amount due is 0 BDT. Completing this step records a <strong>no-payment-due</strong> local outcome without creating a fictitious transaction ID.
+            Amount due is 0 BDT. Completing this step records a zero-due settlement with no payment transaction required.
           </div>
         }
       </div>
@@ -155,7 +151,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
           <div class="d-flex flex-wrap gap-2">
             @if (!isSettledValid() && effectiveAmountDue() > 0) {
               <er-button
-                label="Simulate Failure"
+                label="Payment Failed"
                 variant="quiet"
                 size="md"
                 [disabled]="busy"
@@ -191,7 +187,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
                 />
               } @else {
                 <er-button
-                  label="Simulate Payment Success"
+                  label="Pay Now"
                   icon="bi-shield-check"
                   variant="primary"
                   size="md"
@@ -225,8 +221,8 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 })
 export class SimulatedPaymentDialogComponent implements OnChanges {
   @Input() open = false;
-  @Input() title = 'Simulated Payment';
-  @Input() subtitle = 'Local completion simulation';
+  @Input() title = 'Tax Payment';
+  @Input() subtitle = 'Payment & return submission';
   @Input() entityLabel = 'Taxpayer / Entity';
   @Input() entityName = '';
   @Input() assessmentYear = '';
@@ -236,7 +232,7 @@ export class SimulatedPaymentDialogComponent implements OnChanges {
   @Input() note = '';
   @Input() settlement: SimulatedSettlementRecord | null = null;
   @Input() showSubmitButton = true;
-  @Input() submitLabel = 'Complete Local Submission';
+  @Input() submitLabel = 'Submit Return';
   @Input() busy = false;
   @Input() errorMessage = '';
 

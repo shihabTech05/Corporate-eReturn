@@ -12,6 +12,7 @@ export type ButtonSize = 'xl' | 'md';
 export interface SidebarNavItem {
   readonly id: string;
   readonly label: string;
+  readonly shortLabel?: string;
   readonly icon: string;
   readonly route?: string;
   readonly badge?: string;

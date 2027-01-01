@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
 import { AppButtonComponent } from '../app-button/app-button.component';
 import { DetailDrawerComponent } from '../detail-drawer/detail-drawer.component';
-import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import {
   AssessmentSummaryInput,
   buildAssessmentSummarySections,
@@ -11,7 +10,7 @@ import {
 @Component({
   selector: 'er-assessment-summary-drawer',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent, DetailDrawerComponent, StatusBadgeComponent],
+  imports: [CommonModule, AppButtonComponent, DetailDrawerComponent],
   template: `
     <er-detail-drawer
       [open]="open"
@@ -24,12 +23,6 @@ import {
       (closed)="closed.emit()"
     >
       <div class="d-flex flex-column gap-3" data-er-assessment-readonly-drawer>
-        <div class="d-flex align-items-center justify-content-between gap-2 pb-2 border-bottom">
-          <span class="small text-secondary">
-            Current assessment configuration for this return workspace.
-          </span>
-          <er-status-badge label="Read-only" variant="neutral" icon="bi-lock" />
-        </div>
 
         @for (section of sections(); track section.id) {
           <section class="er-card p-3">
@@ -122,7 +115,7 @@ export class AssessmentSummaryDrawerComponent {
 
   @Input() open = false;
   @Input() title = 'Assessment Information';
-  @Input() subtitle = 'Read-only summary of your current assessment details';
+  @Input() subtitle = 'Current assessment details';
   @Input() showGoToAssessment = false;
 
   @Input() set summary(value: AssessmentSummaryInput) {

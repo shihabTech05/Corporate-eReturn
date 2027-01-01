@@ -225,7 +225,7 @@ export class AuditedAccountsNoteRegistryService {
           this.toast.show(
             'Storage warning',
             'warning',
-            writeResult.error ?? 'Updated Balance Sheet note in memory, but browser storage write failed.',
+            writeResult.error ?? 'Updated Balance Sheet note for this session; could not save.',
           );
         }
       }
@@ -250,7 +250,7 @@ export class AuditedAccountsNoteRegistryService {
           this.toast.show(
             'Storage warning',
             'warning',
-            writeResult.error ?? 'Updated Income Statement note in memory, but browser storage write failed.',
+            writeResult.error ?? 'Updated Income Statement note for this session; could not save.',
           );
         }
       }
@@ -275,7 +275,7 @@ export class AuditedAccountsNoteRegistryService {
           this.toast.show(
             'Storage warning',
             'warning',
-            writeResult.error ?? 'Updated Cash Flow note in memory, but browser storage write failed.',
+            writeResult.error ?? 'Updated Cash Flow note for this session; could not save.',
           );
         }
       }

@@ -35,7 +35,7 @@ export const ENTRY_QUICK_SERVICES: readonly EntryServiceCard[] = [
   {
     id: 'tax-record',
     title: 'Tax Record',
-    description: 'Working drafts and return status saved in this browser.',
+    description: 'Working drafts, filing status, and return history.',
     icon: 'bi-folder2-open',
     route: '/tax-record',
     statusLabel: 'Drafts',

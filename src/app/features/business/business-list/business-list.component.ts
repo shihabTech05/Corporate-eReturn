@@ -9,7 +9,13 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
+import {
+  RegisterColumnDef,
+  RegisterTabOption,
+  formatRegisterCsv,
+  triggerCsvDownload,
+} from '../../../shared/components/record-register/record-register.rules';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BusinessFormComponent } from '../business-form/business-form.component';
 import { BusinessStateService } from '../business-state.service';
@@ -34,7 +40,7 @@ import {
     ConfirmDialogComponent,
     EmptyStateComponent,
     PageHeaderComponent,
-    StatusBadgeComponent,
+    RecordRegisterComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './business-list.component.html',
@@ -66,6 +72,18 @@ export class BusinessListComponent {
     });
   }
 
+  protected readonly categoryTabs = computed<readonly RegisterTabOption[]>(() => {
+    const all = this.businessState.businesses();
+    const tabs: RegisterTabOption[] = [{ id: 'all', label: 'All', count: all.length }];
+    for (const cat of this.categories) {
+      const count = all.reduce((sum, b) => sum + (b.categories.includes(cat) ? 1 : 0), 0);
+      if (count > 0 || this.categoryFilter() === cat) {
+        tabs.push({ id: cat, label: cat, count });
+      }
+    }
+    return tabs;
+  });
+
   protected readonly filteredBusinesses = computed(() =>
     filterBusinesses(
       this.businessState.businesses(),
@@ -92,7 +110,7 @@ export class BusinessListComponent {
     const isActive = this.businessState.selectedBusinessId() === target.id;
     return isActive
       ? `"${target.name}" is currently selected for Audited Accounts. Removing it will switch the active workspace to the next available business.`
-      : `Remove "${target.name}" from your local Manage Business list?`;
+      : `Remove "${target.name}" from your Manage Business list?`;
   }
 
   onSearchInput(event: Event): void {
@@ -100,10 +118,36 @@ export class BusinessListComponent {
     this.searchQuery.set(target?.value ?? '');
   }
 
+  onCategoryTabChange(tabId: string): void {
+    this.categoryFilter.set(tabId as BusinessCategory | 'all');
+  }
+
   onCategoryChange(event: Event): void {
     const target = event.target as HTMLSelectElement | null;
     const value = (target?.value ?? 'all') as BusinessCategory | 'all';
     this.categoryFilter.set(value);
+  }
+
+  exportBusinessesCsv(): void {
+    const cols: readonly RegisterColumnDef[] = [
+      { key: 'name', label: 'Business name' },
+      { key: 'categories', label: 'Categories' },
+      { key: 'fyEnd', label: 'FY End' },
+      { key: 'basis', label: 'Statement basis' },
+      { key: 'status', label: 'Assessment status' },
+    ];
+    const rows = this.filteredBusinesses().map((b) => ({
+      id: b.id,
+      cells: {
+        name: { title: b.name },
+        categories: { title: b.categories.join(', ') },
+        fyEnd: { title: b.financialYearEnd },
+        basis: { title: b.statementBasis === 'consolidated' ? 'Consolidated' : 'Separate' },
+        status: { title: this.isBusinessAssessmentReady(b.id) ? 'Assessment ready' : 'Assessment pending' },
+      },
+    }));
+    triggerCsvDownload('businesses.csv', formatRegisterCsv(cols, rows));
+    this.toast.show('Exported businesses CSV', 'success');
   }
 
   clearFilters(): void {
@@ -148,7 +192,7 @@ export class BusinessListComponent {
       this.toast.show(
         'Storage warning',
         'warning',
-        result.writeResult.error ?? 'Business updated in memory only; browser storage write failed.'
+        result.writeResult.error ?? 'Business updated for this session; could not save permanently.'
       );
       return;
     }
@@ -157,7 +201,7 @@ export class BusinessListComponent {
     this.toast.show(
       editing ? 'Business updated' : 'Business added',
       'success',
-      result.record ? `"${result.record.name}" saved in browser storage.` : undefined
+      result.record ? `"${result.record.name}" saved.` : undefined
     );
   }
 
@@ -170,7 +214,7 @@ export class BusinessListComponent {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeResult.error ?? `Switched to ${selected.name} in memory only; browser storage write failed.`
+        writeResult.error ?? `Switched to ${selected.name} for this session.`
       );
     } else {
       this.toast.show(
@@ -178,7 +222,7 @@ export class BusinessListComponent {
         'info',
         selected.hasSuppliedFinancialDataset
           ? `Opened Audited Accounts for ${selected.name}.`
-          : `Switched workspace to ${selected.name}. Pre-populated illustrative figures remain specific to Padma Textiles Ltd.`
+          : `Switched workspace to ${selected.name}.`
       );
     }
     this.businessOpened.emit(selected);
@@ -212,14 +256,14 @@ export class BusinessListComponent {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeResult.error ?? `"${removed.name}" was removed in memory only; browser storage write failed.`
+        writeResult.error ?? `"${removed.name}" was removed for this session.`
       );
       return;
     }
     this.toast.show(
       'Business removed',
       'warning',
-      `"${removed.name}" was removed from browser storage.`
+      `"${removed.name}" was removed.`
     );
   }
 
@@ -232,7 +276,7 @@ export class BusinessListComponent {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeResult.error ?? `Switched to ${selected.name} in memory only; browser storage write failed.`,
+        writeResult.error ?? `Switched to ${selected.name} for this session.`,
       );
     }
     this.businessOpened.emit(selected);
@@ -268,10 +312,10 @@ export class BusinessListComponent {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeResult.error ?? 'Sample businesses restored in memory only; browser storage write failed.'
+        writeResult.error ?? 'Default businesses restored for this session.'
       );
       return;
     }
-    this.toast.show('Sample businesses restored', 'success');
+    this.toast.show('Default businesses restored', 'success');
   }
 }

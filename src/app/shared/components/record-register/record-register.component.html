@@ -1,0 +1,314 @@
+<div class="er-reg-wrap">
+  @if (tabs.length > 0) {
+    <nav class="er-reg-tabs-bar" [attr.aria-label]="tabsAriaLabel">
+      <div class="er-reg-tabs" role="tablist" [attr.aria-label]="tabsAriaLabel">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="er-reg-tab"
+            [class.is-active]="tab.id === activeTabId"
+            [attr.aria-selected]="tab.id === activeTabId"
+            (click)="onSelectTab(tab.id)"
+          >
+            <span>{{ tab.label }}</span>
+            @if (tab.count !== undefined) {
+              <span class="er-reg-tab-count">{{ tab.count }}</span>
+            }
+          </button>
+        }
+      </div>
+    </nav>
+  }
+
+  <section class="er-reg-surface" [attr.aria-label]="title || 'Records'">
+    @if (title || searchable || exportable || showFilterButton) {
+      <header class="er-reg-toolbar">
+        <div class="er-reg-toolbar-lead min-w-0">
+          @if (title) {
+            <h2 class="er-reg-title mb-0">{{ title }}</h2>
+          }
+          @if (countLabel) {
+            <span class="er-reg-count">{{ countLabel }}</span>
+          }
+        </div>
+
+        <div class="er-reg-toolbar-controls">
+          <ng-content select="[register-controls-prefix]"></ng-content>
+
+          @if (searchable) {
+            <div class="er-reg-search">
+              <i class="bi bi-search er-reg-search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                class="er-reg-search-input"
+                [placeholder]="searchPlaceholder"
+                [value]="searchQuery"
+                [attr.aria-label]="searchAriaLabel"
+                (input)="onSearchInput($event)"
+              />
+              @if (searchQuery) {
+                <button
+                  type="button"
+                  class="er-reg-search-clear"
+                  aria-label="Clear search"
+                  (click)="clearSearch()"
+                >
+                  <i class="bi bi-x" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          }
+
+          @if (showFilterButton) {
+            <button
+              type="button"
+              class="er-reg-icon-btn"
+              [class.is-active]="filterButtonActive"
+              [attr.aria-label]="filterButtonAriaLabel"
+              [attr.aria-pressed]="filterButtonActive"
+              [title]="filterButtonAriaLabel"
+              (click)="filterClick.emit()"
+            >
+              <i class="bi bi-funnel" aria-hidden="true"></i>
+            </button>
+          }
+
+          @if (exportable) {
+            <button
+              type="button"
+              class="er-reg-icon-btn"
+              [attr.aria-label]="exportAriaLabel"
+              [title]="exportAriaLabel"
+              (click)="onExport()"
+            >
+              <i class="bi bi-download" aria-hidden="true"></i>
+            </button>
+          }
+
+          <ng-content select="[register-actions]"></ng-content>
+        </div>
+      </header>
+    }
+
+    <ng-content select="[register-notice]"></ng-content>
+
+    @if (customBody) {
+      <div class="er-reg-custom-body">
+        <ng-content select="[register-body]"></ng-content>
+      </div>
+    } @else if (loading) {
+      <div class="er-reg-rows" aria-busy="true" aria-label="Loading records">
+        @for (item of skeletonItems; track item) {
+          <div class="er-reg-skeleton-row"></div>
+        }
+      </div>
+    } @else if (rows.length === 0) {
+      <div class="er-reg-empty">
+        <span class="er-reg-empty-icon" aria-hidden="true">
+          <i [class]="'bi ' + emptyIcon"></i>
+        </span>
+        <div class="er-reg-empty-title">{{ emptyTitle }}</div>
+        @if (emptyDescription) {
+          <div class="er-reg-empty-desc">{{ emptyDescription }}</div>
+        }
+        <ng-content select="[register-empty-action]"></ng-content>
+      </div>
+    } @else {
+      <div class="er-reg-table" role="table" [attr.aria-label]="title || 'Records'">
+        <!-- Desktop column header strip -->
+        <div
+          class="er-reg-head"
+          role="row"
+          [style.grid-template-columns]="gridTemplate"
+        >
+          @for (col of columns; track col.key) {
+            <div
+              class="er-reg-head-cell"
+              role="columnheader"
+              [class.is-end]="col.align === 'end' || col.kind === 'amount' || col.kind === 'action'"
+              [class.is-center]="col.align === 'center'"
+              [class.er-reg-hide-lg]="col.hideBelowLg"
+            >
+              {{ col.label }}
+            </div>
+          }
+        </div>
+
+        <!-- Separated rounded row cards -->
+        <div class="er-reg-rows" role="rowgroup">
+          @for (row of rows; track row.id) {
+            @let isExpanded = expandedRowId === row.id;
+            <div
+              class="er-reg-row-shell"
+              [class.is-expanded]="isExpanded"
+              [class.is-highlighted]="row.highlighted"
+              [class.is-active]="row.active"
+              [attr.data-er-register-row]="row.testId || row.id"
+            >
+              <!-- Desktop horizontal grid row -->
+              <div
+                class="er-reg-row er-reg-row--desktop"
+                role="row"
+                [class.is-clickable]="rowClick.observed || !!actionColumn"
+                [style.grid-template-columns]="gridTemplate"
+                (click)="onRowClick(row)"
+              >
+                @for (col of columns; track col.key) {
+                  @let cell = cellFor(row, col.key);
+                  <div
+                    class="er-reg-cell"
+                    role="cell"
+                    [class.is-end]="col.align === 'end' || col.kind === 'amount' || col.kind === 'action'"
+                    [class.is-center]="col.align === 'center'"
+                    [class.er-reg-tabular]="col.tabular || col.kind === 'amount'"
+                    [class.er-reg-hide-lg]="col.hideBelowLg"
+                  >
+                    @if (col.kind === 'primary') {
+                      <div class="er-reg-primary-title">{{ cell?.title || '—' }}</div>
+                      @if (cell?.subtitle) {
+                        <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
+                      }
+                      @if (cell?.meta) {
+                        <div class="er-reg-cell-ref">{{ cell?.meta }}</div>
+                      }
+                    } @else if (col.kind === 'meta') {
+                      <div class="er-reg-meta-title">{{ cell?.title || '—' }}</div>
+                      @if (cell?.subtitle) {
+                        <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
+                      }
+                      @if (cell?.meta) {
+                        <div class="er-reg-cell-sub">{{ cell?.meta }}</div>
+                      }
+                    } @else if (col.kind === 'status') {
+                      <span class="er-reg-status" [ngClass]="statusClass(cell?.tone)">
+                        <span class="er-reg-status-dot" aria-hidden="true"></span>
+                        <span>{{ cell?.title || '—' }}</span>
+                      </span>
+                    } @else if (col.kind === 'amount') {
+                      <div class="er-reg-amount">{{ cell?.title || '—' }}</div>
+                      @if (cell?.qualifier) {
+                        <div class="er-reg-amount-qualifier" [ngClass]="cell?.tone ? statusClass(cell?.tone) : ''">
+                          {{ cell?.qualifier }}
+                        </div>
+                      }
+                    } @else if (col.kind === 'action') {
+                      @if (cell?.actionLabel) {
+                        <button
+                          type="button"
+                          class="er-reg-row-btn"
+                          [class.is-active]="cell?.actionActive || isExpanded"
+                          [attr.aria-expanded]="rowDetailTemplate ? isExpanded : null"
+                          [attr.data-er-register-action]="cell?.actionTestId || row.id"
+                          (click)="onRowAction(row, $event)"
+                        >
+                          <span>{{ cell?.actionLabel }}</span>
+                          @if (cell?.actionIcon) {
+                            <i [class]="'bi ' + cell?.actionIcon" aria-hidden="true"></i>
+                          }
+                        </button>
+                      }
+                    } @else {
+                      <div class="er-reg-text">{{ cell?.title || 'Not recorded' }}</div>
+                      @if (cell?.subtitle) {
+                        <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Mobile stacked row card -->
+              <div
+                class="er-reg-row er-reg-row--mobile"
+                [class.is-clickable]="rowClick.observed || !!actionColumn"
+                (click)="onRowClick(row)"
+              >
+                <div class="er-reg-mob-top">
+                  <div class="min-w-0">
+                    @if (primaryColumn; as pCol) {
+                      @let pCell = cellFor(row, pCol.key);
+                      <div class="er-reg-primary-title">{{ pCell?.title || '—' }}</div>
+                      @if (pCell?.subtitle) {
+                        <div class="er-reg-cell-sub">{{ pCell?.subtitle }}</div>
+                      }
+                      @if (pCell?.meta) {
+                        <div class="er-reg-cell-ref">{{ pCell?.meta }}</div>
+                      }
+                    }
+                  </div>
+                  @if (amountColumn; as aCol) {
+                    @let aCell = cellFor(row, aCol.key);
+                    <div class="er-reg-mob-amount">
+                      <div class="er-reg-amount">{{ aCell?.title || '—' }}</div>
+                      @if (aCell?.qualifier) {
+                        <div class="er-reg-amount-qualifier" [ngClass]="aCell?.tone ? statusClass(aCell?.tone) : ''">
+                          {{ aCell?.qualifier }}
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (mobileDetailColumns.length > 0) {
+                  <dl class="er-reg-mob-grid">
+                    @for (col of mobileDetailColumns; track col.key) {
+                      @let cell = cellFor(row, col.key);
+                      <div class="er-reg-mob-item">
+                        <dt>{{ col.label }}</dt>
+                        <dd [class.er-reg-tabular]="col.tabular">
+                          @if (col.kind === 'status') {
+                            <span class="er-reg-status" [ngClass]="statusClass(cell?.tone)">
+                              <span class="er-reg-status-dot" aria-hidden="true"></span>
+                              <span>{{ cell?.title || '—' }}</span>
+                            </span>
+                          } @else {
+                            <span>{{ cell?.title || 'Not recorded' }}</span>
+                            @if (cell?.subtitle) {
+                              <span class="er-reg-mob-sub">{{ cell?.subtitle }}</span>
+                            }
+                          }
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+                }
+
+                @if (actionColumn; as actCol) {
+                  @let actCell = cellFor(row, actCol.key);
+                  @if (actCell?.actionLabel) {
+                    <div class="er-reg-mob-action">
+                      <button
+                        type="button"
+                        class="er-reg-row-btn w-100 justify-content-center"
+                        [class.is-active]="actCell?.actionActive || isExpanded"
+                        [attr.aria-expanded]="rowDetailTemplate ? isExpanded : null"
+                        (click)="onRowAction(row, $event)"
+                      >
+                        <span>{{ actCell?.actionLabel }}</span>
+                        @if (actCell?.actionIcon) {
+                          <i [class]="'bi ' + actCell?.actionIcon" aria-hidden="true"></i>
+                        }
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
+
+              @if (isExpanded && rowDetailTemplate) {
+                <div class="er-reg-detail">
+                  <ng-container
+                    [ngTemplateOutlet]="rowDetailTemplate"
+                    [ngTemplateOutletContext]="{ $implicit: row }"
+                  ></ng-container>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <ng-content select="[register-footer]"></ng-content>
+  </section>
+</div>

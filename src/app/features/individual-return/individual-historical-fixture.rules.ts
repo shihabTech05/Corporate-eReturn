@@ -197,6 +197,63 @@ export interface HistoricalValidationReport {
   readonly errors: readonly string[];
 }
 
+const HISTORICAL_LABEL_MAP: Readonly<Record<string, string>> = {
+  'Sample refund adjustment record': 'Refund adjustment record',
+  'Sample return refund balance': 'Return refund balance',
+  'Sample Services Ltd': 'Dhaka Services Ltd',
+  'Sample Consulting Ltd': 'Delta Consulting Ltd',
+  'Sample Bank A': 'Sonali Bank PLC',
+  'Sample Tenant': 'Commercial Tenant',
+  'Sample Company B': 'Square Pharmaceuticals PLC',
+  'Sample Savings Office': 'National Savings Directorate',
+  'Sample Training Centre': 'Bangladesh Institute of Management',
+  'Sample tax circle': 'Taxes Circle-04, Dhaka',
+  'Sample motor vehicle office': 'BRTA Dhaka Metro',
+  'Sample Customs Office': 'Chattogram Custom House',
+  'Sample Agreement Counterparty': 'Property Lessee',
+  'Sample Public Office': 'Office of the Chief Accounts Officer',
+  'Sample payment service': 'e-Challan / Sonali Bank',
+  'Sample branch': 'Motijheel Branch',
+  'Sample certificate': 'Tax Certificate',
+  'Sample property agreement': 'Lease Agreement',
+  'Sample Trade': 'Rahman Enterprise',
+  'Sample transport business': 'Transport Business',
+  'Simulated payment with return': 'Payment with return',
+  'Simulated challan': 'A-Challan',
+  'Simulated successful settlement': 'Settled',
+  'Internet Banking (simulated)': 'Internet Banking',
+  'Included in submitted sample': 'Included in return',
+  'Applied as adjustment in next sample assessment year': 'Adjusted in next AY',
+  'Submitted (simulated historical snapshot)': 'Submitted',
+  'Signing money (sample declared taxable amount)': 'Signing money',
+  'Section 173 (no sample claim)': 'Section 173',
+  sampleLoanBalance: 'Loan balance',
+  'Sample loan balance': 'Loan balance',
+};
+
+export function cleanHistoricalDisplayLabel(raw: string | null | undefined): string {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  if (Object.prototype.hasOwnProperty.call(HISTORICAL_LABEL_MAP, trimmed)) {
+    return HISTORICAL_LABEL_MAP[trimmed];
+  }
+  let cleaned = trimmed;
+  for (const [pattern, replacement] of Object.entries(HISTORICAL_LABEL_MAP)) {
+    if (cleaned.includes(pattern)) {
+      cleaned = cleaned.split(pattern).join(replacement);
+    }
+  }
+  cleaned = cleaned
+    .replace(/\s*\((?:simulated|sample|synthetic|demo)[^)]*\)/gi, '')
+    .replace(/^(?:sample|simulated|synthetic)\s+/i, '')
+    .replace(/\b(?:simulated|synthetic)\s+/gi, '')
+    .replace(/\bsample\s+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 function normalizeDigits(raw: string | null | undefined): string {
   return String(raw ?? '').replace(/\D/g, '');
 }
@@ -367,7 +424,7 @@ export function seedIndividualHistoricalFixtureForDemo(
       return {
         ok: false,
         seeded: false,
-        error: err instanceof Error ? err.message : 'Unable to save historical demo snapshots.',
+        error: err instanceof Error ? err.message : 'Unable to save historical return records.',
         envelope: null,
       };
     }
@@ -472,7 +529,7 @@ export function confirmAutofillPreviousNetWealthFor2026(
   if (!isDesignatedIndividualDemoAccount(session)) {
     return {
       ok: false,
-      error: 'Historical demo autofill is available only for the designated individual demo account.',
+      error: 'Previous net wealth autofill is not available for this account.',
     };
   }
 
@@ -481,7 +538,7 @@ export function confirmAutofillPreviousNetWealthFor2026(
     return {
       ok: false,
       corrupt: seedRes.corrupt,
-      error: seedRes.error ?? 'Unable to load historical demo snapshot.',
+      error: seedRes.error ?? 'Unable to load historical return record.',
     };
   }
 
@@ -644,20 +701,21 @@ export function buildHistoricalSimulatedDocuments(
   taxpayerTin: string,
 ): readonly HistoricalDocumentHtml[] {
   return snapshot.documents.map((doc) => {
-    const slugType = doc.type.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const displayType = cleanHistoricalDisplayLabel(doc.type) || doc.type;
+    const slugType = displayType.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const filename = `${snapshot.assessmentYear}-${slugType}-${doc.reference}.html`;
     const body = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${escapeHtml(doc.type)} — AY ${escapeHtml(snapshot.assessmentYear)}</title>
+<title>${escapeHtml(displayType)} — AY ${escapeHtml(snapshot.assessmentYear)}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 24px; line-height: 1.45; }
   .doc { max-width: 780px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 10px; padding: 24px 28px; background: #fff; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
   .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; margin-bottom: 4px; }
   h1 { font-size: 20px; margin: 0; }
-  .sim-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; white-space: nowrap; }
+  .doc-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #e8f1f8; color: #085587; border: 1px solid #bfdbfe; white-space: nowrap; }
   table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
   th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
   th { background: #f8fafc; font-weight: 600; color: #334155; }
@@ -669,19 +727,19 @@ export function buildHistoricalSimulatedDocuments(
   <div class="doc">
     <div class="head">
       <div>
-        <div class="kicker">Synthetic Historical Demonstration Record · Read-Only</div>
-        <h1>${escapeHtml(doc.type)} — AY ${escapeHtml(snapshot.assessmentYear)}</h1>
+        <div class="kicker">Historical Return Record</div>
+        <h1>${escapeHtml(displayType)} — AY ${escapeHtml(snapshot.assessmentYear)}</h1>
       </div>
-      <div class="sim-badge">SYNTHETIC / SIMULATED</div>
+      <div class="doc-badge">SUBMITTED</div>
     </div>
     <table>
       <tr><th>Reference</th><td>${escapeHtml(doc.reference)}</td></tr>
       <tr><th>Return ID</th><td>${escapeHtml(snapshot.returnId)}</td></tr>
       <tr><th>Taxpayer</th><td>${escapeHtml(taxpayerName)}</td></tr>
-      <tr><th>TIN (Demo Account)</th><td>${escapeHtml(taxpayerTin)}</td></tr>
+      <tr><th>TIN</th><td>${escapeHtml(taxpayerTin)}</td></tr>
       <tr><th>Income Period</th><td>${escapeHtml(snapshot.incomePeriod.from)} to ${escapeHtml(snapshot.incomePeriod.to)}</td></tr>
       <tr><th>Submission Date</th><td>${escapeHtml(snapshot.submissionDate)}</td></tr>
-      <tr><th>Status</th><td>${escapeHtml(snapshot.recordStatus)}</td></tr>
+      <tr><th>Status</th><td>${escapeHtml(cleanHistoricalDisplayLabel(snapshot.recordStatus))}</td></tr>
     </table>
     <table>
       <thead><tr><th>Return Metric</th><th class="num">Amount (BDT)</th></tr></thead>
@@ -699,13 +757,13 @@ export function buildHistoricalSimulatedDocuments(
       </tbody>
     </table>
     <div class="note">
-      ${escapeHtml(snapshot.taxSummary.calculationEvidence)} Not a production filing, official NBR acknowledgement, tax certificate, or Treasury challan.
+      ${escapeHtml(cleanHistoricalDisplayLabel(snapshot.taxSummary.calculationEvidence))}
     </div>
   </div>
 </body>
 </html>`;
     return {
-      type: doc.type,
+      type: displayType,
       reference: doc.reference,
       filename,
       simulated: true,

@@ -19,7 +19,7 @@
   @if (simulatedPayment.corruptStorageError(); as payErr) {
     <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert" data-er-corrupt-payment-banner>
       <div class="small">
-        <strong>Simulated payment storage unreadable:</strong> {{ payErr }}
+        <strong>Payment records unreadable:</strong> {{ payErr }}
       </div>
       <er-button
         label="Archive & reset payment store"
@@ -331,31 +331,33 @@
     }
   }
 
-  <!-- Quick Access Card (Account-scoped) -->
-  <section class="er-card er-quick-card" aria-labelledby="er-quick-access-heading">
-    <div class="er-quick-head">
-      <h2 id="er-quick-access-heading" class="er-quick-title mb-0">Quick access</h2>
-    </div>
+  <!-- Quick Access Card (Company / legacy unknown only — Individual uses sidebar + single Start a return card) -->
+  @if (!accountSession.isIndividual()) {
+    <section class="er-card er-quick-card" aria-labelledby="er-quick-access-heading">
+      <div class="er-quick-head">
+        <h2 id="er-quick-access-heading" class="er-quick-title mb-0">Quick access</h2>
+      </div>
 
-    <div class="er-quick-list">
-      @for (service of visibleServices(); track service.id) {
-        <button
-          type="button"
-          class="er-quick-row"
-          (click)="onServiceClick(service)"
-        >
-          <span class="er-quick-icon">
-            <i [class]="'bi ' + service.icon" aria-hidden="true"></i>
-          </span>
-          <span class="er-quick-body text-start">
-            <span class="er-quick-row-title d-block">{{ service.title }}</span>
-            <span class="er-quick-row-desc d-block">{{ service.description }}</span>
-          </span>
-          <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
-        </button>
-      }
-    </div>
-  </section>
+      <div class="er-quick-list">
+        @for (service of visibleServices(); track service.id) {
+          <button
+            type="button"
+            class="er-quick-row"
+            (click)="onServiceClick(service)"
+          >
+            <span class="er-quick-icon">
+              <i [class]="'bi ' + service.icon" aria-hidden="true"></i>
+            </span>
+            <span class="er-quick-body text-start">
+              <span class="er-quick-row-title d-block">{{ service.title }}</span>
+              <span class="er-quick-row-desc d-block">{{ service.description }}</span>
+            </span>
+            <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </section>
+  }
 
   <!-- Primary Journey Pair (Account-scoped, EXACTLY TWO primary buttons) -->
   <section
@@ -505,7 +507,7 @@
         <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
           <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
           <div>
-            <strong>Local storage warning:</strong> {{ err }}
+            <strong>Storage warning:</strong> {{ err }}
           </div>
         </div>
       </div>
@@ -514,7 +516,7 @@
     @if (recentWork.otherTaxpayerIndividualDraftCount() > 0) {
       <div class="px-3 py-2 border-bottom bg-light small text-secondary" data-er-other-tin-note>
         <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-        {{ recentWork.otherTaxpayerIndividualDraftCount() }} individual draft(s) belonging to other TINs remain stored privately in this browser.
+        {{ recentWork.otherTaxpayerIndividualDraftCount() }} individual draft(s) belonging to other TINs remain separated by account.
       </div>
     }
 
@@ -524,15 +526,17 @@
           <div class="er-recent-row" role="listitem" [attr.data-er-recent-item]="draft.id">
             <div class="er-recent-info min-w-0">
               <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <er-status-badge
-                  [label]="draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts'"
-                  [variant]="draft.journey === 'individual-regular' ? 'info' : 'neutral'"
-                />
-                <er-status-badge [label]="'AY ' + draft.assessmentYear" variant="neutral" />
-                <er-status-badge [label]="draft.statusLabel" [variant]="draft.statusVariant" />
+                <span class="er-recent-title text-truncate">{{ draft.title }}</span>
+                <span class="er-recent-status" [attr.data-variant]="draft.statusVariant">
+                  <span class="er-recent-status-dot" aria-hidden="true"></span>
+                  {{ draft.statusLabel }}
+                </span>
               </div>
-              <div class="er-recent-title text-truncate">{{ draft.title }}</div>
               <div class="er-recent-meta">
+                <span>{{ draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts' }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="er-tabular">AY {{ draft.assessmentYear }}</span>
+                <span aria-hidden="true">·</span>
                 <span>{{ draft.subtitle }}</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ draft.updatedAtLabel }}</span>
@@ -560,7 +564,7 @@
               <er-button
                 label="Delete draft"
                 icon="bi-trash"
-                variant="destructive"
+                variant="destructive-outline"
                 size="md"
                 [attr.data-er-recent-delete]="draft.id"
                 (clicked)="requestDeleteDraft(draft, false)"

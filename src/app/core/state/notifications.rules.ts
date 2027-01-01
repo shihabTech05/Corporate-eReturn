@@ -70,12 +70,12 @@ export function defaultSeedNotifications(): readonly NotificationItem[] {
       id: 'notif-draft-saved',
       category: 'draft',
       accountScope: 'all',
-      titleEn: 'Local draft saved',
-      titleBn: 'স্থানীয় খসড়া সংরক্ষিত হয়েছে',
+      titleEn: 'Draft saved',
+      titleBn: 'খসড়া সংরক্ষিত হয়েছে',
       messageEn:
-        'Changes made in this browser workspace remain saved locally until you export or submit.',
+        'Your draft changes are saved and ready whenever you return to export or submit.',
       messageBn:
-        'এই ব্রাউজার ওয়ার্কস্পেসে করা পরিবর্তনগুলো স্থানীয়ভাবে সংরক্ষিত রয়েছে।',
+        'আপনার খসড়া পরিবর্তনগুলো সংরক্ষিত রয়েছে এবং যেকোনো সময় দাখিলের জন্য প্রস্তুত।',
       timestampEn: '3 days ago',
       timestampBn: '৩ দিন আগে',
       read: false,

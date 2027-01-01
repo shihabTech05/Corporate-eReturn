@@ -642,7 +642,7 @@ export function reconcileWorkingDraftSettlement(
       canReusePriorPayment: false,
       notice:
         prior > 0
-          ? `Prior local payment (৳${prior.toLocaleString('en-US')}) is held pending reassessment of the updated return.`
+          ? `Prior payment (৳${prior.toLocaleString('en-US')}) is held pending reassessment of the updated return.`
           : null,
     };
   }
@@ -665,7 +665,7 @@ export function reconcileWorkingDraftSettlement(
       establishedNetPayable: target,
       additionalDue: 0,
       canReusePriorPayment: true,
-      notice: `Existing local payment (৳${prior.toLocaleString('en-US')}) matches the reassessed net payable (৳${target.toLocaleString('en-US')}). No duplicate payment required.`,
+      notice: `Existing payment (৳${prior.toLocaleString('en-US')}) matches the reassessed net payable (৳${target.toLocaleString('en-US')}). No duplicate payment required.`,
     };
   }
   if (delta > 0) {
@@ -675,7 +675,7 @@ export function reconcileWorkingDraftSettlement(
       establishedNetPayable: target,
       additionalDue: delta,
       canReusePriorPayment: false,
-      notice: `Prior local payment (৳${prior.toLocaleString('en-US')}) applied; only the incremental difference of ৳${delta.toLocaleString('en-US')} is required to reach ৳${target.toLocaleString('en-US')}.`,
+      notice: `Prior payment (৳${prior.toLocaleString('en-US')}) applied; only the incremental difference of ৳${delta.toLocaleString('en-US')} is required to reach ৳${target.toLocaleString('en-US')}.`,
     };
   }
   return {
@@ -684,6 +684,6 @@ export function reconcileWorkingDraftSettlement(
     establishedNetPayable: target,
     additionalDue: 0,
     canReusePriorPayment: true,
-    notice: `Prior local payment (৳${prior.toLocaleString('en-US')}) already covers the reassessed net payable (৳${target.toLocaleString('en-US')}). No refund is fabricated in this local simulation.`,
+    notice: `Prior payment (৳${prior.toLocaleString('en-US')}) already covers the reassessed net payable (৳${target.toLocaleString('en-US')}). No additional payment is due.`,
   };
 }

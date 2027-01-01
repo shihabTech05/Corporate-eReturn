@@ -33,7 +33,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
 })
 export class StatementFooterComponent {
   @Input() lastSavedAt: string | null | undefined = null;
-  @Input() defaultLabel = 'Illustrative demo data · Saved locally';
+  @Input() defaultLabel = 'Draft workspace';
   @Input() saveLabel = 'Save Draft';
 
   @Output() saveClicked = new EventEmitter<void>();

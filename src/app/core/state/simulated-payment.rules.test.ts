@@ -325,7 +325,7 @@ test('revision additional payable never fabricates refund or credit when revised
   const lower = computeRevisionAdditionalPayable(1000, 600);
   assert.equal(lower.hasAdditionalDue, false);
   assert.equal(lower.additionalDue, 0);
-  assert.match(lower.lowerOrEqualNote ?? '', /no refund/i);
+  assert.match(lower.lowerOrEqualNote ?? '', /no additional payment is due/i);
 });
 
 test('corporate simulated payment keeps completion isolated from individual revision unlocking', () => {

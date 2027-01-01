@@ -14,7 +14,6 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady, resolveAuditedAccountsDestination } from '../assessment-flow.rules';
@@ -55,7 +54,6 @@ interface PendingDraftAction {
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
-    StatusBadgeComponent,
     TaxAssessmentComponent,
   ],
   templateUrl: './service-selection.component.html',
@@ -231,10 +229,10 @@ export class ServiceSelectionComponent {
         'info',
         res.backupKey
           ? `Unreadable payment data was archived under ${res.backupKey}.`
-          : 'Simulated payment store reset cleanly.',
+          : 'Payment records reset cleanly.',
       );
     } else {
-      this.toast.show('Recovery failed', 'danger', res.error ?? 'Could not reset simulated payment store.');
+      this.toast.show('Recovery failed', 'danger', res.error ?? 'Could not reset payment records.');
     }
   }
 
@@ -285,7 +283,7 @@ export class ServiceSelectionComponent {
       this.toast.show(
         'Could not open Regular eReturn',
         'danger',
-        'The selected business and assessment year could not be transferred. Check browser storage and try again.',
+        'The selected business and assessment year could not be loaded. Please try again.',
       );
       return;
     }
@@ -477,8 +475,8 @@ export class ServiceSelectionComponent {
       draft.journey === 'individual-regular' ? 'Individual Regular eReturn' : 'Audited Accounts';
     const removedDetail =
       draft.journey === 'individual-regular'
-        ? 'Removes only this individual regular draft (assessment, income declarations, rebate, expenditure, assets, payment, and local review state) from browser storage. Other individual drafts, revised returns, and corporate workspaces are untouched.'
-        : `Removes only ${draft.title}'s AY ${draft.assessmentYear} tax assessment, audited financial statements, linked notes, income computation, and auditor's report draft, and starts blank without reloading sample data. Other businesses, other assessment years, business profiles, and individual drafts are untouched.`;
+        ? 'Removes only this individual regular draft (assessment, income declarations, rebate, expenditure, assets, payment, and review state). Other individual drafts, revised returns, and corporate workspaces are untouched.'
+        : `Removes only ${draft.title}'s AY ${draft.assessmentYear} tax assessment, audited financial statements, linked notes, income computation, and auditor's report draft, and starts a blank draft. Other businesses, other assessment years, business profiles, and individual drafts are untouched.`;
 
     this.pendingAction.set({
       kind: startNew ? 'clear-and-start' : 'delete',

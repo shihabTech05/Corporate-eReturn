@@ -187,7 +187,7 @@ export function readSimulatedPaymentStore(
       ok: false,
       corrupt: true,
       raw: '',
-      error: 'Simulated payment storage could not be read. Existing browser data was preserved.',
+      error: 'Payment records could not be read. Existing saved data was preserved.',
     };
   }
   if (!raw) {
@@ -209,7 +209,7 @@ export function readSimulatedPaymentStore(
         corrupt: true,
         raw,
         error:
-          'Simulated payment storage format is unrecognized and was preserved untouched. Use explicit recovery to archive and reset it.',
+          'Payment record format is unrecognized and was preserved untouched. Use recovery to archive and reset it.',
       };
     }
     const safe: Record<string, SimulatedSettlementRecord> = {};
@@ -237,7 +237,7 @@ export function readSimulatedPaymentStore(
       corrupt: true,
       raw,
       error:
-        'Simulated payment storage appears corrupted (invalid JSON) and was preserved untouched. Use explicit recovery to archive and reset it.',
+        'Payment records appear corrupted and were preserved untouched. Use recovery to archive and reset.',
     };
   }
 }
@@ -261,7 +261,7 @@ export function archiveAndResetCorruptPaymentStore(
   try {
     raw = storage.getItem(SIMULATED_PAYMENT_STORAGE_KEY);
   } catch {
-    return { ok: false, error: 'Could not read simulated payment storage for recovery.' };
+    return { ok: false, error: 'Could not read payment records for recovery.' };
   }
   let backupKey: string | null = null;
   try {
@@ -274,7 +274,7 @@ export function archiveAndResetCorruptPaymentStore(
   } catch {
     return {
       ok: false,
-      error: 'Could not archive corrupted simulated payment storage. Existing bytes were preserved.',
+      error: 'Could not archive corrupted payment records. Existing data was preserved.',
     };
   }
 }
@@ -289,7 +289,7 @@ function persistStore(
   } catch {
     return {
       ok: false,
-      error: 'Browser storage could not save simulated payment state. Existing data was preserved.',
+      error: 'Could not save payment state. Existing data was preserved.',
     };
   }
 }
@@ -341,7 +341,7 @@ export function recordSimulatedPaymentAttempt(
   if (existing && existing.submissionStatus === 'submitted') {
     return {
       ok: false,
-      error: 'This return has already been submitted locally and is permanently preserved.',
+      error: 'This return has already been submitted and is permanently preserved.',
     };
   }
 
@@ -360,12 +360,12 @@ export function recordSimulatedPaymentAttempt(
   const txId = outcome === 'success' ? generateLocalId('SIM-PAY', now) : null;
   const attemptNote =
     outcome === 'success'
-      ? 'Local simulated payment succeeded (not an NBR payment).'
+      ? 'Payment succeeded.'
       : outcome === 'no-payment-due'
-        ? 'No payment due recorded locally (no transaction created).'
+        ? 'No payment due recorded.'
         : outcome === 'failed'
-          ? 'Local simulated payment failed. Draft remains intact for retry.'
-          : 'Local simulated payment cancelled by user. Draft remains intact.';
+          ? 'Payment failed. Draft remains intact for retry.'
+          : 'Payment cancelled by user. Draft remains intact.';
 
   const attempt: SimulatedPaymentAttempt = {
     transactionId: txId,
@@ -494,7 +494,7 @@ export function completeSimulatedSubmission(
   if (!existing) {
     return {
       ok: false,
-      error: 'Complete simulated payment (or record zero due) before simulated local submission.',
+      error: 'Complete payment (or record zero due) before submission.',
     };
   }
   if (existing.submissionStatus === 'submitted') {
@@ -503,13 +503,13 @@ export function completeSimulatedSubmission(
   if (!isSettlementComplete(existing)) {
     return {
       ok: false,
-      error: 'Simulated payment has not succeeded yet. Retry payment before submitting locally.',
+      error: 'Payment has not succeeded yet. Retry payment before submitting.',
     };
   }
   if (isSettlementStale(existing, currentAmountDue)) {
     return {
       ok: false,
-      error: 'Amount due changed after payment. Re-settle the updated amount before submitting locally.',
+      error: 'Amount due changed after payment. Re-settle the updated amount before submitting.',
     };
   }
 
@@ -521,7 +521,7 @@ export function completeSimulatedSubmission(
   if (context === 'individual-regular' && !cloned) {
     return {
       ok: false,
-      error: 'A saved copy of the original individual return is required before simulated local submission.',
+      error: 'A saved copy of the original individual return is required before submission.',
     };
   }
 
@@ -666,7 +666,7 @@ export function computeRevisionAdditionalPayable(
     hasAdditionalDue: false,
     lowerOrEqualNote:
       diff < 0
-        ? 'Revised amount is lower than original settled amount. No refund or credit is fabricated in this local simulation.'
-        : 'Revised amount matches the original settled amount. No additional simulated payment is due.',
+        ? 'Revised amount is lower than original settled amount. No additional payment is due.'
+        : 'Revised amount matches the original settled amount. No additional payment is due.',
   };
 }

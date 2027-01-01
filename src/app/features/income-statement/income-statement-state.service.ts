@@ -204,7 +204,7 @@ export class IncomeStatementStateService {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Updated terminology in memory, but browser storage write failed.',
+        writeRes.error ?? 'Updated terminology for this session; could not save.',
       );
     }
     return writeRes;
@@ -390,7 +390,7 @@ export class IncomeStatementStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated fields for ${blockTitle} in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated fields for ${blockTitle} for this session; could not save.`,
         );
       }
     }
@@ -446,7 +446,7 @@ export class IncomeStatementStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Updated "${targetLabel}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Updated "${targetLabel}" for this session; could not save.`,
         );
       }
     }
@@ -492,7 +492,7 @@ export class IncomeStatementStateService {
         this.toast.show(
           'Storage warning',
           'warning',
-          writeRes.error ?? `Unlinked "${unlinkedLabel}" in memory, but browser storage write failed.`,
+          writeRes.error ?? `Unlinked "${unlinkedLabel}" for this session; could not save.`,
         );
       }
     }
@@ -543,13 +543,13 @@ export class IncomeStatementStateService {
       this.toast.show(
         'Income Statement draft saved',
         'success',
-        `Saved in browser storage at ${formattedTime}.`,
+        `Saved at ${formattedTime}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Could not save Income Statement to browser storage. Changes remain in memory.',
+        writeRes.error ?? 'Could not save Income Statement. Changes remain active for this session.',
       );
     }
     return writeRes;

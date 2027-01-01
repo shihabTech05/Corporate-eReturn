@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
+import { AccountSessionService } from '../../../core/state/account-session.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
@@ -24,6 +25,7 @@ import { deriveCertificatePeriods } from '../income-computation.rules';
   styleUrl: './appendix-10-certificate.component.scss',
 })
 export class Appendix10CertificateComponent {
+  protected readonly accountSession = inject(AccountSessionService);
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly icState = inject(IncomeComputationStateService);
@@ -34,8 +36,12 @@ export class Appendix10CertificateComponent {
   protected readonly language = signal<'en' | 'bn'>('en');
 
   protected readonly periodMeta = computed(() => {
-    const biz = this.businessState.selectedBusiness();
     const ay = this.shell.selectedAssessmentYear();
+    if (this.accountSession.isIndividual()) {
+      const effective = resolveEffectiveIncomePeriod(ay, undefined, null);
+      return deriveCertificatePeriods(effective.toDate, ay, effective.fromDate);
+    }
+    const biz = this.businessState.selectedBusiness();
     const effective = resolveEffectiveIncomePeriod(
       ay,
       biz?.financialYearEnd,

@@ -282,7 +282,7 @@ export class ChangesInEquityStateService {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Updated Equity columns in memory, but browser storage write failed.',
+        writeRes.error ?? 'Updated Equity columns for this session; could not save.',
       );
     }
     return writeRes;
@@ -333,7 +333,7 @@ export class ChangesInEquityStateService {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Updated Equity rows in memory, but browser storage write failed.',
+        writeRes.error ?? 'Updated Equity rows for this session; could not save.',
       );
     }
     return writeRes;
@@ -353,13 +353,13 @@ export class ChangesInEquityStateService {
       this.toast.show(
         'Changes in Equity draft saved',
         'success',
-        `Saved in browser storage at ${formattedTime}.`,
+        `Saved at ${formattedTime}.`,
       );
     } else {
       this.toast.show(
         'Storage warning',
         'warning',
-        writeRes.error ?? 'Could not save Changes in Equity to browser storage. Changes remain in memory.',
+        writeRes.error ?? 'Could not save Changes in Equity. Changes remain active for this session.',
       );
     }
     return writeRes;

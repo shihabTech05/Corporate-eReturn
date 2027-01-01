@@ -54,7 +54,27 @@
           <img class="er-brand-logo er-brand-logo--desktop" src="assets/aistudio/eReturn_logo_png_3233d580.png" alt="eReturn">
         </button>
 
-        <!-- 2. Full-Width 52px Blue My Tax Return Button + 2-Option Dropdown -->
+        <!-- 2. Full-Width 52px Blue Primary Return Button -->
+        @if (accountType === 'individual') {
+        <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
+          <button
+            type="button"
+            class="er-my-return-btn er-my-return-btn--direct w-100"
+            [attr.data-er-individual-primary-cta]="revisionUnlocked ? 'revised' : 'regular'"
+            (click)="selectReturnChoice(revisionUnlocked ? 'revised-return' : 'regular-return', 'desktop')"
+          >
+            <span class="d-inline-flex align-items-center gap-2">
+              <i
+                class="bi"
+                [class.bi-plus-circle]="!revisionUnlocked"
+                [class.bi-file-earmark-diff]="revisionUnlocked"
+                aria-hidden="true"
+              ></i>
+              <span>{{ revisionUnlocked ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
+            </span>
+          </button>
+        </div>
+        } @else {
         <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
           <button
             #desktopMenuTrigger
@@ -95,54 +115,38 @@
                 <span class="text-start">
                   <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
                   <span class="d-block er-return-menu-sub">
-                    {{ accountType === 'individual' ? 'Individual Regular eReturn' : i18n.t('shell.regularReturnSub') }}
+                    {{ i18n.t('shell.regularReturnSub') }}
                   </span>
                 </span>
               </button>
-              @if (accountType === 'individual' && revisionUnlocked) {
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="er-return-menu-item"
-                  (click)="selectReturnChoice('revised-return', 'desktop')"
-                >
-                  <span class="er-return-menu-icon">
-                    <i class="bi bi-file-earmark-diff" aria-hidden="true"></i>
-                  </span>
-                  <span class="text-start">
-                    <span class="d-block fw-semibold">Apply for Revised Return</span>
-                    <span class="d-block er-return-menu-sub">Revise submitted individual copy</span>
-                  </span>
-                </button>
-              }
-              @if (accountType !== 'individual') {
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="er-return-menu-item"
-                  (click)="selectReturnChoice('audited-accounts', 'desktop')"
-                >
-                  <span class="er-return-menu-icon">
-                    <i class="bi bi-journal-check" aria-hidden="true"></i>
-                  </span>
-                  <span class="text-start">
-                    <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
-                    <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
-                  </span>
-                </button>
-              }
+              <button
+                type="button"
+                role="menuitem"
+                class="er-return-menu-item"
+                (click)="selectReturnChoice('audited-accounts', 'desktop')"
+              >
+                <span class="er-return-menu-icon">
+                  <i class="bi bi-journal-check" aria-hidden="true"></i>
+                </span>
+                <span class="text-start">
+                  <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
+                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
+                </span>
+              </button>
             </div>
           }
         </div>
+        }
 
         <!-- 3. White Nav Card (with plain right-aligned unread count on Notifications) -->
         <nav class="er-nav-card" aria-label="Portal sections">
           @for (item of navItems; track item.id) {
             <div class="er-nav-group">
-              <button
+                <button
                 type="button"
                 class="er-v13-nav-item w-100"
-                [class.is-active]="shell.activeSidebarId() === item.id"
+                [class.is-active]="shell.activeSidebarId() === item.id || (item.id === 'tax-record' && shell.activeSidebarId() === 'tax-record-return')"
+                [attr.data-er-nav-item]="item.id"
                 [attr.aria-current]="shell.activeSidebarId() === item.id ? 'page' : null"
                 [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
                 (click)="onNavClick(item)"
@@ -170,6 +174,11 @@
                       type="button"
                       class="er-v13-subnav-item w-100 text-start"
                       [class.is-active]="shell.activeSidebarId() === child.id"
+                      [class.is-disabled]="child.disabled"
+                      [disabled]="child.disabled"
+                      [attr.aria-disabled]="child.disabled ? 'true' : null"
+                      [attr.title]="child.disabledReason || null"
+                      [attr.data-er-nav-child]="child.id"
                       [attr.aria-current]="shell.activeSidebarId() === child.id ? 'page' : null"
                       (click)="onNavClick(child)"
                     >
@@ -254,6 +263,26 @@
           </button>
         </div>
 
+        @if (accountType === 'individual') {
+        <div class="p-3 border-bottom">
+          <button
+            type="button"
+            class="er-my-return-btn er-my-return-btn--direct w-100"
+            [attr.data-er-individual-drawer-cta]="revisionUnlocked ? 'revised' : 'regular'"
+            (click)="selectReturnChoice(revisionUnlocked ? 'revised-return' : 'regular-return', 'drawer')"
+          >
+            <span class="d-inline-flex align-items-center gap-2">
+              <i
+                class="bi"
+                [class.bi-plus-circle]="!revisionUnlocked"
+                [class.bi-file-earmark-diff]="revisionUnlocked"
+                aria-hidden="true"
+              ></i>
+              <span>{{ revisionUnlocked ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
+            </span>
+          </button>
+        </div>
+        } @else {
         <div class="p-3 border-bottom">
           <div class="small fw-semibold text-secondary mb-2">{{ i18n.t('shell.myTaxReturn') }}</div>
           <div class="d-grid gap-2">
@@ -265,28 +294,17 @@
               <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>{{ i18n.t('shell.regularReturn') }}</span>
               <i class="bi bi-chevron-right small" aria-hidden="true"></i>
             </button>
-            @if (accountType === 'individual' && revisionUnlocked) {
-              <button
-                type="button"
-                class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
-                (click)="selectReturnChoice('revised-return', 'drawer')"
-              >
-                <span><i class="bi bi-file-earmark-diff me-2" aria-hidden="true"></i>Apply for Revised Return</span>
-                <i class="bi bi-chevron-right small" aria-hidden="true"></i>
-              </button>
-            }
-            @if (accountType !== 'individual') {
-              <button
-                type="button"
-                class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
-                (click)="selectReturnChoice('audited-accounts', 'drawer')"
-              >
-                <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
-                <i class="bi bi-chevron-right small" aria-hidden="true"></i>
-              </button>
-            }
+            <button
+              type="button"
+              class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
+              (click)="selectReturnChoice('audited-accounts', 'drawer')"
+            >
+              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
+              <i class="bi bi-chevron-right small" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
+        }
 
         <nav class="p-2 flex-grow-1 overflow-auto">
           @for (item of navItems; track item.id) {
@@ -320,6 +338,10 @@
                     type="button"
                     class="er-v13-subnav-item er-v13-subnav-item--mobile w-100 text-start"
                     [class.is-active]="shell.activeSidebarId() === child.id"
+                    [class.is-disabled]="child.disabled"
+                    [disabled]="child.disabled"
+                    [attr.aria-disabled]="child.disabled ? 'true' : null"
+                    [attr.title]="child.disabledReason || null"
                     (click)="onNavClick(child)"
                   >
                     {{ navLabel(child) }}
@@ -381,14 +403,27 @@
         <button
           type="button"
           class="er-dock-item"
-          [class.is-active]="shell.activeSidebarId() === 'tax-record'"
-          [attr.aria-current]="shell.activeSidebarId() === 'tax-record' ? 'page' : null"
+          [class.is-active]="shell.activeSidebarId() === 'tax-record' || shell.activeSidebarId() === 'tax-record-return'"
+          [attr.aria-current]="shell.activeSidebarId() === 'tax-record' || shell.activeSidebarId() === 'tax-record-return' ? 'page' : null"
           (click)="onDockNav('tax-record')"
         >
           <i class="bi bi-folder2-open" aria-hidden="true"></i>
           <span>{{ i18n.t('shell.recordsShort') }}</span>
         </button>
-        @if (accountType !== 'individual') {
+        @if (accountType === 'individual') {
+          <button
+            type="button"
+            class="er-dock-item"
+            [class.is-active]="shell.activeSidebarId() === 'payment-transaction-history'"
+            [attr.aria-current]="shell.activeSidebarId() === 'payment-transaction-history' ? 'page' : null"
+            [attr.aria-label]="i18n.t('nav.payment-transaction-history')"
+            [attr.title]="i18n.t('nav.payment-transaction-history')"
+            (click)="onDockNav('transactions')"
+          >
+            <i class="bi bi-receipt" aria-hidden="true"></i>
+            <span>{{ i18n.t('shell.transactionsShort') }}</span>
+          </button>
+        } @else {
           <button
             type="button"
             class="er-dock-item"
@@ -403,46 +438,44 @@
       </div>
 
       <div class="er-return-trigger-wrap er-return-trigger-wrap--dock position-relative">
-        @if (mobileMenuOpen()) {
-          <div
-            class="er-return-menu er-return-menu--dock"
-            role="menu"
-            [attr.aria-label]="i18n.t('shell.myTaxReturn')"
-            (keydown)="onReturnMenuKeydown($event, 'dock')"
+        @if (accountType === 'individual') {
+          <button
+            #mobileDockTrigger
+            type="button"
+            class="er-dock-return-btn"
+            [attr.aria-label]="revisionUnlocked ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn')"
+            (click)="selectReturnChoice(revisionUnlocked ? 'revised-return' : 'regular-return', 'dock')"
           >
-            <button
-              type="button"
-              role="menuitem"
-              class="er-return-menu-item"
-              (click)="selectReturnChoice('regular-return', 'dock')"
+            <i
+              class="bi"
+              [class.bi-plus-lg]="!revisionUnlocked"
+              [class.bi-file-earmark-diff]="revisionUnlocked"
+              aria-hidden="true"
+            ></i>
+            <span>{{ i18n.t('shell.returnShort') }}</span>
+          </button>
+        } @else {
+          @if (mobileMenuOpen()) {
+            <div
+              class="er-return-menu er-return-menu--dock"
+              role="menu"
+              [attr.aria-label]="i18n.t('shell.myTaxReturn')"
+              (keydown)="onReturnMenuKeydown($event, 'dock')"
             >
-              <span class="er-return-menu-icon">
-                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-              </span>
-              <span class="text-start">
-                <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
-                <span class="d-block er-return-menu-sub">
-                  {{ accountType === 'individual' ? 'Individual Regular eReturn' : i18n.t('shell.regularReturnSubShort') }}
-                </span>
-              </span>
-            </button>
-            @if (accountType === 'individual' && revisionUnlocked) {
               <button
                 type="button"
                 role="menuitem"
                 class="er-return-menu-item"
-                (click)="selectReturnChoice('revised-return', 'dock')"
+                (click)="selectReturnChoice('regular-return', 'dock')"
               >
                 <span class="er-return-menu-icon">
-                  <i class="bi bi-file-earmark-diff" aria-hidden="true"></i>
+                  <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
                 </span>
                 <span class="text-start">
-                  <span class="d-block fw-semibold">Apply for Revised Return</span>
-                  <span class="d-block er-return-menu-sub">Revise submitted copy</span>
+                  <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
+                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSubShort') }}</span>
                 </span>
               </button>
-            }
-            @if (accountType !== 'individual') {
               <button
                 type="button"
                 role="menuitem"
@@ -457,21 +490,21 @@
                   <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSubShort') }}</span>
                 </span>
               </button>
-            }
-          </div>
-        }
+            </div>
+          }
 
-        <button
-          #mobileDockTrigger
-          type="button"
-          class="er-dock-return-btn"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="mobileMenuOpen()"
-          (click)="toggleMobileReturnMenu()"
-        >
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>
-          <span>{{ i18n.t('shell.returnShort') }}</span>
-        </button>
+          <button
+            #mobileDockTrigger
+            type="button"
+            class="er-dock-return-btn"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="mobileMenuOpen()"
+            (click)="toggleMobileReturnMenu()"
+          >
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>{{ i18n.t('shell.returnShort') }}</span>
+          </button>
+        }
       </div>
     </nav>
   }

@@ -5,37 +5,32 @@ import { AccountSessionService } from '../../core/state/account-session.service'
 import { LanguageService } from '../../core/state/language.service';
 import {
   NotificationCategory,
-  NotificationFilter,
   NotificationItem,
-  filterNotifications,
 } from '../../core/state/notifications.rules';
 import { NotificationsService } from '../../core/state/notifications.service';
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
+import { RegisterTabOption } from '../../shared/components/record-register/record-register.rules';
+
+type NotificationTabId = 'all' | 'unread' | NotificationCategory;
 
 @Component({
   selector: 'er-notifications-view',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent],
+  imports: [CommonModule, AppButtonComponent, PageHeaderComponent, RecordRegisterComponent],
   template: `
     <section class="er-page-shell" aria-labelledby="er-notif-heading">
-      <header class="er-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
-        <div class="min-w-0">
-          <h1 id="er-notif-heading" class="er-page-title mb-1">
-            {{ i18n.t('notif.title') }}
-          </h1>
-          <p class="er-page-subtitle mb-0">
-            @if (accountSession.isIndividual()) {
-              {{ i18n.isBangla()
-                ? 'আপনার ব্যক্তিগত রিটার্নের সময়সীমা ও খসড়া কার্যক্রমের বিজ্ঞপ্তি।'
-                : 'Filing reminders and draft activity for your individual returns.' }}
-            } @else {
-              {{ i18n.t('notif.subtitle') }}
-            }
-          </p>
-        </div>
-
-        <div class="d-flex flex-wrap align-items-center gap-2">
+      <er-page-header
+        [title]="i18n.t('notif.title')"
+        [subtitle]="accountSession.isIndividual()
+          ? (i18n.isBangla()
+            ? 'আপনার ব্যক্তিগত রিটার্নের সময়সীমা ও খসড়া কার্যক্রমের বিজ্ঞপ্তি।'
+            : 'Filing reminders and draft activity for your individual returns.')
+          : i18n.t('notif.subtitle')"
+      >
+        <div page-actions class="d-flex flex-wrap align-items-center gap-2">
           @if (notifications.unreadCount() > 0) {
             <er-button
               [label]="i18n.t('notif.markAllRead')"
@@ -63,144 +58,126 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
             />
           }
         </div>
-      </header>
+      </er-page-header>
 
-      <div class="er-notif-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="er-notif-segmented" role="tablist" [attr.aria-label]="i18n.t('notif.title')">
-          <button
-            type="button"
-            role="tab"
-            class="er-notif-tab"
-            [class.is-active]="filter() === 'all'"
-            [attr.aria-selected]="filter() === 'all'"
-            (click)="filter.set('all')"
-          >
-            <span>{{ i18n.t('notif.filterAll') }}</span>
-            <span class="er-notif-tab-count">{{ notifications.items().length }}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="er-notif-tab"
-            [class.is-active]="filter() === 'unread'"
-            [attr.aria-selected]="filter() === 'unread'"
-            (click)="filter.set('unread')"
-          >
-            <span>{{ i18n.t('notif.filterUnread') }}</span>
-            <span class="er-notif-tab-count">{{ notifications.unreadCount() }}</span>
-          </button>
-        </div>
+      <er-record-register
+        [title]="i18n.isBangla() ? 'বিজ্ঞপ্তি তালিকা' : 'Activity register'"
+        [countLabel]="filteredItems().length + (filteredItems().length === 1 ? ' item' : ' items')"
+        [tabs]="tabs()"
+        [tabsAriaLabel]="i18n.t('notif.title')"
+        [activeTabId]="activeTab()"
+        [searchable]="true"
+        [searchPlaceholder]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
+        [searchAriaLabel]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
+        [searchQuery]="searchQuery()"
+        [customBody]="true"
+        (tabChange)="onTabChange($event)"
+        (searchChange)="searchQuery.set($event)"
+      >
+        <div register-body>
+          @if (filteredItems().length > 0) {
+            <div class="er-notif-list" role="list">
+              @for (item of filteredItems(); track item.id) {
+                <article
+                  role="listitem"
+                  class="er-notif-card"
+                  [class.is-unread]="!item.read"
+                >
+                  <div class="er-notif-icon-tile" [attr.data-category]="item.category" aria-hidden="true">
+                    <i [class]="'bi ' + categoryIcon(item.category)"></i>
+                  </div>
 
-        <span class="er-notif-summary">
-          @if (notifications.unreadCount() > 0) {
-            {{ notifications.unreadCount() }} {{ i18n.t('notif.unreadCount') }}
+                  <div class="er-notif-content min-w-0 flex-grow-1">
+                    <div class="er-notif-head d-flex flex-wrap align-items-start justify-content-between gap-2 mb-1">
+                      <div class="d-flex align-items-center gap-2 min-w-0">
+                        @if (!item.read) {
+                          <span class="er-notif-unread-dot" [attr.aria-label]="i18n.t('notif.unreadCount')"></span>
+                        }
+                        <h2 class="er-notif-card-title mb-0">{{ titleOf(item) }}</h2>
+                      </div>
+                      <div class="er-notif-head-meta d-flex align-items-center gap-2 flex-shrink-0">
+                        <span class="er-notif-time">{{ timestampOf(item) }}</span>
+                        <button
+                          type="button"
+                          class="er-notif-dismiss-mobile"
+                          [attr.aria-label]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
+                          (click)="dismiss(item.id)"
+                        >
+                          <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <p class="er-notif-card-body mb-2">{{ messageOf(item) }}</p>
+
+                    <div class="er-notif-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                      <span class="er-notif-category">{{ categoryLabel(item.category) }}</span>
+
+                      <div class="er-notif-actions d-flex flex-wrap align-items-center gap-2">
+                        @if (item.route) {
+                          <er-button
+                            [label]="i18n.t('notif.open')"
+                            variant="secondary"
+                            size="md"
+                            icon="bi-arrow-right"
+                            iconPosition="end"
+                            (clicked)="openNotification(item)"
+                          />
+                        }
+                        <er-button
+                          [label]="item.read ? i18n.t('notif.markUnread') : i18n.t('notif.markRead')"
+                          variant="quiet"
+                          size="md"
+                          [icon]="item.read ? 'bi-envelope' : 'bi-check2'"
+                          (clicked)="toggleRead(item.id)"
+                        />
+                        <er-button
+                          class="er-notif-dismiss-desktop"
+                          [label]="i18n.t('notif.dismiss')"
+                          variant="quiet"
+                          size="md"
+                          [iconOnly]="true"
+                          icon="bi-x-lg"
+                          [ariaLabel]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
+                          (clicked)="dismiss(item.id)"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
           } @else {
-            {{ i18n.t('notif.allCaughtUp') }}
-          }
-        </span>
-      </div>
-
-      @if (filteredItems().length > 0) {
-        <div class="er-notif-list" role="list">
-          @for (item of filteredItems(); track item.id) {
-            <article
-              role="listitem"
-              class="er-notif-card"
-              [class.is-unread]="!item.read"
-            >
-              <div class="er-notif-icon-tile" [attr.data-category]="item.category" aria-hidden="true">
-                <i [class]="'bi ' + categoryIcon(item.category)"></i>
-              </div>
-
-              <div class="er-notif-content min-w-0 flex-grow-1">
-                <div class="er-notif-head d-flex flex-wrap align-items-start justify-content-between gap-2 mb-1">
-                  <div class="d-flex align-items-center gap-2 min-w-0">
-                    @if (!item.read) {
-                      <span class="er-notif-unread-dot" [attr.aria-label]="i18n.t('notif.unreadCount')"></span>
-                    }
-                    <h2 class="er-notif-card-title mb-0">{{ titleOf(item) }}</h2>
-                  </div>
-                  <div class="er-notif-head-meta d-flex align-items-center gap-2 flex-shrink-0">
-                    <span class="er-notif-time">{{ timestampOf(item) }}</span>
-                    <button
-                      type="button"
-                      class="er-notif-dismiss-mobile"
-                      [attr.aria-label]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
-                      (click)="dismiss(item.id)"
-                    >
-                      <i class="bi bi-x-lg" aria-hidden="true"></i>
-                    </button>
-                  </div>
-                </div>
-
-                <p class="er-notif-card-body mb-2">{{ messageOf(item) }}</p>
-
-                <div class="er-notif-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
-                  <span class="er-notif-category">{{ categoryLabel(item.category) }}</span>
-
-                  <div class="er-notif-actions d-flex flex-wrap align-items-center gap-2">
-                    @if (item.route) {
-                      <er-button
-                        [label]="i18n.t('notif.open')"
-                        variant="secondary"
-                        size="md"
-                        icon="bi-arrow-right"
-                        iconPosition="end"
-                        (clicked)="openNotification(item)"
-                      />
-                    }
-                    <er-button
-                      [label]="item.read ? i18n.t('notif.markUnread') : i18n.t('notif.markRead')"
-                      variant="quiet"
-                      size="md"
-                      [icon]="item.read ? 'bi-envelope' : 'bi-check2'"
-                      (clicked)="toggleRead(item.id)"
-                    />
-                    <er-button
-                      class="er-notif-dismiss-desktop"
-                      [label]="i18n.t('notif.dismiss')"
-                      variant="quiet"
-                      size="md"
-                      [iconOnly]="true"
-                      icon="bi-x-lg"
-                      [ariaLabel]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
-                      (clicked)="dismiss(item.id)"
-                    />
-                  </div>
-                </div>
-              </div>
-            </article>
+            <div class="er-notif-empty">
+              <span class="er-notif-empty-icon" aria-hidden="true">
+                <i class="bi bi-bell-slash"></i>
+              </span>
+              <h2 class="er-notif-empty-title mb-1">
+                {{ activeTab() === 'unread' ? i18n.t('notif.emptyUnreadTitle') : i18n.t('notif.emptyAllTitle') }}
+              </h2>
+              <p class="er-notif-empty-body mb-3">
+                {{ activeTab() === 'unread' ? i18n.t('notif.emptyUnreadBody') : i18n.t('notif.emptyAllBody') }}
+              </p>
+              @if (activeTab() !== 'all' || searchQuery()) {
+                <er-button
+                  [label]="i18n.t('notif.filterAll')"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="resetFilters()"
+                />
+              } @else {
+                <er-button
+                  [label]="i18n.t('notif.restoreSamples')"
+                  variant="secondary"
+                  size="md"
+                  icon="bi-arrow-counterclockwise"
+                  (clicked)="restoreSamples()"
+                />
+              }
+            </div>
           }
         </div>
-      } @else {
-        <div class="er-notif-empty">
-          <span class="er-notif-empty-icon" aria-hidden="true">
-            <i class="bi bi-bell-slash"></i>
-          </span>
-          <h2 class="er-notif-empty-title mb-1">
-            {{ filter() === 'unread' ? i18n.t('notif.emptyUnreadTitle') : i18n.t('notif.emptyAllTitle') }}
-          </h2>
-          <p class="er-notif-empty-body mb-3">
-            {{ filter() === 'unread' ? i18n.t('notif.emptyUnreadBody') : i18n.t('notif.emptyAllBody') }}
-          </p>
-          @if (filter() === 'unread' && notifications.items().length > 0) {
-            <er-button
-              [label]="i18n.t('notif.filterAll')"
-              variant="secondary"
-              size="md"
-              (clicked)="filter.set('all')"
-            />
-          } @else {
-            <er-button
-              [label]="i18n.t('notif.restoreSamples')"
-              variant="secondary"
-              size="md"
-              icon="bi-arrow-counterclockwise"
-              (clicked)="restoreSamples()"
-            />
-          }
-        </div>
-      }
+      </er-record-register>
     </section>
   `,
   styles: [
@@ -208,121 +185,45 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
       .er-page-shell {
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 14px;
         width: 100%;
-      }
-
-      .er-page-header {
-        background: var(--er-bg-surface);
-        border: 1px solid var(--er-border);
-        border-radius: var(--er-radius-lg);
-        padding: 22px 24px;
-        box-shadow: var(--er-shadow-xs);
-      }
-
-      .er-page-title {
-        font-size: var(--er-fs-xl);
-        font-weight: var(--er-fw-semibold);
-        color: var(--er-ink);
-        letter-spacing: -0.02em;
-      }
-
-      .er-page-subtitle {
-        font-size: var(--er-fs-sm);
-        color: var(--er-ink-muted);
-        max-width: 68ch;
-      }
-
-      .er-notif-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-
-      .er-notif-segmented {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        background: var(--er-bg-surface);
-        border: 1px solid var(--er-border);
-        border-radius: var(--er-radius-pill);
-        padding: 4px;
-        box-shadow: var(--er-shadow-xs);
-      }
-
-      .er-notif-tab {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: var(--er-ink-secondary);
-        min-height: 36px;
-        padding: 0 14px;
-        border-radius: var(--er-radius-pill);
-        font-size: var(--er-fs-sm);
-        font-weight: var(--er-fw-medium);
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        transition: background-color 0.14s ease, color 0.14s ease;
-
-        &:hover:not(.is-active) {
-          background: var(--er-bg-subtle);
-          color: var(--er-ink);
-        }
-
-        &.is-active {
-          background: var(--er-primary-soft);
-          color: var(--er-primary);
-          font-weight: var(--er-fw-semibold);
-        }
-      }
-
-      .er-notif-tab-count {
-        font-size: var(--er-fs-sm);
-        font-variant-numeric: tabular-nums;
-        color: inherit;
-        opacity: 0.8;
-      }
-
-      .er-notif-summary {
-        font-size: var(--er-fs-sm);
-        font-weight: var(--er-fw-medium);
-        color: var(--er-ink-muted);
-        font-variant-numeric: tabular-nums;
       }
 
       .er-notif-list {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 8px;
       }
 
       .er-notif-card {
         background: var(--er-bg-surface);
         border: 1px solid var(--er-border);
-        border-radius: var(--er-radius-lg);
-        padding: 18px 20px;
-        box-shadow: var(--er-shadow-xs);
+        border-radius: 12px;
+        padding: 14px 16px;
         display: flex;
         align-items: flex-start;
-        gap: 16px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        gap: 14px;
+        transition: border-color 0.14s ease, background-color 0.14s ease;
+
+        &:hover {
+          border-color: var(--er-border-strong);
+          background: var(--er-bg-hover);
+        }
 
         &.is-unread {
           border-color: var(--er-info-border);
-          background: linear-gradient(90deg, rgba(238, 244, 255, 0.55) 0%, var(--er-bg-surface) 140px);
+          background: linear-gradient(90deg, rgba(232, 241, 250, 0.5) 0%, var(--er-bg-surface) 140px);
         }
       }
 
       .er-notif-icon-tile {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.1rem;
+        font-size: 1rem;
         flex-shrink: 0;
         background: var(--er-bg-subtle);
         color: var(--er-ink-secondary);
@@ -330,7 +231,7 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
 
         &[data-category='deadline'] {
           background: var(--er-warning-bg);
-          color: var(--er-warning-ink);
+          color: var(--er-warning);
           border-color: var(--er-warning-border);
         }
 
@@ -342,85 +243,81 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
 
         &[data-category='document'] {
           background: var(--er-success-bg);
-          color: var(--er-success-ink);
+          color: var(--er-success);
           border-color: var(--er-success-border);
         }
       }
 
       .er-notif-unread-dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         background: var(--er-primary);
         flex-shrink: 0;
       }
 
       .er-notif-card-title {
-        font-size: var(--er-fs-base);
+        font-size: 0.94rem;
         font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
-        line-height: 1.35;
+        line-height: 1.32;
       }
 
       .er-notif-time {
-        font-size: var(--er-fs-sm);
+        font-size: 0.8rem;
         color: var(--er-ink-muted);
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
       }
 
       .er-notif-card-body {
-        font-size: var(--er-fs-sm);
+        font-size: 0.84rem;
         color: var(--er-ink-secondary);
-        line-height: 1.5;
+        line-height: 1.45;
         max-width: 78ch;
       }
 
       .er-notif-category {
-        font-size: var(--er-fs-sm);
+        font-size: 0.78rem;
         font-weight: var(--er-fw-medium);
         color: var(--er-ink-muted);
-        padding: 4px 10px;
-        border-radius: 8px;
-        background: var(--er-bg-subtle);
-        border: 1px solid var(--er-border);
       }
 
       .er-notif-empty {
-        background: var(--er-bg-surface);
-        border: 1px solid var(--er-border);
-        border-radius: var(--er-radius-lg);
-        padding: 48px 24px;
+        background: var(--er-bg-subtle);
+        border: 1px dashed var(--er-border-strong);
+        border-radius: 12px;
+        padding: 36px 20px;
         text-align: center;
-        box-shadow: var(--er-shadow-xs);
         display: flex;
         flex-direction: column;
         align-items: center;
       }
 
       .er-notif-empty-icon {
-        width: 52px;
-        height: 52px;
-        border-radius: 14px;
-        background: var(--er-bg-subtle);
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--er-bg-surface);
         border: 1px solid var(--er-border);
         color: var(--er-ink-muted);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: var(--er-fs-lg);
-        margin-bottom: 14px;
+        font-size: 1.15rem;
+        margin-bottom: 10px;
       }
 
       .er-notif-empty-title {
-        font-size: var(--er-fs-lg);
+        font-size: 1rem;
         font-weight: var(--er-fw-semibold);
         color: var(--er-ink);
       }
 
       .er-notif-empty-body {
-        font-size: var(--er-fs-base);
+        font-size: 0.875rem;
         color: var(--er-ink-muted);
-        max-width: 46ch;
+        max-width: 44ch;
       }
 
       .er-notif-dismiss-mobile {
@@ -443,81 +340,15 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
       }
 
       @media (max-width: 760px) {
-        .er-page-shell {
-          gap: 12px;
-        }
-
-        .er-page-header {
-          padding: 14px 14px 12px;
-          border-radius: 16px;
-          gap: 10px !important;
-
-          .er-page-title {
-            font-size: 1.25rem;
-          }
-
-          .er-page-subtitle {
-            font-size: 0.8125rem;
-            line-height: 1.35;
-          }
-
-          > .d-flex {
-            width: 100%;
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px !important;
-
-            ::ng-deep er-button {
-              width: 100%;
-            }
-
-            ::ng-deep er-button button {
-              width: 100%;
-              min-height: 40px;
-              padding: 0 10px;
-              border-radius: 10px;
-              font-size: 0.8125rem;
-              justify-content: center;
-            }
-          }
-        }
-
-        .er-notif-toolbar {
-          gap: 8px !important;
-        }
-
-        .er-notif-segmented {
-          width: 100%;
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          border-radius: 12px;
-        }
-
-        .er-notif-tab {
-          min-height: 40px;
-          justify-content: center;
-          border-radius: 9px;
-          font-size: 0.8125rem;
-        }
-
-        .er-notif-summary {
-          display: none;
-        }
-
-        .er-notif-list {
-          gap: 10px;
-        }
-
         .er-notif-card {
           padding: 13px 12px;
           gap: 10px;
-          border-radius: 14px;
         }
 
         .er-notif-icon-tile {
           width: 34px;
           height: 34px;
-          border-radius: 10px;
+          border-radius: 9px;
           font-size: 0.95rem;
         }
 
@@ -525,24 +356,9 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
           flex-wrap: nowrap !important;
           align-items: flex-start !important;
           gap: 6px !important;
-
-          > .d-flex:first-child {
-            align-items: flex-start !important;
-          }
-        }
-
-        .er-notif-unread-dot {
-          margin-top: 6px;
-          flex-shrink: 0;
-        }
-
-        .er-notif-card-title {
-          font-size: 0.9rem;
-          line-height: 1.3;
         }
 
         .er-notif-time {
-          font-size: 0.72rem;
           display: none;
         }
 
@@ -555,41 +371,23 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
           display: none;
         }
 
+        .er-notif-card-title {
+          font-size: 0.9rem;
+        }
+
         .er-notif-card-body {
           font-size: 0.8125rem;
-          line-height: 1.4;
           margin-bottom: 8px !important;
         }
 
-        .er-notif-footer {
-          flex-wrap: nowrap !important;
-          gap: 6px !important;
-          align-items: center !important;
-          justify-content: space-between !important;
-        }
-
-        .er-notif-category {
-          font-size: 0.6875rem;
-          padding: 2px 7px;
-          border-radius: 6px;
-          white-space: nowrap;
-          flex-shrink: 1;
-          min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
         .er-notif-actions {
-          flex-wrap: nowrap !important;
-          flex-shrink: 0;
           gap: 6px !important;
 
           ::ng-deep er-button button {
-            min-height: 34px;
-            padding: 0 9px;
+            min-height: 36px;
+            padding: 0 10px;
             border-radius: 9px;
-            font-size: 0.75rem;
-            white-space: nowrap;
+            font-size: 0.78rem;
           }
         }
       }
@@ -603,10 +401,47 @@ export class NotificationsViewComponent {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
-  protected readonly filter = signal<NotificationFilter>('all');
-  protected readonly filteredItems = computed(() =>
-    filterNotifications(this.notifications.items(), this.filter()),
-  );
+  protected readonly activeTab = signal<NotificationTabId>('all');
+  protected readonly searchQuery = signal<string>('');
+
+  protected readonly tabs = computed<readonly RegisterTabOption[]>(() => {
+    const items = this.notifications.items();
+    const countCat = (cat: NotificationCategory) =>
+      items.reduce((sum, i) => sum + (i.category === cat ? 1 : 0), 0);
+    const list: RegisterTabOption[] = [
+      { id: 'all', label: this.i18n.t('notif.filterAll'), count: items.length },
+      { id: 'unread', label: this.i18n.t('notif.filterUnread'), count: this.notifications.unreadCount() },
+    ];
+    const cats: readonly NotificationCategory[] = ['deadline', 'reconciliation', 'document', 'draft'];
+    for (const cat of cats) {
+      const c = countCat(cat);
+      if (c > 0 || this.activeTab() === cat) {
+        list.push({ id: cat, label: this.categoryLabel(cat), count: c });
+      }
+    }
+    return list;
+  });
+
+  protected readonly filteredItems = computed(() => {
+    const tab = this.activeTab();
+    const needle = this.searchQuery().trim().toLowerCase();
+    return this.notifications.items().filter((item) => {
+      if (tab === 'unread' && item.read) return false;
+      if (tab !== 'all' && tab !== 'unread' && item.category !== tab) return false;
+      if (!needle) return true;
+      const text = `${item.titleEn} ${item.titleBn} ${item.messageEn} ${item.messageBn}`.toLowerCase();
+      return text.includes(needle);
+    });
+  });
+
+  onTabChange(tabId: string): void {
+    this.activeTab.set(tabId as NotificationTabId);
+  }
+
+  resetFilters(): void {
+    this.activeTab.set('all');
+    this.searchQuery.set('');
+  }
 
   titleOf(item: NotificationItem): string {
     return this.i18n.isBangla() ? item.titleBn : item.titleEn;
@@ -676,7 +511,8 @@ export class NotificationsViewComponent {
 
   restoreSamples(): void {
     this.notifications.restoreDefaults();
-    this.filter.set('all');
+    this.activeTab.set('all');
+    this.searchQuery.set('');
     this.toast.show(this.i18n.t('notif.toastRestored'), 'success');
   }
 }

@@ -8,7 +8,10 @@ import { AccountSessionService } from '../../core/state/account-session.service'
 import { ShellStateService } from '../../core/state/shell-state.service';
 import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { ToastService } from '../../core/state/toast.service';
-import { PORTAL_NAV_ITEMS } from '../../features/design-system/design-system.mock-data';
+import {
+  PORTAL_NAV_ITEMS,
+  buildIndividualPortalNavItems,
+} from '../../features/design-system/design-system.mock-data';
 import { REGULAR_RETURN_PROTOTYPE_FILE } from '../../features/entry/service-selection/regular-return-prototype-url.rules';
 import { TaxAssessmentComponent } from './tax-assessment/tax-assessment.component';
 import {
@@ -57,9 +60,7 @@ export class AppShellLayoutComponent {
 
   protected readonly navItems = computed<readonly SidebarNavItem[]>(() => {
     if (this.accountSession.isIndividual()) {
-      return PORTAL_NAV_ITEMS.filter(
-        (item) => item.id !== 'income-computation' && item.id !== 'businesses',
-      );
+      return buildIndividualPortalNavItems();
     }
     return PORTAL_NAV_ITEMS;
   });
@@ -105,28 +106,38 @@ export class AppShellLayoutComponent {
   onNavSelected(item: SidebarNavItem): void {
     if (
       this.accountSession.isIndividual() &&
-      (item.id === 'businesses' || item.id === 'audited-accounts' || item.id === 'income-computation')
+      (item.id === 'businesses' || item.id === 'audited-accounts')
     ) {
       this.toast.show(
         'Corporate-only workspace',
         'info',
-        'Switch to a Company account to access Businesses, Audited Accounts, or Corporate Income Computation.',
+        'Switch to a Company account to access Businesses or Audited Accounts.',
       );
       void this.router.navigate(['/home']);
+      return;
+    }
+    if (item.id === 'submission-regular') {
+      this.onReturnChoiceSelected('regular-return');
+      return;
+    }
+    if (item.id === 'revised-return') {
+      this.onReturnChoiceSelected('revised-return');
       return;
     }
     const routeMap: Record<string, string> = {
       home: '/home',
       businesses: '/businesses',
       'regular-return': '/regular-return',
-      'tax-record': '/tax-record',
+      'tax-record': '/tax-record/return',
+      'tax-record-return': '/tax-record/return',
       'audited-accounts': '/audited-accounts',
       'income-computation': '/income-computation',
+      'payment-transaction-history': '/payment-transaction-history',
       notifications: '/notifications',
       profile: '/profile',
     };
 
-    const target = routeMap[item.id] ?? '/home';
+    const target = item.route ?? routeMap[item.id] ?? '/home';
     void this.router.navigate([target]);
   }
 
@@ -214,8 +225,12 @@ export class AppShellLayoutComponent {
       this.shell.activeSidebarId.set('businesses');
     } else if (url.startsWith('/income-computation')) {
       this.shell.activeSidebarId.set('income-computation');
+    } else if (url.startsWith('/payment-transaction-history')) {
+      this.shell.activeSidebarId.set('payment-transaction-history');
+    } else if (url.startsWith('/tax-record/return')) {
+      this.shell.activeSidebarId.set('tax-record-return');
     } else if (url.startsWith('/tax-record')) {
-      this.shell.activeSidebarId.set('tax-record');
+      this.shell.activeSidebarId.set('tax-record-return');
     } else if (url.startsWith('/notifications')) {
       this.shell.activeSidebarId.set('notifications');
     } else if (url.startsWith('/profile')) {

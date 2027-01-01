@@ -221,7 +221,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
         kind: 'missing-copy',
         summary: null,
         netPayable: null,
-        reason: 'The linked full revision copy is missing from browser storage. Revised tax liability is unknown.',
+        reason: 'The linked full revision copy is unavailable. Revised tax liability is unknown.',
       };
     }
     const summary = extractRev10TaxPaymentSummary(draft.revisionContextKey, copyCtx);
@@ -338,7 +338,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     if (!doc) return;
     triggerSimulatedDocumentDownload(doc);
     this.toast.show(
-      this.txt(`Downloaded ${doc.labelEn} (Simulated Local)`, `${doc.labelBn} ডাউনলোড হয়েছে (সিমুলেটেড)`),
+      this.txt(`Downloaded ${doc.labelEn}`, `${doc.labelBn} ডাউনলোড হয়েছে`),
       'success',
     );
   }
@@ -352,13 +352,13 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     const target = this.deleteTargetDraft();
     if (!target) {
       return this.txt(
-        'This removes only this local individual revision draft. Original records and corporate drafts are never affected.',
-        'এটি শুধুমাত্র এই স্থানীয় ব্যক্তিগত সংশোধনী খসড়াটি মুছে ফেলবে।',
+        'This removes only this individual revision draft. Original records and corporate drafts are never affected.',
+        'এটি শুধুমাত্র এই ব্যক্তিগত সংশোধনী খসড়াটি মুছে ফেলবে।',
       );
     }
     return this.txt(
-      `Individual Revised Return · ${target.original.taxpayerName} (TIN ${target.original.taxpayerTin}) · AY ${target.assessmentYear} · Ref ${target.original.originalReturnRef}. Removes only this local revision draft. Original records, other revision drafts, and corporate data remain untouched.`,
-      `ব্যক্তিগত সংশোধিত রিটার্ন · ${target.original.taxpayerName} (টিআইএন ${target.original.taxpayerTin}) · করবর্ষ ${target.assessmentYear} · রেফারেন্স ${target.original.originalReturnRef}। এটি শুধুমাত্র এই স্থানীয় সংশোধনী খসড়াটি মুছে ফেলবে।`,
+      `Individual Revised Return · ${target.original.taxpayerName} (TIN ${target.original.taxpayerTin}) · AY ${target.assessmentYear} · Ref ${target.original.originalReturnRef}. Removes only this revision draft. Original records, other revision drafts, and corporate data remain untouched.`,
+      `ব্যক্তিগত সংশোধিত রিটার্ন · ${target.original.taxpayerName} (টিআইএন ${target.original.taxpayerTin}) · করবর্ষ ${target.assessmentYear} · রেফারেন্স ${target.original.originalReturnRef}। এটি শুধুমাত্র এই সংশোধনী খসড়াটি মুছে ফেলবে।`,
     );
   });
 
@@ -828,7 +828,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       this.errors.set({
         originalSelection: this.txt(
           'Select a submitted original return for your active TIN and assessment year before starting a revision.',
-          'নতুন সংশোধনী শুরু করার আগে আপনার সক্রিয় টিআইএন ও করবর্ষের একটি স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।',
+          'নতুন সংশোধনী শুরু করার আগে আপনার সক্রিয় টিআইএন ও করবর্ষের একটি দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।',
         ),
       });
       this.toast.show(
@@ -1041,7 +1041,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       this.toast.show(
         this.txt('Storage warning', 'স্টোরেজ সতর্কতা'),
         'warning',
-        res.error ?? this.txt('Could not save draft in browser storage.', 'ব্রাউজারে খসড়া সংরক্ষণ করা যায়নি।'),
+        res.error ?? this.txt('Could not save draft.', 'খসড়া সংরক্ষণ করা যায়নি।'),
       );
       return;
     }
@@ -1078,7 +1078,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       ...draft,
       status: 'review-confirmed',
       savedAtIso: now.toISOString(),
-      updatedAtLabel: `Confirmed locally at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      updatedAtLabel: `Confirmed at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     };
     const res = this.writeDraft(confirmed);
     if (!res.ok) {
@@ -1094,11 +1094,11 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.dirty.set(false);
     this.step.set('confirmed');
     this.toast.show(
-      this.txt('Local revision review confirmed', 'স্থানীয় সংশোধনী পর্যালোচনা নিশ্চিত হয়েছে'),
+      this.txt('Revision review confirmed', 'সংশোধনী পর্যালোচনা নিশ্চিত হয়েছে'),
       'success',
       this.txt(
-        'Stored locally for review only — no return was submitted to NBR.',
-        'শুধুমাত্র পর্যালোচনার জন্য স্থানীয়ভাবে সংরক্ষিত — এনবিআরে জমা দেওয়া হয়নি।',
+        'Review summary confirmed and ready for payment and submission.',
+        'পর্যালোচনা নিশ্চিত হয়েছে এবং পেমেন্ট ও দাখিলের জন্য প্রস্তুত।',
       ),
     );
   }
@@ -1271,7 +1271,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     try {
       return saveIndividualRevisionDraft(window.localStorage, draft);
     } catch {
-      return { ok: false, error: 'Browser storage is unavailable.' };
+      return { ok: false, error: 'Unable to save draft.' };
     }
   }
 
@@ -1357,8 +1357,8 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     if (effectiveOutcome === 'failed') {
       this.paymentError.set(
         this.txt(
-          'Simulated payment failed. Your revision draft and original return remain intact.',
-          'সিমুলেটেড পেমেন্ট ব্যর্থ হয়েছে। আপনার সংশোধনী খসড়া ও মূল রিটার্ন নিরাপদ রয়েছে।',
+          'Payment failed. Your revision draft and original return remain intact.',
+          'পেমেন্ট ব্যর্থ হয়েছে। আপনার সংশোধনী খসড়া ও মূল রিটার্ন নিরাপদ রয়েছে।',
         ),
       );
     } else if (effectiveOutcome === 'cancelled') {
@@ -1368,7 +1368,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       this.toast.show(
         effectiveOutcome === 'no-payment-due'
           ? this.txt('No additional payment due recorded', 'অতিরিক্ত কোনো প্রদেয় নেই')
-          : this.txt('Additional simulated payment recorded', 'অতিরিক্ত সিমুলেটেড পেমেন্ট সংরক্ষিত হয়েছে'),
+          : this.txt('Additional payment recorded', 'অতিরিক্ত পেমেন্ট সংরক্ষিত হয়েছে'),
         'success',
       );
     }
@@ -1390,8 +1390,8 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
         this.txt('Check revision details', 'সংশোধনের তথ্য যাচাই করুন'),
         'warning',
         this.txt(
-          'Provide a revision reason and valid amounts before submitting locally.',
-          'স্থানীয়ভাবে দাখিল করার আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
+          'Provide a revision reason and valid amounts before submitting.',
+          'দাখিল করার আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
         ),
       );
       return;
@@ -1435,7 +1435,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       ...draft,
       status: 'review-confirmed',
       savedAtIso: now.toISOString(),
-      updatedAtLabel: `Confirmed locally at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      updatedAtLabel: `Confirmed at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     };
     const saveRes = this.writeDraft(confirmed);
     if (!saveRes.ok) {
@@ -1472,11 +1472,11 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.errors.set({});
     this.step.set('confirmed');
     this.toast.show(
-      this.txt('Revised return submitted locally', 'সংশোধিত রিটার্ন স্থানীয়ভাবে দাখিল হয়েছে'),
+      this.txt('Revised return submitted', 'সংশোধিত রিটার্ন দাখিল হয়েছে'),
       'success',
       this.txt(
-        'Both original and revised versions are preserved locally (not submitted to NBR).',
-        'মূল এবং সংশোধিত উভয় সংস্করণ স্থানীয়ভাবে সংরক্ষিত হয়েছে।',
+        'Both original and revised return versions are preserved.',
+        'মূল এবং সংশোধিত উভয় সংস্করণ সংরক্ষিত রয়েছে।',
       ),
     );
   }

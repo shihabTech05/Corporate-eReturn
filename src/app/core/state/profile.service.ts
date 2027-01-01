@@ -58,7 +58,7 @@ export class ProfileService {
       eTin: draft.eTin.replace(/\s+/g, ''),
       circle: draft.circle.trim(),
       zone: draft.zone.trim(),
-      updatedAtLabel: `Saved locally at ${timeLabel}`,
+      updatedAtLabel: `Saved at ${timeLabel}`,
     };
 
     this.profileSignal.set(next);

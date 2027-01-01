@@ -252,7 +252,7 @@ export class RecentWorkService implements OnDestroy {
       this.toast.show(
         'Could not delete draft',
         'danger',
-        res.error ?? 'Browser storage could not be updated. Previous draft state was preserved.',
+        res.error ?? 'Draft could not be updated. Previous draft state was preserved.',
       );
       return res;
     }
@@ -285,7 +285,7 @@ export class RecentWorkService implements OnDestroy {
       this.toast.show(
         'Could not reset workspace',
         'danger',
-        res.error ?? 'Browser storage could not be updated. Previous draft state was preserved.',
+        res.error ?? 'Workspace could not be updated. Previous draft state was preserved.',
       );
       return res;
     }
@@ -342,7 +342,7 @@ export class RecentWorkService implements OnDestroy {
       this.toast.show(
         'Could not clear recent list',
         'warning',
-        res.error ?? 'Browser storage could not be updated.',
+        res.error ?? 'Recent list could not be updated.',
       );
     }
     return res;
@@ -358,13 +358,13 @@ export class RecentWorkService implements OnDestroy {
       this.toast.show(
         'Saved drafts restored to recent list',
         'info',
-        'All retained local drafts are visible again.',
+        'All saved drafts are visible again.',
       );
     } else {
       this.toast.show(
         'Could not restore recent list',
         'warning',
-        res.error ?? 'Browser storage could not be updated.',
+        res.error ?? 'Recent list could not be updated.',
       );
     }
     return res;

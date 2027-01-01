@@ -235,7 +235,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
     this.attachment.set(initialAttachment);
     this.attachmentNotice.set(
       this.report?.attachment?.fileType === 'pdf'
-        ? `Filename "${this.report.attachment.fileName}" is stored for reference; PDF file bytes are not persisted in this local UI prototype.`
+        ? `Attached file: "${this.report.attachment.fileName}".`
         : null,
     );
     this.pendingTxtImport.set(null);
@@ -422,7 +422,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
     const isTxt = lower.endsWith('.txt') || file.type.startsWith('text/plain');
 
     if (!isPdf && !isTxt) {
-      this.attachmentNotice.set('Only local .pdf or .txt files are supported.');
+      this.attachmentNotice.set('Only .pdf or .txt files are supported.');
       return;
     }
 
@@ -432,9 +432,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
         fileType: 'pdf',
         sizeBytes: file.size,
       });
-      this.attachmentNotice.set(
-        `Attached "${file.name}". Only the filename is saved locally; the file is not uploaded.`,
-      );
+      this.attachmentNotice.set(`Attached "${file.name}".`);
       return;
     }
 

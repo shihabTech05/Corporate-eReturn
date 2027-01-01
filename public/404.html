@@ -10,7 +10,7 @@
     const path = location.pathname.startsWith(base)
       ? location.pathname.slice(base.length).replace(/\/$/, '')
       : '';
-    const routes = new Set(['home', 'businesses', 'audited-accounts', 'income-computation', 'regular-return', 'revised-return', 'tax-record', 'notifications', 'profile', 'design-system']);
+    const routes = new Set(['home', 'businesses', 'audited-accounts', 'income-computation', 'regular-return', 'revised-return', 'tax-record', 'tax-record/return', 'payment-transaction-history', 'notifications', 'profile', 'design-system']);
     if (routes.has(path)) {
       const target = '/' + path + location.search + location.hash;
       location.replace(base + '?__er_route=' + encodeURIComponent(target));

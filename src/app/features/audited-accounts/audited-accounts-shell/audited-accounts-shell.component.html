@@ -49,7 +49,7 @@
               mode="banner"
               variant="info"
               title="Blank working statements for this business"
-              message="Sample figures available for Padma Textiles only."
+              message="Enter financial figures or switch to a business with existing statements."
               actionLabel="Switch Business"
               (actionClicked)="manageDrawerOpen.set(true)"
             />
@@ -106,7 +106,7 @@
                   data-er-corp-completion-banner
                 >
                   <div class="small">
-                    <strong>Completed locally (simulated):</strong>
+                    <strong>Submitted:</strong>
                     @if (corpSet.submissionRef) {
                       <span class="er-tabular ms-1">Ref {{ corpSet.submissionRef }}</span>
                     }
@@ -115,7 +115,6 @@
                     } @else {
                       <span class="ms-1">· Zero-due (no transaction)</span>
                     }
-                    <span class="text-secondary ms-1">— Not an official audit certification or NBR filing.</span>
                   </div>
                   <button
                     type="button"
@@ -174,7 +173,7 @@
           aria-hidden="true"
         ></i>
         <span class="d-none d-sm-inline">
-          {{ activeSettlement()?.submissionStatus === 'submitted' ? 'Local completion receipt' : 'Simulated payment' }}
+          {{ activeSettlement()?.submissionStatus === 'submitted' ? 'Completion receipt' : 'Pay & submit' }}
         </span>
       </button>
     }
@@ -244,7 +243,7 @@
       biz.name +
       ' · AY ' +
       shell.selectedAssessmentYear() +
-      '. Removes only this business and assessment year’s tax assessment draft, Auditor’s report, Balance Sheet, Income Statement, Cash Flow, Changes in Equity, Notes, and Income Computation, then starts a clean Assessment. Sample company datasets will not be preloaded. Other businesses, other assessment years, business profiles, and individual drafts remain untouched.'
+      '. Removes only this business and assessment year’s tax assessment draft, Auditor’s report, Balance Sheet, Income Statement, Cash Flow, Changes in Equity, Notes, and Income Computation, then starts a clean Assessment. Other businesses, other assessment years, business profiles, and individual drafts remain untouched.'
     "
     confirmLabel="Clear & start new"
     cancelLabel="Cancel"
@@ -267,17 +266,17 @@
 @if (activeBusiness(); as biz) {
   <er-simulated-payment-dialog
     [open]="paymentDialogOpen()"
-    title="Audited Accounts — Simulated Completion Payment"
-    subtitle="Simulated fee (no official audit fee implied)"
+    title="Audited Accounts — Payment & Submission"
+    subtitle="Review payment amount and complete submission"
     entityLabel="Company"
     [entityName]="biz.name"
     [assessmentYear]="shell.selectedAssessmentYear()"
-    amountLabel="Local simulation amount (BDT)"
+    amountLabel="Payment amount (BDT)"
     [amountDue]="activeSettlement()?.amountDue ?? 0"
     [allowCustomAmount]="true"
-    note="This local completion step does not certify an audit opinion or submit anything to NBR."
+    note=""
     [settlement]="activeSettlement()"
-    submitLabel="Complete Locally"
+    submitLabel="Complete Submission"
     [busy]="paymentBusy()"
     [errorMessage]="paymentError()"
     (closed)="paymentDialogOpen.set(false)"

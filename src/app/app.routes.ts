@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { PortalEntryComponent } from './features/entry/portal-entry/portal-entry.component';
 import { assessmentRequiredGuard } from './features/entry/assessment-required.guard';
 import { corporateRouteGuard } from './features/entry/corporate-route.guard';
+import { incomeComputationGuard } from './features/entry/income-computation.guard';
 import { revisionUnlockedGuard } from './features/entry/revision-unlocked.guard';
 
 export const APP_ROUTES: Routes = [
@@ -59,8 +60,8 @@ export const APP_ROUTES: Routes = [
           import('./features/income-computation/income-computation-shell/income-computation-shell.component').then(
             (m) => m.IncomeComputationShellComponent,
           ),
-        canActivate: [corporateRouteGuard, assessmentRequiredGuard],
-        title: 'Income Computation Sheet — Corporate eReturn',
+        canActivate: [incomeComputationGuard],
+        title: 'Income Computation Sheet — eReturn',
       },
       {
         path: 'regular-return',
@@ -79,7 +80,24 @@ export const APP_ROUTES: Routes = [
             (m) => m.ServiceContextViewComponent,
           ),
         data: { mode: 'tax-record' },
-        title: 'Tax Record — Corporate eReturn',
+        title: 'Tax Record — eReturn',
+      },
+      {
+        path: 'tax-record/return',
+        loadComponent: () =>
+          import('./features/entry/service-selection/service-context-view.component').then(
+            (m) => m.ServiceContextViewComponent,
+          ),
+        data: { mode: 'tax-record' },
+        title: 'Return — Tax Record — eReturn',
+      },
+      {
+        path: 'payment-transaction-history',
+        loadComponent: () =>
+          import('./features/individual-return/payment-transaction-history.component').then(
+            (m) => m.PaymentTransactionHistoryComponent,
+          ),
+        title: 'Payment & Transaction History — eReturn',
       },
       {
         path: 'notifications',

@@ -180,7 +180,7 @@ export function executeAtomicStorageMutations(
   ops: readonly StorageMutationOp[],
 ): AtomicMutationResult {
   if (!storage) {
-    return { ok: false, error: 'Browser storage is unavailable in this session.' };
+    return { ok: false, error: 'Storage is unavailable in this session.' };
   }
   for (const op of ops) {
     if (!op.key || typeof op.key !== 'string') {
@@ -199,7 +199,7 @@ export function executeAtomicStorageMutations(
       }
     }
   } catch {
-    return { ok: false, error: 'Unable to read browser storage before updating drafts.' };
+    return { ok: false, error: 'Unable to read saved drafts before updating.' };
   }
 
   const appliedKeys: string[] = [];
@@ -235,10 +235,10 @@ export function executeAtomicStorageMutations(
       err instanceof DOMException &&
       err.name === 'QuotaExceededError';
     const message = isQuota
-      ? 'Browser storage is full (QuotaExceededError). Previous draft state was preserved.'
+      ? 'Storage is full. Previous draft state was preserved.'
       : rollbackFailed
-        ? 'Browser storage write failed and partial rollback encountered an error. Reload to verify state.'
-        : 'Unable to update browser storage. Previous draft state was restored.';
+        ? 'Save failed and partial rollback encountered an error. Reload to verify state.'
+        : 'Unable to update saved drafts. Previous draft state was restored.';
     return { ok: false, error: message, rolledBack: !rollbackFailed };
   }
 }
@@ -288,11 +288,11 @@ function formatUpdatedLabel(iso: string | null, fallbackLabel?: string): string 
     return fallbackLabel.trim();
   }
   if (!iso) {
-    return 'Saved in this browser';
+    return 'Saved';
   }
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
-    return 'Saved in this browser';
+    return 'Saved';
   }
   return `Updated ${date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
@@ -320,13 +320,13 @@ export function enumerateIndividualRegularDrafts(
   storage: Pick<StorageLike, 'getItem'> | null | undefined,
 ): { readonly drafts: readonly RecentDraftEntry[]; readonly error: string | null } {
   if (!storage) {
-    return { drafts: [], error: 'Browser storage is unavailable in this session.' };
+    return { drafts: [], error: 'Storage is unavailable in this session.' };
   }
   let raw: string | null = null;
   try {
     raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
   } catch {
-    return { drafts: [], error: 'Unable to read saved individual drafts from browser storage.' };
+    return { drafts: [], error: 'Unable to read saved individual drafts.' };
   }
   if (!raw) {
     return { drafts: [], error: null };
@@ -388,7 +388,7 @@ export function enumerateIndividualRegularDrafts(
       assessmentYear: ay,
       taxpayerTin: cleanTin || undefined,
       draftId: keyMeta.draftId,
-      statusLabel: isConfirmed ? 'Local review confirmed' : 'Draft',
+      statusLabel: isConfirmed ? 'Review confirmed' : 'Draft',
       statusVariant: isConfirmed ? 'success' : 'warning',
       isConfirmed,
       updatedAtIso,
@@ -465,14 +465,14 @@ export function enumerateCorporateAuditedDrafts(
   businesses: readonly RecentDraftBusinessRef[],
 ): { readonly drafts: readonly RecentDraftEntry[]; readonly error: string | null } {
   if (!storage) {
-    return { drafts: [], error: 'Browser storage is unavailable in this session.' };
+    return { drafts: [], error: 'Storage is unavailable in this session.' };
   }
 
   let shellRaw: string | null = null;
   try {
     shellRaw = storage.getItem(SHELL_STORAGE_KEY);
   } catch {
-    return { drafts: [], error: 'Unable to read saved audited-account drafts from browser storage.' };
+    return { drafts: [], error: 'Unable to read saved audited-account drafts.' };
   }
 
   let shellData: RawShellData = {};
@@ -582,7 +582,7 @@ export function enumerateCorporateAuditedDrafts(
       }
     }
   } catch {
-    return { drafts: [], error: 'Unable to inspect saved corporate slices in browser storage.' };
+    return { drafts: [], error: 'Unable to inspect saved corporate drafts.' };
   }
 
   // 3. Apply journey position / last audited tab labels
@@ -681,14 +681,14 @@ export function deleteIndividualRegularDraftScoped(
     };
   }
   if (!storage) {
-    return { ok: false, error: 'Browser storage is unavailable in this session.' };
+    return { ok: false, error: 'Storage is unavailable in this session.' };
   }
 
   let raw: string | null = null;
   try {
     raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
   } catch {
-    return { ok: false, error: 'Unable to read individual drafts from browser storage.' };
+    return { ok: false, error: 'Unable to read individual drafts.' };
   }
   if (!raw) {
     return { ok: true };
@@ -757,7 +757,7 @@ export function resetCorporateWorkspaceScoped(
     return { ok: false, error: 'Invalid business or assessment year scope.' };
   }
   if (!storage) {
-    return { ok: false, error: 'Browser storage is unavailable in this session.' };
+    return { ok: false, error: 'Storage is unavailable in this session.' };
   }
 
   const sliceKey = `${businessId}::${assessmentYear}`;
@@ -765,7 +765,7 @@ export function resetCorporateWorkspaceScoped(
   try {
     shellRaw = storage.getItem(SHELL_STORAGE_KEY);
   } catch {
-    return { ok: false, error: 'Unable to read workspace metadata from browser storage.' };
+    return { ok: false, error: 'Unable to read workspace metadata.' };
   }
 
   let existingShell: RawShellData = {};

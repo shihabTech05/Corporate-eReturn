@@ -173,7 +173,7 @@ export function aggregateSaveResults(
     error:
       firstError
         ? `Could not persist ${sliceList} (${firstError}). Changes remain in memory for this session.`
-        : `Could not persist ${sliceList} to browser storage. Changes remain in memory for this session.`,
+        : `Could not save ${sliceList}. Changes remain active for this session.`,
   };
 }
 

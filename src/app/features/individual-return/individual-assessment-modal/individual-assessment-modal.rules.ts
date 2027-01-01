@@ -509,7 +509,7 @@ export function commitIndividualAssessmentToStorage(
       ) {
         return {
           ok: false,
-          error: 'Existing regular-return browser storage is unreadable and was preserved untouched.',
+          error: 'Existing regular-return draft data is unreadable and was preserved untouched.',
         };
       }
       parsed = { version: 2, contexts: { ...candidate.contexts } };
@@ -624,7 +624,7 @@ export function commitIndividualAssessmentToStorage(
 
     return { ok: true, contextKey, landingStep };
   } catch {
-    return { ok: false, error: 'Could not save assessment to browser storage.' };
+    return { ok: false, error: 'Could not save assessment.' };
   }
 }
 

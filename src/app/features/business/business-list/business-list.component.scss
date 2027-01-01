@@ -62,12 +62,14 @@
 
 .er-biz-card {
   border: 1px solid var(--er-border);
-  border-radius: var(--er-radius-md);
+  border-radius: 12px;
+  padding: 14px 16px;
   background-color: var(--er-bg-surface);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 
   &:hover {
     border-color: var(--er-border-strong);
+    background-color: var(--er-bg-hover);
   }
 
   &.is-selected {
@@ -77,21 +79,51 @@
 }
 
 .er-biz-name {
-  font-size: var(--er-fs-base);
+  font-size: 0.96rem;
   font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   word-break: break-word;
 }
 
-.er-sector-chip {
+.er-biz-status {
   display: inline-flex;
   align-items: center;
-  padding: 0.22rem 0.55rem;
-  font-size: var(--er-fs-sm);
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.76rem;
   font-weight: var(--er-fw-medium);
+  background: var(--er-neutral-bg);
   color: var(--er-neutral-ink);
-  background-color: var(--er-neutral-bg);
-  border-radius: var(--er-radius-xs);
+
+  &.is-info {
+    background: var(--er-primary-soft);
+    color: var(--er-primary-dark);
+  }
+
+  &.is-success {
+    background: var(--er-success-bg);
+    color: var(--er-success);
+  }
+}
+
+.er-biz-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.er-biz-meta {
+  font-size: 0.8125rem;
+  color: var(--er-ink-muted);
+  column-gap: 14px;
+  row-gap: 4px;
+}
+
+.er-biz-meta-item {
+  line-height: 1.35;
 }
 
 @media (max-width: 767.98px) {
@@ -183,7 +215,8 @@
   }
 
   .er-biz-meta {
-    gap: 10px !important;
+    column-gap: 12px;
+    row-gap: 4px;
     font-size: 0.8rem;
   }
 
@@ -195,16 +228,21 @@
   }
 
   .er-biz-actions ::ng-deep er-button {
-    flex: 1 1 0;
+    flex: 1 1 calc(50% - 4px);
     min-width: 0;
+  }
+
+  .er-biz-actions ::ng-deep er-button.er-biz-primary-action {
+    flex: 1 1 100%;
   }
 
   .er-biz-actions ::ng-deep er-button button {
     width: 100%;
     min-height: 40px;
-    padding: 0 10px;
+    padding: 0 12px;
     border-radius: 10px;
-    font-size: 0.8125rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
     justify-content: center;
   }
 }
