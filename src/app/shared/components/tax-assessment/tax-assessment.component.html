@@ -1364,7 +1364,7 @@
 
 <ng-template #assessmentFooterActions>
   <div class="er-ta-footer">
-    <div>
+    <div class="er-ta-footer-back">
       @if (currentStep() > 1) {
         <er-button
           label="Back"
@@ -1423,30 +1423,20 @@
   <er-progress-modal
     [open]="open"
     [title]="modalTitle()"
+    [subtitle]="modalSubtitle()"
     [currentStep]="currentStep()"
-    size="lg"
+    [totalSteps]="4"
+    size="md"
     backdropMode="scrim"
-    [showBack]="false"
-    [showProgressBar]="false"
+    [showBack]="true"
+    [showProgressBar]="true"
     [useCustomFooter]="true"
+    [backAriaLabel]="currentStep() > 1 ? 'Go to previous step' : 'Back to portal'"
     closeAriaLabel="Close tax assessment"
     [closeOnEscape]="!discardConfirmOpen()"
+    (backClicked)="onBackAction()"
     (closed)="requestClose()"
   >
-    @if (showStepNav) {
-      <div modal-stepper class="er-ta-stepper-pinned">
-        <er-assessment-step-nav
-          [items]="stepItems()"
-          [activeStep]="currentStep() === 4 ? 0 : currentStep()"
-          [completedSteps]="completedSteps()"
-          [maxReachableStep]="maxReachableStep()"
-          [ariaLabel]="mode === 'individual' ? 'Individual tax assessment steps' : 'Corporate tax assessment steps'"
-          variant="cards"
-          (stepSelected)="jumpToStep($event)"
-        />
-      </div>
-    }
-
     <ng-container *ngTemplateOutlet="assessmentStepsBody"></ng-container>
 
     <div modal-footer class="w-100">

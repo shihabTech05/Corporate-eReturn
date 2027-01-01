@@ -205,6 +205,25 @@ export class TaxAssessmentComponent implements OnChanges {
     this.currentStep() === 4 ? 'Review Tax Assessment' : 'Tax Assessment',
   );
 
+  protected readonly currentStepLabel = computed(() => {
+    const step = this.currentStep();
+    if (step === 1) return 'Assessment Info';
+    if (step === 2) return this.mode === 'individual' ? 'Taxpayer & Status' : 'Status of assessee';
+    if (step === 3) return 'Heads of income';
+    return 'Review & Confirm';
+  });
+
+  protected readonly modalSubtitle = computed(() => {
+    const stepPrefix = `Step ${this.currentStep()} of 4 · ${this.currentStepLabel()}`;
+    if (this.mode === 'individual') {
+      this.indFormVersion();
+      return `${stepPrefix} · Individual · AY ${this.indForm.year || this.assessmentYear}`;
+    }
+    const biz = this.shell.activeBusinessName().trim();
+    const prefix = biz && biz !== 'No Business Selected' ? biz : 'Corporate';
+    return `${stepPrefix} · ${prefix} · AY ${this.assessmentYear}`;
+  });
+
   protected readonly completedSteps = computed<readonly number[]>(() => {
     if (this.mode === 'individual') {
       this.indFormVersion();

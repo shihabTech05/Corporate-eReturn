@@ -2,8 +2,8 @@
   padding: 0;
 }
 
-.er-ta-stepper-pinned {
-  margin: 0;
+.er-ta-shell .er-option-card {
+  height: 100%;
 }
 
 .er-ta-readonly {
@@ -252,5 +252,15 @@
     dd {
       text-align: left;
     }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .er-ta-footer {
+    gap: 0.5rem;
+  }
+
+  .er-ta-footer-back {
+    display: none;
   }
 }
