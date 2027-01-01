@@ -1773,3 +1773,114 @@ test('Final 8 Rev10 parity micro-gaps: Land-only disable, 104-bank borrowing, U/
   assert.equal(rt.run<boolean>(`rLedgerRows().some(r => r.cat === 'business')`), false, 'Business U/S 56 must never appear as a creditable TDS row');
 });
 
+test('Rev10 historical demo bridge shows strictly for designated demo TIN and displays previousNetWealthSource provenance', () => {
+  const histEnv = {
+    version: 1,
+    snapshotsByYear: {
+      '2023-2024': {
+        assessmentYear: '2023-2024',
+        returnId: 'SIM-2023-RETURN',
+        incomeSummary: { grossIncome: 1200000 },
+        taxSummary: { netTaxLiability: 85000, creditsBeforeSettlement: 71000, refundAtSubmission: 0 },
+        wealthSnapshot: { netWealth: 2280000 },
+        ledgerTransactions: Array.from({ length: 6 }, () => ({ includedAmount: 1 })),
+      },
+      '2024-2025': {
+        assessmentYear: '2024-2025',
+        returnId: 'SIM-2024-RETURN',
+        incomeSummary: { grossIncome: 1570000 },
+        taxSummary: { netTaxLiability: 90000, creditsBeforeSettlement: 93000, refundAtSubmission: 3000 },
+        wealthSnapshot: { netWealth: 2900000 },
+        ledgerTransactions: [
+          ...Array.from({ length: 7 }, () => ({ includedAmount: 1 })),
+          { includedAmount: 0 },
+        ],
+      },
+      '2025-2026': {
+        assessmentYear: '2025-2026',
+        returnId: 'SIM-2025-RETURN',
+        incomeSummary: { grossIncome: 1940000 },
+        taxSummary: { netTaxLiability: 137000, creditsBeforeSettlement: 137000, refundAtSubmission: 0 },
+        wealthSnapshot: { netWealth: 3600000 },
+        ledgerTransactions: Array.from({ length: 14 }, () => ({ includedAmount: 1 })),
+      },
+    },
+  };
+
+  // 1. Designated individual demo account sees 3-year read-only bridge
+  const rtDemo = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'demo-2026-2027',
+    initialStorage: {
+      'ereturn-account-session-v1': JSON.stringify({
+        version: 1,
+        accountType: 'individual',
+        taxpayerTin: '482910374652',
+        taxpayerName: 'Nasim Rahman',
+      }),
+      'ereturn-individual-historical-v1': JSON.stringify(histEnv),
+    },
+  });
+  const demoLedgerHtml = rtDemo.run<string>(`rLedgerPage()`);
+  assert.equal(demoLedgerHtml.includes('data-er-rev10-historical'), true);
+  assert.equal(demoLedgerHtml.includes('3 years &middot; 28 txns (27 included)'), true);
+  assert.equal(demoLedgerHtml.includes('SIM-2024-REFUND'), true);
+  assert.equal(demoLedgerHtml.includes('SIM-2025-REFUND-ADJ'), true);
+  assert.equal(demoLedgerHtml.includes('Environmental surcharge'), true);
+  assert.equal(demoLedgerHtml.includes('Section 173 (no sample claim)'), true);
+
+  // 2. previousNetWealthSource provenance badge renders only when set
+  assert.equal(rtDemo.run<string>(`rAssetsPage()`).includes('data-er-prev-wealth-source'), false);
+  const assetsWithSource = rtDemo.run<string>(`(() => {
+    regularState.previousNetWealth = 3600000;
+    regularState.previousNetWealthSource = 'SIM-2025-RETURN';
+    return rAssetsPage();
+  })()`);
+  assert.equal(assetsWithSource.includes('data-er-prev-wealth-source'), true);
+  assert.equal(assetsWithSource.includes('SIM-2025-RETURN'), true);
+
+  // 3. Non-demo individual TIN & company accounts NEVER see historical demo bridge
+  const rtNonDemo = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-other',
+    initialStorage: {
+      'ereturn-account-session-v1': JSON.stringify({
+        version: 1,
+        accountType: 'individual',
+        taxpayerTin: '999988887777',
+      }),
+      'ereturn-individual-historical-v1': JSON.stringify(histEnv),
+    },
+  });
+  assert.equal(rtNonDemo.run<string>(`rLedgerPage()`).includes('data-er-rev10-historical'), false);
+
+  const rtCompany = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-comp',
+    initialStorage: {
+      'ereturn-account-session-v1': JSON.stringify({
+        version: 1,
+        accountType: 'company',
+        companyTin: '819203746512',
+      }),
+      'ereturn-individual-historical-v1': JSON.stringify(histEnv),
+    },
+  });
+  assert.equal(rtCompany.run<string>(`rLedgerPage()`).includes('data-er-rev10-historical'), false);
+
+  // 4. Corrupt historical JSON fails silently without breaking rLedgerPage
+  const rtCorrupt = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-corrupt',
+    initialStorage: {
+      'ereturn-account-session-v1': JSON.stringify({
+        version: 1,
+        accountType: 'individual',
+        taxpayerTin: '482910374652',
+      }),
+      'ereturn-individual-historical-v1': '{broken-json',
+    },
+  });
+  assert.equal(rtCorrupt.run<string>(`rLedgerPage()`).includes('data-er-rev10-historical'), false);
+});
+

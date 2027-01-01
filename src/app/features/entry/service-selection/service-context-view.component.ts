@@ -31,6 +31,7 @@ import {
   SimulatedDocumentKind,
   triggerSimulatedDocumentDownload,
 } from '../../individual-return/individual-simulated-documents.rules';
+import { IndividualHistoricalSectionComponent } from '../../individual-return/individual-historical-section.component';
 
 type ContextMode = 'regular-return' | 'tax-record';
 type RegularPageView = 'start' | 'review' | 'summary';
@@ -47,6 +48,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
     StatusBadgeComponent,
     TaxAssessmentComponent,
     TaxAssessmentReviewComponent,
+    IndividualHistoricalSectionComponent,
   ],
   template: `
     <div class="er-service-context">
@@ -282,6 +284,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 />
               }
             </section>
+
+            <er-individual-historical-section />
           } @else {
             <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
               <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
