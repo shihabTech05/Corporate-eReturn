@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { AccountSessionService } from '../../core/state/account-session.service';
+import { RecentWorkService } from '../../core/state/recent-work.service';
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -180,6 +181,9 @@ import {
                   </h3>
                   <div class="small text-secondary">
                     Income period {{ snap.incomePeriod.from }} to {{ snap.incomePeriod.to }} · {{ snap.recordStatus }}
+                  </div>
+                  <div class="small text-secondary mt-1" data-er-hist-assessment-meta>
+                    {{ snap.assessment.taxpayerType }} · {{ snap.assessment.residency }} · {{ snap.filingType }} · Heads: {{ snap.assessment.incomeHeads.join(', ') }} · {{ snap.assessment.source }}
                   </div>
                 </div>
                 <div class="d-flex flex-wrap gap-1" role="tablist" aria-label="Historical snapshot sections">
@@ -387,6 +391,10 @@ import {
                           <dd>{{ formatBdt(snap.wealthSnapshot.cashSourceOfFund) }}</dd>
                         </div>
                         <div>
+                          <dt>Net Non-Cash Benefits</dt>
+                          <dd>{{ formatBdt(snap.incomeSummary.netNonCashBenefits) }}</dd>
+                        </div>
+                        <div>
                           <dt>Living &amp; Other Expenses</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.expenditure.livingAndOtherExpenses) }}</dd>
                         </div>
@@ -438,8 +446,20 @@ import {
                           <dd>{{ formatBdt(snap.taxSummary.priorRefundAdjustment) }}</dd>
                         </div>
                         <div>
+                          <dt>Credits Before Settlement</dt>
+                          <dd>{{ formatBdt(snap.taxSummary.creditsBeforeSettlement) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Net Before Settlement</dt>
+                          <dd>{{ formatBdt(snap.taxSummary.netBeforeSettlement) }}</dd>
+                        </div>
+                        <div>
                           <dt>Tax Paid With Return</dt>
                           <dd>{{ formatBdt(snap.taxSummary.taxPaidWithReturn) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Total Recognized Credits</dt>
+                          <dd>{{ formatBdt(snap.taxSummary.totalRecognizedCredits) }}</dd>
                         </div>
                         <div>
                           <dt>Refund (Submission / Disbursed)</dt>
@@ -634,6 +654,7 @@ import {
 })
 export class IndividualHistoricalSectionComponent {
   private readonly accountSession = inject(AccountSessionService);
+  private readonly recentWork = inject(RecentWorkService);
   private readonly toast = inject(ToastService);
 
   private readonly envelopeState = signal<HistoricalFixtureEnvelope | null>(null);
@@ -783,6 +804,7 @@ export class IndividualHistoricalSectionComponent {
       return;
     }
     this.envelopeState.set(res.envelope);
+    this.recentWork.refresh();
     this.toast.show(
       'Previous net wealth applied',
       'success',

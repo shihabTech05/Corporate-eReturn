@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AccountSessionService } from '../../../core/state/account-session.service';
 import { LanguageService } from '../../../core/state/language.service';
 import { ToastService } from '../../../core/state/toast.service';
+import { seedIndividualHistoricalFixtureForDemo } from '../../individual-return/individual-historical-fixture.rules';
 import { handleFocusTrapKeydown } from '../../../shared/utils/focus-trap';
 import type { AuthView } from './portal-auth.validation';
 import { HERO_SLIDES, HERO_SLIDE_INTERVAL_MS, nextHeroSlideIndex, type HeroSlide } from './hero-slider';
@@ -285,6 +286,12 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
         'warning',
         res.error,
       );
+    } else {
+      try {
+        seedIndividualHistoricalFixtureForDemo(window.localStorage, res.session);
+      } catch {
+        // Ignore restricted storage; demo history screen surfaces storage warnings directly.
+      }
     }
     void this.router.navigateByUrl('/home');
   }
