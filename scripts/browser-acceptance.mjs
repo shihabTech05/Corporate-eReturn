@@ -3686,9 +3686,9 @@ try {
   await simPage.locator('[data-rbind="entries.employment.0.designation"]').fill('Engineer');
   await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('600000');
 
-  // Verify 58-row Employment Summary (incl. Bangla New Year Allowance) renders Regular Income roll-up & SRO Reduced Rate (PDF pp. 327-328, 334: 97,000 + 7,600 = 104,600)
+  // Verify 57-row Employment Summary (incl. Bangla New Year Allowance) renders Regular Income roll-up & SRO Reduced Rate (PDF pp. 327-328, 334: 97,000 + 7,600 = 104,600)
   await simPage.locator('[data-er-employment-summary]').waitFor();
-  assert.equal(await simPage.locator('[data-er-employment-summary]').getAttribute('data-er-employment-summary-rows'), '58', 'Employment Summary exposes all 58 particulars including Bangla New Year Allowance');
+  assert.equal(await simPage.locator('[data-er-employment-summary]').getAttribute('data-er-employment-summary-rows'), '57', 'Employment Summary exposes all 57 particulars including Bangla New Year Allowance');
   assert.equal(await simPage.locator('[data-er-emp-summary-row="banglaNewYearAllowance"]').count(), 1, 'Employment Summary exposes dedicated Bangla New Year Allowance row');
   assert.match(await simPage.locator('[data-er-employment-summary]').innerText(), /Total Regular Income[\s\S]*6,00,000/);
   await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
@@ -3909,6 +3909,7 @@ try {
   await simPage.waitForURL(/\/Corporate-eReturn\/revised-return\?revision=/);
   await simPage.locator('#ind-rev-reason').waitFor();
   await simPage.locator('#ind-rev-reason').fill('Updated bonus income after local submission');
+  await simPage.locator('#ind-rev-supporting-docs').check();
   await simPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await simPage.locator('[data-er-rev-settlement-card]').waitFor();
   // Manual #er-rev-liability-est input MUST NOT exist (Finding 4)
@@ -3960,7 +3961,10 @@ try {
   await simPage.locator('[data-er-tax-record-individual-status]').waitFor();
   const indTaxRecordText = await simPage.locator('main').innerText();
   assert.doesNotMatch(indTaxRecordText, /Open Audited Accounts|Start new Audited Accounts|Audited Accounts Workspace|Padma Manufacturing/, 'Individual Tax Record hides corporate entity and corporate workspace links');
-  assert.match(indTaxRecordText, /Submitted Local Individual Return|Open Revised Return/, 'Individual Tax Record shows submitted Individual return & Revised Return shortcut');
+  assert.match(indTaxRecordText, /Submitted Return \(Simulated\)/, 'Individual Tax Record shows submitted Individual return');
+  assert.match(indTaxRecordText, /Revision unavailable/, 'Individual Tax Record marks already-revised original unavailable');
+  assert.match(indTaxRecordText, /already been submitted/i, 'Individual Tax Record explains u/s 180(2) single-revision limit');
+  assert.doesNotMatch(indTaxRecordText, /Open Revised Return/, 'Already-revised original does not advertise Open Revised Return');
 
   // Finding 5c: Vehicle Facility Provided blocks zero-due completion in Rev10 Return View; unchecking allows zero-due with no fake TX ID
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-zero-02#/regular');
@@ -4372,6 +4376,7 @@ try {
   assert.equal(await sroPage.locator('#ind-am-exempt').evaluate((el) => el.readOnly), true);
 
   await sroPage.locator('#ind-rev-reason').fill('Updated SRO reduced-rate salary and exemption schedule.');
+  await sroPage.locator('#ind-rev-supporting-docs').check();
   await sroPage.getByRole('button', { name: /Edit full revision copy/i }).click();
   await sroPage.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=rvr-/);
   await sroPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
