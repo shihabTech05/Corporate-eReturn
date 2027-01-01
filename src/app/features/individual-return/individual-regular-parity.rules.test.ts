@@ -2240,3 +2240,49 @@ test('Rev10 and TypeScript tax basis and tax values fingerprints match identical
 });
 
 
+
+// Actual Rev10 -> persisted version-2 envelope -> standalone history acceptance.
+// The synthetic values are deliberately tiny, no real payments or external records.
+import { buildUnifiedIndividualLedgerRows, summarizeUnifiedLedger, buildSourceEditUrl } from './payment-transaction-history.rules';
+import { extractRev10TaxPaymentSummary } from './individual-revised-return.rules';
+import { INDIVIDUAL_REGULAR_STORAGE_KEY } from '../../core/state/recent-drafts.rules';
+test('Canonical ledger projection is identical in the active Rev10 runtime and standalone history source', () => {
+  const module = readFileSync('src/app/features/individual-return/individual-ledger-projection.js', 'utf8');
+  const html = readFileSync('public/corporate-ereturn-interactive-prototype-rev10.html', 'utf8');
+  const inline = html.split('// BEGIN GENERATED INDIVIDUAL LEDGER PROJECTION\n')[1]?.split('// END GENERATED INDIVIDUAL LEDGER PROJECTION')[0];
+  assert.equal(inline, module.replace('export function projectIndividualLedgerRows', 'function projectIndividualLedgerRows'));
+});
+
+test('Actual saved salary and unconfirmed dividend / inactive income reconcile in return, payment and standalone history', () => {
+  const rt=loadRev10IndividualRuntime({year:'2026-2027',draftId:'ledger-real'});
+  const types = ['Government Pay Scale (Payment through iBAS++)','Government Pay Scale (Payment not through iBAS++)','Private/Other than Government Pay Scale','Salary Subject to Reduced Tax Rate'];
+  for (const type of types) {
+    rt.run(`regularState.assessment={...regularState.assessment,tin:'111122223333',taxable:'Yes',heads:['employment','financialAssets']};
+    regularState.entries.employment=[{type:${JSON.stringify(type)},employerName:'Synthetic employer',basicSalary:1000000,ledgerClaims:[{saved:{sourceType:${JSON.stringify(type)},documentType:'TDS Certificate',authority:'Synthetic employer',reference:'SALARY-75',date:'2026-06-30',documentAmount:75,amount:75}}]}];
+    regularState.entries.financialAssets=[{type:'Dividend (Any kind)',tds:50,grossDividend:1000}];
+    regularState.entries.otherSources=[{type:'Other',sourceTax:25}];
+    regularState.payment={...regularState.payment,advanceTax:10};
+    if(!saveRegular())throw Error('save failed');`);
+    const storage={getItem:(k:string)=>rt.mem.get(k)??null,setItem:()=>{throw Error('history write')},removeItem:()=>{throw Error('history write')}};
+    const stored=JSON.parse(rt.mem.get(INDIVIDUAL_REGULAR_STORAGE_KEY)!);
+    assert.equal(stored.version,2);
+    const result=buildUnifiedIndividualLedgerRows({storage,activeTin:'111122223333',historicalSnapshots:[],submittedRecords:[]});
+    assert.equal(result.draftOptions.length,1);
+    const summary=summarizeUnifiedLedger(result.rows);
+    assert.equal(summary.sourceTaxCredits,75,type);
+    assert.equal(rt.run<number>('rSummary().tds'),75,type);
+    assert.equal(summary.totalRecognizedCredits,rt.run<number>('rPaymentTotals().totalPayment'),type);
+    const key=Object.keys(stored.contexts)[0];
+    const amended=extractRev10TaxPaymentSummary(key,stored.contexts[key]);
+    assert.equal(amended.sourceTaxCredit,75,type);
+    assert.equal(amended.totalCredits,summary.totalRecognizedCredits,type);
+    assert.equal(result.rows.find(x=>x.reference==='SALARY-75')?.includedAmount,75);
+    const salaryRow=result.rows.find(x=>x.reference==='SALARY-75')!;
+    const editUrl=new URL(buildSourceEditUrl('http://localhost/',salaryRow,'111122223333')!);
+    assert.equal(editUrl.searchParams.get('source-head'),'employment');
+    assert.equal(editUrl.searchParams.get('source-index'),'0');
+    assert.equal(editUrl.searchParams.get('draft'),'ledger-real');
+    assert.equal(result.rows.find(x=>x.item==='Dividend (Any kind)')?.includedAmount,0);
+    assert.equal(buildUnifiedIndividualLedgerRows({storage,activeTin:'999988887777',historicalSnapshots:[],submittedRecords:[]}).rows.length,0);
+  }
+});

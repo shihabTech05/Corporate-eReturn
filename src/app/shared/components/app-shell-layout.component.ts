@@ -60,7 +60,7 @@ export class AppShellLayoutComponent {
 
   protected readonly navItems = computed<readonly SidebarNavItem[]>(() => {
     if (this.accountSession.isIndividual()) {
-      return buildIndividualPortalNavItems();
+      return buildIndividualPortalNavItems(this.revisionUnlocked());
     }
     return PORTAL_NAV_ITEMS;
   });
@@ -129,7 +129,7 @@ export class AppShellLayoutComponent {
       businesses: '/businesses',
       'regular-return': '/regular-return',
       'tax-record': '/tax-record',
-      'tax-record-return': '/tax-record',
+      'tax-record-return': '/tax-record/return',
       'audited-accounts': '/audited-accounts',
       'income-computation': '/income-computation',
       'payment-transaction-history': '/payment-transaction-history',
@@ -228,7 +228,7 @@ export class AppShellLayoutComponent {
     } else if (url.startsWith('/payment-transaction-history')) {
       this.shell.activeSidebarId.set('payment-transaction-history');
     } else if (url.startsWith('/tax-record')) {
-      this.shell.activeSidebarId.set('tax-record');
+      this.shell.activeSidebarId.set(this.accountSession.isIndividual() ? 'tax-record-return' : 'tax-record');
     } else if (url.startsWith('/notifications')) {
       this.shell.activeSidebarId.set('notifications');
     } else if (url.startsWith('/profile')) {

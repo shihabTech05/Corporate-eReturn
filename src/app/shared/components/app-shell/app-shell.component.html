@@ -55,26 +55,7 @@
         </button>
 
         <!-- 2. Full-Width 52px Blue Primary Return Button -->
-        @if (accountType === 'individual') {
-        <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
-          <button
-            type="button"
-            class="er-my-return-btn er-my-return-btn--direct w-100"
-            [attr.data-er-individual-primary-cta]="revisionUnlocked ? 'revised' : 'regular'"
-            (click)="selectReturnChoice(revisionUnlocked ? 'revised-return' : 'regular-return', 'desktop')"
-          >
-            <span class="d-inline-flex align-items-center gap-2">
-              <i
-                class="bi"
-                [class.bi-plus-circle]="!revisionUnlocked"
-                [class.bi-file-earmark-diff]="revisionUnlocked"
-                aria-hidden="true"
-              ></i>
-              <span>{{ revisionUnlocked ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
-            </span>
-          </button>
-        </div>
-        } @else {
+        @if (accountType !== 'individual') {
         <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
           <button
             #desktopMenuTrigger
@@ -145,7 +126,7 @@
                 <button
                 type="button"
                 class="er-v13-nav-item w-100"
-                [class.is-active]="shell.activeSidebarId() === item.id || (item.id === 'tax-record' && shell.activeSidebarId() === 'tax-record-return')"
+                [class.is-active]="isNavItemActive(item)"
                 [attr.data-er-nav-item]="item.id"
                 [attr.aria-current]="shell.activeSidebarId() === item.id ? 'page' : null"
                 [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
@@ -263,26 +244,7 @@
           </button>
         </div>
 
-        @if (accountType === 'individual') {
-        <div class="p-3 border-bottom">
-          <button
-            type="button"
-            class="er-my-return-btn er-my-return-btn--direct w-100"
-            [attr.data-er-individual-drawer-cta]="revisionUnlocked ? 'revised' : 'regular'"
-            (click)="selectReturnChoice(revisionUnlocked ? 'revised-return' : 'regular-return', 'drawer')"
-          >
-            <span class="d-inline-flex align-items-center gap-2">
-              <i
-                class="bi"
-                [class.bi-plus-circle]="!revisionUnlocked"
-                [class.bi-file-earmark-diff]="revisionUnlocked"
-                aria-hidden="true"
-              ></i>
-              <span>{{ revisionUnlocked ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
-            </span>
-          </button>
-        </div>
-        } @else {
+        @if (accountType !== 'individual') {
         <div class="p-3 border-bottom">
           <div class="small fw-semibold text-secondary mb-2">{{ i18n.t('shell.myTaxReturn') }}</div>
           <div class="d-grid gap-2">
@@ -311,7 +273,8 @@
             <button
               type="button"
               class="er-v13-nav-item er-v13-nav-item--mobile w-100 mb-1"
-              [class.is-active]="shell.activeSidebarId() === item.id"
+              [class.is-active]="isNavItemActive(item)"
+              [attr.data-er-nav-item]="item.id"
               [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
               (click)="onNavClick(item)"
             >
@@ -342,6 +305,7 @@
                     [disabled]="child.disabled"
                     [attr.aria-disabled]="child.disabled ? 'true' : null"
                     [attr.title]="child.disabledReason || null"
+                    [attr.data-er-nav-child]="child.id"
                     (click)="onNavClick(child)"
                   >
                     {{ navLabel(child) }}

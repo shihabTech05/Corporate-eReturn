@@ -514,7 +514,7 @@ export function completeSimulatedSubmission(
   }
 
   const cloned =
-    context === 'individual-regular'
+    (context === 'individual-regular' || context === 'individual-revised')
       ? deepCloneSnapshot(immutableSnapshot ?? existing.immutableOriginalSnapshot)
       : null;
 

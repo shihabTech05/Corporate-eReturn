@@ -1,3 +1,4 @@
+import { projectIndividualLedgerRows } from './individual-ledger-projection.js';
 import type { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
 import {
   computeTaxBasisFingerprint,
@@ -1525,6 +1526,15 @@ export function extractIndividualSummaryFromRegularContext(
   }
 
   tds += computeRev10PaymentSourceTax(ctx.payment, seenSec86Proofs, ay);
+  // Genuine Rev10 v2 contexts declare their active heads. Preserve legacy summary-only
+  // recovery for context shapes without that manifest, but use the canonical projection
+  // for every full Individual return/revision.
+  if (Array.isArray(ctx.assessment?.heads)) {
+    tds = projectIndividualLedgerRows(rawCtx, ay)
+      .filter(row => row.cat !== 'payment' || row.bucket === 'source')
+      .reduce((sum, row) => sum + (row.included ?? 0), 0);
+  }
+
 
   let investmentRebateBase = 0;
   const rebateNotClaimed = ctx.assessment?.investmentRebateClaim === 'No';
@@ -2081,17 +2091,29 @@ export function extractRev10TaxPaymentSummary(
     }
   }
 
-  const advanceTaxPaid = bucketHasSaved.ait ? bucketTotals.ait : (optNum('advanceTax') ?? 0);
-  const paidWithReturn = bucketHasSaved.return
+  let advanceTaxPaid = bucketHasSaved.ait ? bucketTotals.ait : (optNum('advanceTax') ?? 0);
+  let paidWithReturn = bucketHasSaved.return
     ? bucketTotals.return
     : (optNum('taxPaidWithReturn') ?? optNum('paidWithReturn') ?? 0);
-  const adjustmentTaxRefund = bucketHasSaved.refund
+  let adjustmentTaxRefund = bucketHasSaved.refund
     ? bucketTotals.refund
     : (optNum('refundAdjustment') ?? optNum('adjustmentTaxRefund') ?? 0);
-  const carryForward = bucketHasSaved.carry ? bucketTotals.carry : (optNum('carryForward') ?? 0);
+  let carryForward = bucketHasSaved.carry ? bucketTotals.carry : (optNum('carryForward') ?? 0);
 
   // Source tax credit already includes income-level TDS + `importSource`/`vehicleSource`/`otherSource` saved items
-  const sourceTaxCredit = Math.max(0, summary.tds);
+  let sourceTaxCredit = Math.max(0, summary.tds);
+
+  if (Array.isArray(assessment['heads'])) {
+    const rows = projectIndividualLedgerRows(rawCtx, summary.assessmentYear);
+    const sumBucket = (bucket: string) => rows.filter(row => row.bucket === bucket)
+      .reduce((sum, row) => sum + (row.included ?? 0), 0);
+    sourceTaxCredit = rows.filter(row => row.cat !== 'payment' || row.bucket === 'source')
+      .reduce((sum, row) => sum + (row.included ?? 0), 0);
+    advanceTaxPaid = sumBucket('ait');
+    paidWithReturn = sumBucket('return');
+    adjustmentTaxRefund = sumBucket('refund');
+    carryForward = sumBucket('carry');
+  }
   const totalCredits =
     sourceTaxCredit + advanceTaxPaid + paidWithReturn + adjustmentTaxRefund + carryForward;
 

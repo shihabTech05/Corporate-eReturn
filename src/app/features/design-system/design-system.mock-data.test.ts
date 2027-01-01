@@ -3,22 +3,23 @@ import { describe, it } from 'node:test';
 import { PORTAL_NAV_ITEMS, buildIndividualPortalNavItems } from './design-system.mock-data';
 
 describe('portal navigation structure', () => {
-  it('builds the 4-item Individual nav card (with standalone primary return button above it) without Notifications, Businesses, or duplicate Submission', () => {
+  it('builds the five approved Individual destinations with Submission and Tax Record children, without Notifications or Businesses', () => {
     const navItems = buildIndividualPortalNavItems();
     assert.deepEqual(
       navItems.map((item) => item.id),
-      ['home', 'tax-record', 'income-computation', 'payment-transaction-history'],
+      ['home', 'submission', 'tax-record', 'income-computation', 'payment-transaction-history'],
     );
-    assert.equal(navItems.some((i) => i.id === 'submission'), false);
+    assert.deepEqual(navItems.find(i => i.id === 'submission')?.children?.map(i=>i.id), ['submission-regular']);
+    assert.deepEqual(buildIndividualPortalNavItems(true).find(i=>i.id==='submission')?.children?.map(i=>i.id), ['submission-regular','revised-return']);
     assert.equal(navItems.some((i) => i.id === 'notifications'), false);
     assert.equal(navItems.some((i) => i.id === 'businesses'), false);
 
     const taxRecord = navItems.find((i) => i.id === 'tax-record');
-    assert.equal(taxRecord?.route, '/tax-record');
-    assert.equal(taxRecord?.children, undefined);
+    assert.equal(taxRecord?.route, '/tax-record/return');
+    assert.equal(taxRecord?.children?.[0]?.route, '/tax-record/return');
 
     const ledger = navItems.find((i) => i.id === 'payment-transaction-history');
-    assert.equal(ledger?.shortLabel, 'Ledger');
+    assert.equal(ledger?.shortLabel, 'Transactions');
     assert.equal(ledger?.route, '/payment-transaction-history');
   });
 

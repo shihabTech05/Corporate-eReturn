@@ -38,33 +38,21 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
   },
 ];
 
-export function buildIndividualPortalNavItems(): readonly SidebarNavItem[] {
+export function buildIndividualPortalNavItems(revisionUnlocked = false): readonly SidebarNavItem[] {
   return [
-    {
-      id: 'home',
-      label: 'Home',
-      icon: 'bi-house-door',
-      route: '/home',
+    { id: 'home', label: 'Home', icon: 'bi-house-door', route: '/home' },
+    { id: 'submission', label: 'Submission', icon: 'bi-file-earmark-text',
+      children: [
+        { id: 'submission-regular', label: 'Regular e-Return', icon: 'bi-file-earmark-text' },
+        ...(revisionUnlocked ? [{ id: 'revised-return', label: 'Revised Return U/S-180(2)', icon: 'bi-file-earmark-diff' }] : []),
+      ],
     },
-    {
-      id: 'tax-record',
-      label: 'Tax Record',
-      icon: 'bi-folder2-open',
-      route: '/tax-record',
+    { id: 'tax-record', label: 'Tax Record', icon: 'bi-folder2-open', route: '/tax-record/return',
+      children: [{ id: 'tax-record-return', label: 'Return', icon: 'bi-file-earmark-text', route: '/tax-record/return' }],
     },
-    {
-      id: 'income-computation',
-      label: 'Income Computation Sheet',
-      icon: 'bi-calculator',
-      route: '/income-computation',
-    },
-    {
-      id: 'payment-transaction-history',
-      label: 'Payment & Transaction History',
-      shortLabel: 'Ledger',
-      icon: 'bi-receipt',
-      route: '/payment-transaction-history',
-    },
+    { id: 'income-computation', label: 'Income Computation Sheet', icon: 'bi-calculator', route: '/income-computation' },
+    { id: 'payment-transaction-history', label: 'Payment & Transaction History', shortLabel: 'Transactions',
+      icon: 'bi-receipt', route: '/payment-transaction-history' },
   ];
 }
 

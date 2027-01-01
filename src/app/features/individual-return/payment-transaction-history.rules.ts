@@ -1,3 +1,4 @@
+import { projectIndividualLedgerRows } from './individual-ledger-projection.js';
 import {
   INDIVIDUAL_REGULAR_STORAGE_KEY,
   StorageLike,
@@ -7,6 +8,7 @@ import { SimulatedSettlementRecord } from '../../core/state/simulated-payment.ru
 import {
   HistoricalReturnSnapshot,
   cleanHistoricalDisplayLabel,
+  getDesignatedIndividualDemoAccount,
 } from './individual-historical-fixture.rules';
 import { REGULAR_RETURN_PROTOTYPE_FILE } from '../entry/service-selection/regular-return-prototype-url.rules';
 import { buildIndividualRegularLandingUrl } from './individual-assessment-modal/individual-assessment-modal.rules';
@@ -43,8 +45,11 @@ export interface UnifiedLedgerRow {
   readonly statusTone: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
   readonly readOnly: boolean;
   readonly isDuplicateExcluded: boolean;
+  readonly isSuperseded?: boolean;
   readonly isSample: boolean;
   readonly editStep: 'income' | 'payment' | null;
+  readonly sourceHead?: string;
+  readonly sourceIndex?: number;
   readonly details: Readonly<Record<string, string>>;
 }
 
@@ -242,6 +247,18 @@ function extractStringDetails(source: Record<string, unknown> | null | undefined
   return out;
 }
 
+function readIndividualContexts(storage: StorageLike | null | undefined): Record<string, unknown> | null {
+  try {
+    const raw = storage?.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.version === 2 && parsed.contexts && typeof parsed.contexts === 'object' && !Array.isArray(parsed.contexts)
+      ? parsed.contexts as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Pure read-only extraction of scoped draft contexts from `corporate-ereturn-regular-v2`.
  * Never writes or alters localStorage.
@@ -254,22 +271,7 @@ export function listScopedIndividualDraftOptions(
   if (!storage || !tin) {
     return [];
   }
-  let raw: string | null = null;
-  try {
-    raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
-  } catch {
-    return [];
-  }
-  if (!raw) return [];
-  let parsed: Record<string, unknown> | null = null;
-  try {
-    const data = JSON.parse(raw);
-    if (data && typeof data === 'object') {
-      parsed = data as Record<string, unknown>;
-    }
-  } catch {
-    return [];
-  }
+  const parsed = readIndividualContexts(storage);
   if (!parsed) return [];
   const options: DraftLedgerOption[] = [];
   for (const [contextKey, val] of Object.entries(parsed)) {
@@ -280,7 +282,7 @@ export function listScopedIndividualDraftOptions(
     const draftTin = cleanTin(assessment['tin']);
     if (!draftTin || draftTin !== tin) continue;
     const parsedKey = parseIndividualRegularContextKey(contextKey);
-    if (!parsedKey) continue;
+    if (!parsedKey || (assessment['year'] && assessment['year'] !== parsedKey.assessmentYear)) continue;
     const label = parsedKey.draftId
       ? `Draft ${parsedKey.draftId} (AY ${parsedKey.assessmentYear})`
       : `Active draft (AY ${parsedKey.assessmentYear})`;
@@ -295,7 +297,8 @@ export function listScopedIndividualDraftOptions(
 }
 
 /**
- * Pure read-only normalizer mirroring Rev10 `rLedgerRows()` for one scoped Individual draft object.
+ * Pure viewer adapter. Recognition is owned by projectIndividualLedgerRows,
+ * the same projection used by the Individual return and Tax & Payment.
  */
 export function normalizeDraftLedgerRows(
   state: Record<string, unknown>,
@@ -304,279 +307,46 @@ export function normalizeDraftLedgerRows(
   draftId: string | null,
   draftLabel: string,
 ): readonly UnifiedLedgerRow[] {
-  const rows: UnifiedLedgerRow[] = [];
-  const seenSourceProofs: Record<string, unknown>[] = [];
-  const entriesByCat = (state['entries'] as Record<string, unknown> | undefined) ?? {};
-
-  for (const [cat, listRaw] of Object.entries(entriesByCat)) {
-    if (!Array.isArray(listRaw)) continue;
-    const catLabel = HEAD_LABELS[cat] ?? cat;
-    listRaw.forEach((rawEntry, index) => {
-      if (!rawEntry || typeof rawEntry !== 'object') return;
-      const e = rawEntry as Record<string, unknown>;
-      if ((cat === 'agriculture' && isAgriU41(e)) || (cat === 'business' && isBizU56(e))) {
-        return;
-      }
-      const st = sourceTypeOf(e);
-      const claimRaw = e['claim'] && typeof e['claim'] === 'object' ? (e['claim'] as Record<string, unknown>) : null;
-      const claimWithAy: Record<string, unknown> | null = claimRaw
-        ? { ...claimRaw, assessmentYear: String(claimRaw['assessmentYear'] ?? assessmentYear) }
-        : null;
-      const extraAll = Array.isArray(e['ledgerClaims']) ? e['ledgerClaims'] : [];
-      const extraSaved = extraAll.filter((c): c is { saved: Record<string, unknown> } => {
-        if (!c || typeof c !== 'object') return false;
-        const saved = (c as Record<string, unknown>)['saved'];
-        if (!saved || typeof saved !== 'object') return false;
-        const amt = (saved as Record<string, unknown>)['amount'];
-        if (!hasValue(amt) || !Number.isFinite(Number(amt)) || Number(amt) < 0) return false;
-        if (Object.prototype.hasOwnProperty.call(saved, 'sourceType') && String((saved as Record<string, unknown>)['sourceType']) !== st) {
-          return false;
-        }
-        return true;
-      });
-      const declaredRaw = [e['tds'], e['sourceTax'], e['taxDeducted']].find(hasValue);
-      const hasBase = declaredRaw !== undefined;
-      const pAvail = hasValue(e['ledgerAvailable']) ? Math.max(0, toNum(e['ledgerAvailable'])) : null;
-      let pUsed = 0;
-
-      if (claimWithAy || hasBase) {
-        const matchingType = !claimWithAy || !claimWithAy['incomeType'] || String(claimWithAy['incomeType']) === String(e['type'] ?? '');
-        let included: number | null = extraSaved.length > 0 && !claimWithAy ? 0 : toNum(claimWithAy ? claimWithAy['claimedAmount'] : declaredRaw);
-        let status = claimWithAy
-          ? matchingType
-            ? 'Saved claim'
-            : 'Claim belongs to earlier type'
-          : extraSaved.length > 0
-            ? 'Replaced by detailed claims'
-            : 'Declared in draft';
-        let isDup = false;
-        if (claimWithAy && matchingType) {
-          if (seenSourceProofs.some((s) => sec86ProofsMatch(s, claimWithAy))) {
-            included = 0;
-            status = 'Duplicate document · not included';
-            isDup = true;
-          } else {
-            seenSourceProofs.push(claimWithAy);
-            included = capClaimAmount(toNum(included), claimWithAy, e);
-            if (pAvail !== null) {
-              included = Math.min(included, Math.max(0, pAvail - pUsed));
-              pUsed += included;
-            }
-          }
-        }
-        const ref = String(claimWithAy?.['reference'] ?? e['ledgerReference'] ?? '—');
-        const date = String(claimWithAy?.['date'] ?? e['ledgerDate'] ?? '');
-        rows.push({
-          id: `draft:${contextKey}:${cat}:${index}:base`,
-          origin: 'draft',
-          assessmentYear,
-          draftId,
-          draftLabel,
-          date,
-          bucket: 'source',
-          category: catLabel,
-          item: st || 'Income declaration',
-          authority: String(claimWithAy?.['authority'] ?? e['employerName'] ?? e['bankName'] ?? e['organization'] ?? 'Not recorded'),
-          documentType: String(claimWithAy?.['documentType'] ?? 'Declaration'),
-          reference: ref,
-          declaredAmount: toOptionalNum(declaredRaw ?? claimWithAy?.['claimedAmount']),
-          availableAmount: pAvail,
-          documentAmount: toOptionalNum(claimWithAy?.['documentAmount']),
-          includedAmount: included,
-          status,
-          statusTone: statusToneFor(status),
-          readOnly: false,
-          isDuplicateExcluded: isDup,
-          isSample: false,
-          editStep: 'income',
-          details: extractStringDetails(claimWithAy ?? e),
-        });
-      }
-
-      extraSaved.forEach((rec, extraIdx) => {
-        const saved: Record<string, unknown> = {
-          ...rec.saved,
-          assessmentYear: String(rec.saved['assessmentYear'] ?? assessmentYear),
-        };
-        const isDup = seenSourceProofs.some((s) => sec86ProofsMatch(s, saved));
-        let inc = 0;
-        if (!isDup) {
-          seenSourceProofs.push(saved);
-          inc = capClaimAmount(toNum(saved['amount']), saved, e);
-          if (pAvail !== null) {
-            inc = Math.min(inc, Math.max(0, pAvail - pUsed));
-            pUsed += inc;
-          }
-        }
-        const status = isDup ? 'Duplicate document · not included' : 'Saved';
-        rows.push({
-          id: `draft:${contextKey}:${cat}:${index}:extra:${extraIdx}`,
-          origin: 'draft',
-          assessmentYear,
-          draftId,
-          draftLabel,
-          date: String(saved['date'] ?? ''),
-          bucket: 'source',
-          category: catLabel,
-          item: `${st || 'Income'} · source-tax document`,
-          authority: String(saved['authority'] ?? saved['depositingAuthority'] ?? 'Not recorded'),
-          documentType: String(saved['documentType'] ?? 'Document'),
-          reference: String(saved['reference'] ?? '—'),
-          declaredAmount: toOptionalNum(saved['amount']),
-          availableAmount: pAvail,
-          documentAmount: toOptionalNum(saved['documentAmount']),
-          includedAmount: isDup ? 0 : inc,
-          status,
-          statusTone: statusToneFor(status),
-          readOnly: false,
-          isDuplicateExcluded: isDup,
-          isSample: false,
-          editStep: 'income',
-          details: extractStringDetails(saved),
-        });
-      });
-    });
-  }
-
-  const payment = (state['payment'] as Record<string, unknown> | undefined) ?? {};
-  const ledgerItemsRaw = Array.isArray(payment['ledgerItems']) ? payment['ledgerItems'] : [];
-  const savedPay = ledgerItemsRaw.filter((x): x is { kind: string; saved: Record<string, unknown> } => {
-    if (!x || typeof x !== 'object') return false;
-    const rec = x as Record<string, unknown>;
-    return typeof rec['kind'] === 'string' && rec['kind'] in EXT_KIND_META && !!rec['saved'] && typeof rec['saved'] === 'object';
-  });
-
-  const manualMap: readonly [string, string, UnifiedLedgerBucket][] = [
-    ['advanceTax', 'Advance income tax', 'ait'],
-    ['taxPaidWithReturn', 'Tax paid with return', 'return'],
-    ['refundAdjustment', 'Refund adjustment', 'refund'],
-    ['carryForward', 'Carry-forward adjustment', 'carry'],
-  ];
-  for (const [key, label, bucket] of manualMap) {
-    if (!hasValue(payment[key])) continue;
-    const replaced = savedPay.some((x) => EXT_KIND_META[x.kind]?.bucket === bucket);
-    const status = replaced ? 'Replaced by detailed records' : 'Entered in draft';
-    rows.push({
-      id: `draft:${contextKey}:pay-manual:${key}`,
+  const entries = (state['entries'] as Record<string, unknown> | undefined) ?? {};
+  return projectIndividualLedgerRows(state, assessmentYear).map((row, index) => {
+    const arr = entries[row.cat];
+    const entry = Array.isArray(arr) && row.index !== undefined
+      ? arr[row.index] as Record<string, unknown> | undefined : undefined;
+    const baseProof = entry?.['claim'];
+    const proof = row.claimRef ?? row.payRef ??
+      (row.kind === 'base' && baseProof && typeof baseProof === 'object'
+        ? baseProof as Record<string, unknown> : null);
+    const bucket: UnifiedLedgerBucket = row.bucket ?? (row.kind === 'liability' ? 'liability' : 'source');
+    return {
+      id: `draft:${contextKey}:${row.cat}:${row.index ?? 0}:${row.kind}:${index}`,
       origin: 'draft',
       assessmentYear,
       draftId,
       draftLabel,
-      date: '',
+      date: row.date === '—' ? '' : row.date,
       bucket,
-      category: 'Tax & payment',
-      item: label,
-      authority: 'Taxpayer entry',
-      documentType: 'Manual total',
-      reference: '—',
-      declaredAmount: toOptionalNum(payment[key]),
-      availableAmount: null,
-      documentAmount: null,
-      includedAmount: replaced ? 0 : toNum(payment[key]),
-      status,
-      statusTone: statusToneFor(status),
+      category: row.category,
+      item: row.item,
+      authority: String(proof?.['authority'] ?? proof?.['depositingAuthority'] ?? proof?.['bank'] ??
+        entry?.['employerName'] ?? entry?.['bankName'] ?? entry?.['organization'] ?? 'Not recorded'),
+      documentType: String(proof?.['documentType'] ?? (row.kind === 'manual-payment' ? 'Manual total' :
+        row.kind === 'liability' ? 'Assessment' : 'Declaration')),
+      reference: row.reference,
+      declaredAmount: toOptionalNum(row.declared),
+      availableAmount: toOptionalNum(entry?.['ledgerAvailable'] ?? proof?.['ledgerAvailable']),
+      documentAmount: toOptionalNum(proof?.['documentAmount']),
+      includedAmount: row.included,
+      status: row.status,
+      statusTone: statusToneFor(row.status),
       readOnly: false,
-      isDuplicateExcluded: false,
+      isDuplicateExcluded: /duplicate document/i.test(row.status),
       isSample: false,
-      editStep: 'payment',
-      details: { Source: 'Tax & payment summary field', Status: status },
-    });
-  }
-
-  if (hasValue(payment['environmentalSurcharge'])) {
-    rows.push({
-      id: `draft:${contextKey}:pay-liability:env`,
-      origin: 'draft',
-      assessmentYear,
-      draftId,
-      draftLabel,
-      date: '',
-      bucket: 'liability',
-      category: 'Tax & payment',
-      item: 'Environmental surcharge assessed',
-      authority: 'Statutory liability',
-      documentType: 'Assessment',
-      reference: '—',
-      declaredAmount: toOptionalNum(payment['environmentalSurcharge']),
-      availableAmount: null,
-      documentAmount: null,
-      includedAmount: null,
-      status: 'Liability · not a payment',
-      statusTone: 'danger',
-      readOnly: false,
-      isDuplicateExcluded: false,
-      isSample: false,
-      editStep: 'payment',
-      details: { Note: 'Recorded as liability, never counted as a tax credit.' },
-    });
-  }
-
-  const seenPayProofs: Array<{ kind: string; proof: Record<string, unknown> }> = [];
-  savedPay.forEach((x, idx) => {
-    const meta = EXT_KIND_META[x.kind];
-    const ref = x.kind === 'refund'
-      ? String(x.saved['returnRef'] ?? x.saved['reference'] ?? '—')
-      : String(x.saved['reference'] ?? '—');
-    const dt = x.kind === 'refund'
-      ? String(x.saved['filingDate'] ?? x.saved['date'] ?? '')
-      : String(x.saved['date'] ?? '');
-    const proof = {
-      ...x.saved,
-      reference: ref,
-      date: dt,
-      assessmentYear: String(x.saved['assessmentYear'] ?? assessmentYear),
-    };
-    let inc: number | null = meta.bucket === 'unverified' ? null : toNum(x.saved['amount']);
-    let status = meta.bucket === 'unverified' ? 'Treatment unverified' : 'Saved';
-    let isDup = false;
-
-    if (meta.bucket === 'source') {
-      if (seenSourceProofs.some((s) => sec86ProofsMatch(s, proof))) {
-        inc = 0;
-        status = 'Duplicate document · not included';
-        isDup = true;
-      } else {
-        seenSourceProofs.push(proof);
-        inc = capClaimAmount(toNum(x.saved['amount']), proof, null);
-      }
-    } else if (meta.bucket !== 'unverified') {
-      if (seenPayProofs.some((s) => s.kind === x.kind && sec86ProofsMatch(s.proof, proof))) {
-        inc = 0;
-        status = 'Duplicate document · not included';
-        isDup = true;
-      } else {
-        seenPayProofs.push({ kind: x.kind, proof });
-      }
-    }
-
-    rows.push({
-      id: `draft:${contextKey}:pay-item:${idx}`,
-      origin: 'draft',
-      assessmentYear,
-      draftId,
-      draftLabel,
-      date: dt,
-      bucket: meta.bucket,
-      category: 'Tax & payment',
-      item: meta.label,
-      authority: String(x.saved['authority'] ?? x.saved['bank'] ?? 'Not recorded'),
-      documentType: String(x.saved['documentType'] ?? (x.kind === 'refund' ? 'Refund record' : 'Challan / document')),
-      reference: ref,
-      declaredAmount: toOptionalNum(x.saved['amount']),
-      availableAmount: null,
-      documentAmount: toOptionalNum(x.saved['documentAmount']),
-      includedAmount: inc,
-      status,
-      statusTone: statusToneFor(status),
-      readOnly: false,
-      isDuplicateExcluded: isDup,
-      isSample: false,
-      editStep: 'payment',
-      details: extractStringDetails(x.saved),
-    });
+      editStep: row.cat === 'payment' ? 'payment' : 'income',
+      sourceHead: row.cat !== 'payment' ? row.cat : undefined,
+      sourceIndex: row.index,
+      details: extractStringDetails({ ...entry, ...proof }),
+    } satisfies UnifiedLedgerRow;
   });
-
-  return rows;
 }
 
 export function buildUnifiedIndividualLedgerRows(params: {
@@ -585,6 +355,7 @@ export function buildUnifiedIndividualLedgerRows(params: {
   readonly historicalSnapshots: readonly HistoricalReturnSnapshot[];
   readonly submittedRecords: readonly SimulatedSettlementRecord[];
   readonly selectedDraftKey?: string | null;
+  readonly selectedAssessmentYear?: string | null;
 }): {
   readonly rows: readonly UnifiedLedgerRow[];
   readonly draftOptions: readonly DraftLedgerOption[];
@@ -593,17 +364,24 @@ export function buildUnifiedIndividualLedgerRows(params: {
   const rows: UnifiedLedgerRow[] = [];
 
   // 1. Live draft rows (strictly scoped to activeTin & selected draft or single draft if none chosen)
-  const draftOptions = listScopedIndividualDraftOptions(params.storage, tin);
+  const submitted = params.submittedRecords.filter(rec =>
+    (rec.context === 'individual-regular' || rec.context === 'individual-revised') &&
+    cleanTin(rec.entityId) === tin && rec.submissionStatus === 'submitted');
+  const draftOptions = listScopedIndividualDraftOptions(params.storage, tin).filter(d =>
+    !submitted.some(rec => rec.assessmentYear === d.assessmentYear &&
+      (rec.context === 'individual-regular' && rec.returnId === (d.draftId ?? 'default') ||
+       rec.context === 'individual-revised' && rec.immutableOriginalSnapshot?.['_ledgerContextKey'] === d.key)));
   if (params.storage && tin && draftOptions.length > 0) {
     const targetDraft = params.selectedDraftKey && params.selectedDraftKey !== 'all'
       ? draftOptions.find((d) => d.key === params.selectedDraftKey)
-      : draftOptions[0];
+      : params.selectedAssessmentYear
+        ? draftOptions.find(d => d.assessmentYear === params.selectedAssessmentYear)
+        : draftOptions[0];
     if (targetDraft) {
       try {
-        const raw = params.storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Record<string, unknown>;
-          const draftState = parsed[targetDraft.key];
+        const contexts = readIndividualContexts(params.storage);
+        if (contexts) {
+          const draftState = contexts[targetDraft.key];
           if (draftState && typeof draftState === 'object') {
             rows.push(
               ...normalizeDraftLedgerRows(
@@ -629,6 +407,21 @@ export function buildUnifiedIndividualLedgerRows(params: {
       if (cleanTin(rec.entityId) !== tin) continue;
       if (rec.submissionStatus !== 'submitted') continue;
       const isRevised = rec.context === 'individual-revised';
+      const superseded = !isRevised && submitted.some(rev => rev.context === 'individual-revised' &&
+        rev.assessmentYear === rec.assessmentYear && rev.immutableOriginalSnapshot?.['_ledgerOriginalKey'] === rec.key);
+      const snapshot = rec.immutableOriginalSnapshot;
+      const assessment = snapshot?.['assessment'] as Record<string, unknown> | undefined;
+      if (snapshot && assessment && cleanTin(assessment['tin']) === tin &&
+        (!assessment['year'] || assessment['year'] === rec.assessmentYear)) {
+        for (const row of normalizeDraftLedgerRows(snapshot as Record<string, unknown>,
+          rec.key, rec.assessmentYear, rec.returnId,
+          isRevised ? 'Revised submission' : 'Submitted return')) {
+          rows.push({ ...row, id: `submitted:${row.id}`, origin: 'submitted',
+            readOnly: true, editStep: null, isSample: true, isSuperseded: superseded,
+            status: superseded ? 'Superseded by revised return' : row.status,
+            statusTone: superseded ? 'neutral' : row.statusTone });
+        }
+      }
       rows.push({
         id: `submitted:${rec.key}`,
         origin: 'submitted',
@@ -663,7 +456,7 @@ export function buildUnifiedIndividualLedgerRows(params: {
   }
 
   // 3. Three-year historical fixture snapshots (all 28 linked transactions for designated demo account)
-  for (const snap of params.historicalSnapshots) {
+  for (const snap of (tin === getDesignatedIndividualDemoAccount().tin ? params.historicalSnapshots : [])) {
     for (const txn of snap.ledgerTransactions) {
       const bucket = mapHistoricalBucket(txn.group);
       const status = compactHistoricalStatus(txn.status);
@@ -713,6 +506,7 @@ export function summarizeUnifiedLedger(rows: readonly UnifiedLedgerRow[]): Unifi
   let excludedDuplicateCount = 0;
 
   for (const row of rows) {
+    if (row.isSuperseded) continue;
     if (row.isDuplicateExcluded) {
       excludedDuplicateCount += 1;
       continue;
@@ -777,6 +571,10 @@ export function buildSourceEditUrl(
   }
   if (row.draftId) {
     url.searchParams.set('draft', row.draftId);
+  }
+  if (row.editStep === 'income' && row.sourceHead && Number.isInteger(row.sourceIndex)) {
+    url.searchParams.set('source-head', row.sourceHead);
+    url.searchParams.set('source-index', String(row.sourceIndex));
   }
   return url.toString();
 }

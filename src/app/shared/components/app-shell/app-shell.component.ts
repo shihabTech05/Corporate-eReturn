@@ -190,6 +190,11 @@ export class AppShellComponent {
     }
   }
 
+  isNavItemActive(item: SidebarNavItem): boolean {
+    const active = this.shell.activeSidebarId();
+    return item.id === active || !!item.children?.some((child) => child.id === active);
+  }
+
   isGroupExpanded(id: string): boolean {
     if (id === 'tax-record' && this.shell.activeSidebarId() === 'tax-record-return') {
       return true;

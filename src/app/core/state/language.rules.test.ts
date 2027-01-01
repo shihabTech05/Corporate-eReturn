@@ -35,8 +35,8 @@ describe('language.rules', () => {
     assert.equal(translate('bn', 'utility.logout'), 'লগআউট');
     assert.equal(translate('en', 'shell.submission'), 'Submission');
     assert.equal(translate('bn', 'shell.submission'), 'দাখিল');
-    assert.equal(translate('en', 'shell.transactionsShort'), 'Ledger');
-    assert.equal(translate('bn', 'shell.transactionsShort'), 'লেজার');
+    assert.equal(translate('en', 'shell.transactionsShort'), 'Transactions');
+    assert.equal(translate('bn', 'shell.transactionsShort'), 'লেনদেন');
     assert.equal(translateNavItem('en', 'tax-record-return', 'Return'), 'Return');
     assert.equal(translateNavItem('bn', 'tax-record-return', 'Return'), 'রিটার্ন');
     assert.equal(

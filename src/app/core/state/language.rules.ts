@@ -20,7 +20,7 @@ export const UI_TRANSLATIONS = {
     'shell.returnShort': 'Return',
     'shell.recordsShort': 'Records',
     'shell.reportShort': 'Report',
-    'shell.transactionsShort': 'Ledger',
+    'shell.transactionsShort': 'Transactions',
 
     // Nav items
     'nav.home': 'Home',
@@ -132,7 +132,7 @@ export const UI_TRANSLATIONS = {
     'shell.returnShort': 'রিটার্ন',
     'shell.recordsShort': 'রেকর্ড',
     'shell.reportShort': 'রিপোর্ট',
-    'shell.transactionsShort': 'লেজার',
+    'shell.transactionsShort': 'লেনদেন',
 
     // Nav items
     'nav.home': 'হোম',

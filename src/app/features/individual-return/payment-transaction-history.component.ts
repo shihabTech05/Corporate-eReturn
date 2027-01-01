@@ -443,6 +443,7 @@ export class PaymentTransactionHistoryComponent {
       historicalSnapshots: this.historicalSnapshots(),
       submittedRecords: this.simulatedPayment.listAllRecords(),
       selectedDraftKey: this.selectedDraftKey(),
+      selectedAssessmentYear: this.yearFilter() === 'all' ? this.shell.selectedAssessmentYear() : this.yearFilter(),
     }),
   );
 
@@ -555,6 +556,7 @@ export class PaymentTransactionHistoryComponent {
 
   protected onYearFilterChange(event: Event): void {
     this.yearFilter.set((event.target as HTMLSelectElement).value);
+    this.selectedDraftKey.set('all');
   }
 
   protected onDraftFilterChange(event: Event): void {

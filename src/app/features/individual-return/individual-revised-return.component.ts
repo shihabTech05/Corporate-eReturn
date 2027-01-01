@@ -1447,12 +1447,15 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       return;
     }
 
+    const linkedContext = draft.revisionContextKey && typeof window !== 'undefined'
+      ? readLinkedRevisionCopyContext(window.localStorage, draft.revisionContextKey) : null;
     const res = this.simulatedPayment.submitLocally(
       'individual-revised',
       draft.original.taxpayerTin,
       draft.assessmentYear,
       draft.key,
       comp.additionalDue,
+      linkedContext ? { ...linkedContext, _ledgerContextKey: draft.revisionContextKey, _ledgerOriginalKey: draft.originalSettlementKey } : null,
     );
     this.paymentBusy.set(false);
     if (!res.ok) {
