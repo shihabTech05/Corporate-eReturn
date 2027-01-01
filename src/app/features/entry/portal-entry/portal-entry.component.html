@@ -160,7 +160,7 @@
   @if (authChoiceOpen) {
     <div class="tp-modal-backdrop" (click)="closeAuthChoice()">
       <section #authChoiceDialog tabindex="-1" class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="auth-choice-title" (click)="$event.stopPropagation()">
-        <div class="tp-modal-heading"><div><h2 id="auth-choice-title">{{ t('registeredPrompt') }}</h2><p>{{ t('choosePath') }}</p></div><button type="button" class="tp-modal-close" [attr.aria-label]="t('close')" (click)="closeAuthChoice()"><i class="bi bi-x-lg"></i></button></div>
+        <div class="tp-modal-heading"><div><h2 id="auth-choice-title">{{ t('registeredPrompt') }}</h2></div><button type="button" class="tp-modal-close" [attr.aria-label]="t('close')" (click)="closeAuthChoice()"><i class="bi bi-x-lg"></i></button></div>
         <div class="tp-modal-actions">
           <button type="button" class="tp-choice-primary" (click)="chooseAuth('signin')"><span>{{ t('alreadyRegistered') }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
           <button type="button" class="tp-choice-secondary" (click)="chooseAuth('signup')"><span>{{ t('notRegistered') }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>

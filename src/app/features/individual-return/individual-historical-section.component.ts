@@ -12,7 +12,6 @@ import {
   buildHistoricalSimulatedDocuments,
   confirmAutofillPreviousNetWealthFor2026,
   getDesignatedIndividualDemoAccount,
-  getEmptyCategoryStates,
   getHistoricalLedgerGroupSummary,
   getHistoricalRefundLinkage,
   getHistoricalSnapshotsOrdered,
@@ -41,14 +40,27 @@ import {
         <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex flex-wrap align-items-center gap-2">
             <h2 id="er-hist-returns-heading" class="h6 fw-semibold mb-0">
-              Historical Returns (AY 2023-2024 to 2025-2026)
+              Return history
             </h2>
-            <er-status-badge label="Synthetic Demo Data" variant="warning" />
-            <er-status-badge label="Read-Only" variant="neutral" />
+            <er-status-badge label="Sample" variant="warning" />
           </div>
-          <span class="small text-secondary">
-            {{ summaryCountsLabel() }}
-          </span>
+          <div class="d-flex align-items-center gap-2">
+            <label for="er-hist-ay-filter" class="small text-secondary mb-0">AY</label>
+            <select
+              id="er-hist-ay-filter"
+              class="form-select form-select-sm"
+              style="width: auto; min-width: 132px;"
+              [value]="yearFilter()"
+              (change)="onYearFilterChange($event)"
+              aria-label="Filter return history by assessment year"
+              data-er-hist-ay-filter
+            >
+              <option value="all">All years</option>
+              @for (snap of snapshots(); track snap.assessmentYear) {
+                <option [value]="snap.assessmentYear">{{ snap.assessmentYear }}</option>
+              }
+            </select>
+          </div>
         </div>
 
         <div class="p-3 p-md-4">
@@ -56,39 +68,39 @@ import {
             <div class="alert alert-warning small mb-3" role="alert">{{ err }}</div>
           }
 
-          <div class="er-hist-provenance small text-secondary mb-3" data-er-hist-provenance>
-            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-            These three frozen historical snapshots belong exclusively to the designated individual demo account ({{ demoAccountLabel() }}). They are synthetic local demonstration records — not actual NBR filings, official prior-year statutory rates, payments, or refunds — and are never recalculated using Finance Act 2026 rules.
+          <div class="er-hist-provenance small mb-3" data-er-hist-provenance>
+            Sample returns — not official filings or payments.
           </div>
 
-          <!-- AY 2026-2027 Explicit User-Confirmed Autofill Banner -->
+          <!-- AY 2026-2027 Explicit User-Confirmed Autofill -->
           <div class="er-hist-autofill mb-3" data-er-hist-new-year-panel>
             <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
               <div class="min-w-0">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                  <span class="fw-semibold text-dark">AY 2026-2027 New Assessment Year</span>
-                  <er-status-badge label="Empty · Credits ৳ 0" variant="info" />
-                  @if (autofillConfirmation(); as conf) {
-                    <er-status-badge label="Net Wealth Autofilled" variant="success" />
+                  <span class="fw-semibold text-dark">AY 2026-2027</span>
+                  @if (currentYearStatusBadge(); as badge) {
+                    <er-status-badge [label]="badge.label" [variant]="badge.variant" data-er-hist-current-year-badge />
+                  }
+                  @if (autofillConfirmation()) {
+                    <er-status-badge label="Net wealth applied" variant="success" />
                   }
                 </div>
                 <div class="small text-secondary">
-                  No prior-year income or tax credits are carried into AY 2026-2027
-                  (Source tax ৳ 0 · AIT ৳ 0 · Prior refund adjustment ৳ 0 · Paid with return ৳ 0).
+                  Income and tax credits are not carried forward.
                   @if (autofillConfirmation(); as conf) {
                     <span class="d-block mt-1 text-success fw-medium" data-er-hist-autofill-confirmed>
-                      Previous net wealth {{ formatBdt(conf.previousNetWealth) }} confirmed from {{ conf.sourceReturnId }} ({{ conf.confirmedAtIso.slice(0, 10) }}). Credits carried: ৳ 0.
+                      Previous net wealth {{ formatBdt(conf.previousNetWealth) }} applied from {{ conf.sourceReturnId }}.
                     </span>
                   } @else {
                     <span class="d-block mt-1">
-                      Closing net wealth {{ formatBdt(newYearCfg.previousNetWealthAvailableForExplicitAutofill) }} from {{ newYearCfg.previousNetWealthAutofillSource }} is available only with your explicit confirmation.
+                      Closing net wealth {{ formatBdt(newYearCfg.previousNetWealthAvailableForExplicitAutofill) }} from {{ newYearCfg.previousNetWealthAutofillSource }} requires your confirmation.
                     </span>
                   }
                 </div>
               </div>
               <div class="flex-shrink-0">
                 <er-button
-                  [label]="autofillConfirmation() ? 'Re-confirm net wealth autofill' : 'Autofill previous net wealth'"
+                  [label]="autofillConfirmation() ? 'Update previous net wealth' : 'Use previous net wealth'"
                   icon="bi-shield-check"
                   [variant]="autofillConfirmation() ? 'secondary' : 'primary'"
                   size="md"
@@ -99,94 +111,70 @@ import {
             </div>
           </div>
 
-          <!-- 3-Year Frozen Snapshots Grid -->
-          <div class="row g-3 mb-3">
-            @for (snap of snapshots(); track snap.assessmentYear) {
-              <div class="col-12 col-xl-4">
-                <article
-                  class="er-hist-year-card h-100 d-flex flex-column"
-                  [class.er-hist-year-card--active]="selectedYear() === snap.assessmentYear"
-                  [attr.data-er-hist-year-card]="snap.assessmentYear"
-                >
-                  <div class="mb-2">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                      <div class="fw-semibold text-dark">AY {{ snap.assessmentYear }}</div>
-                      <er-status-badge class="flex-shrink-0" label="Simulated" variant="warning" />
-                    </div>
-                    <div class="small text-secondary">{{ snap.returnId }} · {{ snap.submissionDate }}</div>
-                  </div>
-
-                  <dl class="er-hist-metrics mb-3">
-                    <div>
-                      <dt>Gross Income</dt>
-                      <dd class="text-nowrap">{{ formatBdt(snap.incomeSummary.grossIncome) }}</dd>
-                    </div>
-                    <div>
-                      <dt>Taxable Income</dt>
-                      <dd class="text-nowrap">{{ formatBdt(snap.incomeSummary.taxableIncome) }}</dd>
-                    </div>
-                    <div>
-                      <dt>Net Tax Liability</dt>
-                      <dd>{{ formatBdt(snap.taxSummary.netTaxLiability) }}</dd>
-                    </div>
-                    <div>
-                      <dt>Credits (TDS + AIT{{ snap.taxSummary.priorRefundAdjustment > 0 ? ' + Adj' : '' }})</dt>
-                      <dd>{{ formatBdt(snap.taxSummary.creditsBeforeSettlement) }}</dd>
-                    </div>
-                    <div>
-                      <dt>Paid / Refund</dt>
-                      <dd>
-                        @if (snap.taxSummary.refundAtSubmission > 0) {
-                          <span class="text-success">Refund {{ formatBdt(snap.taxSummary.refundAtSubmission) }}</span>
-                        } @else {
-                          {{ formatBdt(snap.taxSummary.taxPaidWithReturn) }} paid
-                        }
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Closing Net Wealth</dt>
-                      <dd class="fw-semibold text-dark">{{ formatBdt(snap.wealthSnapshot.netWealth) }}</dd>
-                    </div>
-                    <div>
-                      <dt>Reconciliation Diff</dt>
-                      <dd>{{ formatBdt(snap.wealthSnapshot.reconciliationDifference) }}</dd>
-                    </div>
-                  </dl>
-
-                  <div class="mt-auto d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
-                    <span class="small text-secondary">
-                      {{ snap.incomeSources.length }} sources · {{ snap.ledgerTransactions.length }} ledger rows
-                    </span>
-                    <er-button
-                      [label]="selectedYear() === snap.assessmentYear ? 'Viewing details' : 'View snapshot'"
-                      [icon]="selectedYear() === snap.assessmentYear ? 'bi-chevron-up' : 'bi-chevron-down'"
-                      [variant]="selectedYear() === snap.assessmentYear ? 'primary' : 'secondary'"
-                      size="md"
-                      [attr.data-er-hist-toggle]="snap.assessmentYear"
-                      (clicked)="toggleYear(snap.assessmentYear)"
-                    />
-                  </div>
-                </article>
-              </div>
-            }
+          <!-- Compact Return History Table -->
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-hover align-middle mb-0 small er-hist-table">
+              <thead class="table-light">
+                <tr>
+                  <th>AY</th>
+                  <th>Return ID</th>
+                  <th>Date</th>
+                  <th class="text-end">Gross Income</th>
+                  <th class="text-end">Net Tax</th>
+                  <th class="text-end">Credits</th>
+                  <th class="text-end">Paid / Refund</th>
+                  <th class="text-end">Closing Wealth</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (snap of filteredSnapshots(); track snap.assessmentYear) {
+                  <tr
+                    [class.table-active]="selectedYear() === snap.assessmentYear"
+                    [attr.data-er-hist-year-card]="snap.assessmentYear"
+                  >
+                    <td class="fw-semibold text-nowrap">AY {{ snap.assessmentYear }}</td>
+                    <td class="text-nowrap">{{ snap.returnId }}</td>
+                    <td class="text-nowrap text-secondary">{{ snap.submissionDate }}</td>
+                    <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.incomeSummary.grossIncome) }}</td>
+                    <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.taxSummary.netTaxLiability) }}</td>
+                    <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.taxSummary.creditsBeforeSettlement) }}</td>
+                    <td class="text-end text-nowrap tabular-nums">
+                      @if (snap.taxSummary.refundAtSubmission > 0) {
+                        <span class="text-success">Refund {{ formatBdt(snap.taxSummary.refundAtSubmission) }}</span>
+                      } @else {
+                        {{ formatBdt(snap.taxSummary.taxPaidWithReturn) }} paid
+                      }
+                    </td>
+                    <td class="text-end text-nowrap fw-semibold tabular-nums">{{ formatBdt(snap.wealthSnapshot.netWealth) }}</td>
+                    <td class="text-end text-nowrap">
+                      <er-button
+                        [label]="selectedYear() === snap.assessmentYear ? 'Hide' : 'Details'"
+                        [variant]="selectedYear() === snap.assessmentYear ? 'primary' : 'secondary'"
+                        size="md"
+                        [attr.data-er-hist-toggle]="snap.assessmentYear"
+                        (clicked)="toggleYear(snap.assessmentYear)"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           </div>
 
-          <!-- Selected Year Read-Only Details -->
+          <!-- Selected Year Return Details -->
           @if (activeSnapshot(); as snap) {
-            <div class="er-hist-detail mb-3" [attr.data-er-hist-detail]="snap.assessmentYear">
+            <div class="er-hist-detail" [attr.data-er-hist-detail]="snap.assessmentYear">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
                   <h3 class="h6 fw-semibold mb-0">
-                    AY {{ snap.assessmentYear }} Frozen Snapshot · {{ snap.returnId }}
+                    Return details · AY {{ snap.assessmentYear }}
                   </h3>
-                  <div class="small text-secondary">
-                    Income period {{ snap.incomePeriod.from }} to {{ snap.incomePeriod.to }} · {{ snap.recordStatus }}
-                  </div>
-                  <div class="small text-secondary mt-1" data-er-hist-assessment-meta>
-                    {{ snap.assessment.taxpayerType }} · {{ snap.assessment.residency }} · {{ snap.filingType }} · Heads: {{ snap.assessment.incomeHeads.join(', ') }} · {{ snap.assessment.source }}
+                  <div class="small text-secondary" data-er-hist-assessment-meta>
+                    {{ snap.returnId }} · {{ snap.incomePeriod.from }} to {{ snap.incomePeriod.to }} · {{ snap.filingType }} · {{ snap.assessment.residency }}
                   </div>
                 </div>
-                <div class="d-flex flex-wrap gap-1" role="tablist" aria-label="Historical snapshot sections">
+                <div class="d-flex flex-wrap gap-1" role="tablist" aria-label="Return detail sections">
                   <button
                     type="button"
                     class="er-hist-tab"
@@ -195,7 +183,7 @@ import {
                     [attr.aria-selected]="detailTab() === 'sources'"
                     (click)="detailTab.set('sources')"
                   >
-                    Income Sources ({{ snap.incomeSources.length }})
+                    Income sources ({{ snap.incomeSources.length }})
                   </button>
                   <button
                     type="button"
@@ -205,7 +193,7 @@ import {
                     [attr.aria-selected]="detailTab() === 'ledger'"
                     (click)="detailTab.set('ledger')"
                   >
-                    Payment &amp; Transaction History ({{ snap.ledgerTransactions.length }})
+                    Transactions ({{ snap.ledgerTransactions.length }})
                   </button>
                   <button
                     type="button"
@@ -215,7 +203,7 @@ import {
                     [attr.aria-selected]="detailTab() === 'wealth'"
                     (click)="detailTab.set('wealth')"
                   >
-                    Wealth Continuity
+                    Wealth &amp; tax
                   </button>
                   <button
                     type="button"
@@ -225,7 +213,7 @@ import {
                     [attr.aria-selected]="detailTab() === 'docs'"
                     (click)="detailTab.set('docs')"
                   >
-                    Simulated Documents ({{ snap.documents.length }})
+                    Documents ({{ snap.documents.length }})
                   </button>
                 </div>
               </div>
@@ -237,7 +225,7 @@ import {
                       <tr>
                         <th>ID</th>
                         <th>Head</th>
-                        <th>Description &amp; Linked Details</th>
+                        <th>Source</th>
                         <th class="text-end">Gross</th>
                         <th class="text-end">Exempt</th>
                         <th class="text-end">Taxable</th>
@@ -260,20 +248,20 @@ import {
                               </div>
                             }
                           </td>
-                          <td class="text-end text-nowrap">{{ formatBdt(src.grossIncome) }}</td>
-                          <td class="text-end text-nowrap">{{ formatBdt(src.exemptIncome) }}</td>
-                          <td class="text-end text-nowrap">{{ formatBdt(src.taxableIncome) }}</td>
-                          <td class="text-end text-nowrap">{{ formatBdt(src.sourceTaxDeducted) }}</td>
+                          <td class="text-end text-nowrap tabular-nums">{{ formatBdt(src.grossIncome) }}</td>
+                          <td class="text-end text-nowrap tabular-nums">{{ formatBdt(src.exemptIncome) }}</td>
+                          <td class="text-end text-nowrap tabular-nums">{{ formatBdt(src.taxableIncome) }}</td>
+                          <td class="text-end text-nowrap tabular-nums">{{ formatBdt(src.sourceTaxDeducted) }}</td>
                         </tr>
                       }
                     </tbody>
                     <tfoot class="table-light fw-semibold">
                       <tr>
                         <td colspan="3">Total ({{ snap.assessmentYear }})</td>
-                        <td class="text-end text-nowrap">{{ formatBdt(snap.incomeSummary.grossIncome) }}</td>
-                        <td class="text-end text-nowrap">{{ formatBdt(snap.incomeSummary.exemptIncome) }}</td>
-                        <td class="text-end text-nowrap">{{ formatBdt(snap.incomeSummary.taxableIncome) }}</td>
-                        <td class="text-end text-nowrap">{{ formatBdt(snap.taxSummary.sourceTaxCredit) }}</td>
+                        <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.incomeSummary.grossIncome) }}</td>
+                        <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.incomeSummary.exemptIncome) }}</td>
+                        <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.incomeSummary.taxableIncome) }}</td>
+                        <td class="text-end text-nowrap tabular-nums">{{ formatBdt(snap.taxSummary.sourceTaxCredit) }}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -283,7 +271,7 @@ import {
                   @for (grp of ledgerGroupsFor(snap); track grp.group) {
                     <div class="er-hist-group-tile">
                       <div class="small text-secondary">{{ grp.group }}</div>
-                      <div class="fw-semibold text-dark">{{ formatBdt(grp.includedTotal) }}</div>
+                      <div class="fw-semibold text-dark tabular-nums">{{ formatBdt(grp.includedTotal) }}</div>
                       <div class="small text-secondary">{{ grp.includedCount }}/{{ grp.count }} included</div>
                     </div>
                   }
@@ -295,11 +283,11 @@ import {
                       <tr>
                         <th>Txn ID</th>
                         <th>Date</th>
-                        <th>Group / Category &amp; Authority</th>
-                        <th>Doc Type / Reference</th>
-                        <th class="text-end">Available / Doc</th>
-                        <th class="text-end">Claimed / Included</th>
-                        <th>Status &amp; Source</th>
+                        <th>Category &amp; authority</th>
+                        <th>Document / ref</th>
+                        <th class="text-end">Available / doc</th>
+                        <th class="text-end">Claimed / included</th>
+                        <th>Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -318,25 +306,24 @@ import {
                             <div>{{ txn.documentType }}</div>
                             <div class="text-secondary text-nowrap">{{ txn.reference }}</div>
                           </td>
-                          <td class="text-end text-nowrap">
+                          <td class="text-end text-nowrap tabular-nums">
                             <div>{{ formatBdt(txn.availableAmount) }}</div>
                             <div class="text-secondary">Doc: {{ formatBdt(txn.documentAmount) }}</div>
                           </td>
-                          <td class="text-end text-nowrap">
+                          <td class="text-end text-nowrap tabular-nums">
                             <div>Claim: {{ formatBdt(txn.claimedAmount) }}</div>
                             <div class="fw-medium">Incl: {{ formatBdt(txn.includedAmount) }}</div>
                           </td>
                           <td>
                             <div>{{ txn.status }}</div>
-                            <div class="text-secondary">{{ txn.source }}</div>
                             @if (txn.details['adjustmentTransactionId']) {
                               <div class="text-primary fw-medium">
-                                Linked → {{ txn.details['adjustmentTransactionId'] }} ({{ txn.details['adjustedInAssessmentYear'] }})
+                                Adjusted → {{ txn.details['adjustmentTransactionId'] }} ({{ txn.details['adjustedInAssessmentYear'] }})
                               </div>
                             }
                             @if (txn.details['originRefundTransactionId']) {
                               <div class="text-primary fw-medium">
-                                Origin ← {{ txn.details['originRefundTransactionId'] }} ({{ txn.details['originAssessmentYear'] }})
+                                From refund ← {{ txn.details['originRefundTransactionId'] }} ({{ txn.details['originAssessmentYear'] }})
                               </div>
                             }
                           </td>
@@ -349,10 +336,10 @@ import {
                 <div class="row g-3 small">
                   <div class="col-12 col-lg-4">
                     <div class="p-3 bg-light rounded-3 border h-100">
-                      <div class="fw-semibold text-dark mb-2">Net Wealth &amp; Assets</div>
+                      <div class="fw-semibold text-dark mb-2">Net wealth &amp; assets</div>
                       <dl class="er-hist-metrics mb-0">
                         <div>
-                          <dt>Previous Net Wealth</dt>
+                          <dt>Previous net wealth</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.previousNetWealth) }}</dd>
                         </div>
                         @for (item of objectMoneyEntries(snap.wealthSnapshot.assets); track item.key) {
@@ -362,7 +349,7 @@ import {
                           </div>
                         }
                         <div>
-                          <dt class="fw-medium text-dark">Gross Assets</dt>
+                          <dt class="fw-medium text-dark">Gross assets</dt>
                           <dd class="fw-semibold text-dark">{{ formatBdt(snap.wealthSnapshot.grossAssets) }}</dd>
                         </div>
                         @for (item of objectMoneyEntries(snap.wealthSnapshot.liabilities); track item.key) {
@@ -372,7 +359,7 @@ import {
                           </div>
                         }
                         <div>
-                          <dt class="fw-medium text-dark">Closing Net Wealth</dt>
+                          <dt class="fw-medium text-dark">Closing net wealth</dt>
                           <dd class="fw-semibold text-dark">{{ formatBdt(snap.wealthSnapshot.netWealth) }}</dd>
                         </div>
                       </dl>
@@ -380,99 +367,102 @@ import {
                   </div>
                   <div class="col-12 col-lg-4">
                     <div class="p-3 bg-light rounded-3 border h-100">
-                      <div class="fw-semibold text-dark mb-2">Fund Flow Reconciliation</div>
+                      <div class="fw-semibold text-dark mb-2">Fund flow</div>
                       <dl class="er-hist-metrics mb-0">
                         <div>
-                          <dt>Net Wealth Increase</dt>
+                          <dt>Net wealth increase</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.netWealthIncrease) }}</dd>
                         </div>
                         <div>
-                          <dt>Cash Source of Fund</dt>
+                          <dt>Cash source of fund</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.cashSourceOfFund) }}</dd>
                         </div>
                         <div>
-                          <dt>Net Non-Cash Benefits</dt>
+                          <dt>Net non-cash benefits</dt>
                           <dd>{{ formatBdt(snap.incomeSummary.netNonCashBenefits) }}</dd>
                         </div>
                         <div>
-                          <dt>Living &amp; Other Expenses</dt>
+                          <dt>Living &amp; other expenses</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.expenditure.livingAndOtherExpenses) }}</dd>
                         </div>
                         <div>
-                          <dt>Tax Paid &amp; Withheld</dt>
+                          <dt>Tax paid &amp; withheld</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.expenditure.taxPaidAndWithheld) }}</dd>
                         </div>
                         <div>
-                          <dt>Total Expenditure</dt>
+                          <dt>Total expenditure</dt>
                           <dd>{{ formatBdt(snap.wealthSnapshot.expenditure.total) }}</dd>
                         </div>
                         <div>
-                          <dt>Reconciliation Difference</dt>
-                          <dd class="text-success fw-semibold">{{ formatBdt(snap.wealthSnapshot.reconciliationDifference) }}</dd>
+                          <dt>Status</dt>
+                          <dd [class.text-success]="snap.wealthSnapshot.reconciliationDifference === 0" class="fw-semibold">
+                            @if (snap.wealthSnapshot.reconciliationDifference === 0) {
+                              Reconciled
+                            } @else {
+                              Diff {{ formatBdt(snap.wealthSnapshot.reconciliationDifference) }}
+                            }
+                          </dd>
                         </div>
                       </dl>
                     </div>
                   </div>
                   <div class="col-12 col-lg-4">
                     <div class="p-3 bg-light rounded-3 border h-100">
-                      <div class="fw-semibold text-dark mb-2">Frozen Tax Summary</div>
-                      <dl class="er-hist-metrics mb-2">
+                      <div class="fw-semibold text-dark mb-2">Tax summary</div>
+                      <dl class="er-hist-metrics mb-0">
                         <div>
-                          <dt>Gross Assessed Tax</dt>
+                          <dt>Gross assessed tax</dt>
                           <dd>{{ formatBdt(snap.taxSummary.grossAssessedTax) }}</dd>
                         </div>
                         <div>
-                          <dt>Investment Rebate</dt>
+                          <dt>Investment rebate</dt>
                           <dd>{{ formatBdt(snap.taxSummary.investmentRebate) }}</dd>
                         </div>
                         <div>
-                          <dt>Other Liabilities / Surcharges</dt>
+                          <dt>Other liabilities / surcharges</dt>
                           <dd>{{ formatBdt(snap.taxSummary.otherLiabilities + snap.taxSummary.surcharges) }}</dd>
                         </div>
                         <div>
-                          <dt class="fw-medium text-dark">Net Tax Liability</dt>
+                          <dt class="fw-medium text-dark">Net tax liability</dt>
                           <dd class="fw-semibold text-dark">{{ formatBdt(snap.taxSummary.netTaxLiability) }}</dd>
                         </div>
                         <div>
-                          <dt>Source Tax Credit (TDS)</dt>
+                          <dt>Source tax (TDS)</dt>
                           <dd>{{ formatBdt(snap.taxSummary.sourceTaxCredit) }}</dd>
                         </div>
                         <div>
-                          <dt>Advance Tax Credit (AIT)</dt>
+                          <dt>Advance tax (AIT)</dt>
                           <dd>{{ formatBdt(snap.taxSummary.advanceTaxCredit) }}</dd>
                         </div>
                         <div>
-                          <dt>Prior Refund Adjustment</dt>
+                          <dt>Prior refund adjustment</dt>
                           <dd>{{ formatBdt(snap.taxSummary.priorRefundAdjustment) }}</dd>
                         </div>
                         <div>
-                          <dt>Credits Before Settlement</dt>
+                          <dt>Credits before settlement</dt>
                           <dd>{{ formatBdt(snap.taxSummary.creditsBeforeSettlement) }}</dd>
                         </div>
                         <div>
-                          <dt>Net Before Settlement</dt>
+                          <dt>Net before settlement</dt>
                           <dd>{{ formatBdt(snap.taxSummary.netBeforeSettlement) }}</dd>
                         </div>
                         <div>
-                          <dt>Tax Paid With Return</dt>
+                          <dt>Tax paid with return</dt>
                           <dd>{{ formatBdt(snap.taxSummary.taxPaidWithReturn) }}</dd>
                         </div>
                         <div>
-                          <dt>Total Recognized Credits</dt>
+                          <dt>Total recognized credits</dt>
                           <dd>{{ formatBdt(snap.taxSummary.totalRecognizedCredits) }}</dd>
                         </div>
                         <div>
-                          <dt>Refund (Submission / Disbursed)</dt>
+                          <dt>Refund (submission / disbursed)</dt>
                           <dd>{{ formatBdt(snap.taxSummary.refundAtSubmission) }} / {{ formatBdt(snap.taxSummary.refundDisbursed) }}</dd>
                         </div>
                         <div>
-                          <dt>Outstanding After Settlement</dt>
+                          <dt>Outstanding</dt>
                           <dd class="text-success fw-semibold">{{ formatBdt(snap.taxSummary.outstandingAfterSettlement) }}</dd>
                         </div>
                       </dl>
-                      <div class="text-secondary" style="font-size: 0.72rem;">
-                        {{ snap.taxSummary.calculationEvidence }}
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -480,7 +470,7 @@ import {
                 <div class="d-flex flex-wrap gap-2">
                   @for (doc of docsFor(snap); track doc.reference) {
                     <er-button
-                      [label]="doc.type + ' (' + doc.reference + ')'"
+                      [label]="doc.type"
                       icon="bi-download"
                       variant="secondary"
                       size="md"
@@ -490,49 +480,20 @@ import {
                   }
                 </div>
                 <p class="small text-secondary mt-2 mb-0">
-                  All historical downloads are generated locally as read-only HTML snapshots labeled synthetic/simulated.
+                  Sample HTML documents — not official NBR records.
                 </p>
               }
             </div>
           }
-
-          <!-- Cross-Year Refund Link & Empty Category States -->
-          <div class="row g-3">
-            <div class="col-12 col-md-5">
-              <div class="p-3 rounded-3 border bg-light h-100 small" data-er-hist-refund-link>
-                <div class="fw-semibold text-dark mb-1">Cross-Year Refund Linkage</div>
-                @for (link of refundLinks(); track link.originTransactionId) {
-                  <div class="text-secondary">
-                    <strong class="text-dark">{{ link.originTransactionId }}</strong>
-                    ({{ link.originAssessmentYear }}, {{ formatBdt(link.originAmount) }}, disbursed {{ formatBdt(link.originDisbursedAmount) }})
-                    → adjusted once as
-                    <strong class="text-dark">{{ link.targetTransactionId }}</strong>
-                    ({{ link.targetAssessmentYear }}, {{ formatBdt(link.targetIncludedAmount) }}).
-                    Not carried into AY 2026-2027.
-                  </div>
-                }
-              </div>
-            </div>
-            <div class="col-12 col-md-7">
-              <div class="p-3 rounded-3 border bg-light h-100 small" data-er-hist-empty-states>
-                <div class="fw-semibold text-dark mb-1">Empty Category States (No Sample Records)</div>
-                <div class="d-flex flex-wrap gap-2 mt-2">
-                  @for (state of emptyCategoryStates; track state) {
-                    <span class="er-hist-empty-chip">{{ state }}</span>
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
       <er-confirm-dialog
         [open]="confirmDialogOpen()"
         [centered]="true"
-        title="Confirm Previous Net Wealth Autofill"
-        [message]="'Apply closing net wealth ' + formatBdt(newYearCfg.previousNetWealthAvailableForExplicitAutofill) + ' from ' + newYearCfg.previousNetWealthAutofillSource + ' (AY 2025-2026) as previous net wealth for AY 2026-2027? No prior-year income, TDS, AIT, or refund credits will be carried over.'"
-        confirmLabel="Confirm Autofill (৳ 36,00,000)"
+        title="Use previous net wealth"
+        [message]="'Apply ' + formatBdt(newYearCfg.previousNetWealthAvailableForExplicitAutofill) + ' from ' + newYearCfg.previousNetWealthAutofillSource + ' (AY 2025-2026) as previous net wealth for AY 2026-2027? Income and tax credits are not carried forward.'"
+        confirmLabel="Apply"
         cancelLabel="Cancel"
         variant="primary"
         (cancelled)="confirmDialogOpen.set(false)"
@@ -546,28 +507,24 @@ import {
         background: #fffbeb;
         border: 1px solid #fde68a;
         border-radius: 10px;
-        padding: 10px 12px;
-        color: #78350f !important;
+        padding: 8px 12px;
+        color: #78350f;
       }
 
       .er-hist-autofill {
         background: #f0f9ff;
         border: 1px solid #bae6fd;
         border-radius: 12px;
-        padding: 14px 16px;
+        padding: 12px 16px;
       }
 
-      .er-hist-year-card {
-        border: 1px solid var(--er-border);
-        border-radius: 12px;
-        padding: 14px 16px;
-        background: var(--er-bg-surface);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      .er-hist-table th {
+        font-weight: 600;
+        white-space: nowrap;
       }
 
-      .er-hist-year-card--active {
-        border-color: var(--er-primary, #0b4f8a);
-        box-shadow: 0 0 0 2px rgba(11, 79, 138, 0.12);
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
       }
 
       .er-hist-metrics {
@@ -621,8 +578,8 @@ import {
       }
 
       .er-hist-tab.active {
-        background: #0b4f8a;
-        border-color: #0b4f8a;
+        background: var(--er-primary, #085587);
+        border-color: var(--er-primary, #085587);
         color: #fff;
       }
 
@@ -632,16 +589,6 @@ import {
         padding: 8px 12px;
         background: var(--er-bg-subtle);
         min-width: 145px;
-      }
-
-      .er-hist-empty-chip {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--er-border);
-        background: #fff;
-        color: var(--er-ink-secondary);
-        font-size: 0.78rem;
       }
 
       @media (max-width: 760px) {
@@ -659,30 +606,32 @@ export class IndividualHistoricalSectionComponent {
 
   private readonly envelopeState = signal<HistoricalFixtureEnvelope | null>(null);
   protected readonly storageError = signal<string | null>(null);
+  protected readonly yearFilter = signal<string>('all');
   protected readonly selectedYear = signal<string | null>('2025-2026');
   protected readonly detailTab = signal<'sources' | 'ledger' | 'wealth' | 'docs'>('sources');
   protected readonly confirmDialogOpen = signal<boolean>(false);
 
   protected readonly newYearCfg = getNewAssessmentYearFixtureConfig();
-  protected readonly emptyCategoryStates = getEmptyCategoryStates();
 
   protected readonly isEligibleDemo = computed(() =>
     isDesignatedIndividualDemoAccount(this.accountSession.session()),
   );
 
-  protected readonly demoAccountLabel = computed(() => {
-    const demo = getDesignatedIndividualDemoAccount();
-    return `${demo.displayName} · TIN ${demo.tin}`;
-  });
-
   protected readonly snapshots = computed(() =>
     getHistoricalSnapshotsOrdered(this.envelopeState()),
   );
 
+  protected readonly filteredSnapshots = computed(() => {
+    const filter = this.yearFilter();
+    const list = this.snapshots();
+    if (filter === 'all') return list;
+    return list.filter((s) => s.assessmentYear === filter);
+  });
+
   protected readonly activeSnapshot = computed(() => {
     const yr = this.selectedYear();
     if (!yr) return null;
-    return this.snapshots().find((s) => s.assessmentYear === yr) ?? null;
+    return this.filteredSnapshots().find((s) => s.assessmentYear === yr) ?? null;
   });
 
   protected readonly refundLinks = computed(() =>
@@ -693,15 +642,29 @@ export class IndividualHistoricalSectionComponent {
     () => this.envelopeState()?.newAssessmentYearAutofill ?? null,
   );
 
-  protected readonly summaryCountsLabel = computed(() => {
-    const list = this.snapshots();
-    const sources = list.reduce((sum, s) => sum + s.incomeSources.length, 0);
-    const txns = list.reduce((sum, s) => sum + s.ledgerTransactions.length, 0);
-    const included = list.reduce(
-      (sum, s) => sum + s.ledgerTransactions.filter((t) => t.includedAmount > 0).length,
-      0,
+  /**
+   * LUI-049: Derive AY 2026-2027 status dynamically from current-year draft state;
+   * never show a hardcoded "Empty · Credits ৳ 0" badge once a draft or credit exists.
+   */
+  protected readonly currentYearStatusBadge = computed<{
+    readonly label: string;
+    readonly variant: 'info' | 'warning' | 'success' | 'neutral';
+  } | null>(() => {
+    const drafts = this.recentWork.allDrafts();
+    const has2026Draft = drafts.some(
+      (d) => d.journey === 'individual-regular' && d.assessmentYear === '2026-2027',
     );
-    return `${list.length} frozen years · ${sources} sources · ${txns} txns (${included} included)`;
+    const draftCredits = this.readCurrentYearDraftCredits('2026-2027');
+    if (draftCredits > 0) {
+      return {
+        label: `In progress · Credits ${this.formatBdt(draftCredits)}`,
+        variant: 'info',
+      };
+    }
+    if (has2026Draft) {
+      return { label: 'Draft in progress', variant: 'info' };
+    }
+    return { label: 'No draft yet', variant: 'neutral' };
   });
 
   constructor() {
@@ -714,7 +677,7 @@ export class IndividualHistoricalSectionComponent {
       }
       const res = seedIndividualHistoricalFixtureForDemo(this.getStorage(), session);
       if (!res.ok) {
-        this.storageError.set(res.error ?? 'Unable to load historical demo snapshots.');
+        this.storageError.set(res.error ?? 'Unable to load return history.');
         this.envelopeState.set(null);
         return;
       }
@@ -728,6 +691,52 @@ export class IndividualHistoricalSectionComponent {
       return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
     } catch {
       return null;
+    }
+  }
+
+  private readCurrentYearDraftCredits(ay: string): number {
+    const storage = this.getStorage();
+    if (!storage) return 0;
+    try {
+      const raw = storage.getItem('corporate-ereturn-regular-v2');
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as { contexts?: Record<string, unknown> };
+      const contexts = parsed?.contexts;
+      if (!contexts || typeof contexts !== 'object') return 0;
+      let total = 0;
+      for (const [key, value] of Object.entries(contexts)) {
+        if (!key.startsWith(`individual|${ay}|`)) continue;
+        const ctx = value as {
+          payment?: Record<string, unknown>;
+          entries?: Record<string, Array<Record<string, unknown>>>;
+        };
+        const pay = ctx?.payment ?? {};
+        for (const k of ['advanceTax', 'taxPaidWithReturn', 'refundAdjustment', 'carryForward']) {
+          const n = Number(pay[k]);
+          if (Number.isFinite(n) && n > 0) total += n;
+        }
+        const entries = ctx?.entries ?? {};
+        for (const list of Object.values(entries)) {
+          if (!Array.isArray(list)) continue;
+          for (const entry of list) {
+            const tds = Number(entry?.['tds'] ?? entry?.['sourceTax'] ?? entry?.['taxDeducted']);
+            if (Number.isFinite(tds) && tds > 0) total += tds;
+          }
+        }
+      }
+      return total;
+    } catch {
+      return 0;
+    }
+  }
+
+  protected onYearFilterChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement)?.value || 'all';
+    this.yearFilter.set(val);
+    if (val !== 'all') {
+      this.selectedYear.set(val);
+    } else if (!this.selectedYear() && this.snapshots().length > 0) {
+      this.selectedYear.set(this.snapshots()[this.snapshots().length - 1].assessmentYear);
     }
   }
 
@@ -751,10 +760,26 @@ export class IndividualHistoricalSectionComponent {
       return [];
     }
     return Object.entries(details)
-      .filter(([k, v]) => v !== null && v !== undefined && v !== '' && k !== 'originRefundTransactionId' && k !== 'originAssessmentYear' && k !== 'adjustmentTransactionId' && k !== 'adjustedInAssessmentYear')
+      .filter(
+        ([k, v]) =>
+          v !== null &&
+          v !== undefined &&
+          v !== '' &&
+          k !== 'originRefundTransactionId' &&
+          k !== 'originAssessmentYear' &&
+          k !== 'adjustmentTransactionId' &&
+          k !== 'adjustedInAssessmentYear',
+      )
       .map(([k, v]) => ({
         key: this.humanizeKey(k),
-        value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : typeof v === 'number' ? v.toLocaleString('en-IN') : String(v),
+        value:
+          typeof v === 'boolean'
+            ? v
+              ? 'Yes'
+              : 'No'
+            : typeof v === 'number'
+              ? v.toLocaleString('en-IN')
+              : String(v),
       }));
   }
 
@@ -789,7 +814,7 @@ export class IndividualHistoricalSectionComponent {
 
   protected downloadDoc(doc: ReturnType<IndividualHistoricalSectionComponent['docsFor']>[number]): void {
     triggerHistoricalDocumentDownload(doc);
-    this.toast.show(`Downloaded ${doc.type} (${doc.reference})`, 'success', 'Synthetic local HTML preview.');
+    this.toast.show(`Downloaded ${doc.type}`, 'success', 'Sample HTML document.');
   }
 
   protected applyConfirmedAutofill(): void {
@@ -808,7 +833,7 @@ export class IndividualHistoricalSectionComponent {
     this.toast.show(
       'Previous net wealth applied',
       'success',
-      `Applied ৳ 36,00,000 from SIM-2025-RETURN to AY 2026-2027 (credits carried: ৳ 0).`,
+      'Applied ৳ 36,00,000 from SIM-2025-RETURN to AY 2026-2027.',
     );
   }
 }

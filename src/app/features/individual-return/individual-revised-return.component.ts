@@ -827,7 +827,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     ) {
       this.errors.set({
         originalSelection: this.txt(
-          'Select a locally submitted original return with an immutable snapshot for your active TIN and assessment year before starting a new revision.',
+          'Select a submitted original return for your active TIN and assessment year before starting a revision.',
           'নতুন সংশোধনী শুরু করার আগে আপনার সক্রিয় টিআইএন ও করবর্ষের একটি স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।',
         ),
       });
@@ -835,8 +835,8 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
         this.txt('Submitted original required', 'দাখিলকৃত মূল রিটার্ন প্রয়োজন'),
         'warning',
         this.txt(
-          'New revisions must start from an exact locally submitted original return with an immutable snapshot. Unsubmitted drafts and manual summary-only figures cannot seed a new revision.',
-          'নতুন সংশোধনী অবশ্যই স্থানীয়ভাবে দাখিলকৃত মূল রিটার্নের অপরিবর্তনীয় স্ন্যাপশট থেকে শুরু করতে হবে।',
+          'New revisions must start from a submitted original return. Unsubmitted drafts and incomplete older records cannot start a revision.',
+          'নতুন সংশোধনী অবশ্যই দাখিলকৃত মূল রিটার্ন থেকে শুরু করতে হবে। খসড়া বা অসম্পূর্ণ পুরনো তথ্য থেকে সংশোধনী শুরু করা যাবে না।',
         ),
       );
       return;

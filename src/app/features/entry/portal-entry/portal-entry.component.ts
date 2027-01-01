@@ -92,7 +92,6 @@ export class PortalEntryComponent implements OnInit, OnDestroy {
   private readonly translations: Record<string, { en: string; bn: string }> = {
     serviceCards: { en: 'NBR Taxpayer Service Portals', bn: 'এনবিআর অনলাইন কর সেবা পোর্টাল' },
     registeredPrompt: { en: 'Are you registered in eReturn System?', bn: 'আপনি কি ই-রিটার্ন সিস্টেমে নিবন্ধিত?' },
-    choosePath: { en: 'Please select an option below to proceed.', bn: 'এগিয়ে যেতে নিচের একটি বিকল্প নির্বাচন করুন।' },
     alreadyRegistered: { en: 'I am already registered', bn: 'আমি ইতিমধ্যে নিবন্ধিত' },
     notRegistered: { en: 'I am not yet registered', bn: 'আমি এখনো নিবন্ধিত নই' },
     close: { en: 'Close dialog', bn: 'ডায়ালগ বন্ধ করুন' },

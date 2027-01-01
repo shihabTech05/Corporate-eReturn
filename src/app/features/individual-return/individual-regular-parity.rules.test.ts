@@ -1230,8 +1230,9 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
   assert.equal(empData.hasUnknownVehicle, false);
   const summaryHtml = rt.run<string>(`rEmploymentSummaryPanel(regularState.entries.employment)`);
   assert.equal(summaryHtml.includes('data-er-employment-summary-rows="57"'), true);
-  assert.equal(summaryHtml.includes('500,000'), true);
-  assert.equal(summaryHtml.includes('p. 334'), true);
+  assert.equal(summaryHtml.includes('Calculated from employment entries.'), true);
+  assert.equal(summaryHtml.includes('p. 334'), false);
+  assert.equal(summaryHtml.includes('500,000'), false);
 
   // 5c: Vehicle Facility Provided flags unknown valuation and blocks zero-due / simulated payment
   assert.equal(rt.run<{ known: boolean; amount: number | null }>(`rSimDueState()`).known, true);
@@ -1706,11 +1707,14 @@ test('Final 8 Rev10 parity micro-gaps: Land-only disable, 104-bank borrowing, U/
   assert.equal(loanField.optionsCount, 104);
   assert.equal(loanField.hasPostOffice, false);
 
-  // 3. Business U/S 56 dedicated sub-form exposes tdsApplicableAmount (and omits full P&L turnover)
+  // 3. Business U/S 56 dedicated sub-form renders repeatable table (and omits full P&L turnover)
   const u56Keys = rt.run<string[]>(`rIncomeSchema('business', '', { businessCategory: 'Special Business Income', specialBusinessType: 'Failure of deduction, collection or Payment of Source Tax [U/S 56]' }).map(f => f[1])`);
-  assert.equal(u56Keys.includes('tdsApplicableAmount'), true);
-  assert.equal(u56Keys.includes('description'), true);
   assert.equal(u56Keys.includes('turnover'), false);
+  const u56TableHtml = rt.run<string>(`rBizU56TableHtml({ businessCategory: 'Special Business Income', specialBusinessType: 'Failure of deduction, collection or Payment of Source Tax [U/S 56]', u56Rows: [{ headOfExpenses: 'Contractor bill', amount: 500000, tdsApplicableAmount: 150000 }] }, 0)`);
+  assert.equal(u56TableHtml.includes('data-er-biz-u56-table="0"'), true);
+  assert.equal(u56TableHtml.includes('Head of Expenses'), true);
+  assert.equal(u56TableHtml.includes('50% of TDS'), true);
+  assert.equal(u56TableHtml.includes('2,25,000'), true);
 
   // 4. Firm / AoP schemas expose shareTaxed & shareNotTaxed
   const firmKeys = rt.run<string[]>(`rIncomeSchema('firm', '', {}).map(f => f[1])`);
@@ -1823,11 +1827,13 @@ test('Rev10 historical demo bridge shows strictly for designated demo TIN and di
   });
   const demoLedgerHtml = rtDemo.run<string>(`rLedgerPage()`);
   assert.equal(demoLedgerHtml.includes('data-er-rev10-historical'), true);
-  assert.equal(demoLedgerHtml.includes('3 years &middot; 28 txns (27 included)'), true);
-  assert.equal(demoLedgerHtml.includes('SIM-2024-REFUND'), true);
-  assert.equal(demoLedgerHtml.includes('SIM-2025-REFUND-ADJ'), true);
-  assert.equal(demoLedgerHtml.includes('Environmental surcharge'), true);
-  assert.equal(demoLedgerHtml.includes('Section 173 (no sample claim)'), true);
+  assert.equal(demoLedgerHtml.includes('Previous returns'), true);
+  assert.equal(demoLedgerHtml.includes('r-hist-ay-filter'), true);
+  assert.equal(demoLedgerHtml.includes('All years'), true);
+  assert.equal(demoLedgerHtml.includes('SIM-2023-RETURN'), true);
+  assert.equal(demoLedgerHtml.includes('SIM-2025-RETURN'), true);
+  assert.equal(demoLedgerHtml.includes('Empty category states:'), false);
+  assert.equal(demoLedgerHtml.includes('482910374652'), false);
 
   // 2. previousNetWealthSource provenance badge renders only when set
   assert.equal(rtDemo.run<string>(`rAssetsPage()`).includes('data-er-prev-wealth-source'), false);
@@ -1883,4 +1889,201 @@ test('Rev10 historical demo bridge shows strictly for designated demo TIN and di
   });
   assert.equal(rtCorrupt.run<string>(`rLedgerPage()`).includes('data-er-rev10-historical'), false);
 });
+
+test('Exact 57 ordered salary particulars match Section A with Bangla New Year Allowance at row 29', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-emp-57-exact' });
+  const labels = rt.run<string[]>(`rEmploymentSummaryParticularRows.map(r => r[1])`);
+  assert.equal(labels.length, 57);
+  assert.equal(labels[0], 'Basic Pay');
+  assert.equal(labels[1], 'House Rent Allowance');
+  assert.equal(labels[2], 'Medical Allowance');
+  assert.equal(labels[3], 'Conveyance Allowance');
+  assert.equal(labels[4], 'Festival Allowance');
+  assert.equal(labels[5], 'Special Benefit/Dearness Allowance');
+  assert.equal(labels[28], 'Bangla New Year Allowance'); // row 29 (1-based)
+  assert.equal(labels[52], 'Arrear Pay');
+  assert.equal(labels[53], 'Deemed Income for Rent Free Accommodation');
+  assert.equal(labels[54], 'Deemed Income for Free/Concessional Accommodation');
+  assert.equal(labels[55], 'Deemed Income for Transport Facility');
+  assert.equal(labels[56], 'Deemed Income for Other Non-Cash Benefit');
+});
+
+test('Section 86 parent-employer available cap blocks 150 > 100, 101 > 100, and 60+60 > 100 while allowing 100 <= 100', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-s86-parent-cap' });
+  rt.run(`
+    regularState = freshRegular();
+    regularState.assessment.taxable = 'Yes';
+    regularState.assessment.heads = ['employment'];
+    regularState.entries.employment = [
+      {
+        type: 'Government Pay Scale (Payment through iBAS++)',
+        officeName: 'Office A',
+        basicSalary: 100000,
+        ledgerAvailable: 100,
+        ledgerClaims: [
+          { draft: { authority: 'iBAS++', documentType: 'Certificate', reference: 'CAP-150', date: '2026-08-01', documentAmount: 200, amount: 150 }, saved: null },
+        ],
+      },
+      {
+        type: 'Government Pay Scale (Payment through iBAS++)',
+        officeName: 'Office B',
+        basicSalary: 100000,
+        ledgerAvailable: 100,
+        ledgerClaims: [
+          { draft: { authority: 'iBAS++', documentType: 'Certificate', reference: 'CAP-100', date: '2026-08-02', documentAmount: 200, amount: 100 }, saved: null },
+        ],
+      },
+    ];
+    regularClick('ext-save-source', 'employment|0|0');
+  `);
+  // 150 > parent available 100 must be rejected
+  assert.equal(rt.run<unknown>(`regularState.entries.employment[0].ledgerClaims[0].saved`), null);
+
+  // 101 > 100 must be rejected
+  rt.run(`
+    regularState.entries.employment[0].ledgerClaims[0].draft.amount = 101;
+    regularClick('ext-save-source', 'employment|0|0');
+  `);
+  assert.equal(rt.run<unknown>(`regularState.entries.employment[0].ledgerClaims[0].saved`), null);
+
+  // 100 <= 100 on Office B succeeds (independent employer cap)
+  rt.run(`regularClick('ext-save-source', 'employment|1|0');`);
+  assert.equal(rt.run<number>(`regularState.entries.employment[1].ledgerClaims[0].saved.amount`), 100);
+
+  // Aggregate sibling claims 60 + 60 > 100 on Office A must block the second 60
+  rt.run(`
+    regularState.entries.employment[0].ledgerClaims = [
+      { draft: { authority: 'iBAS++', documentType: 'Certificate', reference: 'SIB-60A', date: '2026-08-03', documentAmount: 100, amount: 60 }, saved: null },
+      { draft: { authority: 'iBAS++', documentType: 'Certificate', reference: 'SIB-60B', date: '2026-08-04', documentAmount: 100, amount: 60 }, saved: null },
+    ];
+    regularClick('ext-save-source', 'employment|0|0');
+    regularClick('ext-save-source', 'employment|0|1');
+  `);
+  assert.equal(rt.run<number>(`regularState.entries.employment[0].ledgerClaims[0].saved.amount`), 60);
+  assert.equal(rt.run<unknown>(`regularState.entries.employment[0].ledgerClaims[1].saved`), null);
+  assert.equal(rt.run<number>(`rSummary().tds`), 160);
+});
+
+test('Cross-head proof deduplication counts identical certificate once in BOTH rSummary and rLedgerRows, while distinct issuers sharing ref "1" both count', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-proof-dedup' });
+  rt.run(`
+    regularState = freshRegular();
+    regularState.assessment.taxable = 'Yes';
+    regularState.assessment.heads = ['employment', 'otherSources'];
+    regularState.entries.employment = [
+      {
+        type: 'Private/Other than Government Pay Scale',
+        employerName: 'Acme Corp',
+        basicSalary: 500000,
+        ledgerClaims: [
+          {
+            draft: {},
+            saved: { authority: 'Issuer X', documentType: 'Certificate', reference: 'DUP-75', date: '2026-08-10', documentAmount: 75, amount: 75, sourceType: 'Private/Other than Government Pay Scale' },
+          },
+          {
+            draft: {},
+            saved: { authority: 'Issuer Alpha', documentType: 'Certificate', reference: '1', date: '2026-08-11', documentAmount: 40, amount: 40, sourceType: 'Private/Other than Government Pay Scale' },
+          },
+        ],
+      },
+    ];
+    regularState.entries.otherSources = [
+      {
+        type: 'Any Other Income',
+        grossAmountReceived: 1000,
+        ledgerClaims: [
+          {
+            draft: {},
+            saved: { authority: 'Issuer X', documentType: 'Certificate', reference: 'DUP-75', date: '2026-08-10', documentAmount: 75, amount: 75, sourceType: 'Any Other Income' },
+          },
+          {
+            draft: {},
+            saved: { authority: 'Issuer Beta', documentType: 'Certificate', reference: '1', date: '2026-08-11', documentAmount: 35, amount: 35, sourceType: 'Any Other Income' },
+          },
+        ],
+      },
+    ];
+  `);
+
+  const summaryTds = rt.run<number>(`rSummary().tds`);
+  const ledgerRows = rt.run<Array<{ reference: string; included: number; status: string }>>(`rLedgerRows()`);
+  const ledgerIncludedSum = ledgerRows.reduce((acc, r) => acc + (Number(r.included) || 0), 0);
+
+  // 75 (once) + 40 (Issuer Alpha ref 1) + 35 (Issuer Beta ref 1) = 150
+  assert.equal(summaryTds, 150);
+  assert.equal(ledgerIncludedSum, 150);
+  const dupRows = ledgerRows.filter((r) => r.reference === 'DUP-75');
+  assert.equal(dupRows.length, 2);
+  assert.equal(dupRows.filter((r) => r.included === 75).length, 1);
+  assert.equal(dupRows.filter((r) => r.included === 0 && /Duplicate document/i.test(r.status)).length, 1);
+});
+
+test('Combined Agriculture u/s 41(6) (2,261,514) + Business u/s 56 repeatable table (225,000) = 2,486,514 payable liability', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-u41-u56' });
+  rt.run(`
+    regularState = freshRegular();
+    regularState.assessment.taxable = 'Yes';
+    regularState.assessment.heads = ['agriculture', 'business'];
+    regularState.entries.agriculture = [
+      {
+        type: 'Special Agricultural Income',
+        specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]',
+        expenseAmount: 5000000,
+        tdsApplicableAmount: 1507676,
+      },
+    ];
+    regularState.entries.business = [
+      {
+        businessCategory: 'Special Business Income',
+        specialBusinessType: 'Failure of deduction, collection or Payment of Source Tax [U/S 56]',
+        u56Rows: [
+          { headOfExpenses: 'Contractor payment', amount: 1000000, tdsApplicableAmount: 100000 },
+          { headOfExpenses: 'Supplier payment', amount: 500000, tdsApplicableAmount: 50000 },
+        ],
+      },
+    ];
+  `);
+  const totals = rt.run<{ u41Liability: number; u56Liability: number; totalPayable: number; totalPayment: number }>(`rPaymentTotals()`);
+  assert.equal(totals.u41Liability, 2261514);
+  assert.equal(totals.u56Liability, 225000);
+  assert.equal(totals.totalPayable, 2486514);
+  assert.equal(totals.totalPayment, 0);
+  const payHtml = rt.run<string>(`rPaymentPage()`);
+  assert.equal(payHtml.includes('id="r-agri-u41-liability"'), true);
+  assert.equal(payHtml.includes('id="r-biz-u56-liability"'), true);
+  assert.equal(payHtml.includes('Section 56 liability'), true);
+});
+
+test('Firm and AoP remuneration share formulas match reference fixtures', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-firm-aop' });
+  const firmShare = rt.run<number>(`rEntryGross('firm', { totalEntityIncome: 100000000, ownRemuneration: 1000000, otherRemuneration: 10000000, sharePercent: 48.931516 })`);
+  assert.equal(firmShare, 44549049);
+  const aopShare = rt.run<number>(`rEntryGross('aop', { totalEntityIncome: 100000000, ownRemuneration: 1000000, otherRemuneration: 10000000, sharePercent: 65.951684 })`);
+  assert.equal(aopShare, 59696999);
+});
+
+test('Historical summary AY filter scopes rendered rows to selected assessment year', () => {
+  const histEnv = {
+    version: 1,
+    snapshotsByYear: {
+      '2023-2024': { assessmentYear: '2023-2024', returnId: 'SIM-2023-RETURN', incomeSummary: { grossIncome: 1200000 }, taxSummary: { netTaxLiability: 85000, creditsBeforeSettlement: 71000, refundAtSubmission: 0 }, wealthSnapshot: { netWealth: 2280000 }, ledgerTransactions: [] },
+      '2024-2025': { assessmentYear: '2024-2025', returnId: 'SIM-2024-RETURN', incomeSummary: { grossIncome: 1570000 }, taxSummary: { netTaxLiability: 90000, creditsBeforeSettlement: 93000, refundAtSubmission: 3000 }, wealthSnapshot: { netWealth: 2900000 }, ledgerTransactions: [] },
+      '2025-2026': { assessmentYear: '2025-2026', returnId: 'SIM-2025-RETURN', incomeSummary: { grossIncome: 1940000 }, taxSummary: { netTaxLiability: 137000, creditsBeforeSettlement: 137000, refundAtSubmission: 0 }, wealthSnapshot: { netWealth: 3600000 }, ledgerTransactions: [] },
+    },
+  };
+  const rt = loadRev10IndividualRuntime({
+    year: '2026-2027',
+    draftId: 'd-hist-filter',
+    initialStorage: {
+      'ereturn-account-session-v1': JSON.stringify({ version: 1, accountType: 'individual', taxpayerTin: '482910374652' }),
+      'ereturn-individual-historical-v1': JSON.stringify(histEnv),
+    },
+  });
+  rt.run(`ui.rHistAyFilter = '2024-2025';`);
+  const filteredHtml = rt.run<string>(`rDemoHistoricalSummaryHtml()`);
+  assert.equal(filteredHtml.includes('SIM-2024-RETURN'), true);
+  assert.equal(filteredHtml.includes('SIM-2023-RETURN'), false);
+  assert.equal(filteredHtml.includes('SIM-2025-RETURN'), false);
+});
+
 

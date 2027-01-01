@@ -89,7 +89,7 @@ export class ServiceSelectionComponent {
                   ...s,
                   title: 'Apply for Revised Return',
                   icon: 'bi-file-earmark-diff',
-                  description: 'Original submitted locally · revise immutable snapshot copy.',
+                  description: 'Submitted return · Apply for revision.',
                 }
               : {
                   ...s,

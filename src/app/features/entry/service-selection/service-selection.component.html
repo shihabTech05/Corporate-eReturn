@@ -39,7 +39,7 @@
         <div class="min-w-0">
           <h2 id="er-account-context-heading" class="h6 fw-semibold mb-1">Choose your account context</h2>
           <p class="small text-secondary mb-0">
-            Select Individual or Company to keep return workflows strictly separated. Existing browser drafts remain preserved.
+            Select Individual or Company to open the right return workspace.
           </p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -390,9 +390,9 @@
               @if (accountSession.isCompany()) {
                 Corporate Regular eReturn setup & schedules
               } @else if (accountSession.isIndividual() && revisionUnlocked()) {
-                Original submitted locally · revise immutable snapshot copy
+                Submitted return · Apply for revision
               } @else {
-                8-step individual return & read-only Ledger
+                Regular return &amp; transaction history
               }
             </span>
           </span>

@@ -845,7 +845,7 @@ try {
     ['expenditure', 'Annual expenditure'],
     ['assets', 'Assets, liabilities and sources of fund'],
     ['payment', 'Tax and payment'],
-    ['ledger', 'Ledger'],
+    ['ledger', 'Payment & Transaction History'],
     ['return', 'Regular eReturn · Return View'],
   ];
   assert.equal(await handoffPage.locator('.r-steps [data-act="r-step"]').count(), 8);

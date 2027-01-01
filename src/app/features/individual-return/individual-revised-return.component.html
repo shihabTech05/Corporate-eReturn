@@ -197,7 +197,7 @@
             } @else {
               <div class="alert alert-warning py-2 px-3 small mb-3" role="alert" data-er-no-submitted-original-banner>
                 {{ errors()['originalSelection'] || txt(
-                  'No locally submitted original return with an immutable snapshot was found for this assessment year and active TIN. Complete Regular eReturn simulated payment (or valid zero-due) and local submission first to start a new revision.',
+                  'No eligible original return found for this assessment year and TIN. Complete and submit Regular eReturn first to start a revision.',
                   'এই করবর্ষ এবং সক্রিয় টিআইএন-এর জন্য কোনো স্থানীয়ভাবে দাখিলকৃত মূল রিটার্ন পাওয়া যায়নি। নতুন সংশোধনী শুরু করতে প্রথমে নিয়মিত ই-রিটার্নের সিমুলেটেড পেমেন্ট ও স্থানীয় দাখিল সম্পন্ন করুন।'
                 ) }}
               </div>
@@ -538,7 +538,7 @@
               <p class="small text-muted mb-3" data-er-legacy-summary-only-notice>
                 <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
                 {{ txt(
-                  'Legacy summary-only draft (recovery only — not submitted and missing full form schedules). New revisions require a locally submitted original return with an immutable snapshot.',
+                  'Incomplete older draft — recovery only.',
                   'পূর্ববর্তী সারসংক্ষেপ খসড়া (শুধু পুনরুদ্ধারের জন্য — দাখিলকৃত নয় এবং পূর্ণ ফর্ম নেই)।'
                 ) }}
               </p>
