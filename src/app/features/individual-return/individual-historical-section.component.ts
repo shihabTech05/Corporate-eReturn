@@ -1,10 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { AccountSessionService } from '../../core/state/account-session.service';
-import { RecentWorkService } from '../../core/state/recent-work.service';
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
 import {
   RegisterColumnDef,
@@ -17,11 +15,9 @@ import {
   HistoricalReturnSnapshot,
   buildHistoricalSimulatedDocuments,
   cleanHistoricalDisplayLabel,
-  confirmAutofillPreviousNetWealthFor2026,
   getDesignatedIndividualDemoAccount,
   getHistoricalLedgerGroupSummary,
   getHistoricalSnapshotsOrdered,
-  getNewAssessmentYearFixtureConfig,
   isDesignatedIndividualDemoAccount,
   seedIndividualHistoricalFixtureForDemo,
   triggerHistoricalDocumentDownload,
@@ -44,7 +40,6 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
   imports: [
     CommonModule,
     AppButtonComponent,
-    ConfirmDialogComponent,
     RecordRegisterComponent,
   ],
   template: `
@@ -84,45 +79,6 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
                 <option [value]="snap.assessmentYear">AY {{ snap.assessmentYear }}</option>
               }
             </select>
-          </div>
-
-          <!-- Explicit user-confirmed AY 2026-2027 wealth carry bar -->
-          <div register-notice class="er-hist-autofill mb-3" data-er-hist-new-year-panel>
-            <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
-              <div class="min-w-0">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                  <span class="fw-semibold text-dark">AY 2026-2027</span>
-                  @if (autofillConfirmation()) {
-                    <span class="er-hist-applied-label">
-                      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                      Net wealth applied
-                    </span>
-                  }
-                </div>
-                <div class="small text-secondary">
-                  Income and tax credits are not carried forward.
-                  @if (autofillConfirmation(); as conf) {
-                    <span class="d-block mt-1 text-success fw-medium" data-er-hist-autofill-confirmed>
-                      Previous net wealth {{ formatBdt(conf.previousNetWealth) }} applied from {{ conf.sourceReturnId }}.
-                    </span>
-                  } @else {
-                    <span class="d-block mt-1">
-                      Closing net wealth {{ formatBdt(newYearCfg.previousNetWealthAvailableForExplicitAutofill) }} from {{ newYearCfg.previousNetWealthAutofillSource }} requires your confirmation.
-                    </span>
-                  }
-                </div>
-              </div>
-              <div class="flex-shrink-0">
-                <er-button
-                  [label]="autofillConfirmation() ? 'Update previous net wealth' : 'Use previous net wealth'"
-                  icon="bi-shield-check"
-                  [variant]="autofillConfirmation() ? 'secondary' : 'primary'"
-                  size="md"
-                  data-er-hist-autofill-btn
-                  (clicked)="confirmDialogOpen.set(true)"
-                />
-              </div>
-            </div>
           </div>
 
           <ng-template #rowDetailTemplate let-row>
@@ -442,17 +398,14 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           </ng-template>
         </er-record-register>
       </div>
-
-      <er-confirm-dialog
-        [open]="confirmDialogOpen()"
-        [centered]="true"
-        title="Use previous net wealth"
-        [message]="'Apply ' + formatBdt(newYearCfg.previousNetWealthAvailableForExplicitAutofill) + ' from ' + newYearCfg.previousNetWealthAutofillSource + ' (AY 2025-2026) as previous net wealth for AY 2026-2027? Income and tax credits are not carried forward.'"
-        confirmLabel="Apply"
-        cancelLabel="Cancel"
-        variant="primary"
-        (cancelled)="confirmDialogOpen.set(false)"
-        (confirmed)="applyConfirmedAutofill()"
+    } @else {
+      <er-record-register
+        title="Return history"
+        countLabel="0 returns"
+        [columns]="returnColumns"
+        [rows]="[]"
+        emptyTitle="No filed returns yet"
+        emptyIcon="bi-folder2"
       />
     }
   `,
@@ -482,22 +435,6 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
         min-width: 132px;
         border-radius: 8px;
         border-color: var(--er-border);
-      }
-
-      .er-hist-autofill {
-        background: var(--er-primary-soft);
-        border: 1px solid var(--er-info-border);
-        border-radius: 12px;
-        padding: 12px 16px;
-      }
-
-      .er-hist-applied-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 0.78rem;
-        font-weight: var(--er-fw-semibold);
-        color: var(--er-success);
       }
 
       .tabular-nums {
@@ -668,7 +605,6 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 })
 export class IndividualHistoricalSectionComponent {
   private readonly accountSession = inject(AccountSessionService);
-  private readonly recentWork = inject(RecentWorkService);
   private readonly toast = inject(ToastService);
 
   private readonly envelopeState = signal<HistoricalFixtureEnvelope | null>(null);
@@ -676,10 +612,8 @@ export class IndividualHistoricalSectionComponent {
   protected readonly yearFilter = signal<string>('all');
   protected readonly selectedYear = signal<string | null>(null);
   protected readonly detailTab = signal<'sources' | 'ledger' | 'wealth' | 'docs'>('sources');
-  protected readonly confirmDialogOpen = signal<boolean>(false);
 
   protected readonly returnColumns = RETURN_HISTORY_COLUMNS;
-  protected readonly newYearCfg = getNewAssessmentYearFixtureConfig();
 
   protected readonly isEligibleDemo = computed(() =>
     isDesignatedIndividualDemoAccount(this.accountSession.session()),
@@ -734,10 +668,6 @@ export class IndividualHistoricalSectionComponent {
         },
       };
     }),
-  );
-
-  protected readonly autofillConfirmation = computed(
-    () => this.envelopeState()?.newAssessmentYearAutofill ?? null,
   );
 
   constructor() {
@@ -875,25 +805,5 @@ export class IndividualHistoricalSectionComponent {
   protected downloadDoc(doc: ReturnType<IndividualHistoricalSectionComponent['docsFor']>[number]): void {
     triggerHistoricalDocumentDownload(doc);
     this.toast.show(`Downloaded ${doc.type}`, 'success', 'Document downloaded.');
-  }
-
-  protected applyConfirmedAutofill(): void {
-    this.confirmDialogOpen.set(false);
-    const res = confirmAutofillPreviousNetWealthFor2026(
-      this.getStorage(),
-      this.accountSession.session(),
-      true,
-    );
-    if (!res.ok || !res.envelope) {
-      this.toast.show('Autofill blocked', 'warning', res.error ?? 'Unable to apply previous net wealth.');
-      return;
-    }
-    this.envelopeState.set(res.envelope);
-    this.recentWork.refresh();
-    this.toast.show(
-      'Previous net wealth applied',
-      'success',
-      'Applied ৳ 36,00,000 from SIM-2025-RETURN to AY 2026-2027.',
-    );
   }
 }

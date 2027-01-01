@@ -23,14 +23,6 @@ export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
     label: 'Tax Record',
     icon: 'bi-folder2-open',
     route: '/tax-record',
-    children: [
-      {
-        id: 'tax-record-return',
-        label: 'Return',
-        icon: 'bi-file-earmark-check',
-        route: '/tax-record/return',
-      },
-    ],
   },
   {
     id: 'income-computation',
@@ -58,14 +50,7 @@ export function buildIndividualPortalNavItems(): readonly SidebarNavItem[] {
       id: 'tax-record',
       label: 'Tax Record',
       icon: 'bi-folder2-open',
-      children: [
-        {
-          id: 'tax-record-return',
-          label: 'Return',
-          icon: 'bi-file-earmark-check',
-          route: '/tax-record/return',
-        },
-      ],
+      route: '/tax-record',
     },
     {
       id: 'income-computation',

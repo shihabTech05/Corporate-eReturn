@@ -82,16 +82,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
         }
       } @else {
         <er-page-header [title]="pageTitle" [subtitle]="pageSubtitle">
-          <div page-actions class="d-flex flex-wrap gap-2">
-            @if (accountSession.isIndividual()) {
-              <er-button
-                label="Start new Individual Return"
-                icon="bi-plus-lg"
-                variant="primary"
-                size="xl"
-                (clicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
-              />
-            } @else {
+          @if (!accountSession.isIndividual()) {
+            <div page-actions class="d-flex flex-wrap gap-2">
               <er-button
                 label="Open Audited Accounts"
                 icon="bi-arrow-right"
@@ -100,8 +92,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 size="xl"
                 (clicked)="goAuditedAccounts()"
               />
-            }
-          </div>
+            </div>
+          }
         </er-page-header>
 
         @if (!accountSession.isIndividual() && businessState.selectedBusiness(); as biz) {
@@ -131,6 +123,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
         }
 
         @if (mode === 'tax-record') {
+          @if (!accountSession.isIndividual()) {
           <div class="mb-3" data-er-tax-record-drafts>
             <er-record-register
               title="Saved Working Drafts"
@@ -139,15 +132,13 @@ type RegularPageView = 'start' | 'review' | 'summary';
               aria-labelledby="er-saved-drafts-heading"
             >
               <div register-actions class="d-flex flex-wrap align-items-center gap-2">
-                @if (!accountSession.isIndividual()) {
-                  <er-button
-                    label="Start new Audited Accounts"
-                    icon="bi-plus-lg"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="requestStartNewCorporate()"
-                  />
-                }
+                <er-button
+                  label="Start new Audited Accounts"
+                  icon="bi-plus-lg"
+                  variant="secondary"
+                  size="md"
+                  (clicked)="requestStartNewCorporate()"
+                />
                 @if (recentWork.visibleDrafts().length > 0) {
                   <er-button
                     label="Clear recent list"
@@ -242,10 +233,11 @@ type RegularPageView = 'start' | 'review' | 'summary';
               </div>
             </er-record-register>
           </div>
+          }
 
           @if (accountSession.isIndividual()) {
-            <section class="er-surface-strip mb-3" data-er-tax-record-individual-status>
-              @if (submittedIndividualOriginal(); as orig) {
+            @if (submittedIndividualOriginal(); as orig) {
+              <section class="er-surface-strip mb-3" data-er-tax-record-individual-status>
                 <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
                   <div class="min-w-0">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -288,38 +280,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     />
                   }
                 </div>
-              } @else {
-                <div class="er-tr-inline-status">
-                  <div class="d-flex align-items-center gap-3 min-w-0">
-                    <span class="er-tr-inline-icon" aria-hidden="true">
-                      <i class="bi bi-folder2"></i>
-                    </span>
-                    <div class="min-w-0">
-                      <div class="fw-semibold text-dark er-tr-inline-title">No submitted return for AY {{ shell.selectedAssessmentYear() }}</div>
-                      <div class="small text-secondary">Submit your return to apply for revision.</div>
-                    </div>
-                  </div>
-                </div>
-              }
-            </section>
-
-            <section class="er-surface-strip mb-3" data-er-tax-record-ledger-link>
-              <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
-                <div class="min-w-0">
-                  <div class="fw-semibold text-dark">Payment &amp; Transaction History</div>
-                  <div class="small text-secondary">
-                    Review TDS, AIT, return payments, refunds, adjustments, and live draft transactions in the integrated eLedger.
-                  </div>
-                </div>
-                <er-button
-                  label="Open eLedger"
-                  icon="bi-receipt"
-                  variant="secondary"
-                  size="md"
-                  (clicked)="goPaymentTransactionHistory()"
-                />
-              </div>
-            </section>
+              </section>
+            }
 
             <er-individual-historical-section />
           } @else {
@@ -1229,7 +1191,9 @@ export class ServiceContextViewComponent {
   get pageSubtitle(): string {
     switch (this.mode) {
       case 'tax-record':
-        return `Working drafts and submission status · AY ${this.shell.selectedAssessmentYear()}`;
+        return this.accountSession.isIndividual()
+          ? `Filed returns · AY ${this.shell.selectedAssessmentYear()}`
+          : `Working drafts and submission status · AY ${this.shell.selectedAssessmentYear()}`;
       default:
         return `Tax assessment and corporate return entry · AY ${this.shell.selectedAssessmentYear()}`;
     }

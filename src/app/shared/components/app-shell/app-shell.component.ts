@@ -237,8 +237,8 @@ export class AppShellComponent {
       return;
     }
     if (target === 'tax-record') {
-      this.shell.setActiveSidebar('tax-record-return');
-      void this.router.navigate(['/tax-record/return']);
+      this.shell.setActiveSidebar('tax-record');
+      void this.router.navigate(['/tax-record']);
       return;
     }
     this.shell.setActiveSidebar(target);

@@ -128,8 +128,8 @@ export class AppShellLayoutComponent {
       home: '/home',
       businesses: '/businesses',
       'regular-return': '/regular-return',
-      'tax-record': '/tax-record/return',
-      'tax-record-return': '/tax-record/return',
+      'tax-record': '/tax-record',
+      'tax-record-return': '/tax-record',
       'audited-accounts': '/audited-accounts',
       'income-computation': '/income-computation',
       'payment-transaction-history': '/payment-transaction-history',
@@ -227,10 +227,8 @@ export class AppShellLayoutComponent {
       this.shell.activeSidebarId.set('income-computation');
     } else if (url.startsWith('/payment-transaction-history')) {
       this.shell.activeSidebarId.set('payment-transaction-history');
-    } else if (url.startsWith('/tax-record/return')) {
-      this.shell.activeSidebarId.set('tax-record-return');
     } else if (url.startsWith('/tax-record')) {
-      this.shell.activeSidebarId.set('tax-record-return');
+      this.shell.activeSidebarId.set('tax-record');
     } else if (url.startsWith('/notifications')) {
       this.shell.activeSidebarId.set('notifications');
     } else if (url.startsWith('/profile')) {
