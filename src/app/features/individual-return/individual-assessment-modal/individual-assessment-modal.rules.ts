@@ -210,6 +210,30 @@ function readYesNoFromAssessment(
   return fallback;
 }
 
+/** Keep the original default context for the same taxpayer, but never reuse
+ * another taxpayer's saved income/claims when starting this assessment. */
+function resolveAssessmentContextKey(
+  contexts: Record<string, Record<string, unknown>>,
+  year: string,
+  tin: string,
+): string {
+  const base = `individual|${year}`;
+  const cleanTin = String(tin ?? '').replace(/\D/g, '');
+  const tinOf = (key: string) => String(
+    (contexts[key]?.['assessment'] as Record<string, unknown> | undefined)?.['tin'] ?? '',
+  ).replace(/\D/g, '');
+  if (cleanTin.length !== 12) return base;
+  const scoped = `${base}|account-${cleanTin}`;
+  if (contexts[scoped] && tinOf(scoped) === cleanTin) return scoped;
+  const savedTin = tinOf(base);
+  if (!savedTin || savedTin === cleanTin) return base;
+  // The account-specific key is deterministic and resumes the same assessment.
+  let key = scoped;
+  let suffix = 2;
+  while (contexts[key] && tinOf(key) !== cleanTin) key = `${scoped}-${suffix++}`;
+  return key;
+}
+
 export function hydrateIndividualAssessmentFromStorage(
   storage: Pick<Storage, 'getItem'>,
   assessmentYear: string,
@@ -219,7 +243,6 @@ export function hydrateIndividualAssessmentFromStorage(
   readonly hasExistingDraft: boolean;
 } {
   const defaults = createDefaultIndividualAssessmentForm(assessmentYear, options);
-  const contextKey = `individual|${assessmentYear}`;
   try {
     const raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
     if (!raw) {
@@ -232,6 +255,7 @@ export function hydrateIndividualAssessmentFromStorage(
     if (parsed?.version !== 2 || !parsed.contexts || typeof parsed.contexts !== 'object') {
       return { form: defaults, hasExistingDraft: false };
     }
+    const contextKey = resolveAssessmentContextKey(parsed.contexts, assessmentYear, options?.tin ?? '');
     const ctx = parsed.contexts[contextKey];
     if (!ctx || typeof ctx !== 'object') {
       return { form: defaults, hasExistingDraft: false };
@@ -484,7 +508,6 @@ export function commitIndividualAssessmentToStorage(
   options?: { saveAsDraftOnly?: boolean; now?: Date },
 ): CommitIndividualAssessmentResult {
   const now = options?.now ?? new Date();
-  const contextKey = `individual|${form.year}`;
   const dates = computeIndividualPeriodDates(form.year, form.period, form.from, form.to);
   const cleanTin = form.tin.replace(/\D/g, '').slice(0, 12);
   const normalizedHeads = form.taxable === 'Yes' ? form.heads.filter((k) => VALID_HEAD_SET.has(k)) : [];
@@ -515,6 +538,7 @@ export function commitIndividualAssessmentToStorage(
       parsed = { version: 2, contexts: { ...candidate.contexts } };
     }
 
+    const contextKey = resolveAssessmentContextKey(parsed.contexts, form.year, cleanTin);
     const existing =
       parsed.contexts[contextKey] && typeof parsed.contexts[contextKey] === 'object'
         ? { ...parsed.contexts[contextKey] }
@@ -652,6 +676,7 @@ export function buildIndividualRegularLandingUrl(
   year: string,
   tin: string | null,
   landingStep: IndividualRegularLandingStep,
+  contextKey?: string,
 ): string {
   const url = new URL(prototypeFile, baseUri);
   url.searchParams.set('context', 'individual');
@@ -661,6 +686,8 @@ export function buildIndividualRegularLandingUrl(
     url.searchParams.set('tin', cleanTin);
   }
   url.searchParams.set('step', landingStep);
+  const draftId = contextKey?.split('|')[2];
+  if (draftId && /^[a-zA-Z0-9_-]{1,64}$/.test(draftId)) url.searchParams.set('draft', draftId);
   url.hash = '/regular';
   return url.toString();
 }

@@ -6,6 +6,7 @@ import { isValidTwelveDigitTin, normalizeSessionTin } from '../../../core/state/
 import { AccountSessionService } from '../../../core/state/account-session.service';
 import { RecentDraftEntry } from '../../../core/state/recent-drafts.rules';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
+import { LanguageService } from '../../../core/state/language.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { SimulatedPaymentService } from '../../../core/state/simulated-payment.service';
 import { JOURNEY_LABELS } from '../../../core/state/journey-position.rules';
@@ -61,6 +62,7 @@ interface PendingDraftAction {
 })
 export class ServiceSelectionComponent {
   protected readonly accountSession = inject(AccountSessionService);
+  protected readonly i18n = inject(LanguageService);
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   protected readonly recentWork = inject(RecentWorkService);
@@ -78,7 +80,7 @@ export class ServiceSelectionComponent {
 
   protected readonly visibleServices = computed<readonly EntryServiceCard[]>(() => {
     if (this.accountSession.isIndividual()) {
-      const unlocked = this.revisionUnlocked();
+      const unlocked = !!this.submittedIndividualOriginal();
       return ENTRY_QUICK_SERVICES
         .filter((s) => s.id !== 'income-computation')
         .map((s) =>
@@ -86,13 +88,14 @@ export class ServiceSelectionComponent {
             ? unlocked
               ? {
                   ...s,
-                  title: 'Apply for Revised Return',
+                  title: 'Submit Revised Return',
                   icon: 'bi-file-earmark-diff',
-                  description: 'Submitted return · Apply for revision.',
+                  description: 'Submitted return',
                 }
               : {
                   ...s,
-                  description: 'Regular income tax return and transaction history.',
+                  title: 'Start Regular Return',
+                  description: 'Individual income tax return',
                 }
             : s,
         );
@@ -122,7 +125,7 @@ export class ServiceSelectionComponent {
     return evaluateIndividualRevisionEligibility(orig, this.simulatedPayment.listAllRecords());
   });
 
-  protected readonly revisionUnlocked = computed(() => Boolean(this.revisionEligibility()?.eligible));
+  protected readonly hasSubmittedOriginal = computed(() => !!this.submittedIndividualOriginal());
 
   protected readonly lastTabLabel = computed(() => {
     const activeId = this.businessState.selectedBusiness()?.id ?? null;
@@ -357,7 +360,7 @@ export class ServiceSelectionComponent {
       this.openRegularReturn();
       return;
     }
-    if (this.revisionUnlocked()) {
+    if (this.hasSubmittedOriginal()) {
       this.openIndividualRevisedReturn();
       return;
     }
@@ -373,6 +376,10 @@ export class ServiceSelectionComponent {
   }
 
   openIndividualRegularReturn(): void {
+    if (this.hasSubmittedOriginal()) {
+      this.openIndividualRevisedReturn();
+      return;
+    }
     this.individualAssessmentModalOpen.set(true);
   }
 
@@ -398,6 +405,7 @@ export class ServiceSelectionComponent {
         this.shell.selectedAssessmentYear(),
         effectiveTin,
         evt.landingStep,
+        evt.contextKey,
       ),
     );
   }
@@ -424,6 +432,10 @@ export class ServiceSelectionComponent {
   }
 
   startNewIndividualReturn(): void {
+    if (this.hasSubmittedOriginal()) {
+      this.openIndividualRevisedReturn();
+      return;
+    }
     this.recentWork.startNewIndividualReturn(this.shell.selectedAssessmentYear());
   }
 

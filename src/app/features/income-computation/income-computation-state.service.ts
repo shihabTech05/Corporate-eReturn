@@ -93,6 +93,7 @@ export class IncomeComputationStateService {
       activeTin: tin,
       assessmentYear: ay,
       submittedOriginal,
+      submittedRecords: this.simulatedPayment.listAllRecords(),
     });
   });
 

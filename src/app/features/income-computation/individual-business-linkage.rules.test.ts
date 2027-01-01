@@ -120,7 +120,7 @@ describe('individual-business-linkage.rules', () => {
       assessmentYear: '2026-2027',
     });
 
-    assert.equal(summary.origin, 'none');
+    assert.equal(summary.origin, 'draft');
     assert.equal(summary.entries.length, 0);
     assert.equal(summary.totalTurnover, 0);
   });
@@ -148,7 +148,7 @@ describe('individual-business-linkage.rules', () => {
       immutableOriginalSnapshot: {
         assessment: { tin: '482910374652', taxable: 'Yes', heads: ['business'] },
         entries: {
-          business: [{ businessCategory: 'Regular Business Income', businessName: 'Submitted Practice', turnover: 750000, netIncome: 320000 }],
+          business: [{ businessCategory: 'Regular Business Income', businessName: 'Submitted Practice', turnover: 750000, costOfGoodsSold: 430000 }],
         },
       },
       attempts: [],

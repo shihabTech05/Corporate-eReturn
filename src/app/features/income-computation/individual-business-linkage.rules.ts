@@ -1,6 +1,7 @@
 import {
   INDIVIDUAL_REGULAR_STORAGE_KEY,
   StorageLike,
+  parseIndividualRegularContextKey,
 } from '../../core/state/recent-drafts.rules';
 import { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
 
@@ -49,8 +50,9 @@ function isU56BusinessEntry(entry: Record<string, unknown>): boolean {
   );
 }
 
-function hasDetailedExpenseInputs(entry: Record<string, unknown>): boolean {
+function hasDetailedBusinessInputs(entry: Record<string, unknown>): boolean {
   return [
+    'turnover',
     'costOfGoodsSold',
     'administrativeExpenses',
     'sellingExpenses',
@@ -122,11 +124,9 @@ export function extractBusinessSourcesFromIndividualState(
     const turnover = toFiniteNumber(
       hasInput(rec['turnover']) ? rec['turnover'] : rec['grossAmount'],
     );
-    const hasExplicitNet = hasInput(rec['netIncome']) || hasInput(rec['businessIncome']);
-    const baseNet =
-      hasDetailedExpenseInputs(rec) || (!hasExplicitNet && hasInput(rec['turnover']))
-        ? computeRev10BusinessNetProfit(rec)
-        : toFiniteNumber(hasInput(rec['netIncome']) ? rec['netIncome'] : rec['businessIncome']);
+    const baseNet = hasDetailedBusinessInputs(rec)
+      ? computeRev10BusinessNetProfit(rec)
+      : toFiniteNumber(rec['netIncome'] || rec['businessIncome']);
     const taxableBusinessIncome =
       category === 'Income Subject to Reduced Tax Rate'
         ? baseNet - toFiniteNumber(rec['exemptIncome'])
@@ -164,85 +164,60 @@ export function resolveIndividualBusinessLinkage(options: {
   readonly activeTin: string;
   readonly assessmentYear: string;
   readonly submittedOriginal?: SimulatedSettlementRecord | null;
+  readonly submittedRecords?: readonly SimulatedSettlementRecord[];
 }): IndividualBusinessLinkageSummary {
   const { storage, activeTin, assessmentYear, submittedOriginal } = options;
   const cleanTin = normalizeTinDigits(activeTin);
+  const belongsToAccount = (rec: SimulatedSettlementRecord) =>
+    cleanTin.length === 12 && rec.submissionStatus === 'submitted' &&
+    rec.assessmentYear === assessmentYear &&
+    normalizeTinDigits(rec.entityId) === cleanTin && Boolean(rec.immutableOriginalSnapshot);
 
-  if (storage && cleanTin) {
-    try {
-      const raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, unknown>;
-        if (parsed && parsed['version'] === 2 && parsed['contexts'] && typeof parsed['contexts'] === 'object') {
-          const contexts = parsed['contexts'] as Record<string, Record<string, unknown>>;
-          const prefix = `individual|${assessmentYear}|`;
-          const matching: Array<{ key: string; draftId: string; state: Record<string, unknown>; updatedAt: string }> = [];
-
-          for (const [key, state] of Object.entries(contexts)) {
-            if (!key.startsWith(prefix) || !state || typeof state !== 'object') continue;
-            const assessment =
-              state['assessment'] && typeof state['assessment'] === 'object'
-                ? (state['assessment'] as Record<string, unknown>)
-                : {};
-            const stateTin = normalizeTinDigits(assessment['tin']);
-            if (!stateTin || stateTin !== cleanTin) continue;
-            const draftId = key.slice(prefix.length) || 'default';
-            matching.push({
-              key,
-              draftId,
-              state,
-              updatedAt: String(state['updatedAt'] ?? ''),
-            });
-          }
-
-          matching.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-          for (const candidate of matching) {
-            const summary = extractBusinessSourcesFromIndividualState(
-              candidate.state,
-              'draft',
-              `Regular e-Return draft (${candidate.draftId})`,
-              assessmentYear,
-              candidate.draftId,
-            );
-            if (summary.entries.length > 0) {
-              return summary;
-            }
-          }
-        }
-      }
-    } catch {
-      // Read-only lookup: corrupt storage must never break computation sheet rendering
-    }
+  // A filed return is authoritative; subsequent working-draft edits cannot overwrite
+  // its figures. A filed amendment supersedes its own original, not another TIN/year.
+  if (submittedOriginal && belongsToAccount(submittedOriginal)) {
+    const revision = (options.submittedRecords ?? [])
+      .filter(rec => rec.context === 'individual-revised' && belongsToAccount(rec) &&
+        rec.immutableOriginalSnapshot?.['_ledgerOriginalKey'] === submittedOriginal.key)
+      .sort((a, b) => (b.submittedAtIso ?? b.updatedAtIso).localeCompare(a.submittedAtIso ?? a.updatedAtIso))[0];
+    const effective = revision ?? submittedOriginal;
+    return extractBusinessSourcesFromIndividualState(
+      effective.immutableOriginalSnapshot, 'submitted',
+      `${revision ? 'Revised return' : 'Submitted return'} (${effective.submissionRef || effective.returnId})`,
+      assessmentYear, null,
+    );
   }
 
-  if (
-    submittedOriginal &&
-    submittedOriginal.submissionStatus === 'submitted' &&
-    submittedOriginal.assessmentYear === assessmentYear &&
-    normalizeTinDigits(submittedOriginal.entityId) === cleanTin &&
-    submittedOriginal.immutableOriginalSnapshot
-  ) {
-    const summary = extractBusinessSourcesFromIndividualState(
-      submittedOriginal.immutableOriginalSnapshot,
-      'submitted',
-      `Submitted return (${submittedOriginal.submissionRef || submittedOriginal.returnId})`,
-      assessmentYear,
-      null,
-    );
-    if (summary.entries.length > 0) {
-      return summary;
+  if (storage && cleanTin.length === 12) {
+    try {
+      const raw = storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed?.version === 2 && parsed.contexts && typeof parsed.contexts === 'object' && !Array.isArray(parsed.contexts)) {
+        const candidates: Array<{ key: string; draftId: string | null; state: Record<string, unknown>; updatedAt: string }> = [];
+        for (const [key, value] of Object.entries(parsed.contexts)) {
+          const context = parseIndividualRegularContextKey(key);
+          if (!context || context.assessmentYear !== assessmentYear || !value || typeof value !== 'object') continue;
+          const state = value as Record<string, unknown>;
+          const assessment = state['assessment'] as Record<string, unknown> | undefined;
+          if (normalizeTinDigits(assessment?.['tin']) !== cleanTin ||
+            (assessment?.['year'] && assessment['year'] !== assessmentYear)) continue;
+          candidates.push({ key, draftId: context.draftId, state, updatedAt: String(state['updatedAt'] ?? '') });
+        }
+        candidates.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.key.localeCompare(b.key));
+        const current = candidates[0];
+        // Do NOT search for an older populated draft if business was removed in the latest.
+        if (current) return extractBusinessSourcesFromIndividualState(
+          current.state, 'draft', current.draftId ? `Regular e-Return draft (${current.draftId})` : 'Regular e-Return draft',
+          assessmentYear, current.draftId,
+        );
+      }
+    } catch {
+      // Read-only lookup: corrupt storage must not break sheet rendering.
     }
   }
 
   return {
-    origin: 'none',
-    originLabel: '',
-    draftId: null,
-    assessmentYear,
-    businessHeadActive: false,
-    entries: [],
-    totalTurnover: 0,
-    totalNetProfit: 0,
-    totalTaxableBusinessIncome: 0,
+    origin: 'none', originLabel: '', draftId: null, assessmentYear,
+    businessHeadActive: false, entries: [], totalTurnover: 0, totalNetProfit: 0, totalTaxableBusinessIncome: 0,
   };
 }

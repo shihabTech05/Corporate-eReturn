@@ -187,3 +187,24 @@ test('buildIndividualRegularLandingUrl encodes context, year, tin, and landing s
   assert.equal(parsed.searchParams.get('step'), 'income');
   assert.equal(parsed.hash, '#/regular');
 });
+
+test('Assessment start preserves a different TIN and hands the exact new context to the full return', () => {
+  const old = { assessment: { tin: '111122223333' }, entries: { employment: [{ basicSalary: 1000000 }] }, payment: { advanceTax: 123 } };
+  const storage = makeMemoryStorage({
+    [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({ version: 2, contexts: { 'individual|2026-2027': old } }),
+  });
+  const form = createDefaultIndividualAssessmentForm('2026-2027', { taxpayerName: 'Other taxpayer', tin: '999988887777' });
+  form.taxable = 'Yes';
+  form.heads = ['employment'];
+  const result = commitIndividualAssessmentToStorage(storage, form);
+  assert.equal(result.ok, true);
+  assert.equal(result.contextKey, 'individual|2026-2027|account-999988887777');
+  const stored = JSON.parse(storage.getItem(INDIVIDUAL_REGULAR_STORAGE_KEY)!);
+  assert.deepEqual(stored.contexts['individual|2026-2027'], old);
+  assert.deepEqual(stored.contexts[result.contextKey!].entries.employment, []);
+  assert.equal(stored.contexts[result.contextKey!].payment, undefined);
+  const url = new URL(buildIndividualRegularLandingUrl('http://localhost/', 'return.html', form.year, form.tin, result.landingStep!, result.contextKey));
+  assert.equal(url.searchParams.get('draft'), 'account-999988887777');
+  assert.equal(url.searchParams.get('tin'), form.tin);
+  assert.equal(hydrateIndividualAssessmentFromStorage(storage, form.year, { tin: form.tin }).hasExistingDraft, true);
+});

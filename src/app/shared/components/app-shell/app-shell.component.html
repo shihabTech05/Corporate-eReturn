@@ -55,7 +55,16 @@
         </button>
 
         <!-- 2. Full-Width 52px Blue Primary Return Button -->
-        @if (accountType !== 'individual') {
+        @if (accountType === 'individual') {
+          <button #desktopMenuTrigger type="button" class="er-my-return-btn w-100"
+            data-er-individual-primary-return
+            (click)="selectReturnChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return', 'desktop')">
+            <span class="d-inline-flex align-items-center gap-2">
+              <i class="bi" [class.bi-plus-circle]="!hasSubmittedOriginal" [class.bi-file-earmark-diff]="hasSubmittedOriginal" aria-hidden="true"></i>
+              <span>{{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
+            </span>
+          </button>
+        } @else {
         <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
           <button
             #desktopMenuTrigger
@@ -244,7 +253,14 @@
           </button>
         </div>
 
-        @if (accountType !== 'individual') {
+        @if (accountType === 'individual') {
+          <div class="p-3 border-bottom">
+            <button type="button" class="btn btn-primary er-mobile-drawer-cta w-100 rounded-3 px-3 py-2"
+              (click)="selectReturnChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return', 'drawer')">
+              {{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}
+            </button>
+          </div>
+        } @else {
         <div class="p-3 border-bottom">
           <div class="small fw-semibold text-secondary mb-2">{{ i18n.t('shell.myTaxReturn') }}</div>
           <div class="d-grid gap-2">
@@ -367,8 +383,8 @@
         <button
           type="button"
           class="er-dock-item"
-          [class.is-active]="shell.activeSidebarId() === 'tax-record' || shell.activeSidebarId() === 'tax-record-return'"
-          [attr.aria-current]="shell.activeSidebarId() === 'tax-record' || shell.activeSidebarId() === 'tax-record-return' ? 'page' : null"
+          [class.is-active]="shell.activeSidebarId() === 'tax-record'"
+          [attr.aria-current]="shell.activeSidebarId() === 'tax-record' ? 'page' : null"
           (click)="onDockNav('tax-record')"
         >
           <i class="bi bi-folder2-open" aria-hidden="true"></i>
@@ -407,13 +423,13 @@
             #mobileDockTrigger
             type="button"
             class="er-dock-return-btn"
-            [attr.aria-label]="revisionUnlocked ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn')"
-            (click)="selectReturnChoice(revisionUnlocked ? 'revised-return' : 'regular-return', 'dock')"
+            [attr.aria-label]="hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn')"
+            (click)="selectReturnChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return', 'dock')"
           >
             <i
               class="bi"
-              [class.bi-plus-lg]="!revisionUnlocked"
-              [class.bi-file-earmark-diff]="revisionUnlocked"
+              [class.bi-plus-lg]="!hasSubmittedOriginal"
+              [class.bi-file-earmark-diff]="hasSubmittedOriginal"
               aria-hidden="true"
             ></i>
             <span>{{ i18n.t('shell.returnShort') }}</span>

@@ -45,13 +45,13 @@ export class AppShellComponent {
   @Input({ required: true }) navItems: readonly SidebarNavItem[] = [];
   @Input() assessmentYears: readonly string[] = ['2026-2027', '2025-2026', '2024-2025'];
   @Input() accountType: PortalAccountType = 'unknown';
-  @Input() revisionUnlocked = false;
+  @Input() hasSubmittedOriginal = false;
 
   @Output() navItemSelected = new EventEmitter<SidebarNavItem>();
   @Output() returnChoiceSelected = new EventEmitter<ReturnMenuChoice>();
   @Output() assessmentYearChanged = new EventEmitter<string>();
 
-  protected expandedGroupIds = new Set<string>(['tax-record']);
+  protected expandedGroupIds = new Set<string>();
   protected readonly desktopMenuOpen = signal<boolean>(false);
   protected readonly mobileMenuOpen = signal<boolean>(false);
   protected readonly logoutDialogOpen = signal<boolean>(false);
@@ -196,9 +196,6 @@ export class AppShellComponent {
   }
 
   isGroupExpanded(id: string): boolean {
-    if (id === 'tax-record' && this.shell.activeSidebarId() === 'tax-record-return') {
-      return true;
-    }
     return this.expandedGroupIds.has(id);
   }
 
@@ -243,7 +240,7 @@ export class AppShellComponent {
     }
     if (target === 'tax-record') {
       const isInd = this.accountType === 'individual';
-      this.shell.setActiveSidebar(isInd ? 'tax-record-return' : 'tax-record');
+      this.shell.setActiveSidebar('tax-record');
       void this.router.navigate([isInd ? '/tax-record/return' : '/tax-record']);
       return;
     }

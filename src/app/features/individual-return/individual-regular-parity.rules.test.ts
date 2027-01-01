@@ -2286,3 +2286,70 @@ test('Actual saved salary and unconfirmed dividend / inactive income reconcile i
     assert.equal(buildUnifiedIndividualLedgerRows({storage,activeTin:'999988887777',historicalSnapshots:[],submittedRecords:[]}).rows.length,0);
   }
 });
+
+import { resolveIndividualBusinessLinkage } from '../income-computation/individual-business-linkage.rules';
+import { calculateIncomeComputationTotals } from '../income-computation/income-computation.rules';
+import { createComputationWorkspaceData } from '../income-computation/income-computation.mock-data';
+import { findSubmittedIndividualOriginal } from '../../core/state/simulated-payment.rules';
+import type { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
+
+test('Actual modal default context -> individual return -> Income Computation Sheet uses identical business basis, then excludes inactive business', () => {
+  const rt = loadRev10IndividualRuntime({year:'2026-2027'});
+  rt.run(`Object.assign(regularState.assessment,{tin:'111122223333',taxable:'Yes',heads:['business']});
+    regularState.entries.business=[
+      {businessCategory:'Regular Business Income',businessName:'Synthetic',turnover:750000,costOfGoodsSold:430000,netIncome:987654},
+      {businessCategory:'Regular Business Income',businessName:'Loss',turnover:100000,administrativeExpenses:150000},
+      {businessCategory:'Special Business Income',specialBusinessType:'Source-Tax Failure u/s 56',turnover:900000,tdsApplicableAmount:100000},
+      {businessCategory:'Income Subject to Reduced Tax Rate',turnover:500000,costOfGoodsSold:100000,exemptIncome:80000}
+    ]; if(!saveRegular()) throw Error('save');`);
+  const storage={get length(){return rt.mem.size},key:(i:number)=>Array.from(rt.mem.keys())[i]??null,getItem:(k:string)=>rt.mem.get(k)??null,setItem:()=>{throw Error('ICS write')},removeItem:()=>{throw Error('ICS write')}};
+  const options={storage,activeTin:'111122223333',assessmentYear:'2026-2027'};
+  let result=resolveIndividualBusinessLinkage(options);
+  assert.equal(result.origin,'draft');
+  assert.equal(result.draftId,null);
+  assert.equal(result.totalTurnover,1350000);
+  assert.equal(result.totalNetProfit,670000);
+  assert.equal(result.totalTaxableBusinessIncome,590000);
+  assert.equal(result.totalTaxableBusinessIncome,rt.run<number>("regularState.entries.business.reduce((sum,e)=>sum+rEntryGross('business',e),0)"));
+  const blank=createComputationWorkspaceData('ind-111122223333','Synthetic','111122223333');
+  const groups=blank.groups.map(g=>({...g,rows:g.rows.map((r,i)=>({...r,amount:g.id==='separate-income'&&i===0?80000:0}))}));
+  const calc=calculateIncomeComputationTotals({netProfitBeforeTax:result.totalNetProfit,groups,allowableEntertainment:0});
+  assert.equal(calc.incomeFromBusiness,result.totalTaxableBusinessIncome);
+  // Latest inactive context must not resurrect old declared business.
+  const stored=JSON.parse(rt.mem.get(INDIVIDUAL_REGULAR_STORAGE_KEY)!);
+  stored.contexts['individual|2026-2027|older']={...stored.contexts['individual|2026-2027'],updatedAt:'2000-01-01T00:00:00.000Z'};
+  rt.mem.set(INDIVIDUAL_REGULAR_STORAGE_KEY,JSON.stringify(stored));
+  rt.run(`regularState.assessment.heads=['employment']; if(!saveRegular()) throw Error('save');`);
+  result=resolveIndividualBusinessLinkage(options);
+  assert.equal(result.entries.length,0);
+  assert.equal(result.totalNetProfit,0);
+});
+
+test('Actual regular return zero-due submission -> immutable business figures and source tax in ICS/history, independent of later draft edits', () => {
+  const rt=loadRev10IndividualRuntime({year:'2026-2027'});
+  rt.run(`Object.assign(regularState.assessment,{
+    scheme:'Self',period:'July-June',resident:'Resident',location:'Dhaka North City Corporation',taxpayerName:'Synthetic individual',tin:'111122223333',taxable:'Yes',exempt:'No',donation6:'No',heads:['employment','business']});
+    regularState.entries.employment=[{type:'Private/Other than Government Pay Scale',employerName:'Synthetic employer',basicSalary:100000,ledgerClaims:[{saved:{documentType:'TDS Certificate',authority:'Synthetic employer',reference:'TDS-75',documentAmount:75,amount:75}}]}];
+    regularState.entries.business=[{businessCategory:'Regular Business Income',businessName:'Synthetic practice',turnover:200000,costOfGoodsSold:100000}];
+    regularState.payment.grossTaxBeforeRebate=0;
+    regularState.assets={cash:[{cashInHand:1000}]}; regularState.previousNetWealth=1000;
+    if(!saveRegular())throw Error('save failed');
+    rSimRecordAttempt('no-payment-due');
+    rSimCompleteSubmit();`);
+  const storage={get length(){return rt.mem.size},key:(i:number)=>Array.from(rt.mem.keys())[i]??null,getItem:(k:string)=>rt.mem.get(k)??null,setItem:()=>{throw Error('read-only')},removeItem:()=>{throw Error('read-only')}};
+  const submitted=findSubmittedIndividualOriginal(storage,'2026-2027','111122223333');
+  assert.ok(submitted,'zero-due original must be submitted without recording payment: '+JSON.stringify(rt.run('({validation:rValidateAllStages(),due:rSimDueState(),record:rSimGetRecord()})')));
+  assert.equal(submitted.amountDue,0);
+  assert.equal(submitted.settledAmount,0);
+  const options={storage,activeTin:'111122223333',assessmentYear:'2026-2027',submittedOriginal:submitted};
+  assert.equal(resolveIndividualBusinessLinkage(options).totalNetProfit,100000);
+  rt.run(`regularState.entries.business[0].turnover=999999; if(!saveRegular())throw Error('save failed');`);
+  assert.equal(resolveIndividualBusinessLinkage(options).totalNetProfit,100000);
+  const ledger=buildUnifiedIndividualLedgerRows({storage,activeTin:'111122223333',historicalSnapshots:[],submittedRecords:[submitted]});
+  assert.equal(summarizeUnifiedLedger(ledger.rows).sourceTaxCredits,75);
+  const snapshot=JSON.parse(JSON.stringify(submitted.immutableOriginalSnapshot));
+  snapshot.entries.business[0].turnover=250000;
+  const revised:SimulatedSettlementRecord={...submitted,context:'individual-revised',key:'revision-test',returnId:'revision-test',immutableOriginalSnapshot:{...snapshot,_ledgerOriginalKey:submitted.key}};
+  assert.equal(resolveIndividualBusinessLinkage({...options,submittedRecords:[submitted,revised]}).totalNetProfit,150000);
+  assert.equal(resolveIndividualBusinessLinkage({...options,submittedRecords:[{...revised,entityId:'999988887777'}]}).totalNetProfit,100000);
+});

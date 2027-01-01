@@ -2458,18 +2458,24 @@ try {
   // Individual mode hides corporate Audited Accounts hero & Manage Business, exposes Tax Record on button 2, and unlocks Apply for Revised Return
   assert.equal(await revPage.locator('[data-er-corporate-hero]').count(), 0, 'individual dashboard hides corporate Audited Accounts hero');
   assert.match(await revPage.locator('[data-er-desktop-primary-2]').innerText(), /Tax Record/, 'individual dashboard button 2 is Tax Record');
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'button 1 flips to Apply for Revised Return once submitted locally with snapshot for matching Individual TIN');
+  assert.deepEqual(await revPage.locator('.er-nav-card [data-er-nav-item]').evaluateAll(items => items.map(i => i.getAttribute('data-er-nav-item'))),
+    ['home','tax-record','income-computation','payment-transaction-history']);
+  assert.equal(await revPage.locator('.er-nav-card [data-er-nav-item="tax-record"]').getAttribute('aria-expanded'), null);
+  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/);
+
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'button 1 flips to Apply for Revised Return once submitted locally with snapshot for matching Individual TIN');
   await revPage.reload();
   await revPage.locator('.er-dashboard').waitFor();
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'unlocked Apply for Revised Return persists across reload');
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'unlocked Apply for Revised Return persists across reload');
 
   // Switching AY locks button 1 again for the other assessment year
   await revPage.locator('#er-dash-ay').selectOption('2025-2026');
   await revPage.waitForTimeout(80);
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, 'different AY keeps revision locked');
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Start Regular Return/, 'different AY keeps revision locked');
+  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Start Regular Return/);
   await revPage.locator('#er-dash-ay').selectOption('2026-2027');
   await revPage.waitForTimeout(80);
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'returning to submitted AY restores Apply for Revised Return');
+  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'returning to submitted AY restores Apply for Revised Return');
   corpShellBefore = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
 
   await revPage.locator('[data-er-desktop-primary-1]').click();
@@ -3818,7 +3824,8 @@ try {
   await simPage.locator('#er-context-individual-tin').fill('999988887777');
   await simPage.locator('[data-er-choose-individual]').click();
   await simPage.waitForTimeout(80);
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Regular eReturn/, 'different Individual TIN in same AY keeps revision locked');
+  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Start Regular Return/, 'different Individual TIN in same AY keeps revision locked');
+  assert.match(await simPage.locator('[data-er-individual-primary-return]').innerText(), /Start Regular Return/, 'different Individual TIN sidebar primary CTA stays Start Regular Return');
   await simPage.goto(base + 'revised-return');
   await simPage.waitForURL(/\/home/);
 
@@ -3830,10 +3837,10 @@ try {
   await simPage.waitForURL(/\/home$/);
   await simPage.locator('.er-dashboard').waitFor();
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'full UI simulated submit unlocks Revised Return on Dashboard for exact matching TIN');
+  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'full UI simulated submit unlocks Revised Return on Dashboard for exact matching TIN');
   await simPage.reload();
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Apply for Revised Return/, 'unlocked state survives reload');
+  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'unlocked state survives reload');
 
   // Gap B: Cross-taxpayer ?origKey= and tampered ?tin= deep links MUST redirect to /home even when active Individual is unlocked
   await simPage.evaluate(() => {
@@ -3950,6 +3957,15 @@ try {
   assert.equal(origStillIntact?.submissionRef, savedRec?.submissionRef, 'Original submissionRef remains unchanged');
   assert.equal(revStored?.amountDue, 1500, 'Revised settlement record persisted exact 1,500 additional payable');
   assert.equal(revStored?.submissionStatus, 'submitted', 'Revised settlement record marked submitted locally');
+  // Once the original is submitted, the primary action never falls back to a new original,
+  // even when the single-revision limit prevents another amendment.
+  await simPage.goto(base + 'home');
+  await simPage.locator('[data-er-individual-primary-return]').waitFor();
+  assert.match(await simPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/);
+  await simPage.locator('[data-er-individual-primary-return]').click();
+  assert.match(simPage.url(), /\/home$/);
+  assert.equal(await simPage.locator('[data-er-start-new-individual]').count(), 0);
+
 
   // Route-level account separation: active Individual session cannot enter Corporate-only routes,
   // can access Individual-scoped Income Computation Sheet without corporate data, and sees Individual-only Tax Record

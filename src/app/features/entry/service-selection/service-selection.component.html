@@ -238,7 +238,7 @@
           data-er-primary-journey-1
           (click)="openPrimaryJourney()"
         >
-          {{ accountSession.isIndividual() && revisionUnlocked() ? 'Apply for Revised Return' : 'Regular eReturn' }}
+          {{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}
         </button>
         <button
           type="button"
@@ -380,19 +380,19 @@
         <span class="d-flex align-items-center gap-3 min-w-0">
           <i
             class="bi fs-5 flex-shrink-0"
-            [class.bi-file-earmark-diff]="accountSession.isIndividual() && revisionUnlocked()"
-            [class.bi-file-earmark-text]="!(accountSession.isIndividual() && revisionUnlocked())"
+            [class.bi-file-earmark-diff]="accountSession.isIndividual() && hasSubmittedOriginal()"
+            [class.bi-file-earmark-text]="!(accountSession.isIndividual() && hasSubmittedOriginal())"
             aria-hidden="true"
           ></i>
           <span class="min-w-0">
             <span class="d-block fw-semibold text-truncate">
-              {{ accountSession.isIndividual() && revisionUnlocked() ? 'Apply for Revised Return' : 'Regular eReturn' }}
+              {{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}
             </span>
             <span class="d-block small text-secondary text-truncate">
               @if (accountSession.isCompany()) {
                 Corporate Regular eReturn setup & schedules
-              } @else if (accountSession.isIndividual() && revisionUnlocked()) {
-                Submitted return · Apply for revision
+              } @else if (accountSession.isIndividual() && hasSubmittedOriginal()) {
+                Submitted return
               } @else {
                 Individual income tax return
               }
@@ -459,7 +459,7 @@
         </p>
       </div>
       <div class="er-recent-head-actions">
-        @if (!accountSession.isCompany()) {
+        @if (!accountSession.isCompany() && !hasSubmittedOriginal()) {
           <er-button
             label="Start new Individual"
             icon="bi-plus-lg"

@@ -29,7 +29,7 @@ import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.compo
     <er-app-shell
       [navItems]="navItems()"
       [accountType]="accountSession.accountType()"
-      [revisionUnlocked]="revisionUnlocked()"
+      [hasSubmittedOriginal]="!!submittedIndividualOriginal()"
       (navItemSelected)="onNavSelected($event)"
       (returnChoiceSelected)="onReturnChoiceSelected($event)"
       (assessmentYearChanged)="onYearChanged($event)"
@@ -60,7 +60,7 @@ export class AppShellLayoutComponent {
 
   protected readonly navItems = computed<readonly SidebarNavItem[]>(() => {
     if (this.accountSession.isIndividual()) {
-      return buildIndividualPortalNavItems(this.revisionUnlocked());
+      return buildIndividualPortalNavItems();
     }
     return PORTAL_NAV_ITEMS;
   });
@@ -87,9 +87,6 @@ export class AppShellLayoutComponent {
     return evaluateIndividualRevisionEligibility(orig, this.simulatedPayment.listAllRecords());
   });
 
-  protected readonly revisionUnlocked = computed<boolean>(() =>
-    Boolean(this.revisionEligibility()?.eligible),
-  );
 
   constructor() {
     this.syncSidebarWithUrl(this.router.url);
@@ -164,6 +161,10 @@ export class AppShellLayoutComponent {
     }
     if (choice === 'regular-return') {
       if (this.accountSession.isIndividual()) {
+        if (this.submittedIndividualOriginal()) {
+          this.onReturnChoiceSelected('revised-return');
+          return;
+        }
         this.individualAssessmentModalOpen.set(true);
         return;
       }
@@ -210,6 +211,7 @@ export class AppShellLayoutComponent {
         this.shell.selectedAssessmentYear(),
         effectiveTin,
         evt.landingStep,
+        evt.contextKey,
       ),
     );
   }
@@ -233,7 +235,7 @@ export class AppShellLayoutComponent {
     } else if (url.startsWith('/payment-transaction-history')) {
       this.shell.activeSidebarId.set('payment-transaction-history');
     } else if (url.startsWith('/tax-record')) {
-      this.shell.activeSidebarId.set(this.accountSession.isIndividual() ? 'tax-record-return' : 'tax-record');
+      this.shell.activeSidebarId.set('tax-record');
     } else if (url.startsWith('/notifications')) {
       this.shell.activeSidebarId.set('notifications');
     } else if (url.startsWith('/profile')) {
