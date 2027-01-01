@@ -242,8 +242,9 @@ export class AppShellComponent {
       return;
     }
     if (target === 'tax-record') {
-      this.shell.setActiveSidebar('tax-record');
-      void this.router.navigate(['/tax-record']);
+      const isInd = this.accountType === 'individual';
+      this.shell.setActiveSidebar(isInd ? 'tax-record-return' : 'tax-record');
+      void this.router.navigate([isInd ? '/tax-record/return' : '/tax-record']);
       return;
     }
     this.shell.setActiveSidebar(target);

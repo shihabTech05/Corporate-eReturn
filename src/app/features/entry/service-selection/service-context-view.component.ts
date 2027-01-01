@@ -216,9 +216,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   }
                 } @else if (recentWork.hiddenDraftCount() > 0) {
                   <div class="er-tr-compact-empty">
-                    <span>Recent shortcuts are hidden ({{ recentWork.hiddenDraftCount() }} saved drafts retained).</span>
                     <er-button
-                      label="Show saved drafts"
+                      [label]="'Show saved drafts (' + recentWork.hiddenDraftCount() + ')'"
                       icon="bi-arrow-counterclockwise"
                       variant="secondary"
                       size="md"

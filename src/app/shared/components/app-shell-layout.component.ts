@@ -43,7 +43,7 @@ import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.compo
         [open]="individualAssessmentModalOpen()"
         [assessmentYear]="shell.selectedAssessmentYear()"
         [activeTin]="accountSession.activeIndividualTin()"
-        (closed)="individualAssessmentModalOpen.set(false)"
+        (closed)="closeIndividualAssessmentModal()"
         (individualCompleted)="onIndividualAssessmentCompleted($event)"
       />
     }
@@ -181,6 +181,11 @@ export class AppShellLayoutComponent {
         queryParams: { flow: 'audited-accounts' },
       });
     }
+  }
+
+  closeIndividualAssessmentModal(): void {
+    this.individualAssessmentModalOpen.set(false);
+    this.syncSidebarWithUrl(this.router.url);
   }
 
   onIndividualAssessmentCompleted(evt: {

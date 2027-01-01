@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AccountSessionService } from '../../core/state/account-session.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
+import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { StorageService, StorageWriteResult } from '../../core/state/storage.service';
 import { ToastService } from '../../core/state/toast.service';
 import {
@@ -12,6 +13,10 @@ import { BusinessStateService } from '../business/business-state.service';
 import { IncomeStatementStateService } from '../income-statement/income-statement-state.service';
 import { resolveLiveTurnover } from '../income-statement/income-statement.rules';
 import { createComputationWorkspaceData } from './income-computation.mock-data';
+import {
+  IndividualBusinessLinkageSummary,
+  resolveIndividualBusinessLinkage,
+} from './individual-business-linkage.rules';
 import {
   ComputationGroup,
   ComputationGroupId,
@@ -28,6 +33,7 @@ export class IncomeComputationStateService {
   private readonly businessState = inject(BusinessStateService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
   private readonly shell = inject(ShellStateService);
+  private readonly simulatedPayment = inject(SimulatedPaymentService);
   private readonly storage = inject(StorageService);
   private readonly toast = inject(ToastService);
 
@@ -71,6 +77,23 @@ export class IncomeComputationStateService {
       turnover: resolveLiveTurnover(isData.blocks, this.incomeStatementState.nestedNoteTotals()),
       netProfitBeforeTax: isTotals.profitBeforeTax.current,
     };
+  });
+
+  readonly individualBusinessLinkage = computed<IndividualBusinessLinkageSummary | null>(() => {
+    this.syncRevision();
+    if (!this.accountSession.isIndividual()) {
+      return null;
+    }
+    const tin = this.accountSession.activeIndividualTin();
+    const ay = this.shell.selectedAssessmentYear();
+    const submittedOriginal = tin ? this.simulatedPayment.getSubmittedOriginal(ay, tin) : null;
+    const browserStorage = typeof window !== 'undefined' ? window.localStorage : null;
+    return resolveIndividualBusinessLinkage({
+      storage: browserStorage,
+      activeTin: tin,
+      assessmentYear: ay,
+      submittedOriginal,
+    });
   });
 
   readonly activeData = computed<IncomeComputationWorkspaceData | null>(() => {
@@ -329,6 +352,34 @@ export class IncomeComputationStateService {
         'Storage warning',
         'warning',
         writeRes.error ?? 'Copied amounts for this session; could not save.',
+      );
+    }
+    return writeRes;
+  }
+
+  syncFromIndividualReturn(): StorageWriteResult {
+    const link = this.individualBusinessLinkage();
+    if (!link || link.entries.length === 0) {
+      return { ok: true };
+    }
+    const writeRes = this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      turnover: link.totalTurnover,
+      netProfitBeforeTax: link.totalNetProfit,
+      netProfitSign: link.totalNetProfit < 0 ? '-' : '+',
+    }));
+    if (writeRes.ok) {
+      this.toast.show(
+        'Business figures synced',
+        'success',
+        `Loaded Turnover and Net Profit from ${link.originLabel}.`,
+      );
+    } else {
+      this.toast.show(
+        'Storage warning',
+        'warning',
+        writeRes.error ?? 'Synced figures for this session; could not save.',
       );
     }
     return writeRes;

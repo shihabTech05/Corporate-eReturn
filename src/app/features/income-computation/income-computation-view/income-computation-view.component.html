@@ -39,6 +39,48 @@
           <span class="ms-1 text-uppercase fw-semibold">{{ data.taxpayerName }}</span>
         </div>
 
+        @if (accountSession.isIndividual() && icState.individualBusinessLinkage(); as indLink) {
+          <section
+            class="er-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+            aria-label="Individual eReturn business source linkage"
+            data-er-ic-individual-business-link
+          >
+            @if (indLink.entries.length > 0) {
+              <div class="small">
+                <div class="fw-semibold text-dark">
+                  Linked eReturn business sources ({{ indLink.entries.length }}) · {{ indLink.originLabel }}
+                </div>
+                <div class="text-secondary er-tabular mt-1">
+                  Declared Turnover: <strong>{{ indLink.totalTurnover | bdCurrency }}</strong>
+                  <span aria-hidden="true"> · </span>
+                  Declared Net Profit: <strong>{{ indLink.totalNetProfit | bdCurrency }}</strong>
+                  @if (totals.incomeFromBusiness !== indLink.totalTaxableBusinessIncome) {
+                    <span aria-hidden="true"> · </span>
+                    <span class="text-primary fw-medium" data-er-ic-reconcile-diff>
+                      Reconciliation difference vs eReturn: {{ (totals.incomeFromBusiness - indLink.totalTaxableBusinessIncome) | bdCurrency }}
+                    </span>
+                  } @else {
+                    <span aria-hidden="true"> · </span>
+                    <span class="text-success fw-medium" data-er-ic-reconcile-match>Reconciled with eReturn</span>
+                  }
+                </div>
+              </div>
+              <er-button
+                label="Sync from eReturn"
+                icon="bi-arrow-repeat"
+                variant="secondary"
+                size="md"
+                data-er-ic-sync-individual
+                (clicked)="icState.syncFromIndividualReturn()"
+              />
+            } @else {
+              <div class="small text-secondary">
+                No business income sources declared for AY {{ indLink.assessmentYear }} yet. Enter turnover and profit below, or add Income from Business in Regular e-Return.
+              </div>
+            }
+          </section>
+        }
+
         <!-- Professional Information Form matching "11. Income Computation Sheet.png" -->
         <section class="er-ic-prof-section mb-3" aria-label="Registered professional information">
           <div class="row g-3">
