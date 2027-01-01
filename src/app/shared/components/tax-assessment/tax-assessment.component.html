@@ -856,6 +856,20 @@
                   </div>
                 }
               </div>
+              <div
+                class="mt-3 pt-2 border-top small d-flex flex-wrap align-items-center justify-content-between gap-2"
+                data-er-ind-it10b-status
+              >
+                <span class="fw-medium" [class.text-primary]="indIt10bSummary().it10bRequired" [class.text-secondary]="!indIt10bSummary().it10bRequired">
+                  IT-10B: {{ indIt10bSummary().it10bRequired ? 'Required' : 'Optional' }}
+                  @if (indIt10bSummary().reasons.length > 0) {
+                    <span class="fw-normal text-secondary">({{ indIt10bSummary().reasons.join(', ') }})</span>
+                  }
+                </span>
+                <span class="text-secondary">
+                  IT-10BB: {{ indIt10bSummary().it10bbRequired ? 'Required' : 'Not required' }}
+                </span>
+              </div>
             </div>
           }
         </section>

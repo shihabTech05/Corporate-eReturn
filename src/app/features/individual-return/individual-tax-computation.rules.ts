@@ -48,7 +48,13 @@ export interface IndividualTaxComputationResult {
   readonly wealthSurchargeRatePercent: number;
   readonly derivedWealthSurcharge: number | null;
   readonly derivedEnvironmentalSurcharge: number | null;
+  readonly tobaccoSurcharge: number;
   readonly u41Liability: number;
+  readonly u56Liability: number;
+  readonly totalSourceTaxFailureLiability: number;
+  readonly rebateExcludedFirmAopAndFinalIncome: number;
+  readonly it10bRequired: boolean;
+  readonly it10bbRequired: boolean;
   readonly sroEntries: readonly IndividualSroEntryBreakdown[];
   readonly hasStaleSroTax: boolean;
   readonly hasMissingSroTax: boolean;
@@ -217,6 +223,13 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
   }
 
   if (cat === 'business') {
+    if (
+      String(e['businessCategory'] || '') === 'Special Business Income' &&
+      String(e['specialType'] || '') ===
+        'Failure of deduction, collection or Payment of Source Tax [U/S 56]'
+    ) {
+      return 0;
+    }
     const hasBizInputs = [
       'turnover',
       'costOfGoodsSold',
@@ -325,7 +338,21 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
     return type === 'Income Subject to Reduced Tax Rate' ? netVal - num(e['exemptIncome']) : netVal;
   }
 
-  if (cat === 'firm' || cat === 'aop') return num(e['shareOfIncome']);
+  if (cat === 'firm' || cat === 'aop') {
+    if (
+      hasVal(e['totalEntityIncome']) &&
+      ['totalEntityIncome', 'taxpayerSharePercent', 'ownRemuneration', 'otherRemuneration'].some((k) =>
+        hasVal(e[k]),
+      )
+    ) {
+      const total = num(e['totalEntityIncome']);
+      const ownRem = num(e['ownRemuneration']);
+      const otherRem = num(e['otherRemuneration']);
+      const pct = Math.max(0, Math.min(100, num(e['taxpayerSharePercent'])));
+      return Math.round((total - ownRem - otherRem) * (pct / 100) + ownRem);
+    }
+    return num(e['shareOfIncome']);
+  }
   if (cat === 'spouseMinor') return num(e['amount']);
   if (cat === 'foreign') return num(e['grossForeignIncome']);
   if (cat === 'exempt') {
@@ -450,7 +477,10 @@ export function computeIndividualAssessmentYearTax(
   let regularTaxableIncome = 0;
   let sroTaxableIncome = 0;
   let exemptIncome = 0;
+  let rebateExcludedFirmAopAndFinalIncome = 0;
+  let tobaccoNetProfit = 0;
   let u41Liability = 0;
+  let u56Liability = 0;
   let hasUnknownEmploymentValuation = false;
 
   const sroEntries: IndividualSroEntryBreakdown[] = [];
@@ -474,11 +504,29 @@ export function computeIndividualAssessmentYearTax(
         u41Liability += tdsApp + Math.round(tdsApp * 0.5);
         return;
       }
+      if (
+        cat === 'business' &&
+        String(e['businessCategory'] || '') === 'Special Business Income' &&
+        String(e['specialType'] || '') ===
+          'Failure of deduction, collection or Payment of Source Tax [U/S 56]'
+      ) {
+        const tdsApp = num(e['tdsApplicableAmount']);
+        u56Liability += tdsApp + Math.round(tdsApp * 0.5);
+        return;
+      }
 
       const gross = entryGrossAmount(cat, e);
       if (cat === 'exempt') {
         exemptIncome += gross;
         return;
+      }
+
+      if (
+        cat === 'business' &&
+        (String(e['businessCategory'] || '') === 'Manufacturing of Tobacco Products' ||
+          String(e['specialType'] || '') === 'Manufacturing of Tobacco Products')
+      ) {
+        tobaccoNetProfit += Math.max(0, gross);
       }
 
       if (isReducedRateEntry(cat, e)) {
@@ -518,10 +566,20 @@ export function computeIndividualAssessmentYearTax(
       } else {
         regularTaxableIncome += gross;
         catRegular += gross;
+        const isFinalTaxBiz =
+          cat === 'business' &&
+          (String(e['businessCategory'] || '') === 'Business Subject to Final Tax' ||
+            Boolean(e['isFinalTax']));
+        if (cat === 'firm' || cat === 'aop' || isFinalTaxBiz || Boolean(e['isSection163Final'])) {
+          rebateExcludedFirmAopAndFinalIncome += Math.max(0, gross);
+        }
       }
     });
     headTotalsSignature.push(`${cat}:${catRegular}:${catSro}`);
   }
+
+  const totalSourceTaxFailureLiability = u41Liability + u56Liability;
+  const tobaccoSurcharge = Math.round(Math.max(0, tobaccoNetProfit) * 0.025);
 
   const hasStaleSroTax = sroEntries.some((s) => s.isStale);
   const hasMissingSroTax = sroEntries.some((s) => s.isMissingTax);
@@ -530,13 +588,14 @@ export function computeIndividualAssessmentYearTax(
     0,
   );
 
-  // Category & zero-rate exemption threshold (FA 2026)
+  // Category & zero-rate exemption threshold (FA 2026 Gazette p.20424)
   const freedomFighter = Boolean(assessment['freedomFighter']);
   const disability = Boolean(assessment['disabilityOrThirdGender']);
   const womanOrSenior65 = Boolean(assessment['womanOrSenior65']);
   const guardianOfDisabled = Boolean(assessment['guardianOfDisabled']);
+  const rawDepCount = assessment['guardianDependentCount'] ?? assessment['guardianDisabledDependents'];
   const guardianDepCount = guardianOfDisabled
-    ? Math.max(1, Math.floor(num(assessment['guardianDependentCount']) || 1))
+    ? Math.max(1, Math.floor(num(rawDepCount) || 1))
     : 0;
 
   let baseThreshold = 400000;
@@ -717,7 +776,9 @@ export function computeIndividualAssessmentYearTax(
     `W:${netWealth}`,
     `MV:${mvSig}`,
     `HF:${totalHouseFloorAreaSqFt}`,
+    `TOB:${tobaccoSurcharge}`,
     `U41:${u41Liability}`,
+    `U56:${u56Liability}`,
   ].join('|');
 
   const taxContextFingerprint = `${taxBaseFingerprint}|EXP_SRO_RAW:${sroEntries.map((s) => String(s.applicableTaxRaw ?? '')).join(',')}`;
@@ -786,8 +847,11 @@ export function computeIndividualAssessmentYearTax(
       derivedTaxRegular = Math.round(taxSum);
     }
 
-    // Rebate (ITA 2023 s.78 FA 2026)
-    const rebateEligibleIncome = Math.max(0, regularTaxableIncome);
+    // Rebate (ITA 2023 s.78 FA 2026: excludes exempt, SRO, Firm, AoP, and final-tax income)
+    const rebateEligibleIncome = Math.max(
+      0,
+      regularTaxableIncome - rebateExcludedFirmAopAndFinalIncome,
+    );
     const threePct = Math.round(0.03 * rebateEligibleIncome);
     const tenPct = Math.round(0.1 * allowableInvestmentTotal);
     const cap = 750000;
@@ -838,8 +902,23 @@ export function computeIndividualAssessmentYearTax(
         ? 'PARTIAL_UNVERIFIED'
         : 'VERIFIED';
 
-  const threePctCap = Math.round(0.03 * Math.max(0, regularTaxableIncome));
+  const rebateEligibleIncomeFinal = Math.max(
+    0,
+    regularTaxableIncome - rebateExcludedFirmAopAndFinalIncome,
+  );
+  const threePctCap = Math.round(0.03 * rebateEligibleIncomeFinal);
   const tenPctCap = Math.round(0.1 * allowableInvestmentTotal);
+
+  const it10bRequired =
+    netWealth > 5000000 ||
+    motorCarCount > 0 ||
+    Boolean(assessment['it10bGrossWealth'] === true || assessment['it10bGrossWealth'] === 'Yes') ||
+    Boolean(assessment['it10bMotorCar'] === true || assessment['it10bMotorCar'] === 'Yes') ||
+    Boolean(assessment['it10bOffshoreProperty'] === true || assessment['it10bOffshoreProperty'] === 'Yes') ||
+    Boolean(assessment['it10bShareholderDirector'] === true || assessment['it10bShareholderDirector'] === 'Yes') ||
+    Boolean(assessment['it10bHouseProperty'] === true || assessment['it10bHouseProperty'] === 'Yes');
+
+  const it10bbRequired = isTaxableIncomeYes || totalTaxableIncome > 0 || exemptIncome > 0;
 
   return {
     assessmentYear,
@@ -857,7 +936,7 @@ export function computeIndividualAssessmentYearTax(
     derivedTaxRegular,
     derivedTaxSro,
     allowableInvestmentTotal,
-    rebateEligibleIncome: Math.max(0, regularTaxableIncome),
+    rebateEligibleIncome: rebateEligibleIncomeFinal,
     rebateThreePercentCap: threePctCap,
     rebateTenPercentCap: tenPctCap,
     rebateStatutoryCap: 750000,
@@ -870,7 +949,13 @@ export function computeIndividualAssessmentYearTax(
     wealthSurchargeRatePercent,
     derivedWealthSurcharge,
     derivedEnvironmentalSurcharge,
+    tobaccoSurcharge,
     u41Liability,
+    u56Liability,
+    totalSourceTaxFailureLiability,
+    rebateExcludedFirmAopAndFinalIncome,
+    it10bRequired,
+    it10bbRequired,
     sroEntries,
     hasStaleSroTax,
     hasMissingSroTax,

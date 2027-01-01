@@ -3,15 +3,14 @@
  * staleness detection, and unsubmitted settlement reconciliation rules for Individual eReturn.
  *
  * Strict non-fabrication guarantee:
- * - Official NBR AY 2026–27 / 2025–26 / 2024–25 progressive tax slabs, category exemption
- *   thresholds, regular salary allowance caps, vehicle CC valuation tables, investment rebate
- *   caps, location minimum-tax tables, and wealth/environmental surcharge tiers remain UNVERIFIED
- *   and are NEVER fabricated.
+ * - Enacted Finance Act 2026 (Gazette 30 June 2026, pp. 142-150) slabs, thresholds
+ *   (400k / 450k / 525k / 550k + 50k per disabled dependent), Sec 78 3-way rebate (3% / 10% / 750k),
+ *   minimum tax (5,000 / 1,000), wealth surcharge tiers, and CC environmental surcharge apply to
+ *   AY 2026-27 & 2027-28.
+ * - Prior AYs (2024-25 / 2025-26), regular salary statutory exemption ceilings, electric vehicle
+ *   KW-to-CC surcharge conversion, and general loss set-off ordering/caps remain UNVERIFIED.
  * - Unknown / unestablished / stale liability is ALWAYS preserved as `null` (unknown), never
  *   falsely coerced to `0`.
- * - Evidenced arithmetic (active-head segregation, SRO `applicableTax` rollup, u/s 41(6)
- *   liability, non-duplicated gross tax & credit buckets, `taxable === 'No'` explicit zero-due,
- *   and basis-change staleness invalidation) is computed deterministically.
  */
 
 export type StatutoryRuleEvidenceStatus = 'EVIDENCED' | 'UNVERIFIED';
@@ -26,10 +25,10 @@ export interface StatutoryRuleAuditItem {
 export const INDIVIDUAL_TAX_STATUTORY_AUDIT: readonly StatutoryRuleAuditItem[] = [
   {
     id: 'taxable-income-slabs',
-    label: 'Progressive income-tax slabs & category thresholds',
-    status: 'UNVERIFIED',
+    label: 'FA 2026 progressive slabs & category thresholds (AY 2026-27 / 2027-28)',
+    status: 'EVIDENCED',
     detail:
-      'Official AY 2026–27 / 2025–26 / 2024–25 NBR progressive slab rates and taxpayer-category thresholds are not certified in workspace evidence and are not auto-invented.',
+      'Enacted Finance Act 2026 Gazette pp. 142-150 thresholds (400k / 450k / 525k / 550k + 50k guardian) & slabs (0/10/15/20/25/30%, 30% NR foreigner) apply to AY 2026-27 & 2027-28. Prior AYs (2024-25 / 2025-26) remain UNVERIFIED.',
   },
   {
     id: 'regular-salary-exemptions',
@@ -40,31 +39,31 @@ export const INDIVIDUAL_TAX_STATUTORY_AUDIT: readonly StatutoryRuleAuditItem[] =
   },
   {
     id: 'vehicle-noncash-valuation',
-    label: 'Employer-provided motor vehicle benefit valuation',
+    label: 'Employer-provided motor vehicle benefit valuation & EV KW surcharge',
     status: 'UNVERIFIED',
     detail:
-      'Engine-CC monthly valuation rules remain unverified; an enabled vehicle benefit is never silently treated as 0 BDT.',
+      'Engine-CC monthly perquisite valuation and electric-vehicle KW-to-CC surcharge conversion remain unverified; affected assessments stay marked UNVERIFIED.',
   },
   {
     id: 'investment-rebate-caps',
-    label: 'Investment tax rebate statutory rate & caps',
-    status: 'UNVERIFIED',
+    label: 'Section 78 investment rebate (min of 3% eligible income, 10% investment, 750,000)',
+    status: 'EVIDENCED',
     detail:
-      'Allowable investment rebate caps and percentage limits remain unverified; entered rebate figures require taxpayer verification.',
+      'Consolidated ITA 2023 s.78 (FA 2026) excludes exempt, SRO, Firm, AoP, and final-tax income from eligible base; capped at lowest of 3% eligible income, 10% qualifying investment, 750,000 BDT, and regular tax.',
   },
   {
     id: 'minimum-tax-location',
-    label: 'Location-based minimum tax & u/s 163(3) thresholds',
-    status: 'UNVERIFIED',
+    label: 'FA 2026 minimum tax above exemption threshold (5,000 / 1,000 new taxpayer)',
+    status: 'EVIDENCED',
     detail:
-      'City corporation / area minimum tax amounts and section 163(3) finality rules remain unverified.',
+      'Gazette p. 20425 establishes 5,000 BDT (1,000 BDT for new taxpayers) minimum tax above applicable exemption threshold.',
   },
   {
     id: 'wealth-environmental-surcharge',
-    label: 'Wealth surcharge tiers & environmental surcharge',
-    status: 'UNVERIFIED',
+    label: 'Wealth surcharge tiers, CC environmental surcharge & 2.5% tobacco surcharge',
+    status: 'EVIDENCED',
     detail:
-      'Net-wealth surcharge brackets and environmental surcharge vehicle tiers remain unverified.',
+      'Schedule 2 Part II wealth surcharge (10/20/30/35%), Part III multi-car CC tiers (25k..350k), and 2.5% tobacco manufacturing surcharge are enforced; EV KW ratings remain UNVERIFIED.',
   },
   {
     id: 'sro-applicable-tax-rollup',
@@ -78,21 +77,21 @@ export const INDIVIDUAL_TAX_STATUTORY_AUDIT: readonly StatutoryRuleAuditItem[] =
     label: 'Gross tax, rebate, minimum/turnover max, surcharges & credits order',
     status: 'EVIDENCED',
     detail:
-      'Effective gross = Regular + u/s 163 + SRO (non-duplicated); After Rebate = Gross − Rebates; Tax Payable = max(After Rebate, Minimum Tax, Turnover Tax); Total Payable = Tax Payable + Surcharges + Delay/Penalty + u/s 41(6); Net Payable = max(0, Total After Incentive − Total Credits).',
+      'Effective gross = Regular + u/s 163 + SRO (non-duplicated); After Rebate = Gross − Rebates; Tax Payable = max(After Rebate, Minimum Tax, Turnover Tax); Total Payable = Tax Payable + Surcharges + Delay/Penalty + u/s 41(6) + u/s 56; Net Payable = max(0, Total After Incentive − Total Credits).',
   },
   {
-    id: 'agri-u41-liability',
-    label: 'Special Agricultural Income u/s 41(6) liability',
+    id: 'agri-u41-u56-liability',
+    label: 'Failure of deduction/collection liabilities u/s 41(6) & u/s 56',
     status: 'EVIDENCED',
     detail:
-      'U/S 41(6) adds base + 50% of TDS applicable amount to tax payable and is never credited as source tax.',
+      'Agriculture u/s 41(6) and Business u/s 56 add base + 50% of TDS applicable amount to tax payable and are never credited as source tax.',
   },
   {
     id: 'non-taxable-zero-due',
     label: 'Explicit non-taxable return (taxable = No)',
     status: 'EVIDENCED',
     detail:
-      'When Assessment marks Taxable Income = No with no active taxable heads, surcharges, penalties, or u/s 41(6) liabilities, net payable is explicitly 0 BDT.',
+      'When Assessment marks Taxable Income = No with no active taxable heads, surcharges, penalties, or u/s 41(6)/u/s 56 liabilities, net payable is explicitly 0 BDT.',
   },
 ];
 
@@ -234,11 +233,16 @@ const TAX_AFFECTING_ASSESSMENT_FIELDS = new Set([
   'taxable',
   'exempt',
   'resident',
+  'nonResidentNationality',
   'location',
   'country',
+  'womanOrSenior65',
   'freedomFighter',
   'disabilityOrThirdGender',
   'guardianOfDisabled',
+  'guardianDisabledDependents',
+  'guardianDependentCount',
+  'isNewTaxpayer',
   'investmentRebateClaim',
   'donation6',
   'csr',
@@ -521,15 +525,20 @@ export function computeTaxBasisFingerprint(rawCtx: Record<string, unknown>): str
     if (sum !== 0) assetSums[secKey] = round2(sum);
   }
 
+  const depRaw = assessment['guardianDependentCount'] ?? assessment['guardianDisabledDependents'];
   const canonical = {
     ay: String(assessment['year'] ?? ''),
     taxable: String(assessment['taxable'] ?? 'Yes'),
     exempt: String(assessment['exempt'] ?? 'No'),
     resident: String(assessment['resident'] ?? 'Resident'),
+    nrNat: String(assessment['nonResidentNationality'] ?? ''),
     location: String(assessment['location'] ?? ''),
+    woman65: Boolean(assessment['womanOrSenior65']),
     ff: Boolean(assessment['freedomFighter']),
     dis: Boolean(assessment['disabilityOrThirdGender']),
     guard: Boolean(assessment['guardianOfDisabled']),
+    guardDep: assessment['guardianOfDisabled'] ? Math.max(1, Math.floor(safeNumber(depRaw) || 1)) : 0,
+    newTp: Boolean(assessment['isNewTaxpayer']),
     rebClaim: rebateClaimed,
     rebCats: rebateEnabled,
     rebTotals: rebateTotals,

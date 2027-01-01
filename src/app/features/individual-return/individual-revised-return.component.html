@@ -203,6 +203,35 @@
               </div>
             }
 
+            @if (selectedSubmittedOriginalKey() && hydratedFromImmutableSnapshot()) {
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="form-check small mb-0">
+                  <input
+                    id="ind-orig-audit-sim"
+                    class="form-check-input"
+                    type="checkbox"
+                    [(ngModel)]="isAuditSelectedSim"
+                    (ngModelChange)="markFormChanged()"
+                    data-er-audit-sim-toggle
+                  >
+                  <label class="form-check-label text-secondary" for="ind-orig-audit-sim">
+                    {{ txt(
+                      'Local simulation: mark original return as selected for audit (u/s 182)',
+                      'স্থানীয় সিমুলেশন: মূল রিটার্ন অডিটের জন্য নির্বাচিত হিসেবে চিহ্নিত করুন (ধারা ১৮২)'
+                    ) }}
+                  </label>
+                </div>
+              </div>
+              @if (!revisionEligibility().eligible) {
+                <div class="alert alert-danger py-2 px-3 small mb-3" role="alert" data-er-revision-ineligible-banner>
+                  <div class="fw-semibold mb-1">{{ txt('Revision blocked under statutory rules', 'আইনগত শর্তে সংশোধনী স্থগিত') }}</div>
+                  @for (reason of revisionEligibility().reasons; track reason) {
+                    <div>{{ reason }}</div>
+                  }
+                </div>
+              }
+            }
+
             <form id="ind-orig-form" novalidate (ngSubmit)="startRevisionFromOriginal()">
               <div class="row g-3 mb-4">
                 <div class="col-12 col-md-4">
@@ -531,6 +560,25 @@
               @if (errors()['reason']) {
                 <div class="invalid-feedback d-block">{{ errors()['reason'] }}</div>
               }
+              <div class="form-check mt-2">
+                <input
+                  id="ind-rev-supporting-docs"
+                  class="form-check-input"
+                  type="checkbox"
+                  [(ngModel)]="supportingDocsAttached"
+                  (ngModelChange)="markFormChanged()"
+                  data-er-rev-supporting-docs
+                >
+                <label class="form-check-label small text-dark" for="ind-rev-supporting-docs">
+                  {{ txt(
+                    'Supporting documents / revised schedules are attached (required before local submission)',
+                    'সহায়ক দলিলাদি ও সংশোধিত তফসিল সংযুক্ত আছে (দাখিলের পূর্বে আবশ্যক)'
+                  ) }} <span class="text-danger">*</span>
+                </label>
+                @if (errors()['supportingDocsAttached']) {
+                  <div class="invalid-feedback d-block">{{ errors()['supportingDocsAttached'] }}</div>
+                }
+              </div>
             </div>
 
             <div class="table-responsive mb-4">
@@ -1218,6 +1266,22 @@
                       }
                     </div>
                   }
+                }
+              </div>
+            }
+
+            @if (step() === 'confirmed') {
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-3 pt-2 border-top er-shell-print-hide" data-er-rev-confirmed-sim-docs>
+                <span class="small text-secondary me-1">{{ txt('Local simulated documents:', 'স্থানীয় সিমুলেটেড দলিলাদি:') }}</span>
+                @for (doc of confirmedSimulatedDocs(); track doc.kind) {
+                  <er-button
+                    [label]="lang === 'bn' ? doc.labelBn : doc.labelEn"
+                    icon="bi-download"
+                    variant="secondary"
+                    size="md"
+                    [attr.data-er-rev-sim-doc-btn]="doc.kind"
+                    (clicked)="downloadConfirmedSimulatedDoc(doc.kind)"
+                  />
                 }
               </div>
             }

@@ -8,6 +8,7 @@ import { LanguageService } from '../../core/state/language.service';
 import { evaluateRevisionRouteAccess } from '../../core/state/revision-access.rules';
 import {
   computeRevisionAdditionalPayable,
+  readSimulatedPaymentStore,
   SimulatedPaymentMethod,
   SimulatedPaymentOutcome,
   SimulatedSettlementRecord,
@@ -34,6 +35,7 @@ import {
   createZeroIndividualHeads,
   createZeroIndividualSupplementaryHeads,
   deleteIndividualRevisionDraft,
+  evaluateIndividualRevisionEligibility,
   extractIndividualSummaryFromRegularContext,
   extractRev10TaxPaymentSummary,
   hasLinkedRevisionCopySummaryChanged,
@@ -57,6 +59,12 @@ import {
   validateIndividualOriginalRecord,
   validateIndividualRevisionDraft,
 } from './individual-revised-return.rules';
+import {
+  buildAllIndividualSimulatedDocuments,
+  buildSimulatedDocumentSourceFromSettlement,
+  SimulatedDocumentKind,
+  triggerSimulatedDocumentDownload,
+} from './individual-simulated-documents.rules';
 import {
   computeIndividualAssessmentYearTax,
   IndividualTaxComputationResult,
@@ -254,6 +262,87 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     return computeRevisionAdditionalPayable(settled, derived.netPayable);
   });
 
+  protected readonly revisionEligibility = computed(() => {
+    this.formVersion();
+    this.copyRefreshTick();
+    const targetOrig =
+      this.step() === 'select'
+        ? this.selectedSubmittedOriginalRecord()
+        : this.originalSettlementRecord();
+    let allRecords: SimulatedSettlementRecord[] = [];
+    if (typeof window !== 'undefined') {
+      const store = readSimulatedPaymentStore(window.localStorage);
+      if (store.ok) {
+        allRecords = Object.values(store.store.records);
+      }
+    }
+    const derived = this.derivedRevisionPaymentSummary();
+    const origSnap = targetOrig?.immutableOriginalSnapshot;
+    const origPaySummary =
+      origSnap && typeof origSnap === 'object' && !Array.isArray(origSnap)
+        ? extractRev10TaxPaymentSummary(
+            `individual|${targetOrig?.assessmentYear ?? this.origAssessmentYear}|${targetOrig?.returnId ?? 'orig'}`,
+            origSnap as Record<string, unknown>,
+          )
+        : null;
+    return evaluateIndividualRevisionEligibility(targetOrig, allRecords, {
+      isAuditSelected: this.isAuditSelectedSim || Boolean(this.activeDraft()?.isAuditSelected),
+      revisedTotalPayable: this.step() === 'select' ? null : (derived.summary?.totalPayable ?? null),
+      originalTotalPayable: this.step() === 'select' ? null : (origPaySummary?.totalPayable ?? null),
+    });
+  });
+
+  protected readonly confirmedSimulatedDocs = computed(() => {
+    const draft = this.activeDraft();
+    if (!draft) return [];
+    const revSet = this.activeRevisionSettlement();
+    const derived = this.derivedRevisionPaymentSummary();
+    const baseRecord: SimulatedSettlementRecord = revSet ?? {
+      key: draft.key,
+      context: 'individual-revised',
+      entityId: draft.original.taxpayerTin,
+      entityName: draft.original.taxpayerName,
+      assessmentYear: draft.assessmentYear,
+      returnId: draft.key,
+      currency: 'BDT',
+      amountDue: derived.netPayable ?? 0,
+      settledAmount: 0,
+      method: 'Internet Banking',
+      transactionId: null,
+      paymentOutcome: 'none',
+      paymentAtIso: null,
+      settledAmountFingerprint: null,
+      submissionStatus: 'submitted',
+      submissionRef: `LOCAL-REV-${draft.original.originalReturnRef}`,
+      submittedAtIso: draft.savedAtIso,
+      attempts: [],
+      updatedAtIso: draft.savedAtIso,
+    };
+    const totalIncome = sumIndividualHeads(draft.amendedHeads) + sumSupplementaryHeads(draft.amendedSupplementaryHeads);
+    return buildAllIndividualSimulatedDocuments(
+      buildSimulatedDocumentSourceFromSettlement(baseRecord, {
+        totalIncome,
+        taxableIncome: totalIncome,
+        exemptIncome: draft.amendedExemptIncome ?? 0,
+        totalPayable: derived.summary?.totalPayable ?? baseRecord.amountDue,
+        totalCredits: derived.summary?.totalCredits ?? baseRecord.settledAmount,
+        isRevision: true,
+        originalRef: draft.originalSubmissionRef || draft.original.originalReturnRef,
+        revisionReason: draft.reason,
+      }),
+    );
+  });
+
+  protected downloadConfirmedSimulatedDoc(kind: SimulatedDocumentKind): void {
+    const doc = this.confirmedSimulatedDocs().find((d) => d.kind === kind);
+    if (!doc) return;
+    triggerSimulatedDocumentDownload(doc);
+    this.toast.show(
+      this.txt(`Downloaded ${doc.labelEn} (Simulated Local)`, `${doc.labelBn} ডাউনলোড হয়েছে (সিমুলেটেড)`),
+      'success',
+    );
+  }
+
   protected readonly deleteTargetDraft = computed<IndividualRevisionDraft | null>(() => {
     const key = this.deleteTargetKey();
     return key ? (this.savedDrafts()[key] ?? null) : null;
@@ -313,6 +402,8 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
 
   // Editable amended values (kept strictly separate from original snapshot)
   protected amendedReason = '';
+  protected supportingDocsAttached = false;
+  protected isAuditSelectedSim = false;
   protected amendedHeads: Record<IndividualIncomeHeadKey, string> = this.zeroHeadInputs();
   protected amendedSupplementaryHeads: Record<IndividualSupplementaryHeadKey, string> =
     this.zeroSupplementaryInputs();
@@ -751,6 +842,17 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       return;
     }
 
+    const eligibility = this.revisionEligibility();
+    if (!eligibility.eligible) {
+      this.errors.set({ originalSelection: eligibility.reasons[0] ?? 'Not eligible for revision.' });
+      this.toast.show(
+        this.txt('Revision blocked by statutory rule', 'আইনগত শর্তে সংশোধনী স্থগিত'),
+        'warning',
+        eligibility.reasons[0] ?? '',
+      );
+      return;
+    }
+
     const record: OriginalIndividualReturnRecord = {
       id: `orig-${Date.now()}`,
       assessmentYear: this.origAssessmentYear,
@@ -1064,6 +1166,8 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   private loadDraftIntoEditor(draft: IndividualRevisionDraft, markDirty: boolean): void {
     this.activeDraft.set(draft);
     this.amendedReason = draft.reason;
+    this.supportingDocsAttached = Boolean(draft.supportingDocsAttached);
+    this.isAuditSelectedSim = Boolean(draft.isAuditSelected);
     for (const def of this.headDefs) {
       this.amendedHeads[def.key] = String(draft.amendedHeads[def.key] ?? 0);
     }
@@ -1094,12 +1198,16 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
         return {
           ...applyAuthoritativeSummaryToLinkedDraft(base, liveSummary),
           reason: this.amendedReason,
+          supportingDocsAttached: this.supportingDocsAttached,
+          isAuditSelected: this.isAuditSelectedSim,
         };
       }
     }
     return {
       ...base,
       reason: this.amendedReason,
+      supportingDocsAttached: this.supportingDocsAttached,
+      isAuditSelected: this.isAuditSelectedSim,
       amendedHeads: this.parseHeadInputs(this.amendedHeads),
       amendedSupplementaryHeads: this.parseSupplementaryInputs(this.amendedSupplementaryHeads),
       amendedExemptIncome: sanitizeAmount(this.amendedExemptIncome),
@@ -1286,6 +1394,26 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
           'স্থানীয়ভাবে দাখিল করার আগে সংশোধনের কারণ এবং সঠিক সংখ্যা প্রদান করুন।',
         ),
       );
+      return;
+    }
+    if (!draft.supportingDocsAttached) {
+      this.errors.set({
+        supportingDocsAttached: this.txt(
+          'Confirm supporting documents are attached before submitting this revised return.',
+          'সংশোধিত রিটার্ন দাখিলের আগে সহায়ক দলিলাদি সংযুক্ত রয়েছে তা নিশ্চিত করুন।',
+        ),
+      });
+      this.paymentDialogOpen.set(false);
+      this.step.set('edit');
+      this.toast.show(
+        this.txt('Supporting documents required', 'সহায়ক দলিল আবশ্যক'),
+        'warning',
+      );
+      return;
+    }
+    const eligibility = this.revisionEligibility();
+    if (!eligibility.eligible) {
+      this.paymentError.set(eligibility.reasons[0] ?? 'Revision is blocked by statutory eligibility rules.');
       return;
     }
     const comp = this.additionalPayableComparison();

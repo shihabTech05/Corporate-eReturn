@@ -24,6 +24,13 @@ import {
 } from '../assessment-flow.rules';
 import { TaxAssessmentReviewComponent } from '../../../shared/components/tax-assessment/tax-assessment-review.component';
 import { TaxAssessmentComponent } from '../../../shared/components/tax-assessment/tax-assessment.component';
+import { SimulatedSettlementRecord } from '../../../core/state/simulated-payment.rules';
+import {
+  buildAllIndividualSimulatedDocuments,
+  buildSimulatedDocumentSourceFromSettlement,
+  SimulatedDocumentKind,
+  triggerSimulatedDocumentDownload,
+} from '../../individual-return/individual-simulated-documents.rules';
 
 type ContextMode = 'regular-return' | 'tax-record';
 type RegularPageView = 'start' | 'review' | 'summary';
@@ -250,6 +257,19 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     size="md"
                     (clicked)="openIndividualRevisedReturn(orig)"
                   />
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top" data-er-tax-record-sim-docs>
+                  <span class="small text-secondary me-1">Local simulated documents:</span>
+                  @for (doc of individualSimulatedDocsFor(orig); track doc.kind) {
+                    <er-button
+                      [label]="doc.labelEn"
+                      icon="bi-download"
+                      variant="secondary"
+                      size="md"
+                      [attr.data-er-sim-doc-btn]="doc.kind"
+                      (clicked)="downloadIndividualSimulatedDoc(orig, doc.kind)"
+                    />
+                  }
                 </div>
               } @else {
                 <er-empty-state
@@ -867,6 +887,20 @@ export class ServiceContextViewComponent {
       activeTin,
     );
   });
+
+  protected individualSimulatedDocsFor(orig: SimulatedSettlementRecord) {
+    return buildAllIndividualSimulatedDocuments(buildSimulatedDocumentSourceFromSettlement(orig));
+  }
+
+  protected downloadIndividualSimulatedDoc(
+    orig: SimulatedSettlementRecord,
+    kind: SimulatedDocumentKind,
+  ): void {
+    const doc = this.individualSimulatedDocsFor(orig).find((d) => d.kind === kind);
+    if (!doc) return;
+    triggerSimulatedDocumentDownload(doc);
+    this.toast.show(`Downloaded ${doc.labelEn} (Simulated Local)`, 'success');
+  }
 
   protected readonly assessmentPanelOpen = signal<boolean>(false);
   protected readonly assessmentInitialStep = signal<1 | 2 | 3>(1);

@@ -50,6 +50,7 @@ import {
   commitIndividualAssessmentToStorage,
   computeIndividualPeriodDates,
   createDefaultIndividualAssessmentForm,
+  evaluateIndividualIt10bSummary,
   formatIndividualDisplayDate,
   getCompletedIndividualAssessmentSteps,
   getMaxReachableIndividualAssessmentStep,
@@ -293,6 +294,11 @@ export class TaxAssessmentComponent implements OnChanges {
   protected readonly indCoreStep3Ready = computed<boolean>(() => {
     this.indFormVersion();
     return areCoreStep3DeclarationsAnswered(this.indForm);
+  });
+
+  protected readonly indIt10bSummary = computed(() => {
+    this.indFormVersion();
+    return evaluateIndividualIt10bSummary(this.indForm);
   });
 
   protected readonly primaryActionLabel = computed(() => {

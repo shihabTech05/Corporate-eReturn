@@ -266,7 +266,7 @@ export function hydrateIndividualAssessmentFromStorage(
       ? headsRaw.filter((k): k is IndividualIncomeHeadKey => typeof k === 'string' && VALID_HEAD_SET.has(k))
       : [];
 
-    const depCount = Number(a['guardianDisabledDependents']);
+    const depCount = Number(a['guardianDependentCount'] ?? a['guardianDisabledDependents']);
     const form: IndividualAssessmentFormState = {
       scheme: a['scheme'] === 'Normal' ? 'Normal' : a['scheme'] === 'Self' ? 'Self' : 'Self',
       year: assessmentYear,
@@ -551,6 +551,9 @@ export function commitIndividualAssessmentToStorage(
       guardianDisabledDependents: form.guardianOfDisabled
         ? Math.max(1, Math.floor(form.guardianDisabledDependents || 1))
         : 1,
+      guardianDependentCount: form.guardianOfDisabled
+        ? Math.max(1, Math.floor(form.guardianDisabledDependents || 1))
+        : 1,
       isNewTaxpayer: form.isNewTaxpayer,
       taxable: form.taxable || 'No',
       heads: normalizedHeads,
@@ -623,6 +626,24 @@ export function commitIndividualAssessmentToStorage(
   } catch {
     return { ok: false, error: 'Could not save assessment to browser storage.' };
   }
+}
+
+export function evaluateIndividualIt10bSummary(form: IndividualAssessmentFormState): {
+  readonly it10bRequired: boolean;
+  readonly it10bbRequired: boolean;
+  readonly reasons: readonly string[];
+} {
+  const reasons: string[] = [];
+  if (form.it10bGrossWealth === 'Yes') reasons.push('Gross wealth over BDT 50,00,000');
+  if (form.it10bMotorCar === 'Yes') reasons.push('Own a motor car');
+  if (form.it10bOffshoreProperty === 'Yes') reasons.push('Own offshore property');
+  if (form.it10bShareholderDirector === 'Yes') reasons.push('Shareholder / Director');
+  if (form.it10bHouseProperty === 'Yes') reasons.push('Own house property');
+  return {
+    it10bRequired: reasons.length > 0,
+    it10bbRequired: form.taxable === 'Yes' || form.exempt === 'Yes',
+    reasons,
+  };
 }
 
 export function buildIndividualRegularLandingUrl(

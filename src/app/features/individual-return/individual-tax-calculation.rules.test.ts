@@ -155,15 +155,15 @@ function loadRev10Runtime(options?: {
 
 test('statutory audit ledger explicitly separates UNVERIFIED rates/caps from EVIDENCED aggregation rules', () => {
   const byId = new Map(INDIVIDUAL_TAX_STATUTORY_AUDIT.map((item) => [item.id, item]));
-  assert.equal(byId.get('taxable-income-slabs')?.status, 'UNVERIFIED');
+  assert.equal(byId.get('taxable-income-slabs')?.status, 'EVIDENCED');
   assert.equal(byId.get('regular-salary-exemptions')?.status, 'UNVERIFIED');
   assert.equal(byId.get('vehicle-noncash-valuation')?.status, 'UNVERIFIED');
-  assert.equal(byId.get('investment-rebate-caps')?.status, 'UNVERIFIED');
-  assert.equal(byId.get('minimum-tax-location')?.status, 'UNVERIFIED');
-  assert.equal(byId.get('wealth-environmental-surcharge')?.status, 'UNVERIFIED');
+  assert.equal(byId.get('investment-rebate-caps')?.status, 'EVIDENCED');
+  assert.equal(byId.get('minimum-tax-location')?.status, 'EVIDENCED');
+  assert.equal(byId.get('wealth-environmental-surcharge')?.status, 'EVIDENCED');
   assert.equal(byId.get('sro-applicable-tax-rollup')?.status, 'EVIDENCED');
   assert.equal(byId.get('tax-aggregation-order')?.status, 'EVIDENCED');
-  assert.equal(byId.get('agri-u41-liability')?.status, 'EVIDENCED');
+  assert.equal(byId.get('agri-u41-u56-liability')?.status, 'EVIDENCED');
   assert.equal(byId.get('non-taxable-zero-due')?.status, 'EVIDENCED');
 });
 

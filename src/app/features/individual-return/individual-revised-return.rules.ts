@@ -101,6 +101,8 @@ export interface IndividualRevisionDraft {
   readonly amendedNetAssetsTotal: number;
   readonly revisionContextKey?: string;
   readonly revisionDraftId?: string;
+  readonly supportingDocsAttached?: boolean;
+  readonly isAuditSelected?: boolean;
   readonly status: 'draft' | 'review-confirmed';
   readonly savedAtIso: string;
   readonly updatedAtLabel: string;
@@ -740,9 +742,17 @@ function computeRev10CapitalGainDraftAmount(item: Record<string, unknown>): numb
 }
 
 const AGRI_U41_TYPE = 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]';
+const BIZ_U56_TYPE = 'Failure of deduction, collection or Payment of Source Tax [U/S 56]';
 
 export function isRev10AgricultureU41Liability(item: Record<string, unknown>): boolean {
   return item['type'] === 'Special Agricultural Income' && item['specialType'] === AGRI_U41_TYPE;
+}
+
+export function isRev10BusinessU56Liability(item: Record<string, unknown>): boolean {
+  return (
+    item['businessCategory'] === 'Special Business Income' &&
+    (item['specialBusinessType'] === BIZ_U56_TYPE || item['specialType'] === BIZ_U56_TYPE)
+  );
 }
 
 /**
@@ -796,6 +806,9 @@ export function computeRev10AgricultureDraftAmount(item: Record<string, unknown>
  * turnover - costOfGoodsSold - (admin + selling + other + financial + depreciation + amortization).
  */
 export function computeRev10BusinessDraftAmount(item: Record<string, unknown>): number {
+  if (isRev10BusinessU56Liability(item)) {
+    return 0;
+  }
   const inputKeys = [
     'turnover',
     'costOfGoodsSold',
@@ -1049,6 +1062,9 @@ export function computeRev10EntryCreditableTds(cat: string, item: Record<string,
   if (cat === 'agriculture' && isRev10AgricultureU41Liability(item)) {
     return 0;
   }
+  if (cat === 'business' && isRev10BusinessU56Liability(item)) {
+    return 0;
+  }
   const purpose = REV10_INLINE_CLAIM_CATEGORIES.has(cat) ? rev10InlineClaimPurpose(cat, item) : '';
   const claimRaw = item['claim'];
   const claim = claimRaw && typeof claimRaw === 'object' ? (claimRaw as Record<string, unknown>) : null;
@@ -1101,6 +1117,78 @@ export function computeRev10EntryCreditableTds(cat: string, item: Record<string,
     }
   }
   return Math.max(0, legacy + extraTotal - dupTotal);
+}
+
+function normalizeSec86ProofIdentity(raw: Record<string, unknown>): string {
+  const docType = String(raw['documentType'] ?? raw['docType'] ?? raw['purpose'] ?? '')
+    .trim()
+    .toLowerCase();
+  const ref = String(raw['reference'] ?? raw['ref'] ?? raw['challanNo'] ?? raw['certificateNo'] ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '');
+  if (ref) {
+    return `${docType}::${ref}`;
+  }
+  const authority = String(raw['authority'] ?? raw['depositingAuthority'] ?? '').trim().toLowerCase();
+  const date = String(raw['date'] ?? raw['paymentDate'] ?? '').trim().toLowerCase();
+  if (authority || date) {
+    return `${docType}::${authority}::${date}`;
+  }
+  return '';
+}
+
+function computeDedupedRev10EntryCreditableTds(
+  cat: string,
+  item: Record<string, unknown>,
+  seenProofs: Set<string>,
+): number {
+  if (cat === 'agriculture' && isRev10AgricultureU41Liability(item)) {
+    return 0;
+  }
+  if (cat === 'business' && isRev10BusinessU56Liability(item)) {
+    return 0;
+  }
+  const claimRaw = item['claim'];
+  const claim = claimRaw && typeof claimRaw === 'object' ? (claimRaw as Record<string, unknown>) : null;
+  const purpose = REV10_INLINE_CLAIM_CATEGORIES.has(cat) ? rev10InlineClaimPurpose(cat, item) : '';
+  const claimMatches = Boolean(
+    claim &&
+    (!claim['purpose'] || String(claim['purpose']) === purpose) &&
+    (!claim['incomeType'] || String(claim['incomeType']) === String(item['type'] ?? '')),
+  );
+  const extraSaved = rev10SavedLedgerClaims(item);
+  const hasInlineProof = Boolean(claim && claimMatches);
+  if (!hasInlineProof && extraSaved.length === 0) {
+    return computeRev10EntryCreditableTds(cat, item);
+  }
+
+  let total = 0;
+  if (hasInlineProof && claim) {
+    const capCandidates = [claim['documentAmount'], claim['ledgerAvailable']]
+      .filter(hasNonEmptyInput)
+      .map((v) => Math.max(0, safeNum(v)));
+    const rawAmt = Math.max(0, safeNum(claim['claimedAmount']));
+    const amt = capCandidates.length > 0 ? Math.min(rawAmt, ...capCandidates) : rawAmt;
+    const key = normalizeSec86ProofIdentity(claim);
+    if (!key || !seenProofs.has(key)) {
+      if (key) seenProofs.add(key);
+      total += amt;
+    }
+  }
+  for (const saved of extraSaved) {
+    const capCandidates = [saved['documentAmount'], saved['ledgerAvailable']]
+      .filter(hasNonEmptyInput)
+      .map((v) => Math.max(0, safeNum(v)));
+    const rawAmt = Math.max(0, safeNum(saved['amount']));
+    const amt = capCandidates.length > 0 ? Math.min(rawAmt, ...capCandidates) : rawAmt;
+    const key = normalizeSec86ProofIdentity(saved);
+    if (!key || !seenProofs.has(key)) {
+      if (key) seenProofs.add(key);
+      total += amt;
+    }
+  }
+  return total;
 }
 
 const REV10_SOURCE_PAYMENT_KINDS = new Set<string>(['importSource', 'vehicleSource', 'otherSource']);
@@ -1167,6 +1255,7 @@ export function extractIndividualSummaryFromRegularContext(
   const signedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
   const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
   let tds = 0;
+  const seenSec86Proofs = new Set<string>();
   let reducedRateExemptIncome = 0;
   const entries = ctx.entries ?? {};
   const isNonTaxable = ctx.assessment?.taxable === 'No';
@@ -1294,7 +1383,7 @@ export function extractIndividualSummaryFromRegularContext(
           headTotal += rawEntryTotal;
         }
       }
-      const entryTds = computeRev10EntryCreditableTds(def.key, item);
+      const entryTds = computeDedupedRev10EntryCreditableTds(def.key, item, seenSec86Proofs);
       if (Number.isFinite(entryTds) && entryTds > 0) {
         tds += entryTds;
       }
@@ -1345,7 +1434,7 @@ export function extractIndividualSummaryFromRegularContext(
         if (Number.isFinite(entryGross)) {
           supTotal += entryGross;
         }
-        const entryTds = computeRev10EntryCreditableTds(supKey, item);
+        const entryTds = computeDedupedRev10EntryCreditableTds(supKey, item, seenSec86Proofs);
         if (Number.isFinite(entryTds) && entryTds > 0) {
           tds += entryTds;
         }
@@ -1364,7 +1453,7 @@ export function extractIndividualSummaryFromRegularContext(
       if (Number.isFinite(exAmt)) {
         exemptIncome += exAmt;
       }
-      const entryTds = computeRev10EntryCreditableTds('exempt', item);
+      const entryTds = computeDedupedRev10EntryCreditableTds('exempt', item, seenSec86Proofs);
       if (Number.isFinite(entryTds) && entryTds > 0) {
         tds += entryTds;
       }
@@ -1730,6 +1819,7 @@ export interface Rev10TaxPaymentSummary {
   readonly surcharge: number;
   readonly penaltyInterest: number;
   readonly u41Liability: number;
+  readonly u56Liability: number;
   readonly totalPayable: number | null;
   readonly incentive: number;
   readonly totalAfterIncentive: number | null;
@@ -1811,6 +1901,19 @@ export function extractRev10TaxPaymentSummary(
     u41Liability += baseAmt + Math.round(baseAmt * 0.5);
   }
 
+  // Active Business U/S 56 source-tax failure liability (never income, never a credit)
+  const businessList =
+    !isNonTaxable && (!activeHeadSet || activeHeadSet.has('business')) && Array.isArray(entries['business'])
+      ? (entries['business'] as Array<Record<string, unknown>>)
+      : [];
+  let u56Liability = 0;
+  for (const item of businessList) {
+    if (!item || typeof item !== 'object' || !isRev10BusinessU56Liability(item)) continue;
+    const baseAmt = Math.max(0, safeNum(item['tdsApplicableAmount']));
+    u56Liability += baseAmt + Math.round(baseAmt * 0.5);
+  }
+  const sourceTaxFailureTotal = u41Liability + u56Liability;
+
   const payment = (rawCtx['payment'] && typeof rawCtx['payment'] === 'object')
     ? (rawCtx['payment'] as Record<string, unknown>)
     : {};
@@ -1874,10 +1977,10 @@ export function extractRev10TaxPaymentSummary(
     (optNum('delayPenaltyOther') ?? 0) + (optNum('penaltyInterest') ?? 0);
 
   const hasLiability =
-    taxPayable !== null || surcharge > 0 || penaltyInterest > 0 || u41Liability > 0;
+    taxPayable !== null || surcharge > 0 || penaltyInterest > 0 || sourceTaxFailureTotal > 0;
   const isNonTaxableZero = isNonTaxable && !hasLiability;
   const totalPayable = hasLiability
-    ? (taxPayable ?? 0) + surcharge + penaltyInterest + u41Liability
+    ? (taxPayable ?? 0) + surcharge + penaltyInterest + sourceTaxFailureTotal
     : isNonTaxableZero
       ? 0
       : null;
@@ -1970,6 +2073,7 @@ export function extractRev10TaxPaymentSummary(
     surcharge,
     penaltyInterest,
     u41Liability,
+    u56Liability,
     totalPayable,
     incentive,
     totalAfterIncentive,
@@ -2186,6 +2290,99 @@ export function createLinkedRevisionDraftFromSubmittedOriginal(
   } catch {
     return { ok: false, error: 'Could not create linked revision copy from immutable snapshot. Existing storage was preserved.' };
   }
+}
+
+export interface IndividualRevisionEligibilityResult {
+  readonly eligible: boolean;
+  readonly reasons: readonly string[];
+  readonly daysSinceOriginal: number | null;
+  readonly alreadyRevisedCount: number;
+  readonly auditBlocked: boolean;
+  readonly liabilityFloorViolated: boolean;
+}
+
+/**
+ * Evaluates statutory eligibility for Revised Return u/s 180(2) & FA 2026 s.175:
+ * - 180-day window from original submission date
+ * - Maximum 1 submitted revision per original submission
+ * - Blocked if selected for audit u/s 182
+ * - Revised total payable cannot fall below original total payable
+ */
+export function evaluateIndividualRevisionEligibility(
+  originalRecord: Pick<SimulatedSettlementRecord, 'key' | 'returnId' | 'assessmentYear' | 'entityId' | 'submissionRef' | 'submittedAtIso' | 'updatedAtIso'> | null | undefined,
+  settlementRecords: readonly SimulatedSettlementRecord[],
+  options?: {
+    readonly asOfDate?: string;
+    readonly isAuditSelected?: boolean;
+    readonly revisedTotalPayable?: number | null;
+    readonly originalTotalPayable?: number | null;
+  },
+): IndividualRevisionEligibilityResult {
+  if (!originalRecord) {
+    return {
+      eligible: false,
+      reasons: ['Select a locally submitted original return before starting a revision.'],
+      daysSinceOriginal: null,
+      alreadyRevisedCount: 0,
+      auditBlocked: false,
+      liabilityFloorViolated: false,
+    };
+  }
+  const reasons: string[] = [];
+  const origDateStr = (originalRecord.submittedAtIso || originalRecord.updatedAtIso || '').slice(0, 10);
+  const asOfStr = (options?.asOfDate || new Date().toISOString()).slice(0, 10);
+  let daysSinceOriginal: number | null = null;
+  if (isValidIsoDate(origDateStr) && isValidIsoDate(asOfStr)) {
+    const origMs = new Date(`${origDateStr}T00:00:00Z`).getTime();
+    const asOfMs = new Date(`${asOfStr}T00:00:00Z`).getTime();
+    daysSinceOriginal = Math.floor((asOfMs - origMs) / (24 * 60 * 60 * 1000));
+    if (daysSinceOriginal > 180) {
+      reasons.push(
+        `The 180-day statutory revision window u/s 180(2) has expired (${daysSinceOriginal} days elapsed since ${origDateStr}).`,
+      );
+    }
+  }
+
+  const origTin = originalRecord.entityId.replace(/\D/g, '');
+  const submittedRevisions = settlementRecords.filter(
+    (rec) =>
+      rec.context === 'individual-revised' &&
+      rec.submissionStatus === 'submitted' &&
+      rec.assessmentYear === originalRecord.assessmentYear &&
+      rec.entityId.replace(/\D/g, '') === origTin &&
+      (!rec.returnId || !originalRecord.returnId || rec.returnId !== originalRecord.returnId),
+  );
+  if (submittedRevisions.length >= 1) {
+    reasons.push('A revised return has already been submitted for this original return and assessment year (maximum 1 allowed u/s 180(2)).');
+  }
+
+  const auditBlocked = Boolean(options?.isAuditSelected);
+  if (auditBlocked) {
+    reasons.push('Revision is blocked because this return is flagged as selected for audit under Section 182.');
+  }
+
+  const revPay = options?.revisedTotalPayable;
+  const origPay = options?.originalTotalPayable;
+  const liabilityFloorViolated =
+    typeof revPay === 'number' &&
+    Number.isFinite(revPay) &&
+    typeof origPay === 'number' &&
+    Number.isFinite(origPay) &&
+    revPay < origPay;
+  if (liabilityFloorViolated) {
+    reasons.push(
+      `Revised total payable (৳ ${Math.round(revPay!).toLocaleString('en-IN')}) cannot be lower than original total payable (৳ ${Math.round(origPay!).toLocaleString('en-IN')}) under FA 2026 s.175.`,
+    );
+  }
+
+  return {
+    eligible: reasons.length === 0,
+    reasons,
+    daysSinceOriginal,
+    alreadyRevisedCount: submittedRevisions.length,
+    auditBlocked,
+    liabilityFloorViolated,
+  };
 }
 
 /**

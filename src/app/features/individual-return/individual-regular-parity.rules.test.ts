@@ -1145,15 +1145,17 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
     `rIncomeSchema('employment', 'Government Pay Scale (Payment through iBAS++)', {})`,
   );
   const ibasCleanKeys = ibasCleanFields.map((f) => f[1]);
-  for (const key of ['officeName', 'designation', 'basicSalary', 'houseRentAllowance', 'medicalAllowance', 'conveyanceAllowance', 'festivalBonus', 'tds']) {
+  for (const key of ['officeName', 'designation', 'basicSalary', 'houseRentAllowance', 'medicalAllowance', 'banglaNewYearAllowance', 'festivalBonus', 'tds']) {
     assert.ok(ibasCleanKeys.includes(key), `iBAS++ schema includes ${key}`);
   }
+  assert.equal(ibasCleanKeys.includes('conveyanceAllowance'), false, 'conveyanceAllowance lives inside Add More on fresh iBAS++ entries');
   assert.equal(ibasCleanKeys.includes('salaryParticularsNote'), false, 'legacy fields hidden when blank');
 
   const ibasLegacyFields = rt.run<Array<[string, string]>>(
-    `rIncomeSchema('employment', 'Government Pay Scale (Payment through iBAS++)', { salaryParticularsNote: 'Old note', salaryParticularsAmount: 4500 })`,
+    `rIncomeSchema('employment', 'Government Pay Scale (Payment through iBAS++)', { conveyanceAllowance: 12000, salaryParticularsNote: 'Old note', salaryParticularsAmount: 4500 })`,
   );
   const ibasLegacyKeys = ibasLegacyFields.map((f) => f[1]);
+  assert.ok(ibasLegacyKeys.includes('conveyanceAllowance'), 'legacy conveyanceAllowance preserved when non-empty');
   assert.ok(ibasLegacyKeys.includes('salaryParticularsNote'), 'legacy salaryParticularsNote preserved when non-empty');
   assert.ok(ibasLegacyKeys.includes('salaryParticularsAmount'), 'legacy salaryParticularsAmount preserved when non-empty');
 
@@ -1214,11 +1216,12 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
   assert.equal(sum.exemptIncome, 7600);
   assert.equal(sum.hasUnknownEmploymentValuation, false);
 
-  // 5b: 58-row structured Employment Summary (including Bangla New Year Allowance) + honest PDF p. 334 notice
-  const empData = rt.run<{ rows: Array<{ key: string; amount: number | null; isUnknownVehicle: boolean }>; regAmt: number; sroAmt: number; sroExempt: number; sroTaxable: number; hasUnknownVehicle: boolean }>(
+  // 5b: 57-row structured Employment Summary (including Bangla New Year Allowance at #29) + honest PDF p. 334 notice
+  const empData = rt.run<{ rows: Array<{ index: number; key: string; amount: number | null; isUnknownVehicle: boolean }>; regAmt: number; sroAmt: number; sroExempt: number; sroTaxable: number; hasUnknownVehicle: boolean }>(
     `rEmploymentSummaryData(regularState.entries.employment)`,
   );
-  assert.equal(empData.rows.length, 58);
+  assert.equal(empData.rows.length, 57);
+  assert.equal(empData.rows.find((r) => r.key === 'banglaNewYearAllowance')?.index, 29);
   assert.equal(empData.rows.find((r) => r.key === 'banglaNewYearAllowance')?.amount, 16000);
   assert.equal(empData.regAmt, regEmpGross);
   assert.equal(empData.sroAmt, 104600);
@@ -1226,7 +1229,7 @@ test('Findings 5a-5d: iBAS++ salary fields, 57-row Employment Summary, vehicle u
   assert.equal(empData.sroTaxable, 97000);
   assert.equal(empData.hasUnknownVehicle, false);
   const summaryHtml = rt.run<string>(`rEmploymentSummaryPanel(regularState.entries.employment)`);
-  assert.equal(summaryHtml.includes('data-er-employment-summary-rows="58"'), true);
+  assert.equal(summaryHtml.includes('data-er-employment-summary-rows="57"'), true);
   assert.equal(summaryHtml.includes('500,000'), true);
   assert.equal(summaryHtml.includes('p. 334'), true);
 
@@ -1609,6 +1612,66 @@ test('Rev10 separates reduced-rate Salary (97,000 taxable / 7,600 exempt) and al
   assert.equal(returnHtml.includes('8,350'), true);
 });
 
+test('Section H Rev10 parity fixtures: FA 2026 thresholds, wealth cash basis, Firm/AoP, tobacco, u/s 41+56, Sec 86 cap/dedup, 105 banks, Barishal 23 circles', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'sec-h-parity' });
 
+  // 1. FA 2026 category thresholds + dual-key guardianDependentCount
+  assert.equal(rt.run<number>(`(() => { regularState.assessment = { ...regularState.assessment, resident: 'Resident', womanOrSenior65: true, freedomFighter: false, disabilityOrThirdGender: false, guardianOfDisabled: false }; return rComputeIndividualTax(regularState).zeroRateThreshold; })()`), 450000);
+  assert.equal(rt.run<number>(`(() => { regularState.assessment = { ...regularState.assessment, womanOrSenior65: false, disabilityOrThirdGender: true }; return rComputeIndividualTax(regularState).zeroRateThreshold; })()`), 525000);
+  assert.equal(rt.run<number>(`(() => { regularState.assessment = { ...regularState.assessment, disabilityOrThirdGender: false, freedomFighter: true, guardianOfDisabled: true, guardianDependentCount: 2 }; return rComputeIndividualTax(regularState).zeroRateThreshold; })()`), 650000);
 
+  // 2. Wealth Source of Fund cash basis excludes net non-cash employment benefits (418,002 -> 400,000)
+  const cashFund = rt.run<number>(`(() => {
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['employment'], exemption: 'No', freedomFighter: false, guardianOfDisabled: false };
+    regularState.entries.employment = [{
+      type: 'Private/Other than Government Pay Scale',
+      basicSalary: 400000,
+      nonCashRentFree: true, rentFreeValue: 7878,
+      nonCashConcessional: true, concessionalValue: 7878, concessionalRentPaid: 77,
+      nonCashOther: true, otherNonCashValue: 2323,
+    }];
+    return rWealthSummary().declaredIncome;
+  })()`);
+  assert.equal(cashFund, 400000);
 
+  // 3. Firm (44,549,049) & AoP (59,696,999) auto share formula
+  assert.equal(rt.run<number>(`rEntryGross('firm', { totalEntityIncome: 89098098, ownRemuneration: 898780, otherRemuneration: 898780, sharePercent: 50 })`), 44549049);
+  assert.equal(rt.run<number>(`rEntryGross('aop', { totalEntityIncome: 89099999, ownRemuneration: 89099999, otherRemuneration: 89099999, sharePercent: 33 })`), 59696999);
+
+  // 4. Agriculture u/s 41(6) + Business u/s 56 source-tax failure = 2,486,514 payable, zero income & zero TDS
+  const u41u56 = rt.run<{ u41Liability: number; u56Liability: number; totalPayable: number | null; bizGross: number }>(`(() => {
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['agriculture', 'business'] };
+    regularState.entries.agriculture = [{ type: 'Special Agricultural Income', specialType: 'Failure of deduction, collection or Payment of Source Tax [U/S 41(6)]', tdsApplicableAmount: 1507676 }];
+    regularState.entries.business = [{ businessCategory: 'Special Business Income', specialBusinessType: 'Failure of deduction, collection or Payment of Source Tax [U/S 56]', tdsApplicableAmount: 150000 }];
+    const pt = rPaymentTotals();
+    return { u41Liability: pt.u41Liability, u56Liability: pt.u56Liability, totalPayable: pt.totalPayable, bizGross: rEntryGross('business', regularState.entries.business[0]) };
+  })()`);
+  assert.equal(u41u56.u41Liability, 2261514);
+  assert.equal(u41u56.u56Liability, 225000);
+  assert.equal(u41u56.bizGross, 0);
+  assert.ok(u41u56.totalPayable !== null && u41u56.totalPayable >= 2486514);
+
+  // 5. Tobacco 2.5% surcharge (903,133 * 2.5% = 22,578)
+  const tobaccoSur = rt.run<number>(`(() => {
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['business'] };
+    regularState.entries.business = [{ businessCategory: 'Manufacturing of Tobacco Products', netIncome: 903133 }];
+    return rComputeIndividualTax(regularState).derivedTobaccoSurcharge;
+  })()`);
+  assert.equal(tobaccoSur, 22578);
+
+  // 6. Sec 86 cross-head proof dedup (Certificate 75 counted once) & ledgerAvailable cap (100/200/150 -> 100)
+  const sec86Tds = rt.run<number>(`(() => {
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['employment', 'otherSources', 'financialAssets'] };
+    regularState.entries.employment = [{ type: 'Private/Other than Government Pay Scale', basicSalary: 100000, ledgerClaims: [{ saved: { documentType: 'TDS Certificate', reference: 'CERT-75', documentAmount: 75, amount: 75 } }] }];
+    regularState.entries.otherSources = [{ type: 'Royalty', netIncome: 5000, claim: { purpose: 'Royalties [ Section-91]', incomeType: 'Royalty', documentType: 'TDS Certificate', reference: 'cert-75', documentAmount: 75, claimedAmount: 75 } }];
+    regularState.entries.financialAssets = [{ type: 'Interest/Profit (Bank/FI)', grossInterest: 1000, claim: { purpose: 'Bank/FI Interest/Profit', incomeType: 'Interest/Profit (Bank/FI)', documentType: 'iBAS++', reference: 'IBAS-100', documentAmount: 200, ledgerAvailable: 100, claimedAmount: 150 } }];
+    return rSummary().tds;
+  })()`);
+  assert.equal(sec86Tds, 175);
+
+  // 7. 105 Bank/FI, Barishal 23 circles, renamed Payment & Transaction History heading, Return View toggles
+  assert.equal(rt.run<number>(`regularBankOptions.length`), 105);
+  assert.equal(rt.run<number>(`rGetCirclesForZone('Barishal').length`), 23);
+  assert.equal(rt.run<string>(`rLedgerPage()`).includes('Payment &amp; Transaction History'), true);
+  assert.equal(rt.run<string>(`rReturnPage()`).includes('data-er-return-view-controls'), true);
+});
