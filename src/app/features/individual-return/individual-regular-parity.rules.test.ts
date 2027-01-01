@@ -1751,5 +1751,25 @@ test('Final 8 Rev10 parity micro-gaps: Land-only disable, 104-bank borrowing, U/
   })()`);
   assert.equal(ait154Html.includes('<option value="Barishal" selected>Barishal</option>'), true);
   assert.equal(ait154Html.includes('<option value="Circle-22"'), true);
+
+  // 9. Navigation label renamed to Payment & Transaction History, grouped summary strip, Section 173, u/s 56 exclusion, and Print button
+  assert.equal(rt.run<string>(`regularSteps.find(s => s[0] === 'ledger')[1]`), 'Payment & Transaction History');
+  assert.equal(rt.run<string>(`extKinds.returnPayment.label`).includes('Section 173'), true);
+  assert.equal(rt.run<boolean>(`rSimDocsBarHtml().includes('data-act="r-print-return"')`), true);
+  const groupedLedgerHtml = rt.run<string>(`(() => {
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['business'] };
+    regularState.entries.business = [{ businessCategory: 'Special Business Income', specialBusinessType: 'Failure of deduction, collection or Payment of Source Tax [U/S 56]', tdsApplicableAmount: 100000, tds: 5000 }];
+    regularState.payment.advanceTax = 2000;
+    regularState.payment.taxPaidWithReturn = 3000;
+    regularState.payment.refundAdjustment = 500;
+    return rLedgerPage();
+  })()`);
+  assert.equal(groupedLedgerHtml.includes('data-er-ledger-groups'), true);
+  assert.equal(groupedLedgerHtml.includes('Source tax (u/s 86)'), true);
+  assert.equal(groupedLedgerHtml.includes('Tax paid with return (u/s 173)'), true);
+  assert.equal(groupedLedgerHtml.includes('2,000'), true);
+  assert.equal(groupedLedgerHtml.includes('3,000'), true);
+  assert.equal(groupedLedgerHtml.includes('500'), true);
+  assert.equal(rt.run<boolean>(`rLedgerRows().some(r => r.cat === 'business')`), false, 'Business U/S 56 must never appear as a creditable TDS row');
 });
 
