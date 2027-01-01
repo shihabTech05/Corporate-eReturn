@@ -1671,7 +1671,85 @@ test('Section H Rev10 parity fixtures: FA 2026 thresholds, wealth cash basis, Fi
 
   // 7. 105 Bank/FI, Barishal 23 circles, renamed Payment & Transaction History heading, Return View toggles
   assert.equal(rt.run<number>(`regularBankOptions.length`), 105);
+  assert.equal(rt.run<number>(`regularLoanBankOptions.length`), 104);
+  assert.equal(rt.run<boolean>(`regularLoanBankOptions.includes('Bangladesh Post Office (Savings Bank)')`), false);
   assert.equal(rt.run<number>(`rGetCirclesForZone('Barishal').length`), 23);
   assert.equal(rt.run<string>(`rLedgerPage()`).includes('Payment &amp; Transaction History'), true);
   assert.equal(rt.run<string>(`rReturnPage()`).includes('data-er-return-view-controls'), true);
 });
+
+test('Final 8 Rev10 parity micro-gaps: Land-only disable, 104-bank borrowing, U/S 56 form, Firm/AoP share split, Benevolent scalar, legacyOther, Short/BN return view, ait154 Zone->Circle', () => {
+  const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'sec-h-micro-8' });
+
+  // 1. Non-Agricultural Property Land-only disables floorArea & floorUnit
+  const landHtml = rt.run<string>(`(() => {
+    regularState.assets.nonAgriculturalProperty = [{ propertyType: 'Vacant Land', area: 5 }];
+    return rAssetsPage();
+  })()`);
+  assert.match(landHtml, /<input[^>]*disabled[^>]*data-rbind="assets\.nonAgriculturalProperty\.0\.floorArea"/);
+  assert.match(landHtml, /<input[^>]*disabled[^>]*data-rbind="assets\.nonAgriculturalProperty\.0\.floorUnit"/);
+
+  const flatHtml = rt.run<string>(`(() => {
+    regularState.assets.nonAgriculturalProperty = [{ propertyType: 'Residential Flat', area: 1200 }];
+    return rAssetsPage();
+  })()`);
+  assert.doesNotMatch(flatHtml, /<input[^>]*disabled[^>]*data-rbind="assets\.nonAgriculturalProperty\.0\.floorArea"/);
+  assert.doesNotMatch(flatHtml, /<input[^>]*disabled[^>]*data-rbind="assets\.nonAgriculturalProperty\.0\.floorUnit"/);
+
+  // 2. Institutional Liabilities (Banks / FIs) uses 104-bank dropdown excl. Bangladesh Post Office
+  const loanField = rt.run<{ type: string; optionsCount: number; hasPostOffice: boolean }>(`(() => {
+    const sec = regularAssetSections.find(x => x.key === 'outsideBusinessLiabilities');
+    const f = sec.fields.find(x => x[1] === 'institution');
+    return { type: f[2], optionsCount: f[3].length, hasPostOffice: f[3].includes('Bangladesh Post Office (Savings Bank)') };
+  })()`);
+  assert.equal(loanField.type, 'select');
+  assert.equal(loanField.optionsCount, 104);
+  assert.equal(loanField.hasPostOffice, false);
+
+  // 3. Business U/S 56 dedicated sub-form exposes tdsApplicableAmount (and omits full P&L turnover)
+  const u56Keys = rt.run<string[]>(`rIncomeSchema('business', '', { businessCategory: 'Special Business Income', specialBusinessType: 'Failure of deduction, collection or Payment of Source Tax [U/S 56]' }).map(f => f[1])`);
+  assert.equal(u56Keys.includes('tdsApplicableAmount'), true);
+  assert.equal(u56Keys.includes('description'), true);
+  assert.equal(u56Keys.includes('turnover'), false);
+
+  // 4. Firm / AoP schemas expose shareTaxed & shareNotTaxed
+  const firmKeys = rt.run<string[]>(`rIncomeSchema('firm', '', {}).map(f => f[1])`);
+  const aopKeys = rt.run<string[]>(`rIncomeSchema('aop', '', {}).map(f => f[1])`);
+  assert.ok(firmKeys.includes('shareTaxed') && firmKeys.includes('shareNotTaxed'));
+  assert.ok(aopKeys.includes('shareTaxed') && aopKeys.includes('shareNotTaxed'));
+
+  // 5. Benevolent Fund & Group Insurance renders direct scalar inputs without Add / Remove row
+  const benHtml = rt.run<string>(`(() => {
+    regularState.rebateEnabled = ['Approved Benevolent Fund & Group Insurance Premium'];
+    regularState.rebates = {};
+    return rRebatePage();
+  })()`);
+  assert.equal(benHtml.includes('data-er-benevolent-scalar'), true);
+  assert.equal(benHtml.includes('Direct inputs'), true);
+  assert.equal(benHtml.includes('Remove row'), false);
+  assert.equal(benHtml.includes('Add Approved Benevolent Fund &amp; Group Insurance Premium'), false);
+
+  // 6. Employment Summary Panel renders legacyOther footnote when legacy other allowance is > 0
+  const empLegacyHtml = rt.run<string>(`rEmploymentSummaryPanel([{ type: 'Private/Other than Government Pay Scale', basicSalary: 100000, addMoreAllowances: [{ particular: 'Custom Unmapped Perk', amount: 12345 }] }])`);
+  assert.equal(empLegacyHtml.includes('data-er-emp-legacy-other'), true);
+  assert.equal(empLegacyHtml.includes('12,345'), true);
+
+  // 7. Return View renders compact short view and Bengali labels when toggled
+  const shortBnHtml = rt.run<string>(`(() => {
+    ui.rReturnViewMode = 'short';
+    ui.rReturnLang = 'bn';
+    return rReturnPage();
+  })()`);
+  assert.equal(shortBnHtml.includes('data-er-return-short-view'), true);
+  assert.equal(shortBnHtml.includes('সংক্ষিপ্ত রিটার্ন সারসংক্ষেপ'), true);
+  assert.equal(shortBnHtml.includes('class="r-return-grid"'), false);
+
+  // 8. ait154 Zone dropdown includes Barishal and populates 22 Circle options
+  const ait154Html = rt.run<string>(`(() => {
+    regularState.payment.ledgerItems = [{ kind: 'ait154', draft: { zone: 'Barishal', circle: 'Circle-5' }, saved: null }];
+    return extFields('payment.ledgerItems.0.draft', extKinds.ait154.fields);
+  })()`);
+  assert.equal(ait154Html.includes('<option value="Barishal" selected>Barishal</option>'), true);
+  assert.equal(ait154Html.includes('<option value="Circle-22"'), true);
+});
+
