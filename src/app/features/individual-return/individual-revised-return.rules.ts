@@ -2102,7 +2102,7 @@ export function extractRev10TaxPaymentSummary(
   let unknownReason: string | null = null;
   if (hasUnknownVehicleValuation) {
     unknownReason =
-      'Motor vehicle non-cash benefit is selected in Employment, and the statutory valuation rule is unverified in this prototype. Revised tax liability cannot be certified as zero or final.';
+      'Motor vehicle non-cash benefit is selected in Employment, and the statutory valuation rule is unverified. Revised tax liability cannot be certified as zero or final.';
   } else if (taxComputation.hasStaleSroTax && !isNonTaxableZero) {
     unknownReason =
       'SRO taxable or exempt income changed after applicable SRO tax was entered. Re-enter applicable SRO tax on the reduced-rate declaration before settling or submitting.';

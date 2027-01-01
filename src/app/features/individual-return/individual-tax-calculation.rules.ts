@@ -605,7 +605,7 @@ export function evaluateTaxBasisStaleness(rawCtx: Record<string, unknown>): TaxB
   const isStale = basisChanged && taxValuesUnchanged;
 
   const staleReason = isStale
-    ? 'Tax-affecting income, exemption, deduction, or assessment details changed after tax figures were entered. Because official AY progressive rates, exemptions, rebate caps, minimum tax, and surcharges remain UNVERIFIED in this prototype, re-check and confirm your tax liability in Tax & Payment before settling or submitting.'
+    ? 'Tax-affecting income, exemption, deduction, or assessment details changed after tax figures were entered. Re-check and confirm your tax liability in Tax & Payment before settling or submitting.'
     : null;
 
   return {

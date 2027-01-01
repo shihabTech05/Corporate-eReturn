@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import {
+  computeTaxBasisFingerprint,
+  computeTaxValuesFingerprint,
+} from './individual-tax-calculation.rules';
 
 /**
  * Loads pure Individual Regular eReturn functions directly from the live Rev10 file
@@ -2178,6 +2182,60 @@ test('Cross-path Section 86 dedup blocks duplicate certificate across income cla
   const includedValues = Array.from(recon.rows.filter(r => r.cat !== 'payment' || r.bucket === 'source').map(r => r.included));
   assert.deepEqual(includedValues, [75, 0]);
   assert.equal(recon.rows.find(r => r.bucket === 'source')?.status, 'Duplicate document · not included');
+});
+
+test('Rev10 and TypeScript tax basis and tax values fingerprints match identically across all taxpayer status flags', () => {
+  const scenarios = [
+    {
+      assessment: {
+        year: '2026-2027',
+        taxable: 'Yes',
+        exempt: 'No',
+        resident: 'Resident',
+        location: 'Dhaka North City Corporation',
+        heads: ['employment'],
+      },
+      entries: {
+        employment: [{ type: 'Private/Other than Government Pay Scale', basicSalary: 600000 }],
+      },
+      payment: { taxRegular: 6300, taxSro: 1200, minimumTax: 5000 },
+      previousNetWealth: 3600000,
+    },
+    {
+      assessment: {
+        year: '2026-2027',
+        taxable: 'Yes',
+        exempt: 'No',
+        resident: 'Non Resident',
+        nonResidentNationality: 'Foreigner',
+        location: 'Any Other Area',
+        womanOrSenior65: true,
+        freedomFighter: true,
+        disabilityOrThirdGender: false,
+        guardianOfDisabled: true,
+        guardianDependentCount: 2,
+        isNewTaxpayer: true,
+        investmentRebateClaim: 'Yes',
+        donation6: 'Yes',
+        heads: ['employment'],
+      },
+      entries: {
+        employment: [{ type: 'Private/Other than Government Pay Scale', basicSalary: 850000 }],
+      },
+      payment: { taxRegular: 12000, tax163: 0, incentive: 250 },
+    },
+  ];
+
+  for (let i = 0; i < scenarios.length; i++) {
+    const s = scenarios[i];
+    const rt = loadRev10IndividualRuntime({ year: '2026-2027', draftId: `d-fp-parity-${i}` });
+    const rev = rt.run<{ basis: string; values: string }>(`(() => {
+      regularState = ${JSON.stringify(s)};
+      return { basis: rTaxBasisFingerprint(), values: rTaxValuesFingerprint() };
+    })()`);
+    assert.equal(rev.basis, computeTaxBasisFingerprint(s), `scenario ${i} basis fingerprint must match TS`);
+    assert.equal(rev.values, computeTaxValuesFingerprint(s), `scenario ${i} values fingerprint must match TS`);
+  }
 });
 
 
