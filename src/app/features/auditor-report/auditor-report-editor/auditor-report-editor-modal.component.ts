@@ -433,7 +433,7 @@ export class AuditorReportEditorModalComponent implements OnChanges {
         sizeBytes: file.size,
       });
       this.attachmentNotice.set(
-        `Attached PDF reference "${file.name}". Only the filename is persisted in local browser storage; file contents are not uploaded or stored.`,
+        `Attached "${file.name}". Only the filename is saved locally; the file is not uploaded.`,
       );
       return;
     }

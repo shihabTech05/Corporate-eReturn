@@ -1119,29 +1119,76 @@ export function computeRev10EntryCreditableTds(cat: string, item: Record<string,
   return Math.max(0, legacy + extraTotal - dupTotal);
 }
 
+function sec86DocFamily(dt: string): string {
+  const s = dt.trim().toLowerCase();
+  if (!s) return '';
+  if (s === 'certificate' || s === 'tds certificate') return 'certificate';
+  if (s === 'challan' || s === 'tds challan') return 'challan';
+  if (s === 'ibas++') return 'ibas++';
+  return '';
+}
+
 function normalizeSec86ProofIdentity(raw: Record<string, unknown>): string {
-  const docType = String(raw['documentType'] ?? raw['docType'] ?? raw['purpose'] ?? '')
+  const ay = String(raw['assessmentYear'] ?? raw['ay'] ?? '').trim().toLowerCase();
+  const docTypeRaw = String(raw['documentType'] ?? raw['docType'] ?? raw['purpose'] ?? '')
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  const docKey = sec86DocFamily(docTypeRaw) || docTypeRaw;
+  const authority = String(raw['authority'] ?? raw['depositingAuthority'] ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  const date = String(raw['date'] ?? raw['paymentDate'] ?? '').trim().toLowerCase();
   const ref = String(raw['reference'] ?? raw['ref'] ?? raw['challanNo'] ?? raw['certificateNo'] ?? '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, '');
   if (ref) {
-    return `${docType}::${ref}`;
+    return `${ay}::${docKey}::${authority}::${ref}::${date}`;
   }
-  const authority = String(raw['authority'] ?? raw['depositingAuthority'] ?? '').trim().toLowerCase();
-  const date = String(raw['date'] ?? raw['paymentDate'] ?? '').trim().toLowerCase();
   if (authority || date) {
-    return `${docType}::${authority}::${date}`;
+    return `${ay}::${docKey}::${authority}::::${date}`;
   }
   return '';
+}
+
+function sec86ProofMatchesSeen(seenList: readonly Record<string, unknown>[], candidate: Record<string, unknown>): boolean {
+  const parts = (raw: Record<string, unknown>) => ({
+    ay: String(raw['assessmentYear'] ?? raw['ay'] ?? '').trim().toLowerCase(),
+    dt: String(raw['documentType'] ?? raw['docType'] ?? raw['purpose'] ?? '').trim().toLowerCase().replace(/\s+/g, ' '),
+    au: String(raw['authority'] ?? raw['depositingAuthority'] ?? '').trim().toLowerCase().replace(/\s+/g, ' '),
+    rf: String(raw['reference'] ?? raw['ref'] ?? raw['challanNo'] ?? raw['certificateNo'] ?? '').trim().toLowerCase().replace(/\s+/g, ''),
+    da: String(raw['date'] ?? raw['paymentDate'] ?? '').trim().toLowerCase(),
+  });
+  const pb = parts(candidate);
+  if (!pb.rf && !pb.au && !pb.da) return false;
+  return seenList.some((existing) => {
+    const pa = parts(existing);
+    if (!pa.rf && !pa.au && !pa.da) return false;
+    if (pa.ay && pb.ay && pa.ay !== pb.ay) return false;
+    const fa = sec86DocFamily(pa.dt);
+    const fb = sec86DocFamily(pb.dt);
+    if (fa && fb && fa !== fb) return false;
+    if (!fa && !fb && pa.dt && pb.dt && pa.dt !== pb.dt) return false;
+    if (pa.rf && pb.rf) {
+      if (pa.rf !== pb.rf) return false;
+      if (pa.au && pb.au && pa.au !== pb.au) return false;
+      if (pa.da && pb.da && pa.da !== pb.da) return false;
+      return true;
+    }
+    if (!pa.rf && !pb.rf) {
+      return Boolean((pa.au || pa.da) && pa.au === pb.au && pa.da === pb.da);
+    }
+    return false;
+  });
 }
 
 function computeDedupedRev10EntryCreditableTds(
   cat: string,
   item: Record<string, unknown>,
-  seenProofs: Set<string>,
+  seenProofs: Record<string, unknown>[],
+  assessmentYear: string,
 ): number {
   if (cat === 'agriculture' && isRev10AgricultureU41Liability(item)) {
     return 0;
@@ -1170,9 +1217,10 @@ function computeDedupedRev10EntryCreditableTds(
       .map((v) => Math.max(0, safeNum(v)));
     const rawAmt = Math.max(0, safeNum(claim['claimedAmount']));
     const amt = capCandidates.length > 0 ? Math.min(rawAmt, ...capCandidates) : rawAmt;
-    const key = normalizeSec86ProofIdentity(claim);
-    if (!key || !seenProofs.has(key)) {
-      if (key) seenProofs.add(key);
+    const proof = { ...claim, assessmentYear: claim['assessmentYear'] ?? assessmentYear };
+    const key = normalizeSec86ProofIdentity(proof);
+    if (!key || !sec86ProofMatchesSeen(seenProofs, proof)) {
+      if (key) seenProofs.push(proof);
       total += amt;
     }
   }
@@ -1182,9 +1230,10 @@ function computeDedupedRev10EntryCreditableTds(
       .map((v) => Math.max(0, safeNum(v)));
     const rawAmt = Math.max(0, safeNum(saved['amount']));
     const amt = capCandidates.length > 0 ? Math.min(rawAmt, ...capCandidates) : rawAmt;
-    const key = normalizeSec86ProofIdentity(saved);
-    if (!key || !seenProofs.has(key)) {
-      if (key) seenProofs.add(key);
+    const proof = { ...saved, assessmentYear: saved['assessmentYear'] ?? assessmentYear };
+    const key = normalizeSec86ProofIdentity(proof);
+    if (!key || !sec86ProofMatchesSeen(seenProofs, proof)) {
+      if (key) seenProofs.push(proof);
       total += amt;
     }
   }
@@ -1193,7 +1242,11 @@ function computeDedupedRev10EntryCreditableTds(
 
 const REV10_SOURCE_PAYMENT_KINDS = new Set<string>(['importSource', 'vehicleSource', 'otherSource']);
 
-function computeRev10PaymentSourceTax(payment: unknown): number {
+function computeRev10PaymentSourceTax(
+  payment: unknown,
+  seenProofs: Record<string, unknown>[],
+  assessmentYear: string,
+): number {
   if (!payment || typeof payment !== 'object') {
     return 0;
   }
@@ -1208,8 +1261,19 @@ function computeRev10PaymentSourceTax(payment: unknown): number {
     if (!REV10_SOURCE_PAYMENT_KINDS.has(String(rec['kind'] ?? ''))) continue;
     const saved = rec['saved'];
     if (!saved || typeof saved !== 'object') continue;
-    const amt = sanitizeAmount((saved as Record<string, unknown>)['amount']);
-    if (Number.isFinite(amt) && amt > 0) {
+    const savedObj = saved as Record<string, unknown>;
+    const proof = { ...savedObj, assessmentYear: savedObj['assessmentYear'] ?? assessmentYear };
+    const key = normalizeSec86ProofIdentity(proof);
+    if (key && sec86ProofMatchesSeen(seenProofs, proof)) continue;
+    if (key) seenProofs.push(proof);
+    const capCandidates = [savedObj['documentAmount'], savedObj['ledgerAvailable']]
+      .filter(hasNonEmptyInput)
+      .map((v) => Math.max(0, safeNum(v)));
+    const rawAmt = sanitizeAmount(savedObj['amount']);
+    const amt = Number.isFinite(rawAmt) && rawAmt > 0
+      ? (capCandidates.length > 0 ? Math.min(rawAmt, ...capCandidates) : rawAmt)
+      : 0;
+    if (amt > 0) {
       total += amt;
     }
   }
@@ -1255,7 +1319,7 @@ export function extractIndividualSummaryFromRegularContext(
   const signedHeads: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
   const headLosses: Record<IndividualIncomeHeadKey, number> = { ...createZeroIndividualHeads() };
   let tds = 0;
-  const seenSec86Proofs = new Set<string>();
+  const seenSec86Proofs: Record<string, unknown>[] = [];
   let reducedRateExemptIncome = 0;
   const entries = ctx.entries ?? {};
   const isNonTaxable = ctx.assessment?.taxable === 'No';
@@ -1383,7 +1447,7 @@ export function extractIndividualSummaryFromRegularContext(
           headTotal += rawEntryTotal;
         }
       }
-      const entryTds = computeDedupedRev10EntryCreditableTds(def.key, item, seenSec86Proofs);
+      const entryTds = computeDedupedRev10EntryCreditableTds(def.key, item, seenSec86Proofs, ay);
       if (Number.isFinite(entryTds) && entryTds > 0) {
         tds += entryTds;
       }
@@ -1434,7 +1498,7 @@ export function extractIndividualSummaryFromRegularContext(
         if (Number.isFinite(entryGross)) {
           supTotal += entryGross;
         }
-        const entryTds = computeDedupedRev10EntryCreditableTds(supKey, item, seenSec86Proofs);
+        const entryTds = computeDedupedRev10EntryCreditableTds(supKey, item, seenSec86Proofs, ay);
         if (Number.isFinite(entryTds) && entryTds > 0) {
           tds += entryTds;
         }
@@ -1453,14 +1517,14 @@ export function extractIndividualSummaryFromRegularContext(
       if (Number.isFinite(exAmt)) {
         exemptIncome += exAmt;
       }
-      const entryTds = computeDedupedRev10EntryCreditableTds('exempt', item, seenSec86Proofs);
+      const entryTds = computeDedupedRev10EntryCreditableTds('exempt', item, seenSec86Proofs, ay);
       if (Number.isFinite(entryTds) && entryTds > 0) {
         tds += entryTds;
       }
     }
   }
 
-  tds += computeRev10PaymentSourceTax(ctx.payment);
+  tds += computeRev10PaymentSourceTax(ctx.payment, seenSec86Proofs, ay);
 
   let investmentRebateBase = 0;
   const rebateNotClaimed = ctx.assessment?.investmentRebateClaim === 'No';

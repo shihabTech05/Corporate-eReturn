@@ -160,7 +160,7 @@
     <section class="er-card p-3 p-md-4" data-er-individual-tin-bar>
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div class="small text-secondary">
-          <strong class="text-dark">Confirm your 12-digit Individual TIN</strong> to check revised-return eligibility and scope your drafts.
+          <strong class="text-dark">Confirm TIN</strong> (12 digits) to check revised-return eligibility.
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <input
@@ -224,11 +224,11 @@
         <h1 class="er-banner-title mb-1">
           {{ accountSession.isIndividual() ? 'Manage your individual return' : 'Manage your corporate return' }}
         </h1>
-        <p class="er-banner-subtitle mb-0">
-          {{ accountSession.isIndividual()
-            ? 'Prepare your regular eReturn or review saved local tax records.'
-            : 'File a regular return or continue audited accounts.' }}
-        </p>
+        @if (!accountSession.isIndividual()) {
+          <p class="er-banner-subtitle mb-0">
+            File a regular return or continue audited accounts.
+          </p>
+        }
       </div>
 
       <div class="er-banner-actions">
@@ -321,7 +321,7 @@
       <div class="mb-4">
         <er-empty-state
           title="No business selected"
-          description="Add or restore a business in Manage Business to enter the Audited Accounts workspace."
+          description="Add a business to continue."
           icon="bi-building-add"
           actionLabel="Go to Manage Business"
           actionIcon="bi-gear"
@@ -411,9 +411,6 @@
             <i class="bi bi-folder2-open fs-5 flex-shrink-0" aria-hidden="true"></i>
             <span class="min-w-0">
               <span class="d-block fw-semibold text-truncate">Tax Record</span>
-              <span class="d-block small opacity-75 text-truncate">
-                Local drafts, receipts & return status
-              </span>
             </span>
           </span>
           <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
@@ -451,11 +448,11 @@
         <h2 id="er-recent-work-heading" class="er-quick-title mb-0">Recent work</h2>
         <p class="small text-secondary mb-0 mt-1">
           @if (accountSession.isIndividual()) {
-            Local browser drafts for your Individual Regular eReturn.
+            Individual Regular eReturn drafts.
           } @else if (accountSession.isCompany()) {
-            Local browser drafts for Company Audited Accounts.
+            Company Audited Accounts drafts.
           } @else {
-            Local browser drafts across Individual Regular eReturn and Audited Accounts.
+            Individual Regular eReturn and Audited Accounts drafts.
           }
         </p>
       </div>
@@ -574,11 +571,8 @@
       </div>
     } @else if (recentWork.hiddenDraftCount() > 0) {
       <div class="er-recent-empty" data-er-recent-hidden-empty>
-        <p class="small text-secondary mb-2">
-          Recent shortcuts are hidden. {{ recentWork.hiddenDraftCount() }} saved draft{{ recentWork.hiddenDraftCount() === 1 ? '' : 's' }} remain stored in this browser.
-        </p>
         <er-button
-          label="Show saved drafts"
+          [label]="'Show saved drafts (' + recentWork.hiddenDraftCount() + ')'"
           icon="bi-arrow-counterclockwise"
           variant="secondary"
           size="md"
@@ -589,13 +583,7 @@
     } @else {
       <div class="er-recent-empty" data-er-recent-empty>
         <p class="small text-secondary mb-0">
-          @if (accountSession.isIndividual()) {
-            No saved individual drafts yet. Use <strong>Start new Individual</strong> above to begin a clean draft.
-          } @else if (accountSession.isCompany()) {
-            No saved corporate drafts yet. Use <strong>Start new Audited Accounts</strong> above to begin a clean workspace.
-          } @else {
-            No saved working drafts yet. Use <strong>Start new Individual</strong> or <strong>Start new Audited Accounts</strong> above to begin a clean draft.
-          }
+          No saved drafts.
         </p>
       </div>
     }

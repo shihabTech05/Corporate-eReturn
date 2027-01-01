@@ -30,6 +30,7 @@ import {
   buildRegularReturnPrototypeUrl,
 } from './regular-return-prototype-url.rules';
 import { writeRegularReturnPrototypeContextHandoff } from './regular-return-prototype-context.rules';
+import { evaluateIndividualRevisionEligibility } from '../../individual-return/individual-revised-return.rules';
 
 interface PendingDraftAction {
   readonly kind: 'delete' | 'clear-and-start' | 'start-new-corporate-conflict';
@@ -93,7 +94,7 @@ export class ServiceSelectionComponent {
                 }
               : {
                   ...s,
-                  description: '8-step individual income tax return, schedules, and local Ledger.',
+                  description: 'Regular income tax return and transaction history.',
                 }
             : s,
         );
@@ -101,10 +102,6 @@ export class ServiceSelectionComponent {
     return ENTRY_QUICK_SERVICES;
   });
 
-  /**
-   * Strict Finding 2 rule: Revised Return unlocks ONLY for an active Individual session
-   * with a valid 12-digit TIN AND a submitted Individual Regular original for that exact TIN + AY.
-   */
   protected readonly submittedIndividualOriginal = computed(() => {
     if (!this.accountSession.isIndividual()) {
       return null;
@@ -119,7 +116,15 @@ export class ServiceSelectionComponent {
     );
   });
 
-  protected readonly revisionUnlocked = computed(() => Boolean(this.submittedIndividualOriginal()));
+  protected readonly revisionEligibility = computed(() => {
+    const orig = this.submittedIndividualOriginal();
+    if (!orig) {
+      return null;
+    }
+    return evaluateIndividualRevisionEligibility(orig, this.simulatedPayment.listAllRecords());
+  });
+
+  protected readonly revisionUnlocked = computed(() => Boolean(this.revisionEligibility()?.eligible));
 
   protected readonly lastTabLabel = computed(() => {
     const activeId = this.businessState.selectedBusiness()?.id ?? null;
@@ -401,11 +406,13 @@ export class ServiceSelectionComponent {
 
   openIndividualRevisedReturn(): void {
     const orig = this.submittedIndividualOriginal();
-    if (!orig) {
+    const eligibility = this.revisionEligibility();
+    if (!orig || !eligibility?.eligible) {
       this.toast.show(
-        'Revised Return locked',
+        'Revised Return unavailable',
         'info',
-        `Complete simulated payment (or zero-due) and local submission for your AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn first.`,
+        eligibility?.reasons[0] ??
+          `Submit your AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn first.`,
       );
       return;
     }

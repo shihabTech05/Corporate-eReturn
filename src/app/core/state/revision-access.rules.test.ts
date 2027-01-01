@@ -3,6 +3,7 @@ import test from 'node:test';
 import { AccountSession, createUnknownAccountSession } from './account-session.rules';
 import { evaluateRevisionRouteAccess } from './revision-access.rules';
 import {
+  SIMULATED_PAYMENT_STORAGE_KEY,
   makeSimulatedPaymentKey,
   completeSimulatedSubmission,
   recordSimulatedPaymentAttempt,
@@ -223,3 +224,51 @@ test('Gap B: scopes ?revision= deep links strictly to active individual TIN and 
   );
   assert.equal(badYearRev.allowed, false);
 });
+
+test('Shared revision eligibility denies expired (>180d) and already-revised originals in route access', () => {
+  const storage = createMemoryStorage();
+  const expiredKey = seedSubmittedOriginal(storage, '111122223333', '2026-2027', 'orig-exp');
+  // Force submission date far in the past (>180 days ago)
+  const raw = JSON.parse(storage.getItem(SIMULATED_PAYMENT_STORAGE_KEY) || '{}');
+  raw.records[expiredKey].submittedAtIso = '2025-01-01T00:00:00.000Z';
+  raw.records[expiredKey].updatedAtIso = '2025-01-01T00:00:00.000Z';
+  storage.setItem(SIMULATED_PAYMENT_STORAGE_KEY, JSON.stringify(raw));
+
+  const session = makeIndividualSession('111122223333');
+  const expiredRes = evaluateRevisionRouteAccess(
+    storage,
+    session,
+    { origKey: expiredKey, year: '2026-2027', tin: '111122223333' },
+    '2026-2027',
+  );
+  assert.equal(expiredRes.allowed, false);
+  if (!expiredRes.allowed) {
+    assert.match(expiredRes.reason, /180-day/);
+  }
+
+  // Now test fresh original with an already-submitted revision
+  const storage2 = createMemoryStorage();
+  const freshKey = seedSubmittedOriginal(storage2, '222233334444', '2026-2027', 'orig-rev');
+  const revStore = JSON.parse(storage2.getItem(SIMULATED_PAYMENT_STORAGE_KEY) || '{}');
+  revStore.records['rev-done'] = {
+    ...revStore.records[freshKey],
+    key: 'rev-done',
+    context: 'individual-revised',
+    returnId: 'rvr-1',
+    submissionStatus: 'submitted',
+    submittedAtIso: new Date().toISOString(),
+  };
+  storage2.setItem(SIMULATED_PAYMENT_STORAGE_KEY, JSON.stringify(revStore));
+  const session2 = makeIndividualSession('222233334444');
+  const alreadyRevRes = evaluateRevisionRouteAccess(
+    storage2,
+    session2,
+    { origKey: freshKey, year: '2026-2027', tin: '222233334444' },
+    '2026-2027',
+  );
+  assert.equal(alreadyRevRes.allowed, false);
+  if (!alreadyRevRes.allowed) {
+    assert.match(alreadyRevRes.reason, /already been submitted/);
+  }
+});
+

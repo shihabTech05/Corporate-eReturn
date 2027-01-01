@@ -276,7 +276,7 @@ export class ChangesInEquityStateService {
       this.toast.show(
         'Equity columns updated',
         'success',
-        'Updated active Changes in Equity columns in local UI state.',
+        'Updated active Changes in Equity columns.',
       );
     } else {
       this.toast.show(
@@ -327,7 +327,7 @@ export class ChangesInEquityStateService {
       this.toast.show(
         'Equity rows updated',
         'success',
-        'Updated Changes in Equity movement rows in local UI state.',
+        'Updated Changes in Equity movement rows.',
       );
     } else {
       this.toast.show(

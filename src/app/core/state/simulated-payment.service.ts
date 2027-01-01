@@ -101,6 +101,15 @@ export class SimulatedPaymentService {
     return listSubmittedIndividualOriginals(window.localStorage, assessmentYear, taxpayerTin);
   }
 
+  listAllRecords(): readonly SimulatedSettlementRecord[] {
+    this.version();
+    if (typeof window === 'undefined') {
+      return [];
+    }
+    const res = readSimulatedPaymentStore(window.localStorage);
+    return res.ok ? Object.values(res.store.records) : [];
+  }
+
   recoverCorruptStore(): { readonly ok: true; readonly backupKey: string | null } | { readonly ok: false; readonly error: string } {
     if (typeof window === 'undefined') {
       return { ok: false, error: 'Browser storage is unavailable.' };

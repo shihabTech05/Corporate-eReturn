@@ -6,12 +6,14 @@ import {
 } from './account-session.rules';
 import {
   SimulatedSettlementRecord,
+  findSubmittedIndividualOriginal,
   findSubmittedIndividualOriginalByKey,
-  isIndividualRevisionUnlocked,
   normalizeTinDigits,
+  readSimulatedPaymentStore,
 } from './simulated-payment.rules';
 import {
   IndividualRevisionDraft,
+  evaluateIndividualRevisionEligibility,
   loadIndividualRevisionDrafts,
 } from '../../features/individual-return/individual-revised-return.rules';
 
@@ -119,15 +121,34 @@ export function evaluateRevisionRouteAccess(
         reason: 'Requested assessment year does not match the submitted original return.',
       };
     }
+    const storeRes = readSimulatedPaymentStore(storage);
+    const allRecords = storeRes.ok ? Object.values(storeRes.store.records) : [];
+    const eligibility = evaluateIndividualRevisionEligibility(orig, allRecords);
+    if (!eligibility.eligible) {
+      return {
+        allowed: false,
+        reason: eligibility.reasons[0] ?? 'This original return is not eligible for revision.',
+      };
+    }
     return { allowed: true, mode: 'exact-original', original: orig };
   }
 
   const targetYear = yearParam || fallbackYear;
-  if (isIndividualRevisionUnlocked(storage, targetYear, activeTin)) {
-    return { allowed: true, mode: 'unlocked-year' };
+  const orig = findSubmittedIndividualOriginal(storage, targetYear, activeTin);
+  if (!orig) {
+    return {
+      allowed: false,
+      reason: 'No submitted Individual Regular original exists for this taxpayer and assessment year.',
+    };
   }
-  return {
-    allowed: false,
-    reason: 'No submitted Individual Regular original exists for this taxpayer and assessment year.',
-  };
+  const storeRes = readSimulatedPaymentStore(storage);
+  const allRecords = storeRes.ok ? Object.values(storeRes.store.records) : [];
+  const eligibility = evaluateIndividualRevisionEligibility(orig, allRecords);
+  if (!eligibility.eligible) {
+    return {
+      allowed: false,
+      reason: eligibility.reasons[0] ?? 'This original return is not eligible for revision.',
+    };
+  }
+  return { allowed: true, mode: 'unlocked-year', original: orig };
 }

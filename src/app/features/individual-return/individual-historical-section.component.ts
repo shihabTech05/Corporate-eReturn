@@ -78,9 +78,6 @@ import {
               <div class="min-w-0">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                   <span class="fw-semibold text-dark">AY 2026-2027</span>
-                  @if (currentYearStatusBadge(); as badge) {
-                    <er-status-badge [label]="badge.label" [variant]="badge.variant" data-er-hist-current-year-badge />
-                  }
                   @if (autofillConfirmation()) {
                     <er-status-badge label="Net wealth applied" variant="success" />
                   }
@@ -642,31 +639,6 @@ export class IndividualHistoricalSectionComponent {
     () => this.envelopeState()?.newAssessmentYearAutofill ?? null,
   );
 
-  /**
-   * LUI-049: Derive AY 2026-2027 status dynamically from current-year draft state;
-   * never show a hardcoded "Empty · Credits ৳ 0" badge once a draft or credit exists.
-   */
-  protected readonly currentYearStatusBadge = computed<{
-    readonly label: string;
-    readonly variant: 'info' | 'warning' | 'success' | 'neutral';
-  } | null>(() => {
-    const drafts = this.recentWork.allDrafts();
-    const has2026Draft = drafts.some(
-      (d) => d.journey === 'individual-regular' && d.assessmentYear === '2026-2027',
-    );
-    const draftCredits = this.readCurrentYearDraftCredits('2026-2027');
-    if (draftCredits > 0) {
-      return {
-        label: `In progress · Credits ${this.formatBdt(draftCredits)}`,
-        variant: 'info',
-      };
-    }
-    if (has2026Draft) {
-      return { label: 'Draft in progress', variant: 'info' };
-    }
-    return { label: 'No draft yet', variant: 'neutral' };
-  });
-
   constructor() {
     effect(() => {
       const session = this.accountSession.session();
@@ -691,42 +663,6 @@ export class IndividualHistoricalSectionComponent {
       return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
     } catch {
       return null;
-    }
-  }
-
-  private readCurrentYearDraftCredits(ay: string): number {
-    const storage = this.getStorage();
-    if (!storage) return 0;
-    try {
-      const raw = storage.getItem('corporate-ereturn-regular-v2');
-      if (!raw) return 0;
-      const parsed = JSON.parse(raw) as { contexts?: Record<string, unknown> };
-      const contexts = parsed?.contexts;
-      if (!contexts || typeof contexts !== 'object') return 0;
-      let total = 0;
-      for (const [key, value] of Object.entries(contexts)) {
-        if (!key.startsWith(`individual|${ay}|`)) continue;
-        const ctx = value as {
-          payment?: Record<string, unknown>;
-          entries?: Record<string, Array<Record<string, unknown>>>;
-        };
-        const pay = ctx?.payment ?? {};
-        for (const k of ['advanceTax', 'taxPaidWithReturn', 'refundAdjustment', 'carryForward']) {
-          const n = Number(pay[k]);
-          if (Number.isFinite(n) && n > 0) total += n;
-        }
-        const entries = ctx?.entries ?? {};
-        for (const list of Object.values(entries)) {
-          if (!Array.isArray(list)) continue;
-          for (const entry of list) {
-            const tds = Number(entry?.['tds'] ?? entry?.['sourceTax'] ?? entry?.['taxDeducted']);
-            if (Number.isFinite(tds) && tds > 0) total += tds;
-          }
-        }
-      }
-      return total;
-    } catch {
-      return 0;
     }
   }
 

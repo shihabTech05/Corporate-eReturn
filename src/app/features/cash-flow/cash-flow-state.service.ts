@@ -317,7 +317,7 @@ export class CashFlowStateService {
         this.toast.show(
           'Cash Flow fields updated',
           'success',
-          `Updated line items for ${groupTitle} in local UI state.`,
+          `Updated line items for ${groupTitle}.`,
         );
       } else {
         this.toast.show(
@@ -373,7 +373,7 @@ export class CashFlowStateService {
         this.toast.show(
           payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
           'success',
-          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local browser storage.`,
+          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}).`,
         );
       } else {
         this.toast.show(

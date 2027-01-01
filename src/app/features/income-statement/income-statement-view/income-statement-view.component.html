@@ -434,8 +434,8 @@
           <er-validation-message
             mode="banner"
             variant="info"
-            title="Manual terminology selection"
-            message="Automatic terminology rules by company type or industry classification are pending business confirmation. You may manually select a preset or enter custom labels below."
+            title="Heading selection"
+            message="Choose a preset or enter a custom heading."
           />
 
           <er-form-field
@@ -443,7 +443,7 @@
             controlId="er-term-revenue"
             [required]="true"
             [error]="terminologyErrors().revenueError"
-            hint="Select a common label or enter a custom heading for the top-line revenue row."
+            hint="Preset or custom heading."
           >
             <input
               id="er-term-revenue"
@@ -473,7 +473,7 @@
             controlId="er-term-cogs"
             [required]="true"
             [error]="terminologyErrors().costOfSalesError"
-            hint="Select a common label or enter a custom heading for direct cost of sales/services."
+            hint="Preset or custom heading."
           >
             <input
               id="er-term-cogs"

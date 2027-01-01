@@ -65,7 +65,7 @@
             <er-validation-message
               mode="banner"
               variant="danger"
-              message="Complete the required report sections highlighted below before proceeding to Step 2."
+              message="Complete required sections."
             />
           </div>
         }
@@ -405,7 +405,6 @@
             label="Report on Other Legal and Regulatory Requirements"
             controlId="er-rep-other"
             [showOptionalTag]="true"
-            hint="Use toolbar controls to format selected text, add bullet lists, or insert reference tables."
           >
             <textarea
               id="er-rep-other"
@@ -430,7 +429,7 @@
           <div>
             <h3 id="er-step2-heading" class="h6 fw-semibold mb-1">Add Signatories and TIN</h3>
             <p class="small text-secondary mb-0">
-              Enter signatory details for this report. Values are kept in local UI state only.
+              Enter signatory details for this report.
             </p>
           </div>
           <er-button
@@ -446,7 +445,7 @@
           <er-validation-message
             mode="banner"
             variant="info"
-            message="Simulated local lookup: Managing Director TIN 100000000001, Signing Director TIN 100000000002, Chartered Accountant DVC-1001 or TIN 100000000003 (provisional — TIN vs DVC format pending confirmation)."
+            message="Simulated lookup — verify signatory TIN or DVC before official filing."
           />
         </div>
 
@@ -695,9 +694,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div>
             <h3 id="er-step3-heading" class="h6 fw-semibold mb-1">Final Preview</h3>
-            <p class="small text-secondary mb-0">
-              Review the formatted report text and signatories below before saving to your local workspace.
-            </p>
+
           </div>
           <div class="d-flex flex-wrap gap-2">
             <er-button

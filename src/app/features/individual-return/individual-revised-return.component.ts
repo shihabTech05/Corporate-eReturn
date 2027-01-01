@@ -906,11 +906,11 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.loadDraftIntoEditor(linked.draft, false);
     this.step.set('edit');
     this.toast.show(
-      this.txt('Immutable-snapshot revision copy created', 'অপরিবর্তনীয় স্ন্যাপশট থেকে সংশোধনী কপি তৈরি হয়েছে'),
+      this.txt('Revision copy created', 'সংশোধনী কপি তৈরি হয়েছে'),
       'success',
       this.txt(
-        'Built directly from your submitted original snapshot with a separate editable full copy.',
-        'আপনার জমাকৃত মূল স্ন্যাপশট থেকে সরাসরি একটি আলাদা সম্পাদনাযোগ্য পূর্ণ কপি তৈরি হয়েছে।',
+        'Created an editable copy from your submitted original return.',
+        'আপনার দাখিলকৃত মূল রিটার্ন থেকে আলাদা সম্পাদনাযোগ্য কপি তৈরি হয়েছে।',
       ),
     );
   }

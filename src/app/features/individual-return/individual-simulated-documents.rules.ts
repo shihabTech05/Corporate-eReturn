@@ -84,14 +84,14 @@ function wrapPrintableDocument(title: string, badge: string, bodyHtml: string): 
   <div class="doc">
     <div class="head">
       <div>
-        <div class="kicker">Local Prototype Preview · Not Official NBR Filing</div>
+        <div class="kicker">Sample Document · Not Official NBR Filing</div>
         <h1>${escapeHtml(title)}</h1>
       </div>
       <div class="sim-badge">${escapeHtml(badge)}</div>
     </div>
     ${bodyHtml}
     <div class="note">
-      This document was generated locally from an immutable browser simulation snapshot. It is not an official NBR acknowledgement, certificate, or Treasury challan.
+      Generated from simulated return data on this device. It is not an official NBR acknowledgement, certificate, or Treasury challan.
     </div>
   </div>
 </body>

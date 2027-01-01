@@ -2086,4 +2086,98 @@ test('Historical summary AY filter scopes rendered rows to selected assessment y
   assert.equal(filteredHtml.includes('SIM-2025-RETURN'), false);
 });
 
+test('Cross-path Section 86 dedup blocks duplicate certificate across income claims and Other source tax (both orders)', () => {
+  // Order 1: employment ledger claim saved first -> ext-save-payment otherSource rejected
+  const rt1 = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-cross-1' });
+  rt1.run(`
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['employment'] };
+    regularState.entries.employment = [{
+      type: 'Private/Other than Government Pay Scale',
+      basicSalary: 100000,
+      ledgerClaims: [{
+        draft: {},
+        saved: { authority: 'ACME Ltd', documentType: 'Certificate', reference: 'CERT-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+      }],
+    }];
+    regularState.payment.ledgerItems = [{
+      kind: 'otherSource',
+      draft: { purpose: 'Interest of Resident [104]', authority: 'ACME Ltd', reference: 'cert-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+      saved: null,
+    }];
+    regularClick('ext-save-payment', '0');
+  `);
+  assert.equal(rt1.run<unknown>(`regularState.payment.ledgerItems[0].saved`), null);
+  assert.equal(rt1.run<number>(`rSummary().tds`), 75);
+
+  // Order 2: ext-save-payment otherSource saved first -> ext-save-source on employment rejected
+  const rt2 = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-cross-2' });
+  rt2.run(`
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['employment'] };
+    regularState.entries.employment = [{
+      type: 'Private/Other than Government Pay Scale',
+      basicSalary: 100000,
+      ledgerClaims: [{
+        draft: { authority: 'ACME Ltd', documentType: 'Certificate', reference: 'CERT-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+        saved: null,
+      }],
+    }];
+    regularState.payment.ledgerItems = [{
+      kind: 'otherSource',
+      draft: { purpose: 'Interest of Resident [104]', authority: 'ACME Ltd', reference: 'CERT-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+      saved: null,
+    }];
+    regularClick('ext-save-payment', '0');
+    regularClick('ext-save-source', 'employment|0|0');
+  `);
+  assert.equal(rt2.run<unknown>(`regularState.entries.employment[0].ledgerClaims[0].saved`), null);
+  assert.equal(rt2.run<number>(`rSummary().tds`), 75);
+
+  // Distinct date with same issuer & reference is ALLOWED (75 + 75 = 150)
+  const rtDate = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-cross-date' });
+  rtDate.run(`
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['employment'] };
+    regularState.entries.employment = [{
+      type: 'Private/Other than Government Pay Scale',
+      basicSalary: 100000,
+      ledgerClaims: [{
+        draft: {},
+        saved: { authority: 'ACME Ltd', documentType: 'Certificate', reference: 'CERT-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+      }],
+    }];
+    regularState.payment.ledgerItems = [{
+      kind: 'otherSource',
+      draft: { purpose: 'Interest of Resident [104]', authority: 'ACME Ltd', reference: 'CERT-75', date: '2026-08-15', documentAmount: 75, amount: 75 },
+      saved: null,
+    }];
+    regularClick('ext-save-payment', '0');
+  `);
+  assert.equal(rtDate.run<number>(`rSummary().tds`), 150);
+
+  // Restored cross-path duplicate in storage: rSummary().tds === 75, ledger shows 75 + 0 included
+  const rtRestored = loadRev10IndividualRuntime({ year: '2026-2027', draftId: 'd-cross-restored' });
+  const recon = rtRestored.run<{ tds: number; payTotal: number; rows: Array<{ included: number | null; status: string; bucket?: string; cat: string }> }>(`(() => {
+    regularState.assessment = { ...regularState.assessment, taxable: 'Yes', heads: ['employment'] };
+    regularState.entries.employment = [{
+      type: 'Private/Other than Government Pay Scale',
+      basicSalary: 100000,
+      ledgerClaims: [{
+        draft: {},
+        saved: { authority: 'ACME Ltd', documentType: 'Certificate', reference: 'CERT-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+      }],
+    }];
+    regularState.payment.ledgerItems = [{
+      kind: 'otherSource',
+      draft: {},
+      saved: { purpose: 'Interest of Resident [104]', authority: 'ACME Ltd', reference: 'CERT-75', date: '2026-08-01', documentAmount: 75, amount: 75 },
+    }];
+    const rows = rLedgerRows();
+    return { tds: rSummary().tds, payTotal: rPaymentTotals().totalPayment, rows: rows.map(r => ({ included: r.included, status: r.status, bucket: r.bucket, cat: r.cat })) };
+  })()`);
+  assert.equal(recon.tds, 75);
+  assert.equal(recon.payTotal, 75);
+  const includedValues = Array.from(recon.rows.filter(r => r.cat !== 'payment' || r.bucket === 'source').map(r => r.included));
+  assert.deepEqual(includedValues, [75, 0]);
+  assert.equal(recon.rows.find(r => r.bucket === 'source')?.status, 'Duplicate document · not included');
+});
+
 

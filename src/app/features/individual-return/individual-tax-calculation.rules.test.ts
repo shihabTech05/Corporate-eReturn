@@ -261,7 +261,7 @@ test('reproduces and fixes SRO salary 97,000 -> 197,000 staleness and unsubmitte
   const staleTotals = rt.run<{ isStale: boolean; netPayable: number | null; staleReason: string | null }>(`rPaymentTotals()`);
   assert.equal(staleTotals.isStale, true);
   assert.equal(staleTotals.netPayable, null);
-  assert.ok(staleTotals.staleReason && staleTotals.staleReason.includes('UNVERIFIED'));
+  assert.ok(staleTotals.staleReason && staleTotals.staleReason.includes('Review and confirm your tax liability'));
 
   const staleDue = rt.run<{ known: boolean; amount: number | null; reason: string }>(`rSimDueState()`);
   assert.equal(staleDue.known, false);

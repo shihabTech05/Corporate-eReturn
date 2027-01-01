@@ -260,7 +260,7 @@ export class RecentWorkService implements OnDestroy {
     this.toast.show(
       startNew ? 'Draft cleared — starting new return' : 'Individual draft deleted',
       'success',
-      `Removed ${draft.title} (AY ${draft.assessmentYear}) from local browser storage.`,
+      `Removed ${draft.title} (AY ${draft.assessmentYear}).`,
     );
 
     if (startNew) {

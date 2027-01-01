@@ -127,7 +127,7 @@ export class ManageColumnsModalComponent implements OnChanges {
     const newCol: ManageColumnOption = {
       id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       label: trimmed,
-      description: 'Custom equity reserve column added in local UI state.',
+      description: 'Custom equity reserve column.',
       checked: true,
       locked: false,
       hasValues: false,

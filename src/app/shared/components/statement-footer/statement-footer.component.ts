@@ -13,7 +13,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       <div class="small text-secondary d-flex align-items-center gap-2">
         <i class="bi bi-clock-history" aria-hidden="true"></i>
         @if (lastSavedAt) {
-          <span>Draft saved at {{ lastSavedAt }} (local UI state)</span>
+          <span>Draft saved at {{ lastSavedAt }}</span>
         } @else {
           <span>{{ defaultLabel }}</span>
         }

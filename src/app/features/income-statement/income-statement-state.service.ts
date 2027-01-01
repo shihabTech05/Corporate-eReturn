@@ -198,7 +198,7 @@ export class IncomeStatementStateService {
       this.toast.show(
         'Terminology updated',
         'success',
-        `Updated labels to "${trimmedRev}" and "${trimmedCogs}" in local UI state.`,
+        `Updated labels to "${trimmedRev}" and "${trimmedCogs}".`,
       );
     } else {
       this.toast.show(
@@ -384,7 +384,7 @@ export class IncomeStatementStateService {
         this.toast.show(
           'Fields updated',
           'success',
-          `Updated Income Statement fields for ${blockTitle} in local UI state.`,
+          `Updated Income Statement fields for ${blockTitle}.`,
         );
       } else {
         this.toast.show(
@@ -440,7 +440,7 @@ export class IncomeStatementStateService {
         this.toast.show(
           payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
           'success',
-          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}) in local browser storage.`,
+          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim()}).`,
         );
       } else {
         this.toast.show(

@@ -372,7 +372,7 @@ export class BalanceSheetStateService {
         this.toast.show(
           'Fields updated',
           'success',
-          `Updated account heads for ${groupTitle} in local UI state.`,
+          `Updated account heads for ${groupTitle}.`,
         );
       } else {
         this.toast.show(
@@ -444,7 +444,7 @@ export class BalanceSheetStateService {
         this.toast.show(
           payload.stayOpen ? 'Note draft saved' : 'Note & breakdown saved',
           'success',
-          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim() || 'unassigned'}) in local browser storage.`,
+          `Updated "${targetLabel}" (Note ${payload.noteNumber.trim() || 'unassigned'}).`,
         );
       } else {
         this.toast.show(

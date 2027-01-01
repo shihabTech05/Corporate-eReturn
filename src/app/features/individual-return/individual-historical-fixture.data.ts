@@ -1,4 +1,4 @@
-// Generated verbatim from public/assets/aistudio/eReturn_Individual_Historical_Data_c25e84d2.json.
+// Generated verbatim from src/app/features/individual-return/fixtures/individual-historical-data.json.
 // Do not edit numbers manually; keep synchronized with the frozen synthetic fixture JSON.
 export const RAW_INDIVIDUAL_HISTORICAL_FIXTURE = {
   "schemaVersion": "1.0",

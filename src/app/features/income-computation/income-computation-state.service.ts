@@ -336,7 +336,7 @@ export class IncomeComputationStateService {
         this.toast.show(
           'Computation fields updated',
           'success',
-          `Updated fields under "${groupTitle}" in local UI state.`,
+          `Updated fields under "${groupTitle}".`,
         );
       } else {
         this.toast.show(

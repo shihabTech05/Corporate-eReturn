@@ -13,7 +13,6 @@
       label="Business Name"
       controlId="er-biz-name"
       [required]="true"
-      hint="Enter the legal or reporting entity name (e.g. Padma Textiles Ltd.)."
       [error]="validationErrors.name"
     >
       <input
@@ -36,7 +35,7 @@
         <span class="visually-hidden">(required)</span>
       </legend>
       <p class="small text-secondary mb-2">
-        Select one or more applicable sectors as shown in Manage Business.
+        Select applicable sectors.
       </p>
 
       <div
@@ -107,8 +106,8 @@
       <er-validation-message
         mode="banner"
         variant="info"
-        title="Local Prototype State"
-        message="Business entries are saved in browser memory for UI review only. No server submission or database write is performed."
+        title="Saved in this browser"
+        message="Business entries are saved locally for this session."
       />
     </div>
   </form>

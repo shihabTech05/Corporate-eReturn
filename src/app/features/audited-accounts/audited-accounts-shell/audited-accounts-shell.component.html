@@ -49,7 +49,7 @@
               mode="banner"
               variant="info"
               title="Blank working statements for this business"
-              message="Pre-populated illustrative figures are provided for Padma Textiles Ltd. only. Enter figures directly for this entity."
+              message="Sample figures available for Padma Textiles only."
               actionLabel="Switch Business"
               (actionClicked)="manageDrawerOpen.set(true)"
             />
@@ -137,7 +137,7 @@
       } @else {
         <er-empty-state
           title="No business selected for Audited Accounts"
-          description="Select or add a business in Manage Business to configure this Audited Accounts workspace."
+          description="Select a business to continue."
           icon="bi-building-exclamation"
           actionLabel="Open Manage Business"
           actionIcon="bi-gear"
@@ -268,7 +268,7 @@
   <er-simulated-payment-dialog
     [open]="paymentDialogOpen()"
     title="Audited Accounts — Simulated Completion Payment"
-    subtitle="Configurable local simulation amount (no official audit fee implied)"
+    subtitle="Simulated fee (no official audit fee implied)"
     entityLabel="Company"
     [entityName]="biz.name"
     [assessmentYear]="shell.selectedAssessmentYear()"

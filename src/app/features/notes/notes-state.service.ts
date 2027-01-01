@@ -224,7 +224,7 @@ export class NotesStateService {
         this.toast.show(
           'Note deleted',
           'info',
-          `Removed Note ${removedLabel} from local UI state.`,
+          `Removed Note ${removedLabel}.`,
         );
       } else {
         this.toast.show(

@@ -15,6 +15,7 @@ import {
   IndividualRegularLandingStep,
   buildIndividualRegularLandingUrl,
 } from '../../features/individual-return/individual-assessment-modal/individual-assessment-modal.rules';
+import { evaluateIndividualRevisionEligibility } from '../../features/individual-return/individual-revised-return.rules';
 import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.component';
 
 @Component({
@@ -63,18 +64,31 @@ export class AppShellLayoutComponent {
     return PORTAL_NAV_ITEMS;
   });
 
-  protected readonly revisionUnlocked = computed<boolean>(() => {
+  protected readonly submittedIndividualOriginal = computed(() => {
     if (!this.accountSession.isIndividual()) {
-      return false;
+      return null;
     }
     const activeTin = this.accountSession.activeIndividualTin();
     if (!activeTin) {
-      return false;
+      return null;
     }
-    return Boolean(
-      this.simulatedPayment.getSubmittedOriginal(this.shell.selectedAssessmentYear(), activeTin),
+    return this.simulatedPayment.getSubmittedOriginal(
+      this.shell.selectedAssessmentYear(),
+      activeTin,
     );
   });
+
+  protected readonly revisionEligibility = computed(() => {
+    const orig = this.submittedIndividualOriginal();
+    if (!orig) {
+      return null;
+    }
+    return evaluateIndividualRevisionEligibility(orig, this.simulatedPayment.listAllRecords());
+  });
+
+  protected readonly revisionUnlocked = computed<boolean>(() =>
+    Boolean(this.revisionEligibility()?.eligible),
+  );
 
   constructor() {
     this.syncSidebarWithUrl(this.router.url);
@@ -118,15 +132,13 @@ export class AppShellLayoutComponent {
 
   onReturnChoiceSelected(choice: ReturnMenuChoice): void {
     if (choice === 'revised-return') {
-      const activeTin = this.accountSession.activeIndividualTin();
-      const orig = this.accountSession.isIndividual() && activeTin
-        ? this.simulatedPayment.getSubmittedOriginal(this.shell.selectedAssessmentYear(), activeTin)
-        : null;
-      if (!orig) {
+      const orig = this.submittedIndividualOriginal();
+      const eligibility = this.revisionEligibility();
+      if (!orig || !eligibility?.eligible) {
         this.toast.show(
-          'Revised Return locked',
+          'Revised Return unavailable',
           'info',
-          `Submit an AY ${this.shell.selectedAssessmentYear()} Individual Regular eReturn locally for your active TIN first.`,
+          eligibility?.reasons[0] ?? 'Submit your return to apply for revision.',
         );
         return;
       }

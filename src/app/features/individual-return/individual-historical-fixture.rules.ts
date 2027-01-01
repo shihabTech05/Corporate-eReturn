@@ -684,7 +684,7 @@ export function buildHistoricalSimulatedDocuments(
       <tr><th>Status</th><td>${escapeHtml(snapshot.recordStatus)}</td></tr>
     </table>
     <table>
-      <thead><tr><th>Frozen Reconciled Snapshot Metric</th><th class="num">Amount (BDT)</th></tr></thead>
+      <thead><tr><th>Return Metric</th><th class="num">Amount (BDT)</th></tr></thead>
       <tbody>
         <tr><td>Gross Income</td><td class="num">${fmtBdt(snapshot.incomeSummary.grossIncome)}</td></tr>
         <tr><td>Tax-Exempt Income</td><td class="num">${fmtBdt(snapshot.incomeSummary.exemptIncome)}</td></tr>

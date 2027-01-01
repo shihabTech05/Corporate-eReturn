@@ -200,15 +200,15 @@ export class AuditorReportStateService {
 
     if (writeResult.ok) {
       const notice = asDraft
-        ? 'Auditor’s report draft saved in local browser storage.'
-        : 'Auditor’s report updated in local browser storage.';
+        ? 'Auditor’s report draft saved.'
+        : 'Auditor’s report updated.';
       this.lastSavedNoticeVariant.set('success');
       this.lastSavedNotice.set(notice);
       this.toast.show(
         asDraft ? 'Report draft saved' : 'Auditor’s report saved',
         'success',
         asDraft
-          ? 'Your draft is stored in local browser storage for review.'
+          ? 'Your draft is saved for review.'
           : 'Overview and Full Report View now reflect your latest edits.',
       );
     } else {

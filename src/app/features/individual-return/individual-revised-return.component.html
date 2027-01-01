@@ -145,14 +145,14 @@
             <section class="er-card p-3 p-md-4 mb-3" aria-labelledby="ind-submitted-originals-heading" data-er-submitted-originals-list>
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                 <h2 id="ind-submitted-originals-heading" class="h6 fw-semibold mb-0">
-                  {{ txt('Submitted Local Originals (Immutable Snapshot)', 'দাখিলকৃত মূল রিটার্ন (অপরিবর্তনীয় স্ন্যাপশট)') }}
+                  {{ txt('Submitted Returns', 'দাখিলকৃত মূল রিটার্ন') }}
                 </h2>
                 <span class="small text-muted er-tabular">{{ submittedOriginalsForActiveAccount().length }}</span>
               </div>
               <p class="small text-muted mb-3">
                 {{ txt(
-                  'Selecting a submitted original seeds the revision copy directly from its immutable submission snapshot, independent of any later edits or deletions to regular drafts.',
-                  'দাখিলকৃত মূল রিটার্ন নির্বাচন করলে এর অপরিবর্তনীয় স্ন্যাপশট থেকে সরাসরি আলাদা সংশোধনী কপি তৈরি হবে।'
+                  'Selecting a submitted return creates an independent editable copy without altering the original.',
+                  'দাখিলকৃত মূল রিটার্ন নির্বাচন করলে মূল রিটার্ন অপরিবর্তিত রেখে আলাদা সংশোধনী কপি তৈরি হবে।'
                 ) }}
               </p>
               <div class="d-flex flex-wrap gap-2">
@@ -190,8 +190,8 @@
             @if (selectedSubmittedOriginalKey() && hydratedFromImmutableSnapshot()) {
               <div class="alert alert-info py-2 px-3 small mb-3" role="status" data-er-immutable-snapshot-banner>
                 {{ txt(
-                  'Seeded from exact immutable submitted snapshot. Starting revision builds an independent editable full copy directly from this snapshot; the original submitted return remains permanently locked.',
-                  'দাখিলকৃত অপরিবর্তনীয় স্ন্যাপশট থেকে লোড হয়েছে। শুরু করলে এই স্ন্যাপশট থেকে আলাদা পূর্ণ সম্পাদনাযোগ্য কপি তৈরি হবে; মূল দাখিলকৃত রিটার্ন অপরিবর্তিত থাকবে।'
+                  'Loaded from the submitted original. Starting revision creates an independent editable copy; the original return stays locked.',
+                  'দাখিলকৃত মূল রিটার্ন থেকে লোড হয়েছে। শুরু করলে আলাদা সম্পাদনাযোগ্য কপি তৈরি হবে; মূল রিটার্ন অপরিবর্তিত থাকবে।'
                 ) }}
               </div>
             } @else {
@@ -325,7 +325,7 @@
               </div>
 
               <h3 class="h6 fw-semibold mb-3">
-                {{ txt('Income by Head (BDT — Immutable Original Snapshot)', 'খাতভিত্তিক মূল ঘোষিত আয় (অপরিবর্তনীয় স্ন্যাপশট)') }}
+                {{ txt('Income by Head (BDT — Original Return)', 'খাতভিত্তিক মূল ঘোষিত আয়') }}
               </h3>
               <div class="row g-3 mb-4">
                 @for (head of headDefs; track head.key) {
@@ -352,7 +352,7 @@
               </div>
 
               <h3 class="h6 fw-semibold mb-3">
-                {{ txt('Supplementary Taxable Sources (BDT — Immutable Snapshot)', 'সম্পূরক করযোগ্য উৎস (অপরিবর্তনীয় স্ন্যাপশট)') }}
+                {{ txt('Supplementary Taxable Sources (BDT — Original Return)', 'সম্পূরক করযোগ্য উৎস') }}
               </h3>
               <div class="row g-3 mb-4">
                 @for (sup of supplementaryDefs; track sup.key) {
@@ -1057,7 +1057,7 @@
               <div class="p-3 rounded-3 border bg-light mb-3" data-er-rev-settlement-card>
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                   <div class="fw-semibold text-dark small">
-                    {{ txt('Original vs Derived Revised Settlement Position (Simulated)', 'মূল পরিশোধ বনাম সংশোধিত হিসাবকৃত অবস্থা (সিমুলেটেড)') }}
+                    {{ txt('Original vs revised tax (Simulated)', 'মূল বনাম সংশোধিত কর (সিমুলেটেড)') }}
                   </div>
                   @if (activeRevisionSettlement(); as revSet) {
                     <er-status-badge
@@ -1289,8 +1289,8 @@
             <p class="er-ind-quiet-note small text-muted mb-0">
               <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
               {{ txt(
-                'Official NBR filing, iBAS++ / challan verification, and online payment are outside this local browser prototype; unverified rules remain flagged above.',
-                'চূড়ান্ত এনবিআর দাখিল, iBAS++/চালান যাচাই এবং অনলাইন পেমেন্ট এই স্থানীয় ব্রাউজার প্রোটোটাইপের বাইরে; অযাচাইকৃত নিয়ম উপরে চিহ্নিত রয়েছে।'
+                'Simulated return only — not connected to NBR, iBAS++, or live payment gateways. Items requiring manual review are flagged above.',
+                'সিমুলেটেড রিটার্ন — এনবিআর, iBAS++ বা লাইভ পেমেন্ট গেটওয়ের সাথে সংযুক্ত নয়। যাচাইযোগ্য বিষয়গুলো উপরে চিহ্নিত রয়েছে।'
               ) }}
             </p>
           </section>

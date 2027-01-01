@@ -32,6 +32,7 @@ import {
   triggerSimulatedDocumentDownload,
 } from '../../individual-return/individual-simulated-documents.rules';
 import { IndividualHistoricalSectionComponent } from '../../individual-return/individual-historical-section.component';
+import { evaluateIndividualRevisionEligibility } from '../../individual-return/individual-revised-return.rules';
 
 type ContextMode = 'regular-return' | 'tax-record';
 type RegularPageView = 'start' | 'review' | 'summary';
@@ -128,18 +129,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
             <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <h2 id="er-saved-drafts-heading" class="h6 fw-semibold mb-0">Saved Working Drafts</h2>
-                <er-status-badge label="Local Prototype Session" variant="neutral" />
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
-                @if (!accountSession.isCompany()) {
-                  <er-button
-                    label="Start new Individual"
-                    icon="bi-plus-lg"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
-                  />
-                }
                 @if (!accountSession.isIndividual()) {
                   <er-button
                     label="Start new Audited Accounts"
@@ -232,7 +223,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
               </div>
             } @else {
               <div class="p-3 small text-secondary">
-                No saved working drafts yet in this browser session.
+                No saved drafts.
               </div>
             }
           </section>
@@ -243,25 +234,34 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
                   <div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                      <span class="fw-semibold text-dark">Submitted Local Individual Return (Simulated)</span>
+                      <span class="fw-semibold text-dark">Submitted Return (Simulated)</span>
                       <er-status-badge [label]="'AY ' + orig.assessmentYear" variant="info" />
-                      <er-status-badge label="Revised Return Unlocked" variant="success" />
+                      @if (revisionEligibility()?.eligible) {
+                        <er-status-badge label="Eligible for revision" variant="success" data-er-tax-record-revision-badge />
+                      } @else {
+                        <er-status-badge label="Revision unavailable" variant="neutral" data-er-tax-record-revision-badge />
+                      }
                     </div>
                     <div class="small text-secondary">
-                      Ref: {{ orig.submissionRef || orig.returnId }} · TIN {{ orig.entityId }} · Simulated local submission (not filed with NBR).
+                      Ref: {{ orig.submissionRef || orig.returnId }} · TIN {{ orig.entityId }}
+                      @if (!revisionEligibility()?.eligible && revisionEligibility()?.reasons?.[0]; as reason) {
+                        <span class="d-block mt-1 text-secondary" data-er-tax-record-ineligible-reason>{{ reason }}</span>
+                      }
                     </div>
                   </div>
-                  <er-button
-                    label="Open Revised Return"
-                    icon="bi-arrow-right"
-                    iconPosition="end"
-                    variant="primary"
-                    size="md"
-                    (clicked)="openIndividualRevisedReturn(orig)"
-                  />
+                  @if (revisionEligibility()?.eligible) {
+                    <er-button
+                      label="Open Revised Return"
+                      icon="bi-arrow-right"
+                      iconPosition="end"
+                      variant="primary"
+                      size="md"
+                      (clicked)="openIndividualRevisedReturn(orig)"
+                    />
+                  }
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top" data-er-tax-record-sim-docs>
-                  <span class="small text-secondary me-1">Local simulated documents:</span>
+                  <span class="small text-secondary me-1">Sample documents:</span>
                   @for (doc of individualSimulatedDocsFor(orig); track doc.kind) {
                     <er-button
                       [label]="doc.labelEn"
@@ -275,12 +275,9 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 </div>
               } @else {
                 <er-empty-state
-                  title="No locally submitted Individual return for this assessment year"
-                  description="Complete simulated payment and local submission inside Individual Regular eReturn to record a local receipt and unlock Revised Return U/S-180(2)."
+                  title="No submitted return for this assessment year"
+                  description="Submit your return to apply for revision."
                   icon="bi-folder2"
-                  actionLabel="Start new Individual Return"
-                  actionIcon="bi-plus-lg"
-                  (actionClicked)="recentWork.startNewIndividualReturn(shell.selectedAssessmentYear())"
                 />
               }
             </section>
@@ -290,7 +287,6 @@ type RegularPageView = 'start' | 'review' | 'summary';
             <section class="er-card overflow-hidden mb-3" aria-labelledby="er-working-drafts-heading">
               <div class="er-section-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h2 id="er-working-drafts-heading" class="h6 fw-semibold mb-0">Working Drafts</h2>
-                <er-status-badge label="Local Prototype Session" variant="neutral" />
               </div>
 
               <div class="list-group list-group-flush">
@@ -365,7 +361,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
             <section class="er-card p-3">
               <er-empty-state
                 title="No submitted returns for this assessment year"
-                description="Official NBR tax return submission is outside this local prototype. Continue editing working drafts or record simulated local completion inside Audited Accounts."
+                description="Official NBR filing is not connected here. Continue working on drafts or record a simulated submission."
                 icon="bi-folder2"
                 actionLabel="Continue Audited Accounts"
                 actionIcon="bi-journal-check"
@@ -478,7 +474,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
 
                 <div class="p-3 p-md-4">
                   <p class="small text-secondary mb-3">
-                    Complete all three assessment information steps and review them before starting audited accounts for {{ biz.name }} (AY {{ shell.selectedAssessmentYear() }}).
+                    Complete Tax Assessment to continue.
                   </p>
 
                   <div class="row g-3 mb-3">
@@ -892,6 +888,14 @@ export class ServiceContextViewComponent {
     );
   });
 
+  protected readonly revisionEligibility = computed(() => {
+    const orig = this.submittedIndividualOriginal();
+    if (!orig) {
+      return null;
+    }
+    return evaluateIndividualRevisionEligibility(orig, this.simulatedPayment.listAllRecords());
+  });
+
   protected individualSimulatedDocsFor(orig: SimulatedSettlementRecord) {
     return buildAllIndividualSimulatedDocuments(buildSimulatedDocumentSourceFromSettlement(orig));
   }
@@ -1032,7 +1036,7 @@ export class ServiceContextViewComponent {
       updatedAtLabel: `Saved at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     });
     if (res.ok) {
-      this.toast.show('Assessment draft saved', 'success', 'Saved in local browser storage.');
+      this.toast.show('Assessment draft saved', 'success', 'Saved locally.');
     } else {
       this.toast.show(
         'Storage warning',

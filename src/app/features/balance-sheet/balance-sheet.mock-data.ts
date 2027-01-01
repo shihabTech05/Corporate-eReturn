@@ -374,7 +374,7 @@ export function createAciBalanceSheetData(businessId: string): BalanceSheetWorks
           noteNumber: '90',
           noteName: 'Other investments',
           noteDescription:
-            'Visible rows from the supplied Notes & breakdowns screenshot. Additional rows below the scroll fold were not exposed in the source image.',
+            'Partial breakdown — additional rows are not included. The section total is retained.',
           currentAmount: 1197149699,
           priorAmount: 1131177165,
           breakdownKind: 'general',

@@ -119,7 +119,7 @@ export function createAciChangesInEquityData(businessId: string): ChangesInEquit
         id: 'other-reserves-nci',
         label: 'Retained earnings & other reserves (unexposed)',
         description:
-          'Transparent reconciliation balance for right-hand columns scrolled off-screen in the supplied screenshot (retained earnings, revaluation reserve, and NCI).',
+          'Reconciliation balance for retained earnings, revaluation reserve, and NCI.',
       },
     ],
     rows: [

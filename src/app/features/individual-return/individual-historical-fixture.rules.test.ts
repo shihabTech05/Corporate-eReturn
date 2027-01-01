@@ -57,7 +57,7 @@ const DEMO_INDIVIDUAL = {
 test('TS fixture data matches attached JSON file verbatim', () => {
   const jsonPath = path.resolve(
     process.cwd(),
-    'public/assets/aistudio/eReturn_Individual_Historical_Data_c25e84d2.json',
+    'src/app/features/individual-return/fixtures/individual-historical-data.json',
   );
   const disk = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   assert.deepEqual(RAW_INDIVIDUAL_HISTORICAL_FIXTURE, disk);
