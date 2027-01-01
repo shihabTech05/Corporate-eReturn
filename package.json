@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "ng serve --host 0.0.0.0 --port 3000 --live-reload=false --hmr=false",
+    "dev": "ng serve",
     "build": "ng build --configuration production",
     "build:gh-pages": "ng build --configuration production --base-href /Corporate-eReturn/",
     "preview": "ng serve --configuration production --live-reload=false --hmr=false",
