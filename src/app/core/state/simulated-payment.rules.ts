@@ -521,7 +521,7 @@ export function completeSimulatedSubmission(
   if (context === 'individual-regular' && !cloned) {
     return {
       ok: false,
-      error: 'An immutable snapshot of the original individual return is required before simulated local submission.',
+      error: 'A saved copy of the original individual return is required before simulated local submission.',
     };
   }
 

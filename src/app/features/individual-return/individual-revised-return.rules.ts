@@ -2352,7 +2352,7 @@ export function createLinkedRevisionDraftFromSubmittedOriginal(
     }
     return { ok: true, draft };
   } catch {
-    return { ok: false, error: 'Could not create linked revision copy from immutable snapshot. Existing storage was preserved.' };
+    return { ok: false, error: 'Could not create linked revision copy from the original return. Existing storage was preserved.' };
   }
 }
 
