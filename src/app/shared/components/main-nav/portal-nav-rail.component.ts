@@ -77,6 +77,7 @@ import { Component, Input } from '@angular/core';
       flex-direction: column;
     }
 
+    .er-nav-rail--sidebar .er-nav-rail-body,
     .er-nav-rail--drawer .er-nav-rail-body {
       overflow-y: auto;
     }

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  computed,
   EventEmitter,
   HostListener,
   Input,
@@ -20,6 +21,7 @@ import { ToastService } from '../../../core/state/toast.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import {
   DockNavTarget,
+  isLedgerNavActive,
   PortalMobileDockComponent,
   PortalNavBrandComponent,
   PortalNavListComponent,
@@ -79,7 +81,13 @@ export class AppShellComponent {
   @Output() returnChoiceSelected = new EventEmitter<ReturnMenuChoice>();
   @Output() assessmentYearChanged = new EventEmitter<string>();
 
-  protected expandedGroupIds = new Set<string>();
+  private readonly explicitExpandedGroups = signal(new Set<string>());
+  private readonly ledgerCollapsed = signal(false);
+  protected readonly expandedGroupIds = computed(() => {
+    const ids = new Set(this.explicitExpandedGroups());
+    if (isLedgerNavActive(this.shell.activeSidebarId()) && !this.ledgerCollapsed()) ids.add('ledger');
+    return ids;
+  });
   protected readonly logoutDialogOpen = signal<boolean>(false);
 
   protected readonly navLabel = (item: SidebarNavItem): string => {
@@ -136,14 +144,27 @@ export class AppShellComponent {
   }
 
   onNavClick(item: SidebarNavItem): void {
+    if (item.id === 'ledger' && item.children?.length) {
+      const next = new Set(this.explicitExpandedGroups());
+      if (this.expandedGroupIds().has(item.id)) {
+        next.delete(item.id);
+        this.ledgerCollapsed.set(true);
+      } else {
+        next.add(item.id);
+        this.ledgerCollapsed.set(false);
+        if (!isLedgerNavActive(this.shell.activeSidebarId())) this.navItemSelected.emit(item);
+      }
+      this.explicitExpandedGroups.set(next);
+      return;
+    }
     if (item.children && item.children.length > 0) {
-      const next = new Set(this.expandedGroupIds);
+      const next = new Set(this.explicitExpandedGroups());
       if (next.has(item.id)) {
         next.delete(item.id);
       } else {
         next.add(item.id);
       }
-      this.expandedGroupIds = next;
+      this.explicitExpandedGroups.set(next);
       if (item.route) {
         this.desktopReturnAction?.closeMenu();
         this.mobileDock?.closeMenu();
@@ -159,6 +180,7 @@ export class AppShellComponent {
     this.desktopReturnAction?.closeMenu();
     this.mobileDock?.closeMenu();
     this.shell.setActiveSidebar(item.id);
+    if (isLedgerNavActive(item.id)) this.shell.closeMobileSidebar();
     this.navItemSelected.emit(item);
   }
 
@@ -171,9 +193,11 @@ export class AppShellComponent {
       });
       return;
     }
-    if (target === 'transactions') {
-      this.shell.setActiveSidebar('payment-transaction-history');
-      void this.router.navigate(['/payment-transaction-history']);
+    if (target === 'ledger') {
+      this.ledgerCollapsed.set(false);
+      this.shell.setActiveSidebar('ledger-status');
+      this.shell.closeMobileSidebar();
+      void this.router.navigate(['/ledger/status']);
       return;
     }
     if (target === 'tax-record') {

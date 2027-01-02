@@ -19,6 +19,7 @@ import {
   buildIndividualRegularLandingUrl,
 } from '../../features/individual-return/individual-assessment-modal/individual-assessment-modal.rules';
 import { evaluateIndividualRevisionEligibility } from '../../features/individual-return/individual-revised-return.rules';
+import { resolveLedgerSection } from '../../features/individual-return/ledger-navigation.rules';
 import { AppShellComponent, ReturnMenuChoice } from './app-shell/app-shell.component';
 
 @Component({
@@ -232,6 +233,8 @@ export class AppShellLayoutComponent {
       this.shell.activeSidebarId.set('businesses');
     } else if (url.startsWith('/income-computation')) {
       this.shell.activeSidebarId.set('income-computation');
+    } else if (url.startsWith('/ledger/')) {
+      this.shell.activeSidebarId.set('ledger-' + resolveLedgerSection(url.split(/[/?#]/)[2] || null));
     } else if (url.startsWith('/payment-transaction-history')) {
       this.shell.activeSidebarId.set('payment-transaction-history');
     } else if (url.startsWith('/tax-record')) {

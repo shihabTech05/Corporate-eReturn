@@ -32,6 +32,14 @@ export const UI_TRANSLATIONS = {
     'nav.tax-record-return': 'Return',
     'nav.income-computation': 'Income Computation Sheet',
     'nav.payment-transaction-history': 'Payment & Transaction History',
+    'nav.ledger': 'Ledger',
+    'nav.ledger-status': 'Tax Payment Status',
+    'nav.ledger-source-tax': 'Claim Source Tax',
+    'nav.ledger-advance-tax': 'Claim AIT',
+    'nav.ledger-return-payment': 'Tax Paid With Return',
+    'nav.ledger-environmental-surcharge': 'Environmental Surcharge',
+    'nav.ledger-refund-adjustment': 'Adjustment of Tax Refund',
+    'nav.ledger-carry-forward': 'Carry-forward Tax u/s 163',
     'nav.notifications': 'Notifications',
 
     // Utility card
@@ -144,6 +152,14 @@ export const UI_TRANSLATIONS = {
     'nav.tax-record-return': 'রিটার্ন',
     'nav.income-computation': 'আয় পরিগণনা বিবরণী',
     'nav.payment-transaction-history': 'পেমেন্ট ও লেনদেন ইতিহাস',
+    'nav.ledger': 'লেজার',
+    'nav.ledger-status': 'কর পরিশোধের অবস্থা',
+    'nav.ledger-source-tax': 'উৎসে কর দাবি',
+    'nav.ledger-advance-tax': 'অগ্রিম কর দাবি',
+    'nav.ledger-return-payment': 'রিটার্নের সঙ্গে পরিশোধিত কর',
+    'nav.ledger-environmental-surcharge': 'পরিবেশ সারচার্জ',
+    'nav.ledger-refund-adjustment': 'কর ফেরত সমন্বয়',
+    'nav.ledger-carry-forward': 'ধারা ১৬৩-এর বহনকৃত কর',
     'nav.notifications': 'নোটিফিকেশন',
 
     // Utility card

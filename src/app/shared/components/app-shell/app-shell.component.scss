@@ -41,6 +41,10 @@
   min-height: calc(100dvh - (var(--er-layout-gutter) * 2));
 }
 
+.er-v13-sidebar--individual {
+  max-height: calc(100dvh - (var(--er-layout-gutter) * 2));
+}
+
 .er-brand-btn {
   appearance: none;
   border: 0;
