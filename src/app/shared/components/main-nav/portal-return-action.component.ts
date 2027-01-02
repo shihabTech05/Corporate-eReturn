@@ -24,11 +24,20 @@ import { ReturnMenuChoice } from './main-nav.rules';
         <div class="er-drawer-cta-wrap">
           <button
             type="button"
-            class="btn btn-primary er-drawer-cta w-100"
+            class="er-my-return-btn w-100"
             data-er-individual-primary-return
             (click)="selectChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return')"
           >
-            {{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}
+            <span class="er-my-return-lead min-w-0">
+              <span class="er-my-return-icon-well" aria-hidden="true">
+                <i
+                  class="bi"
+                  [class.bi-plus-lg]="!hasSubmittedOriginal"
+                  [class.bi-file-earmark-diff]="hasSubmittedOriginal"
+                ></i>
+              </span>
+              <span class="er-btn-label">{{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
+            </span>
           </button>
         </div>
       } @else {
@@ -129,15 +138,17 @@ import { ReturnMenuChoice } from './main-nav.rules';
           data-er-individual-primary-return
           (click)="selectChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return')"
         >
-          <span class="d-inline-flex align-items-center gap-2 min-w-0">
-            <i
-              class="bi"
-              [class.bi-plus-circle]="!hasSubmittedOriginal"
-              [class.bi-file-earmark-diff]="hasSubmittedOriginal"
-              aria-hidden="true"
-            ></i>
+          <span class="er-my-return-lead min-w-0">
+            <span class="er-my-return-icon-well" aria-hidden="true">
+              <i
+                class="bi"
+                [class.bi-plus-lg]="!hasSubmittedOriginal"
+                [class.bi-file-earmark-diff]="hasSubmittedOriginal"
+              ></i>
+            </span>
             <span class="er-btn-label">{{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
           </span>
+          <i class="bi bi-arrow-right-short er-my-return-arrow" aria-hidden="true"></i>
         </button>
       } @else {
         <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
@@ -149,12 +160,14 @@ import { ReturnMenuChoice } from './main-nav.rules';
             [attr.aria-expanded]="menuOpen()"
             (click)="toggleMenu()"
           >
-            <span class="d-inline-flex align-items-center gap-2 min-w-0">
-              <i class="bi bi-plus-circle" aria-hidden="true"></i>
+            <span class="er-my-return-lead min-w-0">
+              <span class="er-my-return-icon-well" aria-hidden="true">
+                <i class="bi bi-plus-lg"></i>
+              </span>
               <span class="er-btn-label">{{ i18n.t('shell.myTaxReturn') }}</span>
             </span>
             <i
-              class="bi"
+              class="bi er-my-return-arrow"
               [class.bi-chevron-up]="menuOpen()"
               [class.bi-chevron-down]="!menuOpen()"
               aria-hidden="true"
@@ -203,40 +216,89 @@ import { ReturnMenuChoice } from './main-nav.rules';
       display: block;
     }
 
+    @keyframes er-menu-pop {
+      from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
     .er-my-return-btn {
       appearance: none;
       border: 0;
-      background-color: var(--er-primary);
+      background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
       color: var(--er-ink-inverse);
-      min-height: var(--er-nav-cta-h, 3.25rem);
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.875rem;
-      font-size: var(--er-fs-base);
+      min-height: var(--er-nav-cta-h, 2.875rem);
+      padding: 0.4375rem 0.5625rem 0.4375rem 0.4375rem;
+      border-radius: 0.8125rem;
+      font-size: 0.84rem;
       font-weight: var(--er-fw-semibold);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
-      box-shadow: 0 4px 14px rgba(20, 93, 160, 0.22);
+      gap: 0.375rem;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 8px 20px -6px rgba(20, 93, 160, 0.44);
       cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.15s ease;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, filter 0.16s ease;
 
       &:hover {
-        background-color: var(--er-primary-dark);
+        filter: brightness(1.04);
+        transform: translateY(-1px);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.26),
+          0 12px 24px -6px rgba(20, 93, 160, 0.48);
       }
 
-      .bi {
-        font-size: 1.1rem;
-        flex-shrink: 0;
+      &:active {
+        transform: translateY(0) scale(0.985);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring), 0 8px 20px -6px rgba(20, 93, 160, 0.44);
       }
     }
 
+    .er-my-return-lead {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-align: left;
+    }
+
+    .er-my-return-icon-well {
+      width: 1.6875rem;
+      height: 1.6875rem;
+      border-radius: 0.5rem;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.875rem;
+    }
+
+    .er-my-return-arrow {
+      font-size: 1rem;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
     .er-btn-label {
+      letter-spacing: -0.01em;
+      line-height: 1.25;
       overflow-wrap: break-word;
     }
 
     .er-drawer-cta-wrap {
-      padding: 0.875rem 1rem;
+      padding: 0.875rem 0.875rem;
       border-bottom: 1px solid var(--er-border);
     }
 
@@ -267,26 +329,29 @@ import { ReturnMenuChoice } from './main-nav.rules';
     .er-dock-return-btn {
       appearance: none;
       border: 0;
-      background: var(--er-primary);
+      background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
       color: var(--er-ink-inverse);
-      min-height: 3.625rem;
-      padding: 0 0.875rem;
+      min-height: 3.5rem;
+      padding: 0 0.95rem;
       border-radius: 1.125rem;
       font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-semibold);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.3125rem;
-      box-shadow: 0 8px 22px rgba(20, 93, 160, 0.34), 0 2px 6px rgba(20, 93, 160, 0.18);
+      gap: 0.35rem;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 10px 24px -4px rgba(20, 93, 160, 0.42),
+        0 2px 6px rgba(20, 93, 160, 0.18);
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background-color 0.14s ease, transform 0.12s ease;
+      transition: filter 0.14s ease, transform 0.12s ease;
 
       &:hover,
       &:active {
-        background: var(--er-primary-dark);
+        filter: brightness(1.05);
       }
 
       &:active {
@@ -299,14 +364,15 @@ import { ReturnMenuChoice } from './main-nav.rules';
       left: 0;
       right: 0;
       background: var(--er-bg-surface);
-      border: 1px solid var(--er-border);
+      border: 1px solid rgba(20, 93, 160, 0.14);
       border-radius: var(--er-radius-panel);
       padding: 0.5rem;
-      box-shadow: var(--er-shadow-md);
+      box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.2);
       z-index: 1055;
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
+      animation: er-menu-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .er-return-menu--desktop {
@@ -333,7 +399,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
       padding: 0.625rem 0.75rem;
       border-radius: 0.75rem;
       color: var(--er-ink);
-      font-size: var(--er-fs-base);
+      font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease;
@@ -365,7 +431,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
     }
 
     .er-return-menu-sub {
-      font-size: var(--er-fs-sm);
+      font-size: 0.78rem;
       font-weight: var(--er-fw-regular);
       color: var(--er-ink-muted);
       line-height: 1.35;
@@ -374,6 +440,12 @@ import { ReturnMenuChoice } from './main-nav.rules';
     @media (max-width: 359.98px) {
       .er-dock-return-btn {
         padding: 0 0.625rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .er-return-menu {
+        animation: none;
       }
     }
   `,

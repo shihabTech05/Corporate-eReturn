@@ -7,10 +7,13 @@ import {
   WINDOWS_TARGET_RESOLUTIONS,
   computeRootFontSizePx,
   computeScaledTypePx,
+  formatGroupedTin,
   isDrawerNavMode,
   isNavItemActive,
   resolveDockItems,
+  resolveNavAccountContext,
   resolveNavCount,
+  resolveNavInitials,
   resolveNavLayoutMode,
 } from './main-nav.rules.ts';
 
@@ -86,6 +89,36 @@ test('isNavItemActive, resolveNavCount, and resolveDockItems support both accoun
   );
 });
 
+test('nav account context formats grouped TIN, initials, and bilingual portal labels', () => {
+  assert.equal(formatGroupedTin('482910374652'), '4829 1037 4652');
+  assert.equal(formatGroupedTin('12345'), '12345');
+
+  assert.equal(resolveNavInitials('Nasim Rahman', 'individual'), 'NR');
+  assert.equal(resolveNavInitials('Padma Textiles Ltd.', 'company'), 'PT');
+  assert.equal(resolveNavInitials('', 'company'), 'CO');
+
+  const indCtx = resolveNavAccountContext({
+    accountType: 'individual',
+    taxpayerName: 'Nasim Rahman',
+    tin: '482910374652',
+    lang: 'en',
+  });
+  assert.equal(indCtx.accountLabel, 'Individual Portal');
+  assert.equal(indCtx.entityName, 'Nasim Rahman');
+  assert.equal(indCtx.tinDisplay, 'TIN 4829 1037 4652');
+  assert.equal(indCtx.initials, 'NR');
+
+  const compBnCtx = resolveNavAccountContext({
+    accountType: 'company',
+    taxpayerName: 'Padma Textiles Ltd.',
+    tin: '819203746512',
+    lang: 'bn',
+  });
+  assert.equal(compBnCtx.accountLabel, 'কোম্পানি পোর্টাল');
+  assert.equal(compBnCtx.tinDisplay, 'TIN 8192 0374 6512');
+  assert.equal(compBnCtx.initials, 'PT');
+});
+
 test('tokens, shared CSS, and AppShell stay wired to the fluid scale and reusable nav components', () => {
   const tokensScss = readFileSync('src/app/shared/styles/tokens.scss', 'utf8');
   const sharedCss = readFileSync('public/assets/er-shared-tokens.css', 'utf8');
@@ -108,6 +141,8 @@ test('tokens, shared CSS, and AppShell stay wired to the fluid scale and reusabl
   assert.equal(bootstrapScss.includes('font-size: var(--er-fs-lg);'), true);
 
   for (const selector of [
+    '<er-portal-nav-rail',
+    '<er-portal-nav-brand',
     '<er-portal-return-action',
     '<er-portal-nav-list',
     '<er-portal-utility-card',

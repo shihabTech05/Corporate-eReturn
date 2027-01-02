@@ -21,7 +21,9 @@ import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.compone
 import {
   DockNavTarget,
   PortalMobileDockComponent,
+  PortalNavBrandComponent,
   PortalNavListComponent,
+  PortalNavRailComponent,
   PortalReturnActionComponent,
   PortalUtilityCardComponent,
   ReturnMenuChoice,
@@ -37,6 +39,8 @@ export type { ReturnMenuChoice } from '../main-nav';
     CommonModule,
     ToastContainerComponent,
     ConfirmDialogComponent,
+    PortalNavRailComponent,
+    PortalNavBrandComponent,
     PortalNavListComponent,
     PortalReturnActionComponent,
     PortalUtilityCardComponent,
@@ -60,6 +64,16 @@ export class AppShellComponent {
   @Input() assessmentYears: readonly string[] = ['2026-2027', '2025-2026', '2024-2025'];
   @Input() accountType: PortalAccountType = 'unknown';
   @Input() hasSubmittedOriginal = false;
+
+  protected get activeTaxpayerName(): string {
+    return this.accountSession.session().taxpayerName || '';
+  }
+
+  protected get activeTaxpayerTin(): string {
+    return this.accountType === 'company'
+      ? this.accountSession.activeCompanyTin()
+      : this.accountSession.activeIndividualTin();
+  }
 
   @Output() navItemSelected = new EventEmitter<SidebarNavItem>();
   @Output() returnChoiceSelected = new EventEmitter<ReturnMenuChoice>();

@@ -139,3 +139,83 @@ export function resolveDockItems(accountType: PortalAccountType): readonly DockN
     thirdItem,
   ];
 }
+
+export interface NavAccountContext {
+  readonly accountLabel: string;
+  readonly entityName: string;
+  readonly tinDisplay: string;
+  readonly initials: string;
+}
+
+export function formatGroupedTin(rawTin: string | undefined | null): string {
+  const digits = String(rawTin ?? '').replace(/\D/g, '');
+  if (digits.length !== 12) {
+    return digits;
+  }
+  return `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8, 12)}`;
+}
+
+export function resolveNavInitials(name: string | undefined | null, accountType: PortalAccountType): string {
+  const cleaned = String(name ?? '')
+    .trim()
+    .replace(/\b(ltd\.?|limited|plc\.?|inc\.?)\b/gi, '')
+    .trim();
+  if (cleaned) {
+    const words = cleaned.split(/\s+/).filter(Boolean);
+    if (words.length >= 2) {
+      return `${words[0][0]}${words[1][0]}`.toUpperCase();
+    }
+    if (words.length === 1 && words[0].length >= 2) {
+      return words[0].slice(0, 2).toUpperCase();
+    }
+    if (words.length === 1) {
+      return words[0][0].toUpperCase();
+    }
+  }
+  return accountType === 'company' ? 'CO' : accountType === 'individual' ? 'IN' : 'ER';
+}
+
+export function resolveNavAccountContext(params: {
+  readonly accountType: PortalAccountType;
+  readonly taxpayerName?: string | null;
+  readonly tin?: string | null;
+  readonly lang: 'en' | 'bn';
+}): NavAccountContext {
+  const isBn = params.lang === 'bn';
+  const accountLabel =
+    params.accountType === 'company'
+      ? isBn
+        ? 'কোম্পানি পোর্টাল'
+        : 'Corporate Portal'
+      : params.accountType === 'individual'
+        ? isBn
+          ? 'ব্যক্তিগত পোর্টাল'
+          : 'Individual Portal'
+        : isBn
+          ? 'ই-রিটার্ন পোর্টাল'
+          : 'eReturn Portal';
+
+  const fallbackEntity =
+    params.accountType === 'company'
+      ? isBn
+        ? 'কোম্পানি অ্যাকাউন্ট'
+        : 'Company Account'
+      : params.accountType === 'individual'
+        ? isBn
+          ? 'ব্যক্তিগত অ্যাকাউন্ট'
+          : 'Individual Account'
+        : 'eReturn Taxpayer';
+
+  const entityName = String(params.taxpayerName ?? '').trim() || fallbackEntity;
+  const formattedTin = formatGroupedTin(params.tin);
+  const tinDisplay = formattedTin ? `TIN ${formattedTin}` : '';
+  const initials = resolveNavInitials(params.taxpayerName, params.accountType);
+
+  return {
+    accountLabel,
+    entityName,
+    tinDisplay,
+    initials,
+  };
+}
+

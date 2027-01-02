@@ -13,17 +13,20 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
     <nav class="er-mobile-dock" aria-label="Quick navigation dock">
       <div class="er-dock-capsule">
         @for (item of dockItems; track item.target) {
+          @let active = activeId === item.activeId;
           <button
             type="button"
             class="er-dock-item"
-            [class.is-active]="activeId === item.activeId"
-            [attr.aria-current]="activeId === item.activeId ? 'page' : null"
+            [class.is-active]="active"
+            [attr.aria-current]="active ? 'page' : null"
             [attr.aria-label]="item.ariaLabelKey ? i18n.t(item.ariaLabelKey) : null"
             [attr.title]="item.ariaLabelKey ? i18n.t(item.ariaLabelKey) : null"
             (click)="dockSelected.emit(item.target)"
           >
-            <i class="bi" [class]="item.icon" aria-hidden="true"></i>
-            <span>{{ i18n.t(item.labelKey) }}</span>
+            <span class="er-dock-icon-wrap" [class.is-active]="active" aria-hidden="true">
+              <i class="bi" [class]="item.icon"></i>
+            </span>
+            <span class="er-dock-label">{{ i18n.t(item.labelKey) }}</span>
           </button>
         }
       </div>
@@ -56,7 +59,7 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.375rem;
+        gap: 0.4375rem;
         padding: 0;
         background: transparent;
         border: 0;
@@ -69,16 +72,18 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
         flex: 1 1 auto;
         min-width: 0;
         max-width: 32rem;
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid var(--er-border);
-        border-radius: 1.125rem;
-        padding: 0.1875rem;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(20, 93, 160, 0.14);
+        border-radius: 1.25rem;
+        padding: 0.3125rem;
         display: grid;
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 1.35fr);
-        gap: 0.125rem;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+        gap: 0.25rem;
+        box-shadow:
+          0 12px 28px -6px rgba(15, 23, 42, 0.15),
+          0 2px 6px rgba(20, 93, 160, 0.06);
       }
 
       .er-dock-item {
@@ -86,41 +91,54 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
         border: 0;
         background: transparent;
         color: var(--er-ink-muted);
-        min-height: 3rem;
+        min-height: 3.125rem;
         padding: 0.3125rem 0.25rem;
-        border-radius: 0.875rem;
+        border-radius: 0.9375rem;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 0.125rem;
+        gap: 0.25rem;
         font-size: 0.72rem;
         font-weight: var(--er-fw-regular);
         line-height: 1.15;
         cursor: pointer;
         transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
 
-        .bi {
-          font-size: 1.125rem;
-          line-height: 1;
-        }
-
-        span {
-          max-width: 100%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
         &.is-active {
-          background-color: var(--er-primary-soft);
-          color: var(--er-primary);
+          background: linear-gradient(180deg, rgba(20, 93, 160, 0.1) 0%, rgba(20, 93, 160, 0.04) 100%);
+          color: var(--er-primary-dark);
           font-weight: var(--er-fw-semibold);
         }
 
         &:active {
           transform: scale(0.95);
         }
+      }
+
+      .er-dock-icon-wrap {
+        width: 1.875rem;
+        height: 1.5rem;
+        border-radius: 0.4375rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        line-height: 1;
+        transition: background-color 0.14s ease, color 0.14s ease;
+
+        &.is-active {
+          background: var(--er-primary);
+          color: var(--er-ink-inverse);
+          box-shadow: 0 3px 8px -2px rgba(20, 93, 160, 0.35);
+        }
+      }
+
+      .er-dock-label {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
     }
 

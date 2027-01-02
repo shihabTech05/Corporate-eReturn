@@ -19,7 +19,9 @@ import { LanguageService } from '../../../core/state/language.service';
         [attr.aria-current]="profileActive ? 'page' : null"
         (click)="profileRequested.emit()"
       >
-        <i class="bi bi-person er-utility-icon" aria-hidden="true"></i>
+        <span class="er-utility-icon-wrap" [class.is-active]="profileActive" aria-hidden="true">
+          <i class="bi bi-person er-utility-icon"></i>
+        </span>
         <span class="er-utility-label">{{ i18n.t('utility.profile') }}</span>
       </button>
 
@@ -27,7 +29,12 @@ import { LanguageService } from '../../../core/state/language.service';
         class="er-utility-row er-utility-row--language"
         [class.er-utility-row--mobile]="variant === 'drawer'"
       >
-        <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
+        <span class="er-utility-lead">
+          <span class="er-utility-icon-wrap" aria-hidden="true">
+            <i class="bi bi-translate er-utility-icon"></i>
+          </span>
+          <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
+        </span>
         <button
           type="button"
           class="er-lang-chip"
@@ -41,11 +48,13 @@ import { LanguageService } from '../../../core/state/language.service';
 
       <button
         type="button"
-        class="er-utility-row"
+        class="er-utility-row er-utility-row--danger"
         [class.er-utility-row--mobile]="variant === 'drawer'"
         (click)="logoutRequested.emit()"
       >
-        <i class="bi bi-box-arrow-right er-utility-icon" aria-hidden="true"></i>
+        <span class="er-utility-icon-wrap" aria-hidden="true">
+          <i class="bi bi-box-arrow-right er-utility-icon"></i>
+        </span>
         <span class="er-utility-label">{{ i18n.t('utility.logout') }}</span>
       </button>
     </div>
@@ -56,14 +65,15 @@ import { LanguageService } from '../../../core/state/language.service';
     }
 
     .er-utility-card {
-      background: var(--er-bg-surface);
-      border: 1px solid var(--er-border);
-      border-radius: var(--er-radius-lg);
-      padding: 0.625rem;
-      box-shadow: var(--er-shadow-xs);
+      background: transparent;
+      border: 0;
+      border-top: 1px solid rgba(20, 93, 160, 0.11);
+      border-radius: 0;
+      padding: 0.625rem 0 0;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.25rem;
     }
 
     .er-mobile-utility-footer {
@@ -72,53 +82,100 @@ import { LanguageService } from '../../../core/state/language.service';
       background: var(--er-bg-subtle);
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.375rem;
     }
 
     .er-utility-row {
       appearance: none;
       width: 100%;
-      min-height: var(--er-utility-row-h, 2.75rem);
-      padding: 0 0.875rem;
-      border: 1px solid var(--er-border);
-      border-radius: 0.625rem;
-      background: var(--er-bg-surface);
+      min-height: 2.5rem;
+      padding: 0.3125rem 0.5rem;
+      border: 0;
+      border-radius: 0.6875rem;
+      background: transparent;
       color: var(--er-ink-secondary);
-      font-size: var(--er-fs-base);
+      font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       display: flex;
       align-items: center;
       gap: 0.625rem;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 
-      &:hover:not(.er-utility-row--language):not(.is-active) {
-        background-color: var(--er-bg-subtle);
-        border-color: var(--er-border-strong);
+      &:hover:not(.er-utility-row--language):not(.is-active):not(.er-utility-row--danger) {
+        background-color: rgba(20, 93, 160, 0.055);
         color: var(--er-ink);
+
+        .er-utility-icon-wrap {
+          background-color: var(--er-primary-soft);
+          color: var(--er-primary);
+        }
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring);
       }
 
       &.is-active {
-        background-color: var(--er-primary-soft);
-        border-color: var(--er-info-border);
-        color: var(--er-primary);
+        background: linear-gradient(90deg, rgba(20, 93, 160, 0.11) 0%, rgba(20, 93, 160, 0.04) 100%);
+        color: var(--er-primary-dark);
         font-weight: var(--er-fw-semibold);
+        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.16);
+      }
+    }
+
+    .er-utility-row--danger {
+      &:hover {
+        background-color: var(--er-danger-bg);
+        color: var(--er-danger);
+
+        .er-utility-icon-wrap {
+          background-color: rgba(180, 35, 24, 0.12);
+          color: var(--er-danger);
+        }
       }
     }
 
     .er-utility-row--language {
       justify-content: space-between;
       cursor: default;
-      padding-right: 0.625rem;
+      padding-right: 0.375rem;
+    }
+
+    .er-utility-lead {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.625rem;
+      min-width: 0;
     }
 
     .er-utility-row--mobile {
       min-height: 2.875rem;
+      font-size: var(--er-fs-base);
+    }
+
+    .er-utility-icon-wrap {
+      width: 1.875rem;
+      height: 1.875rem;
+      border-radius: 0.5rem;
+      background: rgba(15, 23, 42, 0.045);
+      color: var(--er-ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+
+      &.is-active {
+        background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
+        color: var(--er-ink-inverse);
+      }
     }
 
     .er-utility-icon {
-      font-size: 1.08rem;
+      font-size: 0.96rem;
       line-height: 1;
       flex-shrink: 0;
     }
@@ -129,25 +186,31 @@ import { LanguageService } from '../../../core/state/language.service';
 
     .er-lang-chip {
       appearance: none;
-      border: 1px solid var(--er-border);
-      background: var(--er-bg-subtle);
-      color: var(--er-ink);
+      border: 1px solid rgba(20, 93, 160, 0.16);
+      background: var(--er-bg-surface);
+      color: var(--er-primary);
       border-radius: 0.5rem;
-      min-height: 2rem;
-      min-width: 3.5rem;
-      padding: 0 0.75rem;
-      font-size: var(--er-fs-sm);
+      min-height: 1.875rem;
+      min-width: 3.375rem;
+      padding: 0 0.625rem;
+      font-size: 0.8rem;
       font-weight: var(--er-fw-semibold);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      box-shadow: var(--er-shadow-xs);
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
       &:hover {
         background: var(--er-primary-soft);
-        border-color: var(--er-info-border);
-        color: var(--er-primary);
+        border-color: var(--er-primary);
+        color: var(--er-primary-dark);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring);
       }
     }
 

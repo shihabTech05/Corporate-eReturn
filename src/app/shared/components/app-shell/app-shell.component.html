@@ -43,40 +43,46 @@
   <div [class]="shell.isWorkspaceRoute() ? 'er-workspace-fullscreen-inner' : 'er-v13-container'">
     @if (!shell.isWorkspaceRoute()) {
       <aside class="er-v13-sidebar" aria-label="Primary portal navigation">
-        <button
-          type="button"
-          class="er-logo-card"
-          aria-label="eReturn Home"
-          (click)="goHome()"
-        >
-          <img class="er-brand-logo er-brand-logo--desktop" src="assets/images/ereturn-logo.svg" alt="eReturn">
-        </button>
+        <er-portal-nav-rail variant="sidebar">
+          <er-portal-nav-brand
+            nav-brand
+            variant="sidebar"
+            [accountType]="accountType"
+            [taxpayerName]="activeTaxpayerName"
+            [tin]="activeTaxpayerTin"
+            (homeRequested)="goHome()"
+          />
 
-        <er-portal-return-action
-          #desktopReturnAction
-          variant="sidebar"
-          [accountType]="accountType"
-          [hasSubmittedOriginal]="hasSubmittedOriginal"
-          (choiceSelected)="selectReturnChoice($event)"
-        />
+          <er-portal-return-action
+            nav-action
+            #desktopReturnAction
+            variant="sidebar"
+            [accountType]="accountType"
+            [hasSubmittedOriginal]="hasSubmittedOriginal"
+            (choiceSelected)="selectReturnChoice($event)"
+          />
 
-        <er-portal-nav-list
-          variant="sidebar"
-          [items]="navItems"
-          [activeId]="shell.activeSidebarId()"
-          [expandedIds]="expandedGroupIds"
-          [unreadNotificationsCount]="notifications.unreadCount()"
-          [labelResolver]="navLabel"
-          (itemSelected)="onNavClick($event)"
-        />
+          <er-portal-nav-list
+            nav-list
+            variant="sidebar"
+            [items]="navItems"
+            [activeId]="shell.activeSidebarId()"
+            [expandedIds]="expandedGroupIds"
+            [unreadNotificationsCount]="notifications.unreadCount()"
+            [sectionLabel]="i18n.lang() === 'bn' ? 'মেনু' : 'Menu'"
+            [labelResolver]="navLabel"
+            (itemSelected)="onNavClick($event)"
+          />
 
-        <er-portal-utility-card
-          variant="sidebar"
-          [profileActive]="shell.activeSidebarId() === 'profile'"
-          (profileRequested)="openProfile()"
-          (languageToggled)="toggleLanguage()"
-          (logoutRequested)="requestLogout()"
-        />
+          <er-portal-utility-card
+            nav-utility
+            variant="sidebar"
+            [profileActive]="shell.activeSidebarId() === 'profile'"
+            (profileRequested)="openProfile()"
+            (languageToggled)="toggleLanguage()"
+            (logoutRequested)="requestLogout()"
+          />
+        </er-portal-nav-rail>
       </aside>
     }
 
@@ -99,42 +105,46 @@
         aria-modal="true"
         aria-label="Navigation menu"
       >
-        <div class="er-mobile-nav-header d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
-          <img class="er-brand-logo" src="assets/images/ereturn-logo.svg" alt="eReturn">
-          <button
-            type="button"
-            class="er-mobile-close-btn"
-            [attr.aria-label]="i18n.t('shell.closeMenu')"
-            (click)="shell.closeMobileSidebar()"
-          >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-          </button>
-        </div>
+        <er-portal-nav-rail variant="drawer">
+          <er-portal-nav-brand
+            nav-brand
+            variant="drawer"
+            [accountType]="accountType"
+            [taxpayerName]="activeTaxpayerName"
+            [tin]="activeTaxpayerTin"
+            (homeRequested)="goHome()"
+            (closeRequested)="shell.closeMobileSidebar()"
+          />
 
-        <er-portal-return-action
-          variant="drawer"
-          [accountType]="accountType"
-          [hasSubmittedOriginal]="hasSubmittedOriginal"
-          (choiceSelected)="selectReturnChoice($event)"
-        />
+          <er-portal-return-action
+            nav-action
+            variant="drawer"
+            [accountType]="accountType"
+            [hasSubmittedOriginal]="hasSubmittedOriginal"
+            (choiceSelected)="selectReturnChoice($event)"
+          />
 
-        <er-portal-nav-list
-          variant="drawer"
-          [items]="navItems"
-          [activeId]="shell.activeSidebarId()"
-          [expandedIds]="expandedGroupIds"
-          [unreadNotificationsCount]="notifications.unreadCount()"
-          [labelResolver]="navLabel"
-          (itemSelected)="onNavClick($event)"
-        />
+          <er-portal-nav-list
+            nav-list
+            variant="drawer"
+            [items]="navItems"
+            [activeId]="shell.activeSidebarId()"
+            [expandedIds]="expandedGroupIds"
+            [unreadNotificationsCount]="notifications.unreadCount()"
+            [sectionLabel]="i18n.lang() === 'bn' ? 'মেনু' : 'Menu'"
+            [labelResolver]="navLabel"
+            (itemSelected)="onNavClick($event)"
+          />
 
-        <er-portal-utility-card
-          variant="drawer"
-          [profileActive]="shell.activeSidebarId() === 'profile'"
-          (profileRequested)="openProfile()"
-          (languageToggled)="toggleLanguage()"
-          (logoutRequested)="requestLogout()"
-        />
+          <er-portal-utility-card
+            nav-utility
+            variant="drawer"
+            [profileActive]="shell.activeSidebarId() === 'profile'"
+            (profileRequested)="openProfile()"
+            (languageToggled)="toggleLanguage()"
+            (logoutRequested)="requestLogout()"
+          />
+        </er-portal-nav-rail>
       </aside>
     }
 

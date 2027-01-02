@@ -12,20 +12,27 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       [class]="variant === 'sidebar' ? 'er-nav-card' : 'er-drawer-nav'"
       aria-label="Portal sections"
     >
+      @if (sectionLabel) {
+        <div class="er-nav-section-caption" aria-hidden="true">{{ sectionLabel }}</div>
+      }
+
       @for (item of items; track item.id) {
+        @let active = checkActive(item);
         <div class="er-nav-group">
           <button
             type="button"
             class="er-v13-nav-item w-100"
             [class.er-v13-nav-item--mobile]="variant === 'drawer'"
-            [class.is-active]="checkActive(item)"
+            [class.is-active]="active"
             [attr.data-er-nav-item]="item.id"
             [attr.aria-current]="activeId === item.id ? 'page' : null"
             [attr.aria-expanded]="item.children?.length ? isExpanded(item.id) : null"
             (click)="itemSelected.emit(item)"
           >
             <span class="er-v13-nav-leading">
-              <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
+              <span class="er-v13-nav-icon-wrap" [class.is-active]="active" aria-hidden="true">
+                <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'"></i>
+              </span>
               <span class="er-v13-nav-label">{{ labelResolver(item) }}</span>
             </span>
             @if (item.children?.length) {
@@ -75,11 +82,11 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
 
     .er-nav-card {
       flex: 1 1 auto;
-      background: var(--er-bg-surface);
-      border: 1px solid var(--er-border);
-      border-radius: var(--er-radius-lg);
-      padding: 0.625rem;
-      box-shadow: var(--er-shadow-xs);
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0.125rem 0;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
@@ -88,10 +95,18 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
     .er-drawer-nav {
       flex: 1 1 auto;
       overflow-y: auto;
-      padding: 0.5rem;
+      padding: 0.75rem 0.75rem 0.5rem;
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
+    }
+
+    .er-nav-section-caption {
+      font-size: 0.75rem;
+      font-weight: var(--er-fw-semibold);
+      color: var(--er-ink-muted);
+      padding: 0 0.375rem 0.25rem;
+      line-height: 1.2;
     }
 
     .er-v13-nav-item {
@@ -100,9 +115,9 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       border: 0;
       background: transparent;
       color: var(--er-ink-secondary);
-      padding: var(--er-nav-item-py, 0.6875rem) var(--er-nav-item-px, 0.875rem);
+      padding: 0.4375rem 0.5rem;
       border-radius: 0.75rem;
-      font-size: var(--er-fs-base);
+      font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       display: flex;
       align-items: center;
@@ -110,44 +125,69 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       gap: 0.5rem;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 
       &:hover:not(.is-active) {
-        background-color: var(--er-bg-subtle);
+        background-color: rgba(20, 93, 160, 0.055);
         color: var(--er-ink);
+
+        .er-v13-nav-icon-wrap {
+          background-color: var(--er-primary-soft);
+          color: var(--er-primary);
+        }
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring);
       }
 
       &.is-active {
-        background-color: var(--er-primary-soft);
-        color: var(--er-primary);
+        background: linear-gradient(90deg, rgba(20, 93, 160, 0.11) 0%, rgba(20, 93, 160, 0.04) 100%);
+        color: var(--er-primary-dark);
         font-weight: var(--er-fw-semibold);
+        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.17);
+      }
 
-        &::before {
-          content: '';
-          position: absolute;
-          left: 0;
-          top: 0.4375rem;
-          bottom: 0.4375rem;
-          width: 0.1875rem;
-          border-radius: 0 0.1875rem 0.1875rem 0;
-          background-color: var(--er-primary);
-        }
+      &:active {
+        transform: scale(0.99);
       }
     }
 
     .er-v13-nav-item--mobile {
       min-height: 2.875rem;
+      padding: 0.5rem 0.625rem;
+      font-size: var(--er-fs-base);
     }
 
     .er-v13-nav-leading {
       display: inline-flex;
       align-items: center;
-      gap: 0.6875rem;
+      gap: 0.625rem;
       min-width: 0;
     }
 
+    .er-v13-nav-icon-wrap {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.5625rem;
+      background-color: rgba(15, 23, 42, 0.045);
+      color: var(--er-ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+
+      &.is-active {
+        background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
+        color: var(--er-ink-inverse);
+        box-shadow: 0 4px 10px -2px rgba(20, 93, 160, 0.36);
+      }
+    }
+
     .er-v13-nav-icon {
-      font-size: var(--er-fs-lg);
+      font-size: 1rem;
       line-height: 1;
       flex-shrink: 0;
     }
@@ -158,30 +198,35 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
     }
 
     .er-v13-nav-chevron {
-      font-size: var(--er-fs-sm);
+      font-size: 0.78rem;
       flex-shrink: 0;
+      opacity: 0.72;
     }
 
     .er-nav-count {
-      font-size: var(--er-fs-sm);
-      font-weight: var(--er-fw-regular);
-      color: var(--er-ink-muted);
+      font-size: 0.75rem;
+      font-weight: var(--er-fw-semibold);
+      color: var(--er-primary);
+      background-color: rgba(20, 93, 160, 0.1);
+      border-radius: 0.4375rem;
       font-variant-numeric: tabular-nums;
       line-height: 1;
-      padding-left: 0.375rem;
+      padding: 0.25rem 0.4375rem;
       flex-shrink: 0;
     }
 
     .er-v13-nav-item.is-active .er-nav-count {
-      color: var(--er-primary);
-      font-weight: var(--er-fw-semibold);
+      background-color: var(--er-primary);
+      color: var(--er-ink-inverse);
     }
 
     .er-v13-subnav-list {
-      padding: 0.25rem 0 0.25rem 2.25rem;
+      margin: 0.25rem 0 0.25rem 1.4375rem;
+      padding: 0.125rem 0 0.125rem 0.75rem;
+      border-left: 1px solid rgba(20, 93, 160, 0.16);
       display: flex;
       flex-direction: column;
-      gap: 0.125rem;
+      gap: 0.1875rem;
     }
 
     .er-v13-subnav-item {
@@ -189,16 +234,21 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       border: 0;
       background: transparent;
       color: var(--er-ink-muted);
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.625rem;
+      padding: 0.4375rem 0.625rem;
+      border-radius: 0.5625rem;
       font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease;
 
       &:hover:not(:disabled) {
-        background-color: var(--er-bg-subtle);
+        background-color: rgba(20, 93, 160, 0.055);
         color: var(--er-ink);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring);
       }
 
       &.is-active {
@@ -226,6 +276,7 @@ export class PortalNavListComponent {
   @Input({ required: true }) items: readonly SidebarNavItem[] = [];
   @Input() activeId = '';
   @Input() variant: 'sidebar' | 'drawer' = 'sidebar';
+  @Input() sectionLabel = '';
   @Input() expandedIds: ReadonlySet<string> = new Set<string>();
   @Input() unreadNotificationsCount = 0;
   @Input({ required: true }) labelResolver!: (item: SidebarNavItem) => string;
