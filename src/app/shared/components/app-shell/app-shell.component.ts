@@ -52,6 +52,7 @@ export class AppShellComponent {
   @Output() assessmentYearChanged = new EventEmitter<string>();
 
   protected expandedGroupIds = new Set<string>();
+  private collapsedLedger = false;
   protected readonly desktopMenuOpen = signal<boolean>(false);
   protected readonly mobileMenuOpen = signal<boolean>(false);
   protected readonly logoutDialogOpen = signal<boolean>(false);
@@ -196,10 +197,27 @@ export class AppShellComponent {
   }
 
   isGroupExpanded(id: string): boolean {
+    if (id === 'ledger') return this.expandedGroupIds.has(id) || (this.isLedgerActive() && !this.collapsedLedger);
     return this.expandedGroupIds.has(id);
   }
 
+  isLedgerActive(): boolean {
+    const id = this.shell.activeSidebarId();
+    return id === 'ledger' || id.startsWith('ledger-') || id === 'payment-transaction-history';
+  }
+
   onNavClick(item: SidebarNavItem): void {
+    if (item.id === 'ledger' && item.children?.length) {
+      if (this.isGroupExpanded(item.id)) {
+        this.expandedGroupIds.delete(item.id);
+        this.collapsedLedger = true;
+      } else {
+        this.expandedGroupIds.add(item.id);
+        this.collapsedLedger = false;
+        if (!this.isLedgerActive()) this.navItemSelected.emit(item);
+      }
+      return;
+    }
     if (item.children && item.children.length > 0) {
       if (this.expandedGroupIds.has(item.id)) {
         this.expandedGroupIds.delete(item.id);
@@ -221,6 +239,7 @@ export class AppShellComponent {
     this.desktopMenuOpen.set(false);
     this.mobileMenuOpen.set(false);
     this.shell.setActiveSidebar(item.id);
+    if (item.id.startsWith('ledger-') || item.id === 'payment-transaction-history') this.shell.closeMobileSidebar();
     this.navItemSelected.emit(item);
   }
 
@@ -234,8 +253,9 @@ export class AppShellComponent {
       return;
     }
     if (target === 'transactions') {
-      this.shell.setActiveSidebar('payment-transaction-history');
-      void this.router.navigate(['/payment-transaction-history']);
+      this.collapsedLedger = false;
+      this.shell.setActiveSidebar('ledger-status');
+      void this.router.navigate(['/ledger/status']);
       return;
     }
     if (target === 'tax-record') {

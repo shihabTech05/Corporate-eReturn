@@ -37,6 +37,18 @@
   min-height: calc(100vh - 44px);
 }
 
+// Keep the expanded Individual Ledger accessible on short desktop viewports.
+.er-v13-sidebar--individual {
+  max-height: calc(100dvh - 44px);
+
+  > :not(.er-nav-card) { flex-shrink: 0; }
+
+  .er-nav-card {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 // 1. White 100px Logo Card
 .er-logo-card {
   appearance: none;

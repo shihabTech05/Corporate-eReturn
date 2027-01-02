@@ -1,6 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { buildIndividualRegularLandingUrl } from './individual-assessment-modal/individual-assessment-modal.rules';
+import { REGULAR_RETURN_PROTOTYPE_FILE } from '../entry/service-selection/regular-return-prototype-url.rules';
+import { ADVANCE_TAX_CATEGORIES, LEDGER_SECTIONS, SOURCE_TAX_CATEGORIES, ledgerCategoryOptions, ledgerSectionLabel, matchesLedgerSection, resolveLedgerSection, scopeLedgerSectionRows } from './ledger-navigation.rules';
+import type { LedgerSection } from './ledger-navigation.rules';
 import { AccountSessionService } from '../../core/state/account-session.service';
 import { LanguageService } from '../../core/state/language.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
@@ -41,11 +46,11 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 @Component({
   selector: 'er-payment-transaction-history',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent, PageHeaderComponent, RecordRegisterComponent],
+  imports: [CommonModule, AppButtonComponent, PageHeaderComponent, RecordRegisterComponent, RouterLink],
   template: `
     <div class="er-pth" data-er-payment-history-page>
       <er-page-header
-        [title]="i18n.lang() === 'bn' ? 'পেমেন্ট ও লেনদেন ইতিহাস' : 'Payment & Transaction History'"
+        [title]="sectionTitle()"
         [subtitle]="headerSubtitle()"
       />
 
@@ -70,6 +75,91 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           <div class="alert alert-warning small mb-3" role="alert">{{ err }}</div>
         }
 
+        @if (!isHistory()) {
+          <section class="er-pth-filters mb-3" data-er-ledger-scope>
+            <div class="d-flex flex-wrap align-items-end gap-3">
+              <div>
+                <label for="er-ledger-ay" class="small text-secondary d-block mb-1">{{ text('Assessment year', 'করবর্ষ') }}</label>
+                <select id="er-ledger-ay" class="form-select form-select-sm er-pth-select" [value]="scopeYear()" (change)="onYearFilterChange($event)">
+                  @for (ay of availableYears(); track ay) { <option [value]="ay">{{ ay }}</option> }
+                </select>
+              </div>
+              @if (yearDraftOptions().length > 1) {
+                <div>
+                  <label for="er-ledger-draft" class="small text-secondary d-block mb-1">{{ text('Return draft', 'রিটার্ন খসড়া') }}</label>
+                  <select id="er-ledger-draft" class="form-select form-select-sm er-pth-select" [value]="selectedDraftKey()" (change)="onDraftFilterChange($event)">
+                    <option value="all">{{ text('Default draft', 'ডিফল্ট খসড়া') }}</option>
+                    @for (opt of yearDraftOptions(); track opt.key) { <option [value]="opt.key">{{ opt.label }}</option> }
+                  </select>
+                </div>
+              }
+              @if (categoryOptions().length) {
+                <div class="min-w-0">
+                  <label for="er-ledger-category" class="small text-secondary d-block mb-1">{{ text('Tax category', 'করের ধরন') }}</label>
+                  <select id="er-ledger-category" class="form-select form-select-sm" [value]="categoryFilter()" (change)="onCategoryChange($event)">
+                    <option value="all">{{ text('All categories', 'সব ধরন') }}</option>
+                    @for (cat of categoryOptions(); track cat.id) { <option [value]="cat.id">{{ i18n.isBangla() ? cat.bn : cat.label }}</option> }
+                  </select>
+                </div>
+              }
+              @if (selectedContextLabel(); as label) { <span class="small text-secondary pb-1">{{ label }}</span> }
+            </div>
+          </section>
+          @if (section() !== 'status') {
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div class="er-pth-stat">
+                <span class="er-pth-stat-label">{{ text('Recognized credit', 'স্বীকৃত কর ক্রেডিট') }}</span>
+                <span class="er-pth-stat-val">{{ formatBdt(summary().totalRecognizedCredits) }}</span>
+              </div>
+              @if (summary().liabilities > 0) {
+                <div class="er-pth-stat is-liability">
+                  <span class="er-pth-stat-label">{{ text('Liability, not credit', 'দায়, ক্রেডিট নয়') }}</span>
+                  <span class="er-pth-stat-val">{{ formatBdt(summary().liabilities) }}</span>
+                </div>
+              }
+              <div class="d-flex flex-wrap gap-2">
+                @if (showIncomeEditor() && editorHref('income'); as href) {
+                  <a class="btn btn-outline-primary btn-sm" [href]="href" data-er-ledger-income-editor>{{ text('Open income declarations', 'আয়ের বিবরণ খুলুন') }}</a>
+                }
+                @if (showPaymentEditor() && editorHref('payment'); as href) {
+                  <a class="btn btn-outline-primary btn-sm" [href]="href" data-er-ledger-payment-editor>{{ text('Open Tax & Payment', 'কর ও পরিশোধ খুলুন') }}</a>
+                }
+                @if (!selectedDraft() && !contextFilteredRows().length) {
+                  <a routerLink="/home" class="btn btn-outline-primary btn-sm">{{ text('Go to Home', 'হোমে যান') }}</a>
+                }
+              </div>
+            </div>
+          }
+          @if (section() === 'status') {
+            <section class="er-pth-notice d-block" aria-label="Tax Payment Status" data-er-ledger-status>
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead><tr>
+                    <th>{{ text('Tax / adjustment', 'কর / সমন্বয়') }}</th>
+                    <th class="text-end">{{ text('Recognized (৳)', 'স্বীকৃত (৳)') }}</th>
+                    <th><span class="visually-hidden">{{ text('Details', 'বিবরণ') }}</span></th>
+                  </tr></thead>
+                  <tbody>
+                    @for (line of statusLines(); track line.id) {
+                      <tr>
+                        <td [class.fw-semibold]="!line.category" [class.ps-4]="!!line.category">{{ line.label }}</td>
+                        <td class="text-end tabular-nums">{{ line.liability ? formatBdt(line.liability) : formatBdt(line.credit) }}
+                          @if (line.section === 'environmental-surcharge') { <span class="d-block small text-secondary">{{ text('Liability only', 'শুধু দায়') }}</span> }
+                        </td>
+                        <td class="text-end"><a [routerLink]="['/ledger', line.section]" [queryParams]="line.category ? { category: line.category, ay: scopeYear(), draft: selectedDraftKey() } : { ay: scopeYear(), draft: selectedDraftKey() }">{{ text('Details', 'বিবরণ') }}</a></td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot><tr class="fw-semibold"><td>{{ text('Total recognized credits', 'মোট স্বীকৃত কর ক্রেডিট') }}</td><td data-er-ledger-status-total class="text-end tabular-nums">{{ formatBdt(summary().totalRecognizedCredits) }}</td><td></td></tr></tfoot>
+                </table>
+              </div>
+              @if (editorHref('payment'); as href) {
+                <div class="d-flex justify-content-end pt-3"><a [href]="href" class="btn btn-outline-primary btn-sm">{{ text('Open Tax & Payment', 'কর ও পরিশোধ খুলুন') }}</a></div>
+              }
+            </section>
+          }
+        }
+        @if (isHistory()) {
         <!-- Compact grouped summary strip (reconciled recognized credits vs liabilities) -->
         <section class="er-pth-summary mb-3" aria-label="Grouped payment and credit totals" data-er-pth-groups>
           <div class="er-pth-stat">
@@ -95,27 +185,28 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
             </div>
           }
         </section>
-
+        }
+        @if (section() !== 'status') {
         <er-record-register
-          title="Transaction register"
-          [countLabel]="filteredRegisterRows().length + (filteredRegisterRows().length === 1 ? ' record' : ' records')"
-          [tabs]="bucketTabs()"
+          [title]="text('Transaction register', 'লেনদেন তালিকা')"
+          [countLabel]="filteredRegisterRows().length + (i18n.isBangla() ? ' টি রেকর্ড' : filteredRegisterRows().length === 1 ? ' record' : ' records')"
+          [tabs]="isHistory() ? bucketTabs() : []"
           tabsAriaLabel="Filter transactions by group"
-          [activeTabId]="bucketTab()"
-          [columns]="columns"
+          [activeTabId]="isHistory() ? bucketTab() : 'all'"
+          [columns]="columns()"
           [rows]="filteredRegisterRows()"
           [searchable]="true"
-          searchPlaceholder="Event, issuer, or reference"
-          searchAriaLabel="Search transactions"
+          [searchPlaceholder]="text('Event, issuer, or reference', 'লেনদেন, প্রদানকারী বা রেফারেন্স')"
+          [searchAriaLabel]="text('Search transactions', 'লেনদেন খুঁজুন')"
           [searchQuery]="searchQuery()"
-          [showFilterButton]="true"
+          [showFilterButton]="isHistory()"
           [filterButtonActive]="showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all'"
           filterButtonAriaLabel="Filter by year, draft, or status"
           [exportable]="filteredRegisterRows().length > 0"
-          exportAriaLabel="Export transaction history CSV"
+          [exportAriaLabel]="text('Export transaction history CSV', 'লেনদেন তালিকা CSV রপ্তানি করুন')"
           [expandedRowId]="expandedId()"
-          emptyTitle="No transactions recorded"
-          emptyDescription="Add source tax proofs inside your Individual eReturn forms to see them reconciled here."
+          [emptyTitle]="text('No transactions recorded', 'কোনো লেনদেন নেই')"
+          [emptyDescription]="isHistory() ? text('Add source tax proofs inside your Individual eReturn forms to see them reconciled here.', 'রিটার্নের ফর্মে উৎসে করের প্রমাণ যোগ করুন।') : text('Records entered in your return appear here.', 'রিটার্নে দেওয়া রেকর্ড এখানে দেখানো হয়।')"
           emptyIcon="bi-receipt"
           (tabChange)="bucketTab.set($event)"
           (searchChange)="searchQuery.set($event)"
@@ -123,7 +214,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           (exportClick)="exportCsv()"
           (rowClick)="toggleExpand($event.id)"
         >
-          @if (showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all') {
+          @if (isHistory() && (showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all')) {
             <div register-notice class="er-pth-filters mb-3" data-er-pth-filters>
               <div class="d-flex flex-wrap align-items-end gap-3">
                 <div>
@@ -227,7 +318,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
                   <div class="mt-3 pt-2 border-top d-flex align-items-center justify-content-end">
                     <a class="er-pth-edit-link" [href]="href" [attr.data-er-pth-edit-source]="item.id">
                       <i class="bi bi-pencil" aria-hidden="true"></i>
-                      Edit at source
+                      {{ text('Edit at source', 'উৎসে সম্পাদনা করুন') }}
                     </a>
                   </div>
                 }
@@ -235,6 +326,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
             }
           </ng-template>
         </er-record-register>
+        }
       }
     </div>
   `,
@@ -244,6 +336,11 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
       flex-direction: column;
       min-width: 0;
     }
+
+    [data-er-ledger-scope] select { max-width: 100%; }
+    [data-er-ledger-scope] > div > div { min-width: 0; max-width: 100%; }
+    [data-er-ledger-status] .table { font-size: var(--er-fs-sm); }
+    [data-er-ledger-status] a { white-space: nowrap; }
 
     .er-pth-notice {
       background: var(--er-bg-surface);
@@ -383,9 +480,22 @@ export class PaymentTransactionHistoryComponent {
   protected readonly shell = inject(ShellStateService);
   protected readonly i18n = inject(LanguageService);
   protected readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  protected readonly section = computed<LedgerSection>(() => this.params().has('section') ? resolveLedgerSection(this.params().get('section')) : 'history');
+  protected readonly isHistory = computed(() => this.section() === 'history');
+  protected readonly sectionTitle = computed(() => ledgerSectionLabel(this.section(), this.i18n.isBangla()));
+  protected readonly categoryFilter = signal('all');
+  protected readonly categoryOptions = computed(() => ledgerCategoryOptions(this.section()));
+  protected readonly scopeYear = computed(() => this.yearFilter() === 'all' ? this.shell.selectedAssessmentYear() : this.yearFilter());
   private readonly simulatedPayment = inject(SimulatedPaymentService);
 
-  protected readonly columns = HISTORY_COLUMNS;
+  protected readonly columns = computed<readonly RegisterColumnDef[]>(() => {
+    if (!this.i18n.isBangla()) return HISTORY_COLUMNS;
+    const labels: Record<string,string> = {event:'কর খাত / উৎস', date:'করবর্ষ ও তারিখ', authority:'কর্তৃপক্ষ', document:'নথি / রেফারেন্স', status:'অবস্থা', amount:'স্বীকৃত (৳)'};
+    return HISTORY_COLUMNS.map(c => ({ ...c, label: labels[c.key] || c.label }));
+  });
   private readonly envelopeState = signal<HistoricalFixtureEnvelope | null>(null);
   protected readonly storageError = signal<string | null>(null);
 
@@ -398,6 +508,21 @@ export class PaymentTransactionHistoryComponent {
   protected readonly expandedId = signal<string | null>(null);
 
   constructor() {
+    effect(() => {
+      const section = this.section();
+      const query = this.query();
+      const defaultYear = this.shell.selectedAssessmentYear();
+      const ay = query.get('ay');
+      this.yearFilter.set(section === 'history' ? 'all' : ay && /^\d{4}-\d{4}$/.test(ay) ? ay : defaultYear);
+      const category = query.get('category') ?? 'all';
+      this.categoryFilter.set(ledgerCategoryOptions(section).some(c => c.id === category) ? category : 'all');
+      this.selectedDraftKey.set(query.get('draft') ?? 'all');
+      this.bucketTab.set('all');
+      this.statusFilter.set('all');
+      this.searchQuery.set('');
+      this.expandedId.set(null);
+      this.showFilterPanel.set(false);
+    });
     effect(() => {
       const session = this.accountSession.session();
       if (!isDesignatedIndividualDemoAccount(session)) {
@@ -427,8 +552,8 @@ export class PaymentTransactionHistoryComponent {
   protected readonly headerSubtitle = computed(() => {
     const tin = this.accountSession.activeIndividualTin();
     return tin
-      ? `Tax payment and credit ledger · TIN ${tin}`
-      : 'Tax payment and credit ledger';
+      ? (this.isHistory() ? `Tax payment and credit ledger · TIN ${tin}` : this.text('TIN ', 'টিআইএন ') + tin)
+      : this.text('Tax payment and credit ledger', 'কর পরিশোধ ও কর ক্রেডিট লেজার');
   });
 
   private readonly historicalSnapshots = computed(() => {
@@ -458,7 +583,38 @@ export class PaymentTransactionHistoryComponent {
     return Array.from(years).sort((a, b) => b.localeCompare(a));
   });
 
+  protected readonly yearDraftOptions = computed(() => this.draftOptions().filter(d => d.assessmentYear === this.scopeYear()));
+  protected readonly selectedDraft = computed(() => {
+    const options = this.yearDraftOptions();
+    return (this.selectedDraftKey() === 'all' ? options[0] : options.find(d => d.key === this.selectedDraftKey())) ?? null;
+  });
+  private readonly scopedSectionRows = computed(() => scopeLedgerSectionRows(this.allUnifiedRows(), this.draftOptions(), this.scopeYear(), this.selectedDraftKey()));
+  protected readonly selectedContextLabel = computed(() => this.selectedDraft()?.label ??
+    (this.scopedSectionRows().some(r => r.origin === 'submitted') ? this.text('Submitted return', 'দাখিলকৃত রিটার্ন') :
+      this.scopedSectionRows().some(r => r.origin === 'historical') ? this.text('Historical return', 'আগের রিটার্ন') : ''));
+  protected readonly showIncomeEditor = computed(() => this.section() === 'source-tax' &&
+    !['import', 'vehicle'].includes(this.categoryFilter()));
+  protected readonly showPaymentEditor = computed(() => this.section() !== 'status' &&
+    (this.section() !== 'source-tax' || ['all', 'import', 'vehicle', 'other'].includes(this.categoryFilter())));
+
+  protected editorHref(step: 'income' | 'payment'): string | null {
+    const draft = this.selectedDraft();
+    const tin = this.accountSession.activeIndividualTin();
+    if (!draft || !tin || !this.accountSession.isIndividual() || typeof document === 'undefined') return null;
+    const url = new URL(buildIndividualRegularLandingUrl(document.baseURI, REGULAR_RETURN_PROTOTYPE_FILE,
+      draft.assessmentYear, tin, step === 'payment' ? 'return' : 'income', draft.key));
+    if (step === 'payment') url.searchParams.set('step', 'payment');
+    return url.toString();
+  }
+  protected text(en: string, bn: string): string { return this.i18n.isBangla() ? bn : en; }
+  protected onCategoryChange(event: Event): void {
+    this.categoryFilter.set((event.target as HTMLSelectElement).value);
+    this.expandedId.set(null);
+    this.searchQuery.set('');
+  }
+
   private readonly contextFilteredRows = computed<readonly UnifiedLedgerRow[]>(() => {
+    if (!this.isHistory()) return this.scopedSectionRows().filter(r => matchesLedgerSection(r, this.section(), this.categoryFilter()));
     const ay = this.yearFilter();
     const st = this.statusFilter();
     return this.allUnifiedRows().filter((row) => {
@@ -472,6 +628,20 @@ export class PaymentTransactionHistoryComponent {
   });
 
   protected readonly summary = computed(() => summarizeUnifiedLedger(this.contextFilteredRows()));
+  protected readonly statusLines = computed(() => {
+    const rows = this.scopedSectionRows();
+    const groups = LEDGER_SECTIONS.filter(s => s.id !== 'status');
+    return groups.flatMap(s => {
+      const line = (section: LedgerSection, label: string, category?: string) => {
+        const sum = summarizeUnifiedLedger(rows.filter(r => matchesLedgerSection(r, section, category)));
+        return { id: section + (category || ''), section, category, label,
+          credit: sum.totalRecognizedCredits, liability: sum.liabilities };
+      };
+      const categories = s.id === 'source-tax' ? SOURCE_TAX_CATEGORIES : s.id === 'advance-tax' ? ADVANCE_TAX_CATEGORIES : [];
+      return [line(s.id, this.i18n.isBangla() ? s.bn : s.label),
+        ...categories.map(c => line(s.id, this.i18n.isBangla() ? c.bn : c.label, c.id))];
+    });
+  });
   protected readonly hasSampleRows = computed(() => this.contextFilteredRows().some((r) => r.isSample));
 
   protected readonly bucketTabs = computed<readonly RegisterTabOption[]>(() => {
@@ -543,7 +713,7 @@ export class PaymentTransactionHistoryComponent {
   );
 
   protected readonly filteredRegisterRows = computed(() =>
-    filterRegisterRows(this.registerRows(), this.bucketTab(), this.searchQuery()),
+    filterRegisterRows(this.registerRows(), this.isHistory() ? this.bucketTab() : 'all', this.searchQuery()),
   );
 
   protected rowById(id: string): UnifiedLedgerRow | null {
@@ -557,10 +727,12 @@ export class PaymentTransactionHistoryComponent {
   protected onYearFilterChange(event: Event): void {
     this.yearFilter.set((event.target as HTMLSelectElement).value);
     this.selectedDraftKey.set('all');
+    this.expandedId.set(null);
   }
 
   protected onDraftFilterChange(event: Event): void {
     this.selectedDraftKey.set((event.target as HTMLSelectElement).value);
+    this.expandedId.set(null);
   }
 
   protected onStatusFilterChange(event: Event): void {
@@ -594,7 +766,7 @@ export class PaymentTransactionHistoryComponent {
   }
 
   protected exportCsv(): void {
-    const csv = formatRegisterCsv(this.columns, this.filteredRegisterRows());
+    const csv = formatRegisterCsv(this.columns(), this.filteredRegisterRows());
     triggerCsvDownload('payment-transaction-history.csv', csv);
   }
 }

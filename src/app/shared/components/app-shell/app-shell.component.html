@@ -43,7 +43,7 @@
   <div [class]="shell.isWorkspaceRoute() ? 'er-workspace-fullscreen-inner' : 'er-v13-container'">
     @if (!shell.isWorkspaceRoute()) {
       <!-- Desktop Sidebar (252px, exact 3-element V13 order) -->
-      <aside class="er-v13-sidebar" aria-label="Primary portal navigation">
+      <aside class="er-v13-sidebar" [class.er-v13-sidebar--individual]="accountType === 'individual'" aria-label="Primary portal navigation">
         <!-- 1. White 100px Logo Card -->
         <button
           type="button"
@@ -322,6 +322,7 @@
                     [attr.aria-disabled]="child.disabled ? 'true' : null"
                     [attr.title]="child.disabledReason || null"
                     [attr.data-er-nav-child]="child.id"
+                    [attr.aria-current]="shell.activeSidebarId() === child.id ? 'page' : null"
                     (click)="onNavClick(child)"
                   >
                     {{ navLabel(child) }}
@@ -394,14 +395,14 @@
           <button
             type="button"
             class="er-dock-item"
-            [class.is-active]="shell.activeSidebarId() === 'payment-transaction-history'"
-            [attr.aria-current]="shell.activeSidebarId() === 'payment-transaction-history' ? 'page' : null"
-            [attr.aria-label]="i18n.t('nav.payment-transaction-history')"
-            [attr.title]="i18n.t('nav.payment-transaction-history')"
+            [class.is-active]="isLedgerActive()"
+            [attr.aria-current]="isLedgerActive() ? 'page' : null"
+            [attr.aria-label]="i18n.t('nav.ledger')"
+            [attr.title]="i18n.t('nav.ledger')"
             (click)="onDockNav('transactions')"
           >
             <i class="bi bi-receipt" aria-hidden="true"></i>
-            <span>{{ i18n.t('shell.transactionsShort') }}</span>
+            <span>{{ i18n.t('nav.ledger') }}</span>
           </button>
         } @else {
           <button
