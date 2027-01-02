@@ -95,7 +95,7 @@ test('tokens, shared CSS, and AppShell stay wired to the fluid scale and reusabl
   const bootstrapScss = readFileSync('src/app/shared/styles/bootstrap-overrides.scss', 'utf8');
 
   const expectedFormula = '--er-root-fs-desktop: clamp(14px, calc(10.8px + 0.270833vw), 17.5px);';
-  const expectedSidebarWidth = '--er-sidebar-width: clamp(228px, 19vw, 264px);';
+  const expectedSidebarWidth = '--er-sidebar-width: clamp(220px, 18vw, 242px);';
 
   assert.equal(tokensScss.includes(expectedFormula), true);
   assert.equal(sharedCss.includes(expectedFormula), true);

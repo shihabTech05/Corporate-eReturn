@@ -81,5 +81,5 @@
 
   --er-layout-gutter: clamp(0.875rem, 1.5vw, 2rem);
   --er-layout-gap: clamp(1rem, 1.6vw, 2rem);
-  --er-sidebar-width: clamp(228px, 19vw, 264px);
+  --er-sidebar-width: clamp(220px, 18vw, 242px);
 }

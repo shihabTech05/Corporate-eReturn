@@ -209,7 +209,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
       background-color: var(--er-primary);
       color: var(--er-ink-inverse);
       min-height: var(--er-nav-cta-h, 3.25rem);
-      padding: 0.5rem 0.9rem;
+      padding: 0.5rem 0.75rem;
       border-radius: 0.875rem;
       font-size: var(--er-fs-base);
       font-weight: var(--er-fw-semibold);
