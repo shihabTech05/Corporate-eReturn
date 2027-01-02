@@ -18,7 +18,7 @@
   >
     <ng-container header-meta>
       @if (activeDraft(); as draft) {
-        <span class="d-none d-md-inline er-tabular">TIN {{ draft.original.taxpayerTin }}</span>
+        <span class="d-none d-md-inline er-tabular">TIN {{ maskTin(draft.original.taxpayerTin) }}</span>
         <span class="d-none d-md-inline" aria-hidden="true">·</span>
         <span>AY {{ draft.assessmentYear }}</span>
         <span class="d-none d-lg-inline" aria-hidden="true">·</span>
@@ -94,7 +94,7 @@
                     <div class="min-w-0">
                       <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <span class="fw-semibold text-dark">{{ item.original.taxpayerName }}</span>
-                        <span class="small text-secondary er-tabular">TIN {{ item.original.taxpayerTin }}</span>
+                        <span class="small text-secondary er-tabular">TIN {{ maskTin(item.original.taxpayerTin) }}</span>
                         <er-status-badge
                           [label]="item.status === 'review-confirmed'
                             ? txt('Review confirmed', 'পর্যালোচনা নিশ্চিত')
@@ -1433,7 +1433,7 @@
         <div class="small text-muted mb-1">{{ txt('Active Revision Copy', 'সক্রিয় সংশোধনী কপি') }}</div>
         <div class="fw-semibold text-dark">{{ draft.original.taxpayerName }}</div>
         <div class="small text-secondary er-tabular">
-          TIN {{ draft.original.taxpayerTin }} · AY {{ draft.assessmentYear }}
+          TIN {{ maskTin(draft.original.taxpayerTin) }} · AY {{ draft.assessmentYear }}
         </div>
         <div class="small text-secondary">
           {{ txt('Ref:', 'রেফারেন্স:') }} {{ draft.original.originalReturnRef }}

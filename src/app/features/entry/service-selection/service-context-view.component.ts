@@ -10,6 +10,7 @@ import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { maskTin } from '../../../shared/components/main-nav/main-nav.rules';
 import { PageFrameComponent } from '../../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
 import {
@@ -268,7 +269,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       }
                     </div>
                     <div class="small text-secondary er-tabular">
-                      Ref: {{ orig.submissionRef || orig.returnId }} · TIN {{ orig.entityId }}
+                      Ref: {{ orig.submissionRef || orig.returnId }} · TIN {{ maskTin(orig.entityId) }}
                       @if (!revisionEligibility()?.eligible && revisionEligibility()?.reasons?.[0]; as reason) {
                         <span class="d-block mt-1 text-secondary" data-er-tax-record-ineligible-reason>{{ reason }}</span>
                       }
@@ -1103,6 +1104,7 @@ export class ServiceContextViewComponent {
   protected readonly businessState = inject(BusinessStateService);
   protected readonly recentWork = inject(RecentWorkService);
   private readonly incomeStatementState = inject(IncomeStatementStateService);
+  protected readonly maskTin = maskTin;
 
   protected readonly submittedIndividualOriginal = computed(() => {
     if (!this.accountSession.isIndividual()) {

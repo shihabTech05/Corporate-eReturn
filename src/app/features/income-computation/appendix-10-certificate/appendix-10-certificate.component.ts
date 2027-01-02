@@ -5,6 +5,7 @@ import { ShellStateService } from '../../../core/state/shell-state.service';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { BusinessStateService } from '../../business/business-state.service';
@@ -22,6 +23,7 @@ import {
     AppButtonComponent,
     BdCurrencyPipe,
     EmptyStateComponent,
+    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './appendix-10-certificate.component.html',

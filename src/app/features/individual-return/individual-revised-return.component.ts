@@ -19,6 +19,7 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { maskTin } from '../../shared/components/main-nav/main-nav.rules';
 import { SimulatedPaymentDialogComponent } from '../../shared/components/simulated-payment-dialog/simulated-payment-dialog.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
@@ -108,6 +109,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected readonly supplementaryDefs = INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS;
   protected readonly isLossCapableHead = isLossCapableHead;
   protected readonly isLinkedFullRevisionDraft = isLinkedFullRevisionDraft;
+  protected readonly maskTin = maskTin;
 
   protected readonly step = signal<RevisionViewStep>('select');
   protected readonly savedDrafts = signal<Readonly<Record<string, IndividualRevisionDraft>>>(
