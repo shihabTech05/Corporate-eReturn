@@ -1,29 +1,17 @@
 <div class="er-reg-wrap">
   @if (tabs.length > 0) {
-    <nav class="er-reg-tabs-bar" [attr.aria-label]="tabsAriaLabel">
-      <div class="er-reg-tabs" role="tablist" [attr.aria-label]="tabsAriaLabel">
-        @for (tab of tabs; track tab.id) {
-          <button
-            type="button"
-            role="tab"
-            class="er-reg-tab"
-            [class.is-active]="tab.id === activeTabId"
-            [attr.aria-selected]="tab.id === activeTabId"
-            (click)="onSelectTab(tab.id)"
-          >
-            <span>{{ tab.label }}</span>
-            @if (tab.count !== undefined) {
-              <span class="er-reg-tab-count">{{ tab.count }}</span>
-            }
-          </button>
-        }
-      </div>
-    </nav>
+    <er-tab-nav
+      [tabs]="workspaceTabs"
+      [activeTabId]="activeTabId"
+      [ariaLabel]="tabsAriaLabel"
+      variant="register"
+      (tabSelected)="onSelectTab($event)"
+    />
   }
 
-  <section class="er-reg-surface" [attr.aria-label]="title || 'Records'">
-    @if (title || searchable || exportable || showFilterButton) {
-      <header class="er-reg-toolbar">
+  <section class="er-reg-section" [attr.aria-label]="title || 'Records'">
+    @if (hasToolbar) {
+      <header class="er-reg-toolbar-card">
         <div class="er-reg-toolbar-lead min-w-0">
           @if (title) {
             <h2 class="er-reg-title mb-0">{{ title }}</h2>
@@ -116,7 +104,7 @@
       </div>
     } @else {
       <div class="er-reg-table" role="table" [attr.aria-label]="title || 'Records'">
-        <!-- Desktop column header strip -->
+        <!-- Detached column header bar -->
         <div
           class="er-reg-head"
           role="row"
@@ -135,7 +123,7 @@
           }
         </div>
 
-        <!-- Separated rounded row cards -->
+        <!-- Detached floating white rounded row cards -->
         <div class="er-reg-rows" role="rowgroup">
           @for (row of rows; track row.id) {
             @let isExpanded = expandedRowId === row.id;
@@ -166,7 +154,7 @@
                   >
                     @if (col.kind === 'primary') {
                       <div class="er-reg-primary-wrap">
-                        @if (rowDetailTemplate && !actionColumn) {
+                        @if (rowDetailTemplate && !actionColumn && !cell?.moreLabel) {
                           <button
                             type="button"
                             class="er-reg-expand-btn"
@@ -185,28 +173,42 @@
                             ></i>
                           </button>
                         }
-                        <div class="min-w-0">
+                        <div class="er-reg-cell-stack min-w-0">
                           <div class="er-reg-primary-title">{{ cell?.title || '—' }}</div>
                           @if (cell?.subtitle) {
                             <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
                           }
+                          @if (cell?.moreLabel) {
+                            <button
+                              type="button"
+                              class="er-reg-more-btn"
+                              [attr.aria-expanded]="rowDetailTemplate ? isExpanded : null"
+                              [attr.aria-controls]="rowDetailTemplate ? 'er-reg-detail-' + row.id : null"
+                              [attr.aria-label]="cell?.moreAriaLabel || ((isExpanded ? 'Hide details for ' : 'Show details for ') + (cell?.title || 'record'))"
+                              [attr.data-er-register-expand]="rowDetailTemplate ? (row.testId || row.id) : null"
+                              (click)="onCellMoreClick(row, col.key, $event)"
+                            >
+                              {{ isExpanded && rowDetailTemplate ? 'Show less' : cell?.moreLabel }}
+                            </button>
+                          }
                           @if (cell?.meta) {
-                            <div class="er-reg-cell-ref">{{ cell?.meta }}</div>
+                            <div class="er-reg-cell-ref" [title]="cell?.meta">{{ formatMeta(cell) }}</div>
                           }
                         </div>
                       </div>
                     } @else if (col.kind === 'meta') {
-                      <div class="er-reg-meta-title">{{ cell?.title || '—' }}</div>
-                      @if (cell?.subtitle) {
-                        <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
-                      }
-                      @if (cell?.meta) {
-                        <div class="er-reg-cell-sub">{{ cell?.meta }}</div>
-                      }
+                      <div class="er-reg-cell-stack">
+                        <div class="er-reg-meta-title">{{ cell?.title || '—' }}</div>
+                        @if (cell?.subtitle) {
+                          <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
+                        }
+                        @if (cell?.meta) {
+                          <div class="er-reg-cell-sub" [title]="cell?.meta">{{ formatMeta(cell) }}</div>
+                        }
+                      </div>
                     } @else if (col.kind === 'status') {
                       <span class="er-reg-status" [ngClass]="statusClass(cell?.tone)">
-                        <span class="er-reg-status-dot" aria-hidden="true"></span>
-                        <span>{{ cell?.title || '—' }}</span>
+                        {{ cell?.title || '—' }}
                       </span>
                     } @else if (col.kind === 'amount') {
                       <div class="er-reg-amount">{{ cell?.title || '—' }}</div>
@@ -232,10 +234,22 @@
                         </button>
                       }
                     } @else {
-                      <div class="er-reg-text">{{ cell?.title || 'Not recorded' }}</div>
-                      @if (cell?.subtitle) {
-                        <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
-                      }
+                      <div class="er-reg-cell-stack">
+                        <div class="er-reg-text">{{ cell?.title || 'Not recorded' }}</div>
+                        @if (cell?.subtitle) {
+                          <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
+                        }
+                        @if (cell?.moreLabel) {
+                          <button
+                            type="button"
+                            class="er-reg-more-btn"
+                            [attr.aria-label]="cell?.moreAriaLabel || (cell?.moreLabel + ' for ' + (cell?.title || 'record'))"
+                            (click)="onCellMoreClick(row, col.key, $event)"
+                          >
+                            {{ cell?.moreLabel }}
+                          </button>
+                        }
+                      </div>
                     }
                   </div>
                 }
@@ -244,14 +258,14 @@
               <!-- Mobile stacked row card -->
               <div
                 class="er-reg-row er-reg-row--mobile"
-                [class.is-clickable]="rowClick.observed || !!actionColumn"
+                [class.is-clickable]="rowClick.observed || !!actionColumn || !!rowDetailTemplate"
                 (click)="onRowClick(row)"
               >
                 <div class="er-reg-mob-top">
                   <div class="er-reg-primary-wrap min-w-0">
                     @if (primaryColumn; as pCol) {
                       @let pCell = cellFor(row, pCol.key);
-                      @if (rowDetailTemplate && !actionColumn) {
+                      @if (rowDetailTemplate && !actionColumn && !pCell?.moreLabel) {
                         <button
                           type="button"
                           class="er-reg-expand-btn er-reg-expand-btn--mobile"
@@ -270,13 +284,26 @@
                           ></i>
                         </button>
                       }
-                      <div class="min-w-0">
+                      <div class="er-reg-cell-stack min-w-0">
                         <div class="er-reg-primary-title">{{ pCell?.title || '—' }}</div>
                         @if (pCell?.subtitle) {
                           <div class="er-reg-cell-sub">{{ pCell?.subtitle }}</div>
                         }
+                        @if (pCell?.moreLabel) {
+                          <button
+                            type="button"
+                            class="er-reg-more-btn"
+                            [attr.aria-expanded]="rowDetailTemplate ? isExpanded : null"
+                            [attr.aria-controls]="rowDetailTemplate ? 'er-reg-detail-' + row.id : null"
+                            [attr.aria-label]="pCell?.moreAriaLabel || ((isExpanded ? 'Hide details for ' : 'Show details for ') + (pCell?.title || 'record'))"
+                            [attr.data-er-register-expand-mobile]="rowDetailTemplate ? (row.testId || row.id) : null"
+                            (click)="onCellMoreClick(row, pCol.key, $event)"
+                          >
+                            {{ isExpanded && rowDetailTemplate ? 'Show less' : pCell?.moreLabel }}
+                          </button>
+                        }
                         @if (pCell?.meta) {
-                          <div class="er-reg-cell-ref">{{ pCell?.meta }}</div>
+                          <div class="er-reg-cell-ref" [title]="pCell?.meta">{{ formatMeta(pCell) }}</div>
                         }
                       </div>
                     }
@@ -303,13 +330,21 @@
                         <dd [class.er-reg-tabular]="col.tabular">
                           @if (col.kind === 'status') {
                             <span class="er-reg-status" [ngClass]="statusClass(cell?.tone)">
-                              <span class="er-reg-status-dot" aria-hidden="true"></span>
-                              <span>{{ cell?.title || '—' }}</span>
+                              {{ cell?.title || '—' }}
                             </span>
                           } @else {
                             <span>{{ cell?.title || 'Not recorded' }}</span>
                             @if (cell?.subtitle) {
                               <span class="er-reg-mob-sub">{{ cell?.subtitle }}</span>
+                            }
+                            @if (cell?.moreLabel) {
+                              <button
+                                type="button"
+                                class="er-reg-more-btn mt-1"
+                                (click)="onCellMoreClick(row, col.key, $event)"
+                              >
+                                {{ cell?.moreLabel }}
+                              </button>
                             }
                           }
                         </dd>

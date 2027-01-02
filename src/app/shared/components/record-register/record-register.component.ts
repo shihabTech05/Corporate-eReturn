@@ -7,6 +7,8 @@ import {
   Output,
   TemplateRef,
 } from '@angular/core';
+import { TabNavComponent } from '../tab-nav/tab-nav.component';
+import { toWorkspaceTabItems } from '../page-frame/page-frame.rules';
 import {
   RegisterCellValue,
   RegisterColumnDef,
@@ -15,12 +17,13 @@ import {
   buildRegisterGridTemplate,
   formatRegisterCsv,
   triggerCsvDownload,
+  truncateReferenceId,
 } from './record-register.rules';
 
 @Component({
   selector: 'er-record-register',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TabNavComponent],
   templateUrl: './record-register.component.html',
   styleUrl: './record-register.component.scss',
 })
@@ -56,10 +59,15 @@ export class RecordRegisterComponent {
   @Output() exportClick = new EventEmitter<void>();
   @Output() rowAction = new EventEmitter<RegisterRowItem>();
   @Output() rowClick = new EventEmitter<RegisterRowItem>();
+  @Output() cellMoreClick = new EventEmitter<{ row: RegisterRowItem; columnKey: string }>();
 
   @ContentChild('rowDetailTemplate') rowDetailTemplate?: TemplateRef<{ $implicit: RegisterRowItem }>;
 
   protected readonly skeletonItems = [1, 2, 3, 4];
+
+  get workspaceTabs() {
+    return toWorkspaceTabItems(this.tabs);
+  }
 
   get gridTemplate(): string {
     return buildRegisterGridTemplate(this.columns);
@@ -86,8 +94,19 @@ export class RecordRegisterComponent {
     );
   }
 
+  get hasToolbar(): boolean {
+    return Boolean(this.title || this.countLabel || this.searchable || this.exportable || this.showFilterButton);
+  }
+
   cellFor(row: RegisterRowItem, key: string): RegisterCellValue | undefined {
     return row.cells[key];
+  }
+
+  formatMeta(cell: RegisterCellValue | undefined): string {
+    if (!cell?.meta) {
+      return '';
+    }
+    return cell.truncateMeta ? truncateReferenceId(cell.meta) : cell.meta;
   }
 
   onSelectTab(tabId: string): void {
@@ -122,6 +141,15 @@ export class RecordRegisterComponent {
   onRowExpandToggle(row: RegisterRowItem, event: Event): void {
     event.stopPropagation();
     this.rowClick.emit(row);
+  }
+
+  onCellMoreClick(row: RegisterRowItem, columnKey: string, event: Event): void {
+    event.stopPropagation();
+    if (this.cellMoreClick.observed) {
+      this.cellMoreClick.emit({ row, columnKey });
+    } else if (this.rowDetailTemplate || this.rowClick.observed) {
+      this.rowClick.emit(row);
+    }
   }
 
   onRowClick(row: RegisterRowItem): void {

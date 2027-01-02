@@ -6,13 +6,14 @@ import { LanguageService } from '../../core/state/language.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
 import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
 import {
   RegisterColumnDef,
   RegisterRowItem,
   RegisterTabOption,
   filterRegisterRows,
+  formatMoreLabel,
   formatRegisterCsv,
   triggerCsvDownload,
 } from '../../shared/components/record-register/record-register.rules';
@@ -41,90 +42,92 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 @Component({
   selector: 'er-payment-transaction-history',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent, PageHeaderComponent, RecordRegisterComponent],
+  imports: [CommonModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent],
   template: `
     <div class="er-pth" data-er-payment-history-page>
-      <er-page-header
+      <er-page-frame
         [title]="i18n.lang() === 'bn' ? 'পেমেন্ট ও লেনদেন ইতিহাস' : 'Payment & Transaction History'"
         [subtitle]="headerSubtitle()"
-      />
-
-      @if (accountSession.isCompany()) {
-        <section class="er-pth-notice">
-          <div>
-            <div class="fw-semibold text-dark mb-1">Individual account history</div>
-            <p class="small text-secondary mb-0">
-              Payment &amp; Transaction History is scoped to Individual eReturn accounts. Company filings remain under Tax Record and Audited Accounts.
-            </p>
-          </div>
-          <er-button
-            label="Go to Tax Record"
-            icon="bi-folder2-open"
-            variant="secondary"
-            size="md"
-            (clicked)="router.navigate(['/tax-record/return'])"
-          />
-        </section>
-      } @else {
-        @if (storageError(); as err) {
-          <div class="alert alert-warning small mb-3" role="alert">{{ err }}</div>
+        [tabs]="accountSession.isCompany() ? [] : bucketTabs()"
+        tabsAriaLabel="Filter transactions by group"
+        [activeTabId]="bucketTab()"
+        tabsMobileSelectId="er-pth-tab-select"
+        (tabChange)="bucketTab.set($event)"
+      >
+        @if (!accountSession.isCompany()) {
+          <!-- Compact grouped summary strip (reconciled recognized credits vs liabilities) -->
+          <section page-summary class="er-pth-summary" aria-label="Grouped payment and credit totals" data-er-pth-groups>
+            <div class="er-pth-stat">
+              <span class="er-pth-stat-label">Source tax (TDS)</span>
+              <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().sourceTaxCredits) }}</span>
+            </div>
+            <div class="er-pth-stat">
+              <span class="er-pth-stat-label">Advance tax (AIT)</span>
+              <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().advanceTaxCredits) }}</span>
+            </div>
+            <div class="er-pth-stat">
+              <span class="er-pth-stat-label">Tax paid with return</span>
+              <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().taxPaidWithReturn) }}</span>
+            </div>
+            <div class="er-pth-stat">
+              <span class="er-pth-stat-label">Refund / adjustment</span>
+              <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().refundAndAdjustments) }}</span>
+            </div>
+            @if (summary().liabilities > 0) {
+              <div class="er-pth-stat is-liability">
+                <span class="er-pth-stat-label">Liabilities (not credits)</span>
+                <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().liabilities) }}</span>
+              </div>
+            }
+          </section>
         }
 
-        <!-- Compact grouped summary strip (reconciled recognized credits vs liabilities) -->
-        <section class="er-pth-summary mb-3" aria-label="Grouped payment and credit totals" data-er-pth-groups>
-          <div class="er-pth-stat">
-            <span class="er-pth-stat-label">Source tax (TDS)</span>
-            <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().sourceTaxCredits) }}</span>
-          </div>
-          <div class="er-pth-stat">
-            <span class="er-pth-stat-label">Advance tax (AIT)</span>
-            <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().advanceTaxCredits) }}</span>
-          </div>
-          <div class="er-pth-stat">
-            <span class="er-pth-stat-label">Tax paid with return</span>
-            <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().taxPaidWithReturn) }}</span>
-          </div>
-          <div class="er-pth-stat">
-            <span class="er-pth-stat-label">Refund / adjustment</span>
-            <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().refundAndAdjustments) }}</span>
-          </div>
-          @if (summary().liabilities > 0) {
-            <div class="er-pth-stat is-liability">
-              <span class="er-pth-stat-label">Liabilities (not credits)</span>
-              <span class="er-pth-stat-val tabular-nums">{{ formatBdt(summary().liabilities) }}</span>
+        @if (accountSession.isCompany()) {
+          <section class="er-pth-notice">
+            <div>
+              <div class="fw-semibold text-dark mb-1">Individual account history</div>
+              <p class="small text-secondary mb-0">
+                Payment &amp; Transaction History is scoped to Individual eReturn accounts. Company filings remain under Tax Record and Audited Accounts.
+              </p>
             </div>
+            <er-button
+              label="Go to Tax Record"
+              icon="bi-folder2-open"
+              variant="secondary"
+              size="md"
+              (clicked)="router.navigate(['/tax-record/return'])"
+            />
+          </section>
+        } @else {
+          @if (storageError(); as err) {
+            <div class="alert alert-warning small mb-0" role="alert">{{ err }}</div>
           }
-        </section>
 
-        <er-record-register
-          title="Transaction register"
-          [countLabel]="filteredRegisterRows().length + (filteredRegisterRows().length === 1 ? ' record' : ' records')"
-          [tabs]="bucketTabs()"
-          tabsAriaLabel="Filter transactions by group"
-          [activeTabId]="bucketTab()"
-          [columns]="columns"
-          [rows]="filteredRegisterRows()"
-          [searchable]="true"
-          searchPlaceholder="Event, issuer, or reference"
-          searchAriaLabel="Search transactions"
-          [searchQuery]="searchQuery()"
-          [showFilterButton]="true"
-          [filterButtonActive]="showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all'"
-          filterButtonAriaLabel="Filter by year, draft, or status"
-          [exportable]="filteredRegisterRows().length > 0"
-          exportAriaLabel="Export transaction history CSV"
-          [expandedRowId]="expandedId()"
-          emptyTitle="No transactions recorded"
-          emptyDescription="Add source tax proofs inside your Individual eReturn forms to see them reconciled here."
-          emptyIcon="bi-receipt"
-          (tabChange)="bucketTab.set($event)"
-          (searchChange)="searchQuery.set($event)"
-          (filterClick)="showFilterPanel.set(!showFilterPanel())"
-          (exportClick)="exportCsv()"
-          (rowClick)="toggleExpand($event.id)"
-        >
-          @if (showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all') {
-            <div register-notice class="er-pth-filters mb-3" data-er-pth-filters>
+          <er-record-register
+            title="Transaction register"
+            [countLabel]="filteredRegisterRows().length + (filteredRegisterRows().length === 1 ? ' record' : ' records')"
+            [columns]="columns"
+            [rows]="filteredRegisterRows()"
+            [searchable]="true"
+            searchPlaceholder="Event, issuer, or reference"
+            searchAriaLabel="Search transactions"
+            [searchQuery]="searchQuery()"
+            [showFilterButton]="true"
+            [filterButtonActive]="showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all'"
+            filterButtonAriaLabel="Filter by year, draft, or status"
+            [exportable]="filteredRegisterRows().length > 0"
+            exportAriaLabel="Export transaction history CSV"
+            [expandedRowId]="expandedId()"
+            emptyTitle="No transactions recorded"
+            emptyDescription="Add source tax proofs inside your Individual eReturn forms to see them reconciled here."
+            emptyIcon="bi-receipt"
+            (searchChange)="searchQuery.set($event)"
+            (filterClick)="showFilterPanel.set(!showFilterPanel())"
+            (exportClick)="exportCsv()"
+            (rowClick)="toggleExpand($event.id)"
+          >
+            @if (showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all') {
+              <div register-notice class="er-pth-filters" data-er-pth-filters>
               <div class="d-flex flex-wrap align-items-end gap-3">
                 <div>
                   <label for="er-pth-ay" class="small text-secondary d-block mb-1">Assessment year</label>
@@ -236,6 +239,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           </ng-template>
         </er-record-register>
       }
+      </er-page-frame>
     </div>
   `,
   styles: [`
@@ -266,11 +270,12 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
     .er-pth-stat {
       background: var(--er-bg-surface);
       border: 1px solid var(--er-border);
-      border-radius: 14px;
-      padding: 12px 15px;
+      border-radius: var(--er-radius-md);
+      padding: 0.85rem 1.1rem;
+      box-shadow: var(--er-shadow-xs);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 0.2rem;
       min-width: 0;
 
       &.is-liability {
@@ -280,23 +285,24 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
     }
 
     .er-pth-stat-label {
-      font-size: 0.78rem;
+      font-size: var(--er-fs-sm);
       color: var(--er-ink-muted);
-      font-weight: var(--er-fw-medium);
+      font-weight: var(--er-fw-regular);
     }
 
     .er-pth-stat-val {
-      font-size: 1.05rem;
+      font-size: var(--er-fs-base);
       font-weight: var(--er-fw-semibold);
       color: var(--er-ink);
       font-variant-numeric: tabular-nums;
     }
 
     .er-pth-filters {
-      background: var(--er-bg-subtle);
+      background: var(--er-bg-surface);
       border: 1px solid var(--er-border);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: var(--er-radius-md);
+      padding: 0.85rem 1.15rem;
+      box-shadow: var(--er-shadow-xs);
     }
 
     .er-pth-select {
@@ -508,7 +514,9 @@ export class PaymentTransactionHistoryComponent {
           event: {
             title: row.item.replace(/\s*·\s*source-tax document$/i, ' · Source tax document'),
             subtitle: row.category,
+            moreLabel: formatMoreLabel(Object.keys(row.details).length) || 'View details',
             meta: row.reference,
+            truncateMeta: true,
           },
           date: {
             title: `AY ${row.assessmentYear}`,

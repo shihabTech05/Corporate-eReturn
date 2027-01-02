@@ -62,9 +62,10 @@
 
 .er-biz-card {
   border: 1px solid var(--er-border);
-  border-radius: 12px;
-  padding: 14px 16px;
+  border-radius: var(--er-radius-md);
+  padding: 0.95rem 1.25rem;
   background-color: var(--er-bg-surface);
+  box-shadow: var(--er-shadow-xs);
   transition: border-color 0.14s ease, background-color 0.14s ease;
 
   &:hover {
@@ -79,7 +80,7 @@
 }
 
 .er-biz-name {
-  font-size: 0.96rem;
+  font-size: var(--er-fs-base);
   font-weight: var(--er-fw-semibold);
   color: var(--er-ink);
   word-break: break-word;
@@ -88,31 +89,25 @@
 .er-biz-status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.76rem;
-  font-weight: var(--er-fw-medium);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--er-radius-xs);
+  border: 1px solid var(--er-neutral-border);
+  font-size: var(--er-fs-sm);
+  font-weight: var(--er-fw-regular);
   background: var(--er-neutral-bg);
   color: var(--er-neutral-ink);
 
   &.is-info {
     background: var(--er-primary-soft);
+    border-color: var(--er-info-border);
     color: var(--er-primary-dark);
   }
 
   &.is-success {
     background: var(--er-success-bg);
+    border-color: var(--er-success-border);
     color: var(--er-success);
   }
-}
-
-.er-biz-status-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
 }
 
 .er-biz-meta {

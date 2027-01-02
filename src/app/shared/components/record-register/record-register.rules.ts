@@ -24,6 +24,10 @@ export interface RegisterCellValue {
   readonly title?: string;
   readonly subtitle?: string;
   readonly meta?: string;
+  readonly truncateMeta?: boolean;
+  /** Optional inline interactive disclosure link (e.g. "+2 more") matching the unified table pattern. */
+  readonly moreLabel?: string;
+  readonly moreAriaLabel?: string;
   readonly tone?: RegisterStatusTone;
   readonly qualifier?: string;
   readonly actionLabel?: string;
@@ -41,6 +45,19 @@ export interface RegisterRowItem {
   readonly active?: boolean;
   readonly testId?: string;
   readonly cells: Readonly<Record<string, RegisterCellValue>>;
+}
+
+export function formatMoreLabel(count: number): string {
+  const safe = Math.floor(count);
+  return safe > 0 ? `+${safe} more` : '';
+}
+
+export function truncateReferenceId(value: string | null | undefined, maxLength = 26): string {
+  const str = String(value ?? '').trim();
+  if (!str || maxLength <= 3 || str.length <= maxLength) {
+    return str;
+  }
+  return `${str.slice(0, maxLength - 3)}...`;
 }
 
 export function normalizeRegisterQuery(raw: string | null | undefined): string {

@@ -10,7 +10,7 @@ import { ToastService } from '../../../core/state/toast.service';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { PageFrameComponent } from '../../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { BusinessStateService } from '../../business/business-state.service';
@@ -46,7 +46,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
     AppButtonComponent,
     ConfirmDialogComponent,
     EmptyStateComponent,
-    PageHeaderComponent,
+    PageFrameComponent,
     RecordRegisterComponent,
     StatusBadgeComponent,
     TaxAssessmentComponent,
@@ -81,7 +81,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
           />
         }
       } @else {
-        <er-page-header [title]="pageTitle" [subtitle]="pageSubtitle">
+        <er-page-frame [title]="pageTitle" [subtitle]="pageSubtitle">
           @if (!accountSession.isIndividual()) {
             <div page-actions class="d-flex flex-wrap gap-2">
               <er-button
@@ -94,10 +94,9 @@ type RegularPageView = 'start' | 'review' | 'summary';
               />
             </div>
           }
-        </er-page-header>
 
         @if (!accountSession.isIndividual() && businessState.selectedBusiness(); as biz) {
-          <section class="er-surface-strip er-entity-card mb-3">
+          <section page-summary class="er-surface-strip er-entity-card">
             <div class="er-entity-row d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2">
@@ -621,6 +620,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
             </section>
           }
         }
+        </er-page-frame>
       }
 
       @if (mode === 'regular-return' && businessState.selectedBusiness(); as biz) {
@@ -681,11 +681,12 @@ type RegularPageView = 'start' | 'review' | 'summary';
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
-        gap: 12px 16px;
-        padding: 13px 16px;
+        gap: 0.75rem 1rem;
+        padding: 0.95rem 1.25rem;
         border: 1px solid var(--er-border);
-        border-radius: 12px;
+        border-radius: var(--er-radius-md);
         background: var(--er-bg-surface);
+        box-shadow: var(--er-shadow-xs);
         transition: border-color 0.14s ease, background-color 0.14s ease;
 
         &:hover {

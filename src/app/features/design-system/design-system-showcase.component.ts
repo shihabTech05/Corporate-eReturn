@@ -24,10 +24,9 @@ import { DetailDrawerComponent } from '../../shared/components/detail-drawer/det
 import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
 import { HelpTipComponent } from '../../shared/components/help-tip/help-tip.component';
 import { MobileActionBarComponent } from '../../shared/components/mobile-action-bar/mobile-action-bar.component';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { ProgressModalComponent } from '../../shared/components/progress-modal/progress-modal.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
 import { TaxAssessmentComponent } from '../../shared/components/tax-assessment/tax-assessment.component';
 import { ValidationMessageComponent } from '../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../shared/pipes/bd-currency.pipe';
@@ -51,10 +50,9 @@ import {
     FormFieldComponent,
     HelpTipComponent,
     MobileActionBarComponent,
-    PageHeaderComponent,
+    PageFrameComponent,
     ProgressModalComponent,
     StatusBadgeComponent,
-    TabNavComponent,
     TaxAssessmentComponent,
     ValidationMessageComponent,
   ],

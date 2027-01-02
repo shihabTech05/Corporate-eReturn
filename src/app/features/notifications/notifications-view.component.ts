@@ -10,7 +10,7 @@ import {
 import { NotificationsService } from '../../core/state/notifications.service';
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
 import { RegisterTabOption } from '../../shared/components/record-register/record-register.rules';
 
@@ -19,16 +19,21 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
 @Component({
   selector: 'er-notifications-view',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent, PageHeaderComponent, RecordRegisterComponent],
+  imports: [CommonModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent],
   template: `
     <section class="er-page-shell" aria-labelledby="er-notif-heading">
-      <er-page-header
+      <er-page-frame
         [title]="i18n.t('notif.title')"
         [subtitle]="accountSession.isIndividual()
           ? (i18n.isBangla()
             ? 'আপনার ব্যক্তিগত রিটার্নের সময়সীমা ও খসড়া কার্যক্রমের বিজ্ঞপ্তি।'
             : 'Filing reminders and draft activity for your individual returns.')
           : i18n.t('notif.subtitle')"
+        [tabs]="tabs()"
+        [tabsAriaLabel]="i18n.t('notif.title')"
+        [activeTabId]="activeTab()"
+        tabsMobileSelectId="er-notif-tab-select"
+        (tabChange)="onTabChange($event)"
       >
         <div page-actions class="d-flex flex-wrap align-items-center gap-2">
           @if (notifications.unreadCount() > 0) {
@@ -58,22 +63,17 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
             />
           }
         </div>
-      </er-page-header>
 
-      <er-record-register
-        [title]="i18n.isBangla() ? 'বিজ্ঞপ্তি তালিকা' : 'Activity register'"
-        [countLabel]="filteredItems().length + (filteredItems().length === 1 ? ' item' : ' items')"
-        [tabs]="tabs()"
-        [tabsAriaLabel]="i18n.t('notif.title')"
-        [activeTabId]="activeTab()"
-        [searchable]="true"
-        [searchPlaceholder]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
-        [searchAriaLabel]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
-        [searchQuery]="searchQuery()"
-        [customBody]="true"
-        (tabChange)="onTabChange($event)"
-        (searchChange)="searchQuery.set($event)"
-      >
+        <er-record-register
+          [title]="i18n.isBangla() ? 'বিজ্ঞপ্তি তালিকা' : 'Activity register'"
+          [countLabel]="filteredItems().length + (filteredItems().length === 1 ? ' item' : ' items')"
+          [searchable]="true"
+          [searchPlaceholder]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
+          [searchAriaLabel]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
+          [searchQuery]="searchQuery()"
+          [customBody]="true"
+          (searchChange)="searchQuery.set($event)"
+        >
         <div register-body>
           @if (filteredItems().length > 0) {
             <div class="er-notif-list" role="list">
@@ -178,6 +178,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
           }
         </div>
       </er-record-register>
+      </er-page-frame>
     </section>
   `,
   styles: [
@@ -198,11 +199,12 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
       .er-notif-card {
         background: var(--er-bg-surface);
         border: 1px solid var(--er-border);
-        border-radius: 12px;
-        padding: 14px 16px;
+        border-radius: var(--er-radius-md);
+        padding: 0.95rem 1.15rem;
+        box-shadow: var(--er-shadow-xs);
         display: flex;
         align-items: flex-start;
-        gap: 14px;
+        gap: 0.875rem;
         transition: border-color 0.14s ease, background-color 0.14s ease;
 
         &:hover {

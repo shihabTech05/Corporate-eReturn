@@ -1,25 +1,32 @@
 <div class="er-manage-business" [class.er-manage-business--embedded]="embedded">
-  @if (!embedded) {
-    @if (auditSelectionFlow()) {
-      <div class="mb-2">
-        <er-button
-          label="Return to Dashboard"
-          icon="bi-arrow-left"
-          variant="quiet"
-          size="md"
-          (clicked)="returnToDashboard()"
-        />
-      </div>
-    }
+  @if (!embedded && auditSelectionFlow()) {
+    <div class="mb-2">
+      <er-button
+        label="Return to Dashboard"
+        icon="bi-arrow-left"
+        variant="quiet"
+        size="md"
+        (clicked)="returnToDashboard()"
+      />
+    </div>
+  }
 
-    <er-page-header
-      [title]="auditSelectionFlow() ? 'Select a Business for Audited Accounts' : 'Businesses'"
-      [subtitle]="
-        auditSelectionFlow()
+  <er-page-frame
+    [title]="embedded ? '' : (auditSelectionFlow() ? 'Select a Business for Audited Accounts' : 'Businesses')"
+    [subtitle]="
+      embedded
+        ? ''
+        : auditSelectionFlow()
           ? 'Step 1 of 3 — Choose an existing business or add a new one, then proceed to audit start.'
           : 'View, add, or edit your registered businesses and start Audited Accounts for any business.'
-      "
-    >
+    "
+    [tabs]="!embedded && !businessState.errorMessage() ? categoryTabs() : []"
+    tabsAriaLabel="Filter businesses by category"
+    [activeTabId]="categoryFilter()"
+    tabsMobileSelectId="er-biz-tab-select"
+    (tabChange)="onCategoryTabChange($event)"
+  >
+    @if (!embedded) {
       <div page-actions class="d-flex flex-wrap align-items-center gap-2">
         <er-button
           label="Add Business"
@@ -29,11 +36,12 @@
           (clicked)="openAddForm()"
         />
       </div>
-    </er-page-header>
+    }
 
-    @if (auditSelectionFlow()) {
+    @if (!embedded && auditSelectionFlow()) {
       <nav
-        class="er-audit-flow-steps mb-3"
+        page-after-header
+        class="er-audit-flow-steps"
         aria-label="Audited Accounts start steps"
         data-er-audit-selection-flow
       >
@@ -53,51 +61,46 @@
         </div>
       </nav>
     }
-  }
 
-  <!-- Saved / Selection Confirmation Feedback -->
-  @if (businessState.lastSavedNotice(); as notice) {
-    <div class="mb-3">
-      <er-validation-message
-        mode="banner"
-        variant="success"
-        [message]="notice"
-        actionLabel="Dismiss"
-        (actionClicked)="businessState.clearNotice()"
-      />
-    </div>
-  }
+    <!-- Saved / Selection Confirmation Feedback -->
+    @if (businessState.lastSavedNotice(); as notice) {
+      <div page-notice>
+        <er-validation-message
+          mode="banner"
+          variant="success"
+          [message]="notice"
+          actionLabel="Dismiss"
+          (actionClicked)="businessState.clearNotice()"
+        />
+      </div>
+    }
 
-  <!-- Error State Banner -->
-  @if (businessState.errorMessage(); as err) {
-    <div class="mb-3">
-      <er-validation-message
-        mode="banner"
-        variant="danger"
-        title="Could not load business records"
-        [message]="err"
-        actionLabel="Retry"
-        (actionClicked)="businessState.clearError()"
-      />
-    </div>
-  } @else {
-    <er-record-register
-      title="Registered businesses"
-      [countLabel]="filteredBusinesses().length + ' of ' + businessState.businesses().length"
-      [tabs]="!embedded ? categoryTabs() : []"
-      tabsAriaLabel="Filter businesses by category"
-      [activeTabId]="categoryFilter()"
-      [searchable]="true"
-      searchPlaceholder="Search business or sector"
-      searchAriaLabel="Search businesses"
-      [searchQuery]="searchQuery()"
-      [exportable]="!embedded && filteredBusinesses().length > 0"
-      exportAriaLabel="Export businesses CSV"
-      [customBody]="true"
-      (tabChange)="onCategoryTabChange($event)"
-      (searchChange)="searchQuery.set($event)"
-      (exportClick)="exportBusinessesCsv()"
-    >
+    <!-- Error State Banner -->
+    @if (businessState.errorMessage(); as err) {
+      <div>
+        <er-validation-message
+          mode="banner"
+          variant="danger"
+          title="Could not load business records"
+          [message]="err"
+          actionLabel="Retry"
+          (actionClicked)="businessState.clearError()"
+        />
+      </div>
+    } @else {
+      <er-record-register
+        title="Registered businesses"
+        [countLabel]="filteredBusinesses().length + ' of ' + businessState.businesses().length"
+        [searchable]="true"
+        searchPlaceholder="Search business or sector"
+        searchAriaLabel="Search businesses"
+        [searchQuery]="searchQuery()"
+        [exportable]="!embedded && filteredBusinesses().length > 0"
+        exportAriaLabel="Export businesses CSV"
+        [customBody]="true"
+        (searchChange)="searchQuery.set($event)"
+        (exportClick)="exportBusinessesCsv()"
+      >
       @if (embedded) {
         <div register-actions class="d-grid d-md-flex align-items-center justify-content-md-end gap-2 flex-shrink-0">
           <er-button
@@ -155,14 +158,10 @@
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                       <h2 class="er-biz-name mb-0">{{ business.name }}</h2>
                       @if (isSelected) {
-                        <span class="er-biz-status is-info">
-                          <span class="er-biz-status-dot" aria-hidden="true"></span>
-                          Selected
-                        </span>
+                        <span class="er-biz-status is-info">Selected</span>
                       }
                       @if (!embedded) {
                         <span class="er-biz-status" [class.is-success]="assessmentReady">
-                          <span class="er-biz-status-dot" aria-hidden="true"></span>
                           {{ assessmentReady ? 'Assessment ready' : 'Assessment pending' }}
                         </span>
                       }
@@ -226,7 +225,7 @@
       </div>
 
       @if (!embedded && businessState.businesses().length > 0) {
-        <div register-footer class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top small text-secondary">
+        <div register-footer class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1 px-1 small text-secondary">
           <span class="er-tabular">
             Showing {{ filteredBusinesses().length }} of {{ businessState.businesses().length }} businesses
           </span>
@@ -241,6 +240,7 @@
       }
     </er-record-register>
   }
+  </er-page-frame>
 </div>
 
 <!-- Add / Edit Business Drawer -->

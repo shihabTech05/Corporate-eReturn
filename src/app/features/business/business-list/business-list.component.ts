@@ -8,7 +8,7 @@ import { isAssessmentReady } from '../../entry/assessment-flow.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { PageFrameComponent } from '../../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
 import {
   RegisterColumnDef,
@@ -39,7 +39,7 @@ import {
     BusinessFormComponent,
     ConfirmDialogComponent,
     EmptyStateComponent,
-    PageHeaderComponent,
+    PageFrameComponent,
     RecordRegisterComponent,
     ValidationMessageComponent,
   ],

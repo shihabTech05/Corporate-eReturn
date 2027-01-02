@@ -1,8 +1,12 @@
 <div class="er-showcase">
-  <!-- Workspace Header matching Corporate eReturn screenshots -->
-  <er-page-header
+  <er-page-frame
     [title]="'Audited Accounts (' + shell.activeBusinessName() + ')'"
     subtitle="Batch 0 UI Foundation — Shared Design System, Shell, Accessibility & Validation Primitives"
+    [tabs]="tabs"
+    [activeTabId]="activeTabId()"
+    tabsAriaLabel="Design system and audited accounts sections"
+    tabsMobileSelectId="er-ds-tab-select"
+    (tabChange)="onTabChange($event)"
   >
     <div page-actions class="d-flex flex-wrap align-items-center gap-2">
       <er-button
@@ -20,31 +24,22 @@
         (clicked)="openManageBusinessDrawer()"
       />
     </div>
-  </er-page-header>
 
-  <!-- Section Tabs (V13 design tokens) + Mobile Compact Selector -->
-  <er-tab-nav
-    [tabs]="tabs"
-    [activeTabId]="activeTabId()"
-    ariaLabel="Design system and audited accounts sections"
-    (tabSelected)="onTabChange($event)"
-  />
-
-  <!-- Balance Sheet Equation Validation Banner (Live Rule Demonstration) -->
-  <div class="mb-3">
-    <er-validation-message
-      mode="banner"
-      [variant]="balanceCheck().isBalanced ? 'success' : 'danger'"
-      [title]="
-        balanceCheck().isBalanced
-          ? 'Accounting Equation Verified'
-          : 'Balance Sheet Validation Warning (Edge Case #3)'
-      "
-      [message]="balanceCheck().message"
-      [actionLabel]="balanceCheck().isBalanced ? 'Simulate Mismatch' : 'Reconcile Totals'"
-      (actionClicked)="toggleBalanceReconciliation()"
-    />
-  </div>
+    <!-- Balance Sheet Equation Validation Banner (Live Rule Demonstration) -->
+    <div page-notice>
+      <er-validation-message
+        mode="banner"
+        [variant]="balanceCheck().isBalanced ? 'success' : 'danger'"
+        [title]="
+          balanceCheck().isBalanced
+            ? 'Accounting Equation Verified'
+            : 'Balance Sheet Validation Warning (Edge Case #3)'
+        "
+        [message]="balanceCheck().message"
+        [actionLabel]="balanceCheck().isBalanced ? 'Simulate Mismatch' : 'Reconcile Totals'"
+        (actionClicked)="toggleBalanceReconciliation()"
+      />
+    </div>
 
   <!-- FOUNDATION: Canonical Colors, Bilingual Typography & Preserved Treatments -->
   @if (shouldShowSection('foundation')) {
@@ -643,6 +638,7 @@
     (saveDraftClicked)="onSaveDraft()"
     (nextClicked)="onStepNext()"
   />
+  </er-page-frame>
 </div>
 
 <!-- Shared Detail Drawer (Desktop Side Panel / Mobile Full-Height Sheet) -->

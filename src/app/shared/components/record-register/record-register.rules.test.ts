@@ -7,7 +7,9 @@ import {
   countRegisterRowsByTab,
   escapeCsvCell,
   filterRegisterRows,
+  formatMoreLabel,
   formatRegisterCsv,
+  truncateReferenceId,
 } from './record-register.rules';
 
 const SAMPLE_COLUMNS: readonly RegisterColumnDef[] = [
@@ -116,5 +118,16 @@ describe('record-register.rules', () => {
     const tpl = buildRegisterGridTemplate(SAMPLE_COLUMNS);
     assert.match(tpl, /minmax\(220px, 1\.8fr\)/);
     assert.match(tpl, /auto$/);
+  });
+
+  it('formats inline disclosure counts and truncates long reference IDs safely', () => {
+    assert.equal(formatMoreLabel(2), '+2 more');
+    assert.equal(formatMoreLabel(0), '');
+    assert.equal(formatMoreLabel(-3), '');
+    assert.equal(truncateReferenceId('short-id', 26), 'short-id');
+    assert.equal(
+      truncateReferenceId('61d8cb2d-fc73-4f99-b5b7-8eced1234567', 26),
+      '61d8cb2d-fc73-4f99-b5b7...',
+    );
   });
 });
