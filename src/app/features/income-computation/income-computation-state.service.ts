@@ -14,7 +14,9 @@ import { IncomeStatementStateService } from '../income-statement/income-statemen
 import { resolveLiveTurnover } from '../income-statement/income-statement.rules';
 import { createComputationWorkspaceData } from './income-computation.mock-data';
 import {
+  evaluateIndividualComputationLinkStatus,
   IndividualBusinessLinkageSummary,
+  IndividualComputationLinkStatus,
   resolveIndividualBusinessLinkage,
 } from './individual-business-linkage.rules';
 import {
@@ -39,6 +41,14 @@ export class IncomeComputationStateService {
 
   private readonly store = signal<Readonly<Record<string, IncomeComputationWorkspaceData>>>({});
   private readonly syncRevision = signal<number>(0);
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const bump = () => this.syncRevision.update((v) => v + 1);
+      window.addEventListener('storage', bump);
+      window.addEventListener('focus', bump);
+    }
+  }
 
   private activeEntityId(): string | null {
     if (this.accountSession.isIndividual()) {
@@ -165,6 +175,20 @@ export class IncomeComputationStateService {
     return data ? calculateIncomeComputationTotals(data) : null;
   });
 
+  readonly individualSourceLinkStatus = computed<IndividualComputationLinkStatus>(() => {
+    if (!this.accountSession.isIndividual()) {
+      return { status: 'none', message: null };
+    }
+    return evaluateIndividualComputationLinkStatus(
+      this.activeData(),
+      this.individualBusinessLinkage(),
+    );
+  });
+
+  refreshIndividualLinkage(): void {
+    this.syncRevision.update((v) => v + 1);
+  }
+
   private updateActiveWorkspace(
     updater: (current: IncomeComputationWorkspaceData) => IncomeComputationWorkspaceData,
   ): StorageWriteResult {
@@ -225,11 +249,24 @@ export class IncomeComputationStateService {
     }));
   }
 
+  private decoupleSyncedLinkIfNeeded(
+    data: IncomeComputationWorkspaceData,
+  ): IncomeComputationWorkspaceData['individualSourceLink'] {
+    if (this.accountSession.isIndividual() && data.individualSourceLink?.mode === 'synced') {
+      return {
+        ...data.individualSourceLink,
+        mode: 'manual-retained',
+      };
+    }
+    return data.individualSourceLink;
+  }
+
   updateTurnover(amount: number): void {
     this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       turnover: amount,
+      individualSourceLink: this.decoupleSyncedLinkIfNeeded(data),
     }));
   }
 
@@ -239,16 +276,19 @@ export class IncomeComputationStateService {
       isDraft: true,
       netProfitBeforeTax: signedAmount,
       netProfitSign: signedAmount < 0 ? '-' : '+',
+      individualSourceLink: this.decoupleSyncedLinkIfNeeded(data),
     }));
   }
 
   toggleNetProfitSign(): void {
     this.updateActiveWorkspace((data) => {
+      const nextLink = this.decoupleSyncedLinkIfNeeded(data);
       if (data.netProfitBeforeTax === 0) {
         return {
           ...data,
           isDraft: true,
           netProfitSign: data.netProfitSign === '-' ? '+' : '-',
+          individualSourceLink: nextLink,
         };
       }
       const nextAmount = -data.netProfitBeforeTax;
@@ -257,6 +297,7 @@ export class IncomeComputationStateService {
         isDraft: true,
         netProfitBeforeTax: nextAmount,
         netProfitSign: nextAmount < 0 ? '-' : '+',
+        individualSourceLink: nextLink,
       };
     });
   }
@@ -360,15 +401,29 @@ export class IncomeComputationStateService {
 
   syncFromIndividualReturn(): StorageWriteResult {
     const link = this.individualBusinessLinkage();
-    if (!link || link.entries.length === 0) {
+    if (!link || link.origin === 'none' || link.entries.length === 0) {
       return { ok: true };
     }
+    const tin = this.accountSession.activeIndividualTin() ?? '';
+    const linkOrigin: 'draft' | 'submitted' = link.origin;
     const writeRes = this.updateActiveWorkspace((data) => ({
       ...data,
       isDraft: true,
       turnover: link.totalTurnover,
       netProfitBeforeTax: link.totalNetProfit,
       netProfitSign: link.totalNetProfit < 0 ? '-' : '+',
+      individualSourceLink: {
+        tin,
+        assessmentYear: link.assessmentYear,
+        origin: linkOrigin,
+        originLabel: link.originLabel,
+        draftId: link.draftId,
+        sourceFingerprint: link.sourceFingerprint,
+        syncedTurnover: link.totalTurnover,
+        syncedNetProfit: link.totalNetProfit,
+        syncedAtIso: new Date().toISOString(),
+        mode: 'synced',
+      },
     }));
     if (writeRes.ok) {
       this.toast.show(
@@ -381,6 +436,43 @@ export class IncomeComputationStateService {
         'Storage warning',
         'warning',
         writeRes.error ?? 'Synced figures for this session; could not save.',
+      );
+    }
+    return writeRes;
+  }
+
+  keepIndividualComputationManual(): StorageWriteResult {
+    const writeRes = this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      individualSourceLink: data.individualSourceLink
+        ? { ...data.individualSourceLink, mode: 'manual-retained' }
+        : null,
+    }));
+    if (writeRes.ok) {
+      this.toast.show(
+        'Manual entry retained',
+        'info',
+        'Your current turnover and net profit figures were kept as a manual computation.',
+      );
+    }
+    return writeRes;
+  }
+
+  clearSyncedIndividualAmounts(): StorageWriteResult {
+    const writeRes = this.updateActiveWorkspace((data) => ({
+      ...data,
+      isDraft: true,
+      turnover: 0,
+      netProfitBeforeTax: 0,
+      netProfitSign: '+',
+      individualSourceLink: null,
+    }));
+    if (writeRes.ok) {
+      this.toast.show(
+        'Synced amounts cleared',
+        'info',
+        'Turnover and net profit were reset to 0 BDT and unlinked from the eReturn source.',
       );
     }
     return writeRes;

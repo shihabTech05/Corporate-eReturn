@@ -506,7 +506,7 @@ export class PaymentTransactionHistoryComponent {
         searchText: [row.item, row.category, row.authority, row.reference, row.assessmentYear, row.status].join(' '),
         cells: {
           event: {
-            title: row.item,
+            title: row.item.replace(/\s*·\s*source-tax document$/i, ' · Source tax document'),
             subtitle: row.category,
             meta: row.reference,
           },

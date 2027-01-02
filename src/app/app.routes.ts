@@ -10,7 +10,7 @@ export const APP_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     component: PortalEntryComponent,
-    title: 'Taxpayer Services — Corporate eReturn',
+    title: 'Taxpayer Services — eReturn',
   },
   {
     path: 'revised-return',
@@ -34,7 +34,7 @@ export const APP_ROUTES: Routes = [
           import('./features/entry/service-selection/service-selection.component').then(
             (m) => m.ServiceSelectionComponent,
           ),
-        title: 'Dashboard & Service Selection — Corporate eReturn',
+        title: 'Dashboard & Service Selection — eReturn',
       },
       {
         path: 'businesses',
@@ -113,7 +113,7 @@ export const APP_ROUTES: Routes = [
           import('./features/profile/profile-view.component').then(
             (m) => m.ProfileViewComponent,
           ),
-        title: 'Profile — Corporate eReturn',
+        title: 'Profile — eReturn',
       },
       {
         path: 'design-system',
@@ -121,7 +121,7 @@ export const APP_ROUTES: Routes = [
           import('./features/design-system/design-system-showcase.component').then(
             (m) => m.DesignSystemShowcaseComponent,
           ),
-        title: 'Design System Showcase — Corporate eReturn',
+        title: 'Design System Showcase — eReturn',
       },
     ],
   },

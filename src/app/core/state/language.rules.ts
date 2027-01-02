@@ -41,7 +41,7 @@ export const UI_TRANSLATIONS = {
     'utility.languageSwitchAria': 'Switch language to Bangla',
 
     // Logout dialog
-    'logout.title': 'Sign out of Corporate eReturn?',
+    'logout.title': 'Sign out of eReturn?',
     'logout.message':
       'You will return to the Taxpayer Services entry page. Your saved drafts and preferences will be preserved.',
     'logout.confirm': 'Logout',
@@ -153,7 +153,7 @@ export const UI_TRANSLATIONS = {
     'utility.languageSwitchAria': 'Switch language to English',
 
     // Logout dialog
-    'logout.title': 'কর্পোরেট ই-রিটার্ন থেকে লগআউট করবেন?',
+    'logout.title': 'ই-রিটার্ন থেকে লগআউট করবেন?',
     'logout.message':
       'আপনি অনলাইন কর সেবা পোর্টালে ফিরে যাবেন। আপনার সংরক্ষিত খসড়া এবং পছন্দসমূহ সংরক্ষিত থাকবে।',
     'logout.confirm': 'লগআউট',

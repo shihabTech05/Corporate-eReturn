@@ -150,7 +150,7 @@
               <div
                 class="er-reg-row er-reg-row--desktop"
                 role="row"
-                [class.is-clickable]="rowClick.observed || !!actionColumn"
+                [class.is-clickable]="rowClick.observed || !!actionColumn || !!rowDetailTemplate"
                 [style.grid-template-columns]="gridTemplate"
                 (click)="onRowClick(row)"
               >
@@ -165,13 +165,36 @@
                     [class.er-reg-hide-lg]="col.hideBelowLg"
                   >
                     @if (col.kind === 'primary') {
-                      <div class="er-reg-primary-title">{{ cell?.title || '—' }}</div>
-                      @if (cell?.subtitle) {
-                        <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
-                      }
-                      @if (cell?.meta) {
-                        <div class="er-reg-cell-ref">{{ cell?.meta }}</div>
-                      }
+                      <div class="er-reg-primary-wrap">
+                        @if (rowDetailTemplate && !actionColumn) {
+                          <button
+                            type="button"
+                            class="er-reg-expand-btn"
+                            [class.is-expanded]="isExpanded"
+                            [attr.aria-expanded]="isExpanded"
+                            [attr.aria-controls]="'er-reg-detail-' + row.id"
+                            [attr.aria-label]="(isExpanded ? 'Collapse details for ' : 'Expand details for ') + (cell?.title || 'record')"
+                            [attr.data-er-register-expand]="row.testId || row.id"
+                            (click)="onRowExpandToggle(row, $event)"
+                          >
+                            <i
+                              class="bi"
+                              [class.bi-chevron-up]="isExpanded"
+                              [class.bi-chevron-down]="!isExpanded"
+                              aria-hidden="true"
+                            ></i>
+                          </button>
+                        }
+                        <div class="min-w-0">
+                          <div class="er-reg-primary-title">{{ cell?.title || '—' }}</div>
+                          @if (cell?.subtitle) {
+                            <div class="er-reg-cell-sub">{{ cell?.subtitle }}</div>
+                          }
+                          @if (cell?.meta) {
+                            <div class="er-reg-cell-ref">{{ cell?.meta }}</div>
+                          }
+                        </div>
+                      </div>
                     } @else if (col.kind === 'meta') {
                       <div class="er-reg-meta-title">{{ cell?.title || '—' }}</div>
                       @if (cell?.subtitle) {
@@ -225,16 +248,37 @@
                 (click)="onRowClick(row)"
               >
                 <div class="er-reg-mob-top">
-                  <div class="min-w-0">
+                  <div class="er-reg-primary-wrap min-w-0">
                     @if (primaryColumn; as pCol) {
                       @let pCell = cellFor(row, pCol.key);
-                      <div class="er-reg-primary-title">{{ pCell?.title || '—' }}</div>
-                      @if (pCell?.subtitle) {
-                        <div class="er-reg-cell-sub">{{ pCell?.subtitle }}</div>
+                      @if (rowDetailTemplate && !actionColumn) {
+                        <button
+                          type="button"
+                          class="er-reg-expand-btn er-reg-expand-btn--mobile"
+                          [class.is-expanded]="isExpanded"
+                          [attr.aria-expanded]="isExpanded"
+                          [attr.aria-controls]="'er-reg-detail-' + row.id"
+                          [attr.aria-label]="(isExpanded ? 'Collapse details for ' : 'Expand details for ') + (pCell?.title || 'record')"
+                          [attr.data-er-register-expand-mobile]="row.testId || row.id"
+                          (click)="onRowExpandToggle(row, $event)"
+                        >
+                          <i
+                            class="bi"
+                            [class.bi-chevron-up]="isExpanded"
+                            [class.bi-chevron-down]="!isExpanded"
+                            aria-hidden="true"
+                          ></i>
+                        </button>
                       }
-                      @if (pCell?.meta) {
-                        <div class="er-reg-cell-ref">{{ pCell?.meta }}</div>
-                      }
+                      <div class="min-w-0">
+                        <div class="er-reg-primary-title">{{ pCell?.title || '—' }}</div>
+                        @if (pCell?.subtitle) {
+                          <div class="er-reg-cell-sub">{{ pCell?.subtitle }}</div>
+                        }
+                        @if (pCell?.meta) {
+                          <div class="er-reg-cell-ref">{{ pCell?.meta }}</div>
+                        }
+                      </div>
                     }
                   </div>
                   @if (amountColumn; as aCol) {
@@ -296,7 +340,7 @@
               </div>
 
               @if (isExpanded && rowDetailTemplate) {
-                <div class="er-reg-detail">
+                <div class="er-reg-detail" [id]="'er-reg-detail-' + row.id">
                   <ng-container
                     [ngTemplateOutlet]="rowDetailTemplate"
                     [ngTemplateOutletContext]="{ $implicit: row }"

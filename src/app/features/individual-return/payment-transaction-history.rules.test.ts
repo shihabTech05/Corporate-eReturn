@@ -234,3 +234,54 @@ it('stores a supplied immutable full revised-return snapshot and excludes its li
   assert.equal(result.rows.filter(r=>r.isSuperseded&&r.reference==='REVISED-75').length,1);
   assert.equal(summarizeUnifiedLedger(result.rows).sourceTaxCredits,75);
 });
+
+it('formats tax acronyms and BDT currency fields cleanly inside expanded row details', () => {
+  const rows = normalizeDraftLedgerRows(
+    {
+      assessment: { tin: '111122223333', taxable: 'Yes', heads: ['employment'] },
+      entries: {
+        employment: [
+          {
+            type: 'Private/Other than Government Pay Scale',
+            basicSalary: 600000,
+            tds: 5000,
+            ledgerAvailable: 3500,
+            paymentAmount: 4500,
+            dividend: 12000,
+            sharePercent: 25,
+            ledgerClaims: [
+              {
+                saved: {
+                  documentType: 'Certificate',
+                  authority: 'Acme Corp',
+                  reference: 'CERT-600K',
+                  date: '2026-06-30',
+                  documentAmount: 4500,
+                  amount: 4500,
+                },
+              },
+            ],
+          },
+        ],
+      },
+      payment: {},
+    },
+    'individual|2026-2027|fmt',
+    '2026-2027',
+    'fmt',
+    'Draft fmt',
+  );
+  const claimRow = rows.find((r) => r.reference === 'CERT-600K');
+  assert.ok(claimRow);
+  assert.equal(claimRow.details['TDS'], '৳ 5,000');
+  assert.equal(claimRow.details['Basic Salary'], '৳ 6,00,000');
+  assert.equal(claimRow.details['Ledger Available'], '৳ 3,500');
+  assert.equal(claimRow.details['Document Amount'], '৳ 4,500');
+  assert.equal(claimRow.details['Amount'], '৳ 4,500');
+  assert.equal(claimRow.details['Payment Amount'], '৳ 4,500');
+  assert.equal(claimRow.details['Dividend'], '৳ 12,000');
+  assert.equal(claimRow.details['Share Percent'], '25');
+  assert.equal(claimRow.details['Reference'], 'CERT-600K');
+  assert.equal(claimRow.details['Date'], '2026-06-30');
+});
+

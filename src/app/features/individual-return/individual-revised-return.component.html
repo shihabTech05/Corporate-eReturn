@@ -1104,6 +1104,27 @@
                     }
                   </div>
                 </div>
+                @if (!linkedCopyReadiness().valid) {
+                  <div class="alert alert-danger small py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert" data-er-rev-readiness-blocked>
+                    <div>
+                      <div class="fw-semibold">{{ txt('Incomplete sections in amended return copy', 'সংশোধিত রিটার্ন কপিতে অসম্পূর্ণ অংশ রয়েছে') }}</div>
+                      <ul class="mb-0 ps-3 mt-1">
+                        @for (issue of linkedCopyReadiness().issues; track issue) {
+                          <li>{{ issue }}</li>
+                        }
+                      </ul>
+                    </div>
+                    @if (isLinkedFullRevisionDraft(draft)) {
+                      <er-button
+                        [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
+                        icon="bi-box-arrow-up-right"
+                        variant="secondary"
+                        size="md"
+                        (clicked)="openLinkedRevisionCopy()"
+                      />
+                    }
+                  </div>
+                }
                 @if (derivedPay.kind !== 'derived' && derivedPay.reason) {
                   <div class="alert alert-warning small py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert" data-er-rev-unknown-liability>
                     <span>{{ derivedPay.reason }}</span>

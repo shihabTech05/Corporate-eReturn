@@ -9,7 +9,10 @@ import { ValidationMessageComponent } from '../../../shared/components/validatio
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { BusinessStateService } from '../../business/business-state.service';
 import { IncomeComputationStateService } from '../income-computation-state.service';
-import { deriveCertificatePeriods } from '../income-computation.rules';
+import {
+  deriveCertificatePeriods,
+  validateProfessionalInfo,
+} from '../income-computation.rules';
 
 @Component({
   selector: 'er-appendix-10-certificate',
@@ -38,7 +41,17 @@ export class Appendix10CertificateComponent {
   protected readonly periodMeta = computed(() => {
     const ay = this.shell.selectedAssessmentYear();
     if (this.accountSession.isIndividual()) {
-      const effective = resolveEffectiveIncomePeriod(ay, undefined, null);
+      const indLink = this.icState.individualBusinessLinkage();
+      const effective = resolveEffectiveIncomePeriod(
+        ay,
+        indLink?.returnPeriodTo ?? undefined,
+        indLink?.returnPeriodFrom || indLink?.returnPeriodTo
+          ? {
+              incomeFromDate: indLink.returnPeriodFrom ?? '',
+              incomeToDate: indLink.returnPeriodTo ?? '',
+            }
+          : null,
+      );
       return deriveCertificatePeriods(effective.toDate, ay, effective.fromDate);
     }
     const biz = this.businessState.selectedBusiness();
@@ -50,11 +63,67 @@ export class Appendix10CertificateComponent {
     return deriveCertificatePeriods(effective.toDate, ay, effective.fromDate);
   });
 
+  protected readonly effectiveTaxpayerName = computed<string>(() => {
+    const data = this.icState.activeData();
+    if (this.accountSession.isIndividual()) {
+      const indLink = this.icState.individualBusinessLinkage();
+      return indLink?.taxpayerName || data?.taxpayerName || 'Individual Taxpayer';
+    }
+    return data?.taxpayerName || '';
+  });
+
+  protected readonly effectiveTaxpayerTin = computed<string>(() => {
+    const data = this.icState.activeData();
+    if (this.accountSession.isIndividual()) {
+      return this.accountSession.activeIndividualTin() || data?.taxpayerTin || '';
+    }
+    return data?.taxpayerTin || '';
+  });
+
+  protected readonly effectiveTotalIncome = computed<{
+    readonly amount: number;
+    readonly hasLinkedReturnHeads: boolean;
+  }>(() => {
+    const totals = this.icState.totals();
+    const businessIncome = totals?.incomeFromBusiness ?? 0;
+    if (!this.accountSession.isIndividual()) {
+      return { amount: businessIncome, hasLinkedReturnHeads: false };
+    }
+    const indLink = this.icState.individualBusinessLinkage();
+    if (indLink && indLink.origin !== 'none' && indLink.nonBusinessReturnIncome !== null) {
+      return {
+        amount: indLink.nonBusinessReturnIncome + businessIncome,
+        hasLinkedReturnHeads: true,
+      };
+    }
+    return { amount: businessIncome, hasLinkedReturnHeads: false };
+  });
+
+  protected readonly professionalValidation = computed(() => {
+    const data = this.icState.activeData();
+    if (!data) {
+      return {
+        isValid: false,
+        nameError: 'Name of Registered CA / CMA / Income Tax Lawyer is required.',
+        designationError: 'Designation is required.',
+        memberNumberError: 'Member / Registration No. is required.',
+      };
+    }
+    return validateProfessionalInfo(data.professional);
+  });
+
+  protected readonly isCertificateComplete = computed<boolean>(
+    () => this.professionalValidation().isValid,
+  );
+
   setLanguage(lang: 'en' | 'bn'): void {
     this.language.set(lang);
   }
 
   printCertificate(): void {
+    if (!this.isCertificateComplete()) {
+      return;
+    }
     window.print();
   }
 }

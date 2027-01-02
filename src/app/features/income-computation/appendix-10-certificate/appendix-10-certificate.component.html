@@ -10,6 +10,8 @@
               icon="bi-printer"
               variant="secondary"
               size="md"
+              [disabled]="!isCertificateComplete()"
+              data-er-cert-print-btn
               (clicked)="printCertificate()"
             />
             <er-button
@@ -43,6 +45,19 @@
           </div>
         </div>
 
+        @if (!isCertificateComplete()) {
+          <div class="mb-3 er-print-hide" data-er-cert-draft-warning>
+            <er-validation-message
+              mode="banner"
+              variant="warning"
+              title="Draft preview — professional details required"
+              message="Enter the registered professional's name, designation, and member/registration number on the Income Computation Sheet before printing or issuing Appendix 10."
+              actionLabel="Edit Computation"
+              (actionClicked)="backToComputationRequested.emit()"
+            />
+          </div>
+        }
+
         @if (language() === 'bn') {
           <div class="mb-3 er-print-hide">
             <er-validation-message
@@ -58,7 +73,12 @@
           <!-- Formal APPENDIX 10 Document Card matching "12. Appen 10 Certificate.png" -->
           <article class="er-card er-cert-paper p-3 p-md-4 p-xl-5 mb-4" aria-labelledby="er-cert-title">
             <header class="text-center pb-3 mb-4 border-bottom">
-              <div class="er-cert-appendix">APPENDIX 10</div>
+              <div class="er-cert-appendix">
+                APPENDIX 10
+                @if (!isCertificateComplete()) {
+                  <span class="badge text-bg-warning ms-2 align-middle" data-er-cert-draft-badge>DRAFT</span>
+                }
+              </div>
               <h1 id="er-cert-title" class="er-cert-heading my-1">
                 CERTIFICATE OF INCOME COMPUTATION
               </h1>
@@ -72,19 +92,19 @@
                 Member/Registration No.
                 <span class="er-cert-blank">{{ data.professional.memberNumber || '\u00A0' }}</span>,
                 Name of the Taxpayer
-                <span class="fw-semibold">{{ data.taxpayerName }}</span>,
+                <span class="fw-semibold" data-er-cert-taxpayer-name>{{ effectiveTaxpayerName() }}</span>,
                 TIN
-                <span class="fw-semibold">{{ data.taxpayerTin }}</span>,
+                <span class="fw-semibold" data-er-cert-taxpayer-tin>{{ effectiveTaxpayerTin() }}</span>,
                 Date of End of Income Year
-                <span class="fw-semibold">{{ periodMeta().endOfIncomeYear }}</span>,
+                <span class="fw-semibold" data-er-cert-period-end>{{ periodMeta().endOfIncomeYear }}</span>,
                 Financial Year related Income Year
-                <span class="fw-semibold">{{ periodMeta().incomeFinancialYear }}</span>,
+                <span class="fw-semibold" data-er-cert-fy>{{ periodMeta().incomeFinancialYear }}</span>,
                 and Assessment Year related to the Financial Year
-                <span class="fw-semibold">{{ periodMeta().assessmentYearLabel }}</span>,
+                <span class="fw-semibold" data-er-cert-ay>{{ periodMeta().assessmentYearLabel }}</span>,
                 hereby certify that the income from business or profession amounting to
-                <span class="fw-semibold">Tk. {{ totals.incomeFromBusiness | bdCurrency }}</span>
+                <span class="fw-semibold" data-er-cert-business-income>Tk. {{ totals.incomeFromBusiness | bdCurrency }}</span>
                 and total income amounting to
-                <span class="fw-semibold">Tk. {{ totals.incomeFromBusiness | bdCurrency }}</span>
+                <span class="fw-semibold" data-er-cert-total-income>Tk. {{ effectiveTotalIncome().amount | bdCurrency }}</span>
                 have been computed in accordance with the provisions of the Income Tax Act, 2023.
                 The Income Computation Sheet (ICS) is attached herewith.
               </p>
@@ -139,7 +159,7 @@
             <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 small">
               <div>
                 <strong class="text-dark">{{ accountSession.isIndividual() ? 'Taxpayer Name:' : 'Company Name:' }}</strong>
-                <span class="ms-1 text-uppercase">{{ data.taxpayerName }}</span>
+                <span class="ms-1 text-uppercase">{{ effectiveTaxpayerName() }}</span>
               </div>
               <div>
                 <strong class="text-dark">Assessment Year:</strong>

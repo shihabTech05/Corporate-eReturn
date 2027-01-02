@@ -229,6 +229,47 @@ function compactHistoricalStatus(status: string): string {
   return cleanHistoricalDisplayLabel(status) || status;
 }
 
+const DETAIL_ACRONYMS: Readonly<Record<string, string>> = {
+  tds: 'TDS',
+  ait: 'AIT',
+  tin: 'TIN',
+  ay: 'AY',
+  sro: 'SRO',
+  fi: 'FI',
+  id: 'ID',
+  nbr: 'NBR',
+};
+
+const NON_CURRENCY_DETAIL_TOKEN = /\b(percent|pct|rate|share|count|index|year|ay|id|ref|reference|no|number|code|tin|phone|mobile|date|month|day|qty|units|area|acres|sqft|duration|days|months)\b/i;
+const CURRENCY_DETAIL_TOKEN = /\b(tds|ait|amount|salary|available|income|gross|turnover|cost|expense|profit|loss|deduction|tax|rebate|payment|interest|dividend|rent|value|balance|fee|surcharge|penalty|refund|adjustment|claimed|included|recognized|paid|payable|due|bonus|allowance|benefit|commission|receipt|revenue|asset|liability|equity|capital|investment|donation)\b/i;
+
+function splitDetailKey(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+}
+
+function formatDetailLabel(key: string): string {
+  const spaced = splitDetailKey(key);
+  const formatted = spaced
+    .split(/\s+/)
+    .map((word, idx) => {
+      const low = word.toLowerCase();
+      if (DETAIL_ACRONYMS[low]) {
+        return DETAIL_ACRONYMS[low];
+      }
+      return idx === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+    })
+    .join(' ');
+  return cleanHistoricalDisplayLabel(formatted);
+}
+
+function isCurrencyDetailKey(key: string): boolean {
+  const spaced = splitDetailKey(key);
+  return CURRENCY_DETAIL_TOKEN.test(spaced) && !NON_CURRENCY_DETAIL_TOKEN.test(spaced);
+}
+
 function extractStringDetails(source: Record<string, unknown> | null | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!source) return out;
@@ -236,13 +277,24 @@ function extractStringDetails(source: Record<string, unknown> | null | undefined
     if (val === null || val === undefined || val === '' || typeof val === 'object') {
       continue;
     }
-    const label = cleanHistoricalDisplayLabel(
-      key
-        .replace(/([A-Z])/g, ' $1')
-        .replace(/[_-]+/g, ' ')
-        .replace(/^\w/, (c) => c.toUpperCase()),
-    );
-    out[label] = typeof val === 'string' ? cleanHistoricalDisplayLabel(val) : String(val);
+    const label = formatDetailLabel(key);
+    if (typeof val === 'number' && Number.isFinite(val) && isCurrencyDetailKey(key)) {
+      out[label] = `৳ ${Math.round(val).toLocaleString('en-IN')}`;
+      continue;
+    }
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (/^-?\d+(?:\.\d+)?$/.test(trimmed) && isCurrencyDetailKey(key)) {
+        const parsed = Number(trimmed);
+        if (Number.isFinite(parsed)) {
+          out[label] = `৳ ${Math.round(parsed).toLocaleString('en-IN')}`;
+          continue;
+        }
+      }
+      out[label] = cleanHistoricalDisplayLabel(val);
+      continue;
+    }
+    out[label] = String(val);
   }
   return out;
 }

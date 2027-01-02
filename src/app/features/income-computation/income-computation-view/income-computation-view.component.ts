@@ -88,6 +88,15 @@ export class IncomeComputationViewComponent {
   protected readonly manageFieldsGroupId = signal<ComputationGroupId | null>(null);
   protected readonly validationSubmitted = signal<boolean>(false);
 
+  protected readonly effectiveTaxpayerName = computed<string>(() => {
+    const data = this.icState.activeData();
+    if (this.accountSession.isIndividual()) {
+      const indLink = this.icState.individualBusinessLinkage();
+      return indLink?.taxpayerName || data?.taxpayerName || 'Individual Taxpayer';
+    }
+    return data?.taxpayerName || '';
+  });
+
   protected readonly professionalValidation = computed(() => {
     const prof = this.icState.activeData()?.professional;
     if (!prof || !this.validationSubmitted()) {

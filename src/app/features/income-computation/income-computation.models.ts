@@ -46,6 +46,19 @@ export interface ComputationGroup {
   readonly rows: readonly ComputationLineItem[];
 }
 
+export interface IndividualComputationSourceLink {
+  readonly tin: string;
+  readonly assessmentYear: string;
+  readonly origin: 'draft' | 'submitted';
+  readonly originLabel: string;
+  readonly draftId: string | null;
+  readonly sourceFingerprint: string;
+  readonly syncedTurnover: number;
+  readonly syncedNetProfit: number;
+  readonly syncedAtIso: string;
+  readonly mode: 'synced' | 'manual-retained';
+}
+
 export interface IncomeComputationWorkspaceData {
   readonly businessId: string;
   readonly taxpayerName: string;
@@ -58,6 +71,7 @@ export interface IncomeComputationWorkspaceData {
   readonly allowableEntertainment: number;
   readonly isDraft: boolean;
   readonly lastSavedAt: string | null;
+  readonly individualSourceLink?: IndividualComputationSourceLink | null;
 }
 
 export interface ComputationTotalsSummary {

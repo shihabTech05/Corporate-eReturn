@@ -2492,3 +2492,203 @@ export function countIsolatedLegacyCorporateRevisionDrafts(
     return 0;
   }
 }
+
+export interface LinkedRevisionReadinessResult {
+  readonly valid: boolean;
+  readonly issues: readonly string[];
+}
+
+const READINESS_NON_AMOUNT_KEYS = new Set([
+  'id',
+  'type',
+  'businessCategory',
+  'specialBusinessType',
+  'specialType',
+  'propertyUsage',
+  'soleOwner',
+  'ownershipShare',
+  'sharePercent',
+  'taxpayerSharePercent',
+  'rentalMonths',
+  'unrentedMonths',
+  'totalArea',
+  'rentedArea',
+  'carEngineCapacity',
+  'vehicleMonths',
+  'claim',
+  'claimDraft',
+  'ledgerClaims',
+  'ledgerAvailable',
+  'particulars',
+  'u56Rows',
+  '_applicableTaxStale',
+  'nonCashVehicle',
+  'nonCashAccommodation',
+  'nonCashOther',
+  'nonCashShare',
+]);
+
+function hasExplicitNumericVal(val: unknown): boolean {
+  if (val === '' || val === null || val === undefined || typeof val === 'boolean') {
+    return false;
+  }
+  const n = Number(val);
+  return Number.isFinite(n);
+}
+
+function entryHasDeclaredValue(entry: unknown): boolean {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    return false;
+  }
+  const rec = entry as Record<string, unknown>;
+  for (const [k, v] of Object.entries(rec)) {
+    if (READINESS_NON_AMOUNT_KEYS.has(k)) continue;
+    if (hasExplicitNumericVal(v)) return true;
+  }
+  if (rec['particulars'] && typeof rec['particulars'] === 'object' && !Array.isArray(rec['particulars'])) {
+    for (const v of Object.values(rec['particulars'] as Record<string, unknown>)) {
+      if (hasExplicitNumericVal(v)) return true;
+    }
+  }
+  if (Array.isArray(rec['u56Rows'])) {
+    for (const row of rec['u56Rows']) {
+      if (row && typeof row === 'object') {
+        const r = row as Record<string, unknown>;
+        if (hasExplicitNumericVal(r['amount']) || hasExplicitNumericVal(r['tdsApplicableAmount'])) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+const HEAD_LABELS_FOR_READINESS: Readonly<Record<string, string>> = {
+  employment: 'Income from Employment',
+  rent: 'Income from Rent',
+  agriculture: 'Income from Agriculture',
+  business: 'Income from Business or Profession',
+  capitalGain: 'Capital Gains',
+  financialAssets: 'Income from Financial Assets',
+  otherSources: 'Income from Other Sources',
+  firm: 'Partner of a Firm',
+  aop: 'Member of an AoP',
+  spouseMinor: 'Spouse / Minor Children Income',
+  foreign: 'Foreign Income',
+  voluntary: 'Voluntary Disclosure',
+  exempt: 'Tax Exempted Income',
+};
+
+/**
+ * Mirrors Rev10 P1 Review Readiness checks for linked full Individual Revised Return copies
+ * so incomplete active heads, rebate/donation declarations, IT-10B wealth, or missing/stale
+ * SRO tax block revision confirmation, settlement, and local submission consistently.
+ */
+export function validateLinkedRevisionCopyReadiness(
+  copyCtx: Readonly<Record<string, unknown>> | null | undefined,
+): LinkedRevisionReadinessResult {
+  if (!copyCtx || typeof copyCtx !== 'object') {
+    return { valid: true, issues: [] };
+  }
+  const issues: string[] = [];
+  const assessment = (copyCtx['assessment'] as Record<string, unknown> | undefined) ?? {};
+  const entries = (copyCtx['entries'] as Record<string, unknown> | undefined) ?? {};
+  const taxable = String(assessment['taxable'] ?? 'Yes');
+
+  const activeHeads: string[] = [];
+  if (taxable !== 'No') {
+    const selectedHeads = Array.isArray(assessment['heads']) ? (assessment['heads'] as unknown[]) : [];
+    for (const h of selectedHeads) {
+      if (typeof h === 'string' && h.trim()) activeHeads.push(h);
+    }
+    if (assessment['firm'] === true) activeHeads.push('firm');
+    if (assessment['aop'] === true) activeHeads.push('aop');
+    if (assessment['spouseMinor'] === true) activeHeads.push('spouseMinor');
+    if (assessment['foreign'] === true && String(assessment['resident'] ?? 'Resident') !== 'Non Resident') {
+      activeHeads.push('foreign');
+    }
+    if (assessment['voluntary'] === true) activeHeads.push('voluntary');
+  }
+  if (assessment['exempt'] === 'Yes') {
+    activeHeads.push('exempt');
+  }
+
+  for (const head of activeHeads) {
+    const list = Array.isArray(entries[head]) ? (entries[head] as unknown[]) : [];
+    const hasValidRow = list.some((row) => entryHasDeclaredValue(row));
+    if (!hasValidRow) {
+      const label = HEAD_LABELS_FOR_READINESS[head] ?? head;
+      issues.push(`${label}: add at least one declaration (or uncheck this source in Assessment).`);
+    }
+  }
+
+  // Rebate & Donation completeness
+  if (assessment['investmentRebateClaim'] === 'Yes') {
+    const rebatesObj = (copyCtx['rebates'] as Record<string, unknown> | undefined) ?? {};
+    let hasRebateRow = false;
+    for (const rows of Object.values(rebatesObj)) {
+      if (Array.isArray(rows) && rows.some((r) => entryHasDeclaredValue(r))) {
+        hasRebateRow = true;
+        break;
+      }
+    }
+    if (!hasRebateRow) {
+      issues.push('Rebate: Investment Tax Rebate is selected, but no investment record has been entered.');
+    }
+  }
+  if (assessment['donation6'] === 'Yes') {
+    const donations = Array.isArray(copyCtx['donations']) ? (copyCtx['donations'] as unknown[]) : [];
+    if (!donations.some((d) => entryHasDeclaredValue(d))) {
+      issues.push('Rebate / Donation: Donation is selected, but no donation record has been entered.');
+    }
+  }
+
+  // Assets & Liabilities (IT-10B trigger completeness)
+  const it10bAnswers = (assessment['it10bAnswers'] as Record<string, unknown> | undefined) ?? {};
+  const it10bKeys = [
+    'it10bGrossWealth',
+    'it10bMotorCar',
+    'it10bHouseProperty',
+    'it10bAbroadAsset',
+    'it10bCompanyDirector',
+    'it10bRequired',
+  ];
+  const it10bTriggered = it10bKeys.some(
+    (k) => assessment[k] === true || assessment[k] === 'Yes' || it10bAnswers[k] === 'Yes',
+  );
+  if (it10bTriggered) {
+    const assetsObj = (copyCtx['assets'] as Record<string, unknown> | undefined) ?? {};
+    let hasAssetRow = false;
+    for (const val of Object.values(assetsObj)) {
+      if (Array.isArray(val) && val.some((r) => entryHasDeclaredValue(r))) {
+        hasAssetRow = true;
+        break;
+      }
+      if (hasExplicitNumericVal(val)) {
+        hasAssetRow = true;
+        break;
+      }
+    }
+    if (!hasAssetRow) {
+      issues.push('Assets & Liabilities: IT-10B is triggered, but no asset or liability entry has been recorded.');
+    }
+    if (!hasExplicitNumericVal(copyCtx['previousNetWealth'])) {
+      issues.push('Assets & Liabilities: Previous year net wealth is required when IT-10B is triggered (enter 0 if none).');
+    }
+  }
+
+  // SRO reduced-rate employment tax completeness
+  const empRows = Array.isArray(entries['employment']) ? (entries['employment'] as Record<string, unknown>[]) : [];
+  for (const row of empRows) {
+    const t = String(row?.['type'] ?? '');
+    if (t === 'Salary Subject to Reduced Tax Rate' || t === 'Reduced Tax Rate') {
+      if (!hasExplicitNumericVal(row['applicableTax']) || row['_applicableTaxStale'] === true) {
+        issues.push('Tax & Payment: Reduced-rate SRO employment requires an up-to-date Applicable Tax amount.');
+        break;
+      }
+    }
+  }
+
+  return { valid: issues.length === 0, issues };
+}
+

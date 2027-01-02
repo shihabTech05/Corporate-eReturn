@@ -1951,6 +1951,12 @@ try {
   assert.match(await indRegPage.locator('[data-act="r-income"][data-id="business"]').innerText(), /2/, 'cancelling destructive uncheck preserves both Business declarations');
   assert.equal(await indRegPage.locator('#r-sit-section').count(), 0, 'individual Income stage never renders corporate SIT card');
 
+  // Populate the checked Capital Gain head with an explicit 0 declaration so P1 readiness validation passes
+  await indRegPage.locator('[data-act="r-income"][data-id="capitalGain"]').click();
+  await addCapitalGainEntry(indRegPage, 'Transfer of property (Land Only)');
+  await indRegPage.waitForTimeout(80);
+  await indRegPage.locator('input[data-rbind="entries.capitalGain.0.saleProceeds"]').fill('0');
+
   // Verify Partner of a Firm share > 100% blocks advancing until corrected
   await indRegPage.locator('[data-act="r-income"][data-id="firm"]').click();
   await indRegPage.locator('[data-act="r-add-entry"][data-id="firm"]').first().click();
@@ -2455,9 +2461,10 @@ try {
   await revPage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await revPage.waitForURL(/\/home$/);
   await revPage.locator('.er-dashboard').waitFor();
-  // Individual mode hides corporate Audited Accounts hero & Manage Business, exposes Tax Record on button 2, and unlocks Apply for Revised Return
+  // Individual mode hides corporate Audited Accounts hero & duplicate Tax Record button, keeping a single blue primary CTA
   assert.equal(await revPage.locator('[data-er-corporate-hero]').count(), 0, 'individual dashboard hides corporate Audited Accounts hero');
-  assert.match(await revPage.locator('[data-er-desktop-primary-2]').innerText(), /Tax Record/, 'individual dashboard button 2 is Tax Record');
+  assert.equal(await revPage.locator('[data-er-desktop-primary-2]').count(), 0, 'individual dashboard omits duplicate Tax Record button');
+  assert.equal(await revPage.locator('[data-er-desktop-primary-1].btn-primary').count(), 1, 'individual dashboard primary CTA is blue btn-primary');
   assert.deepEqual(await revPage.locator('.er-nav-card [data-er-nav-item]').evaluateAll(items => items.map(i => i.getAttribute('data-er-nav-item'))),
     ['home','tax-record','income-computation','payment-transaction-history']);
   assert.equal(await revPage.locator('.er-nav-card [data-er-nav-item="tax-record"]').getAttribute('aria-expanded'), null);
@@ -2896,6 +2903,9 @@ try {
   await indParityPage.locator('input[data-rbind="assessment.taxpayerName"]').fill('Sadia Rahman');
   await indParityPage.locator('input[data-rbind="assessment.tin"]').fill('555566667777');
   await indParityPage.locator('input[data-rbind="assessment.taxable"][value="Yes"]').check();
+  for (const unused of ['employment', 'rent', 'agriculture', 'capitalGain', 'financialAssets', 'otherSources']) {
+    await indParityPage.locator(`input[data-rhead="${unused}"]`).uncheck();
+  }
   await indParityPage.locator('input[data-rhead="business"]').check();
   await indParityPage.locator('[data-act="r-next"]').first().click();
   await indParityPage.locator('#r-loss-setoff-section').waitFor();
@@ -2908,6 +2918,9 @@ try {
   await indParityPage.waitForTimeout(60);
   assert.equal(await indParityPage.locator('.r-rebate-list').count(), 0, 'excess loss set-off blocks advancing to Rebate');
   await indParityPage.locator('input[data-rbind="lossSetOff.business.setOffCurrentYear"]').fill('');
+  await indParityPage.locator('[data-act="r-income"][data-id="business"]').click();
+  await indParityPage.locator('[data-act="r-add-entry"][data-id="business"]').first().click();
+  await indParityPage.locator('input[data-rbind="entries.business.0.turnover"]').fill('0');
 
   // Seed prior-year mismatched TIN (must be excluded) + legacy missing-TIN draft (manual recovery only)
   await indParityPage.evaluate(() => {
@@ -3672,6 +3685,9 @@ try {
   await simPage.getByRole('heading', { name: 'Assessment information', exact: true }).waitFor();
   await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Tariqul Islam');
   await simPage.locator('[data-rbind="assessment.tin"]').fill('333344445555');
+  for (const unused of ['rent', 'agriculture', 'business', 'capitalGain', 'financialAssets', 'otherSources']) {
+    await simPage.locator(`input[data-rhead="${unused}"]`).uncheck();
+  }
   await simPage.locator('input[data-rhead="employment"]').check();
   await simPage.locator('[data-act="r-step"][data-id="income"]').click();
   await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
@@ -3808,6 +3824,13 @@ try {
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-stale-03#/regular');
   await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Stale Test');
   await simPage.locator('[data-rbind="assessment.tin"]').fill('555566667777');
+  for (const unused of ['rent', 'agriculture', 'business', 'capitalGain', 'financialAssets', 'otherSources']) {
+    await simPage.locator(`input[data-rhead="${unused}"]`).uncheck();
+  }
+  await simPage.locator('[data-act="r-step"][data-id="income"]').click();
+  await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
+  await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
+  await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('0');
   await simPage.locator('[data-act="r-step"][data-id="payment"]').click();
   await simPage.locator('[data-rbind="payment.taxRegular"]').fill('2000');
   await simPage.locator('[data-act="r-step"][data-id="return"]').click();
@@ -3992,6 +4015,9 @@ try {
   await simPage.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=e2e-zero-02#/regular');
   await simPage.locator('[data-rbind="assessment.taxpayerName"]').fill('Zero Due Person');
   await simPage.locator('[data-rbind="assessment.tin"]').fill('444455556666');
+  for (const unused of ['rent', 'agriculture', 'business', 'capitalGain', 'financialAssets', 'otherSources']) {
+    await simPage.locator(`input[data-rhead="${unused}"]`).uncheck();
+  }
   await simPage.locator('input[data-rhead="employment"]').check();
   await simPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
@@ -4574,6 +4600,252 @@ try {
 
   assert.deepEqual(s23Errors, [], 'No pageerrors across Suite 23 unified header/footer, Businesses, Assessment drawer, and Close Dialog checks');
   await s23Ctx.close();
+
+  // Suite 24: Rev12 P1–P6 end-to-end browser verification
+  const s24Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const s24Page = await s24Ctx.newPage();
+  const s24Errors = [];
+  s24Page.on('pageerror', (e) => s24Errors.push(e.message));
+
+  // Sign in as Individual TIN 482910374652
+  await s24Page.goto(base + '#/sign-in');
+  await s24Page.locator('#signin-tin').waitFor();
+  await s24Page.locator('#signin-tin').fill('482910374652');
+  await s24Page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await s24Page.waitForURL(/\/home$/);
+  await s24Page.locator('.er-dashboard').waitFor();
+
+  // P6 Lean Individual Home + logo rendered
+  assert.equal(await s24Page.locator('[data-er-desktop-primary-2]').count(), 0, 'P6: no duplicate Tax Record button on Individual Home');
+  assert.equal(await s24Page.locator('[data-er-desktop-primary-1].btn-primary').count(), 1, 'P6: single blue primary CTA on Individual Home');
+  const logoOk = await s24Page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('img')).filter((i) => i.src.includes('ereturn-logo'));
+    return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+  });
+  assert.equal(logoOk, true, 'Tracked ereturn-logo.svg renders with naturalWidth > 0');
+
+  // P2 Individual Profile isolation (zero corporate CFO / Padma Textiles leakage on demo TIN, and zero Nasim Rahman on another Individual TIN)
+  await s24Page.goto(base + 'profile');
+  await s24Page.locator('er-profile-view').waitFor();
+  const indProfText = await s24Page.locator('er-profile-view').innerText();
+  assert.doesNotMatch(indProfText, /Chief Financial Officer|padmatextiles|Padma Textiles/i, 'P2: Demo Individual profile has zero corporate CFO/company leakage');
+  assert.equal(await s24Page.locator('#prof-designation').count(), 0, 'P2: Individual profile hides corporate designation field');
+  // Switch temporarily to another Individual TIN to verify zero Nasim Rahman default leakage
+  await s24Page.evaluate(() => {
+    const raw = localStorage.getItem('ereturn-account-session-v1');
+    localStorage.setItem('__s24_saved_sess', raw || '');
+    localStorage.setItem('ereturn-account-session-v1', JSON.stringify({ version: 1, accountType: 'individual', taxpayerTin: '777788889999', updatedAtIso: '2027-01-01T12:00:00.000Z' }));
+  });
+  await s24Page.reload();
+  await s24Page.locator('er-profile-view').waitFor();
+  const otherIndProfText = await s24Page.locator('er-profile-view').innerText();
+  assert.doesNotMatch(otherIndProfText, /Nasim Rahman|Chief Financial Officer|padmatextiles/i, 'P2: Non-demo Individual profile has zero Nasim Rahman or corporate leakage');
+  assert.match(otherIndProfText, /777788889999/, 'P2: Non-demo Individual profile reflects active TIN');
+  await s24Page.evaluate(() => {
+    localStorage.setItem('ereturn-account-session-v1', localStorage.getItem('__s24_saved_sess') || '');
+    localStorage.removeItem('__s24_saved_sess');
+  });
+  await s24Page.reload();
+  await s24Page.locator('er-profile-view').waitFor();
+
+  // P5 Payment & Transaction History keyboard-accessible expand button + aria-expanded + live 600k/5k/4.5k/3.5k proof -> Edit at source
+  await s24Page.evaluate(() => {
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify({
+      version: 2,
+      contexts: {
+        'individual|2026-2027|d-s24': {
+          assessment: {
+            tin: '482910374652',
+            taxpayerName: 'Farhana Karim',
+            from: '2025-01-01',
+            to: '2025-12-31',
+            taxable: 'Yes',
+            heads: ['employment', 'business'],
+          },
+          entries: {
+            employment: [
+              {
+                type: 'Private Service',
+                employerName: 'Dhaka Tech Ltd',
+                basicSalary: 600000,
+                tds: 5000,
+                ledgerAvailable: 3500,
+                ledgerClaims: [
+                  {
+                    saved: {
+                      sourceType: 'Private Service',
+                      authority: 'Dhaka Tech Ltd',
+                      documentType: 'Certificate',
+                      reference: 'CERT-S24-3500',
+                      date: '2025-12-15',
+                      documentAmount: 4500,
+                      amount: 4500,
+                    },
+                  },
+                ],
+              },
+            ],
+            business: [
+              {
+                businessCategory: 'Regular Business Income',
+                businessName: 'Karim Studio',
+                turnover: 500000,
+                costOfGoodsSold: 500000,
+              },
+            ],
+          },
+          updatedAt: '2027-01-01T12:00:00.000Z',
+        },
+      },
+    }));
+  });
+
+  // Verify Rev10 Tax & Payment recognizes 3,500 (not 5,000 or 8,500)
+  await s24Page.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=d-s24#/regular');
+  await s24Page.locator('[data-act="r-step"][data-id="payment"]').click();
+  await s24Page.locator('.r-workspace').waitFor();
+  const rev10PayText = await s24Page.locator('.r-workspace').innerText();
+  assert.match(rev10PayText, /3,500/, 'P5: Rev10 Tax & Payment recognizes 3,500 capped certificate credit');
+
+  // Verify standalone Payment & Transaction History shows current draft (3,500 included, 5,000 excluded) + keyboard Enter + Edit at source + historical read-only
+  await s24Page.goto(base + 'payment-transaction-history');
+  await s24Page.locator('[data-er-payment-history-page]').waitFor();
+  // Historical row expanded via keyboard Enter has NO Edit at source link (read-only)
+  const histExpandBtn = s24Page.locator('[data-er-register-expand^="hist:"]').first();
+  await histExpandBtn.waitFor();
+  assert.equal(await histExpandBtn.getAttribute('aria-expanded'), 'false', 'P5: expand button starts collapsed');
+  await histExpandBtn.focus();
+  await s24Page.keyboard.press('Enter');
+  await s24Page.locator('.er-pth-detail').first().waitFor();
+  assert.equal(await histExpandBtn.getAttribute('aria-expanded'), 'true', 'P5: Enter key expands row and updates aria-expanded');
+  assert.equal(await s24Page.locator('[data-er-pth-edit-source]').count(), 0, 'P5: Historical row is read-only without Edit at source link');
+
+  // Filter to Current draft -> verify 3,500 included, 5,000 excluded, keyboard Enter expand -> Edit at source opens Rev10 Employment draft
+  await s24Page.locator('button[aria-label*="Filter"]').click();
+  await s24Page.locator('[data-er-pth-status-filter]').selectOption('draft');
+  const pthDraftText = await s24Page.locator('[data-er-payment-history-page]').innerText();
+  assert.match(pthDraftText, /3,500/, 'P5: Standalone PTH includes 3,500 current draft certificate credit');
+  assert.match(pthDraftText, /Replaced by detailed claims/i, 'P5: Standalone PTH marks replaced 5,000 declaration excluded');
+  const draftExpandBtn = s24Page.locator('[data-er-register-expand]').first();
+  await draftExpandBtn.waitFor();
+  await draftExpandBtn.focus();
+  await s24Page.keyboard.press('Enter');
+  await s24Page.locator('[data-er-pth-edit-source]').first().waitFor();
+  const editHref = await s24Page.locator('[data-er-pth-edit-source]').first().getAttribute('href');
+  assert.match(editHref || '', /draft=d-s24.*head=employment|head=employment.*draft=d-s24/, 'P5: Edit at source links to exact draft and employment head');
+  await s24Page.locator('[data-er-pth-edit-source]').first().click();
+  await s24Page.waitForURL(/corporate-ereturn-interactive-prototype-rev10\.html.*draft=d-s24/);
+
+  // P3 & P4 Individual ICS provenance (current -> changed -> re-sync -> changed -> keep manual -> removed -> clear) + Appendix 10 Draft -> Complete
+  await s24Page.goto(base + 'income-computation');
+  await s24Page.locator('er-income-computation-view').waitFor();
+  assert.match(await s24Page.locator('[data-er-ic-taxpayer-name]').innerText(), /FARHANA KARIM/i, 'P3/P4: ICS taxpayer name aligns with active Individual draft');
+  await s24Page.locator('[data-er-ic-sync-individual] button').click();
+  await s24Page.locator('[data-er-ic-source-status="current"]').waitFor();
+  // Mutate underlying draft turnover -> stale warning appears on reload, Re-sync restores current
+  await s24Page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2'));
+    raw.contexts['individual|2026-2027|d-s24'].entries.business[0].turnover = 900000;
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+  });
+  await s24Page.reload();
+  await s24Page.locator('[data-er-ic-source-stale="changed"]').waitFor();
+  assert.equal(await s24Page.locator('[data-er-ic-sync-individual]').count(), 0, 'P3: No duplicate top Sync button while stale alert shows Re-sync');
+  await s24Page.locator('[data-er-ic-resync-individual]').click();
+  await s24Page.locator('[data-er-ic-source-status="current"]').waitFor();
+  // Mutate again -> Keep as manual entry -> manual-retained
+  await s24Page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2'));
+    raw.contexts['individual|2026-2027|d-s24'].entries.business[0].turnover = 500000;
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+  });
+  await s24Page.reload();
+  await s24Page.locator('[data-er-ic-source-stale="changed"]').waitFor();
+  await s24Page.locator('[data-er-ic-keep-manual]').click();
+  await s24Page.locator('[data-er-ic-source-status="manual-retained"]').waitFor();
+  // Re-sync cleanly before testing removed source -> Clear synced amounts
+  await s24Page.locator('[data-er-ic-sync-individual] button').click();
+  await s24Page.locator('[data-er-ic-source-status="current"]').waitFor();
+  // Now test removed source -> Clear synced amounts
+  await s24Page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2'));
+    raw.contexts['individual|2026-2027|d-s24'].assessment.heads = ['employment'];
+    raw.contexts['individual|2026-2027|d-s24'].entries.business = [];
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+  });
+  await s24Page.reload();
+  await s24Page.locator('[data-er-ic-source-stale="removed"]').waitFor();
+  await s24Page.locator('[data-er-ic-clear-synced]').click();
+  await s24Page.waitForTimeout(100);
+  assert.equal(await s24Page.locator('[data-er-ic-source-stale]').count(), 0, 'P3: Clear synced amounts clears removed stale warning');
+
+  // Restore business head for Appendix 10 checks (Business = 0, Salary = 600,000 -> Total Income = 600,000)
+  await s24Page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2'));
+    raw.contexts['individual|2026-2027|d-s24'].assessment.heads = ['employment', 'business'];
+    raw.contexts['individual|2026-2027|d-s24'].entries.business = [
+      { businessCategory: 'Regular Business Income', businessName: 'Karim Studio', turnover: 500000, costOfGoodsSold: 500000 },
+    ];
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+  });
+  await s24Page.reload();
+  await s24Page.locator('[data-er-ic-sync-individual] button').click();
+  await s24Page.locator('[data-er-ic-source-status="current"]').waitFor();
+
+  // P4 Appendix 10 view without professional details -> Draft banner + disabled Print + distinct Total Income 600,000 + Bangla notice
+  await s24Page.getByRole('tab', { name: 'Appendix 10 certificate', exact: true }).click();
+  await s24Page.locator('[data-er-cert-draft-warning]').waitFor();
+  assert.equal(await s24Page.locator('[data-er-cert-print-btn] button').isDisabled(), true, 'P4: Appendix 10 Print disabled until professional details completed');
+  assert.match(await s24Page.locator('[data-er-cert-business-income]').innerText(), /0/, 'P4: Business income shows 0');
+  assert.match(await s24Page.locator('[data-er-cert-total-income]').innerText(), /6,00,000|600,000/, 'P4: Total income includes non-business salary 600,000');
+  await s24Page.getByRole('button', { name: 'Bangla', exact: true }).click();
+  await s24Page.locator('er-appendix-10-certificate').getByText(/Bangla certificate unavailable/i).waitFor();
+  assert.match(await s24Page.locator('er-appendix-10-certificate').innerText(), /Bangla certificate unavailable/i, 'P4/LUI-042: Bangla tab displays honest unavailable notice');
+  await s24Page.getByRole('button', { name: 'English', exact: true }).click();
+  await s24Page.locator('[data-er-cert-taxpayer-name]').waitFor();
+
+  // Fill professional details on ICS -> Appendix 10 unlocks Print and removes DRAFT warning
+  await s24Page.getByRole('tab', { name: 'Income computation sheet', exact: true }).click();
+  await s24Page.locator('#er-ic-prof-name').fill('Md. Rahman FCA');
+  await s24Page.locator('#er-ic-prof-designation').selectOption('Chartered Accountant');
+  await s24Page.locator('#er-ic-prof-member').fill('CA-12345');
+  await s24Page.getByRole('tab', { name: 'Appendix 10 certificate', exact: true }).click();
+  await s24Page.locator('[data-er-cert-taxpayer-name]').waitFor();
+  await s24Page.locator('[data-er-cert-draft-warning]').waitFor({ state: 'hidden' });
+  assert.equal(await s24Page.locator('[data-er-cert-draft-warning]').count(), 0, 'P4: DRAFT warning clears once professional details are complete');
+  assert.equal(await s24Page.locator('[data-er-cert-print-btn] button').isDisabled(), false, 'P4: Appendix 10 Print enabled once professional details are complete');
+
+  // EN/BN language check + Mobile 390x844 zero-overflow check on Home & Payment History
+  await s24Page.goto(base + 'payment-transaction-history');
+  await s24Page.locator('[data-er-payment-history-page]').waitFor();
+  await s24Page.locator('button[aria-label="Switch language to Bangla"]').first().click();
+  await s24Page.locator('h1', { hasText: /পেমেন্ট ও লেনদেন ইতিহাস/ }).first().waitFor();
+  assert.match(await s24Page.locator('h1').first().innerText(), /পেমেন্ট ও লেনদেন ইতিহাস/, 'Section 8: Payment & Transaction History renders Bangla heading');
+  await s24Page.locator('button[aria-label="Switch language to English"]').first().click();
+  await s24Page.locator('h1', { hasText: /Payment & Transaction History/ }).first().waitFor();
+  await s24Page.setViewportSize({ width: 390, height: 844 });
+  await s24Page.waitForTimeout(100);
+  const pthMobileOverflow = await s24Page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
+  assert.equal(pthMobileOverflow, true, 'Section 8: Payment & Transaction History has zero horizontal overflow at 390px mobile');
+  await s24Page.goto(base + 'home');
+  await s24Page.locator('.er-dashboard').waitFor();
+  const homeMobileOverflow = await s24Page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
+  assert.equal(homeMobileOverflow, true, 'Section 8: Individual Home has zero horizontal overflow at 390px mobile');
+  await s24Page.setViewportSize({ width: 1440, height: 900 });
+
+  // P1 Negative readiness in Rev10: blank active head fails readiness and Fix jumps directly to offending head
+  await s24Page.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=d-p1-neg&new=1#/regular');
+  await s24Page.locator('[data-act="r-step"][data-id="return"]').click();
+  await s24Page.locator('.r-readiness-card').waitFor();
+  const retText = await s24Page.locator('.r-readiness-card').innerText();
+  assert.match(retText, /NEEDS ATTENTION/i, 'P1: Blank active head fails review readiness instead of 6/6');
+  assert.equal(await s24Page.locator('[data-act="r-confirm-local"]').isDisabled(), true, 'P1: Confirm review disabled while stages need attention');
+  await s24Page.locator('[data-act="r-fix-stage"][data-id^="income|"]').first().click();
+  await s24Page.waitForTimeout(80);
+  await s24Page.locator('[data-act="r-income"]').first().waitFor();
+
+  assert.deepEqual(s24Errors, [], 'No pageerrors across Suite 24 Rev12 checks');
+  await s24Ctx.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
 } finally {

@@ -209,7 +209,7 @@ test('intentionally preserved special treatments remain intact', () => {
   for (const assetPath of [
     'public/assets/er-shared-tokens.css',
     'src/assets/images/nbr-logo.svg',
-    'public/assets/aistudio/eReturn_logo_png_3233d580.png',
+    'src/assets/images/ereturn-logo.svg',
   ]) {
     assert.equal(existsSync(assetPath), true, `Missing referenced asset: ${assetPath}`);
   }

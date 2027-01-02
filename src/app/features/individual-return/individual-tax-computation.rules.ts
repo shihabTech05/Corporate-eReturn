@@ -120,6 +120,130 @@ function isReducedRateEntry(cat: string, e: Record<string, unknown>): boolean {
   return false;
 }
 
+function isU56BusinessEntry(e: Record<string, unknown>): boolean {
+  const sp = String(e['specialBusinessType'] ?? e['specialType'] ?? '');
+  return (
+    String(e['businessCategory'] || '') === 'Special Business Income' &&
+    (sp === 'Failure of deduction, collection or Payment of Source Tax [U/S 56]' ||
+      sp === 'Source-Tax Failure u/s 56')
+  );
+}
+
+function sumU56TdsApplicable(e: Record<string, unknown>): number {
+  const rows = Array.isArray(e['u56Rows']) ? (e['u56Rows'] as unknown[]) : [];
+  if (rows.length > 0) {
+    return rows.reduce<number>((sum, row) => sum + num(asRecord(row)['tdsApplicableAmount']), 0);
+  }
+  return num(e['tdsApplicableAmount']);
+}
+
+export interface IndividualRentStatutoryDeductionResult {
+  readonly grossAnnualValue: number;
+  readonly vacancyAllowance: number;
+  readonly netRentalValue: number;
+  readonly repairRatePercent: 25 | 30;
+  readonly repairAllowance: number;
+  readonly prorationFactor: number;
+  readonly zeroAreaGuarded: boolean;
+  readonly proratedNonRepairDeductions: number;
+  readonly totalAllowableDeductions: number;
+  readonly netRentIncome: number;
+  readonly taxpayerShareNetRent: number;
+}
+
+/**
+ * Pure statutory rent computation helper (ITA 2023 s.36–39):
+ * - Residential repair & collection allowance: 25% of annual rental value; commercial: 30%.
+ * - Non-repair deductions prorated by rentedArea / totalArea with explicit zero-area guard (never NaN/Infinity).
+ * - Vacancy allowance capped at min(max(0, annualRent - rentReceived), annualRent * unrentedMonths / 12).
+ * - Negative net rental income is preserved (never silently zeroed).
+ */
+export function computeIndividualRentStatutoryDeductions(
+  entry: Record<string, unknown>,
+): IndividualRentStatutoryDeductionResult {
+  const usage = String(entry['propertyUsage'] ?? entry['usageType'] ?? 'Residential').toLowerCase();
+  const isCommercial = usage.includes('commercial') || hasVal(entry['commercialAnnualRent']) && !hasVal(entry['residentialAnnualRent']);
+  const repairRatePercent: 25 | 30 = isCommercial ? 30 : 25;
+
+  const annualRent = num(
+    entry['annualRent'] ??
+      (isCommercial ? entry['commercialAnnualRent'] : entry['residentialAnnualRent']),
+  );
+  const rentReceived = num(
+    entry['rentReceived'] ??
+      (isCommercial ? entry['commercialRentReceived'] : entry['residentialRentReceived']),
+  );
+  const tenantCharge = num(
+    entry['chargePaidByTenant'] ??
+      (isCommercial ? entry['commercialChargePaidByTenant'] : entry['residentialChargePaidByTenant']),
+  );
+  const unrentedMonths = Math.max(0, Math.min(12, num(entry['unrentedMonths'])));
+  const explicitVacancy = hasVal(entry['vacancyAllowance'])
+    ? Math.max(0, num(entry['vacancyAllowance']))
+    : null;
+
+  const statutoryVacancyCap =
+    unrentedMonths > 0
+      ? Math.min(Math.max(0, annualRent - rentReceived), (annualRent * unrentedMonths) / 12)
+      : Math.max(0, annualRent - rentReceived);
+  const vacancyAllowance =
+    explicitVacancy !== null
+      ? Math.min(explicitVacancy, Math.max(0, statutoryVacancyCap))
+      : unrentedMonths > 0
+        ? Math.round(statutoryVacancyCap * 100) / 100
+        : 0;
+
+  const grossAnnualValue = Math.max(annualRent, rentReceived) + tenantCharge;
+  const netRentalValue = grossAnnualValue - vacancyAllowance;
+  const repairAllowance = Math.round(Math.max(0, netRentalValue) * (repairRatePercent / 100) * 100) / 100;
+
+  const totalArea = num(entry['totalArea']);
+  const rentedArea = hasVal(entry['rentedArea']) ? num(entry['rentedArea']) : totalArea;
+  let prorationFactor = 1;
+  let zeroAreaGuarded = false;
+  if (hasVal(entry['totalArea']) || hasVal(entry['rentedArea'])) {
+    if (totalArea <= 0) {
+      prorationFactor = 0;
+      zeroAreaGuarded = true;
+    } else {
+      prorationFactor = Math.max(0, Math.min(1, rentedArea / totalArea));
+    }
+  }
+
+  const rawNonRepair =
+    num(entry['insurancePremium']) +
+    num(entry['loanInterest']) +
+    num(entry['municipalTax']) +
+    num(entry['preRentalInterest']) +
+    num(entry['landRevenue']) +
+    num(entry['otherDeduction']);
+  const proratedNonRepairDeductions = Math.round(rawNonRepair * prorationFactor * 100) / 100;
+  const totalAllowableDeductions = Math.round((repairAllowance + proratedNonRepairDeductions) * 100) / 100;
+  const netRentIncomeRaw = Math.round((netRentalValue - totalAllowableDeductions) * 100) / 100;
+  const netRentIncome = Object.is(netRentIncomeRaw, -0) ? 0 : netRentIncomeRaw;
+
+  let taxpayerShareNetRent = netRentIncome;
+  if (entry['soleOwner'] === 'No' && hasVal(entry['ownershipShare'])) {
+    const sharePct = Math.max(0, Math.min(100, num(entry['ownershipShare'])));
+    const scaled = Math.round(netRentIncome * sharePct) / 100;
+    taxpayerShareNetRent = Object.is(scaled, -0) ? 0 : scaled;
+  }
+
+  return {
+    grossAnnualValue,
+    vacancyAllowance,
+    netRentalValue,
+    repairRatePercent,
+    repairAllowance,
+    prorationFactor,
+    zeroAreaGuarded,
+    proratedNonRepairDeductions,
+    totalAllowableDeductions,
+    netRentIncome,
+    taxpayerShareNetRent,
+  };
+}
+
 function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
   const type = String(e['type'] || '');
   if (cat === 'employment') {
@@ -223,11 +347,7 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
   }
 
   if (cat === 'business') {
-    if (
-      String(e['businessCategory'] || '') === 'Special Business Income' &&
-      String(e['specialType'] || '') ===
-        'Failure of deduction, collection or Payment of Source Tax [U/S 56]'
-    ) {
+    if (isU56BusinessEntry(e)) {
       return 0;
     }
     const hasBizInputs = [
@@ -339,16 +459,17 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
   }
 
   if (cat === 'firm' || cat === 'aop') {
+    const sharePctRaw = hasVal(e['sharePercent']) ? e['sharePercent'] : e['taxpayerSharePercent'];
     if (
       hasVal(e['totalEntityIncome']) &&
-      ['totalEntityIncome', 'taxpayerSharePercent', 'ownRemuneration', 'otherRemuneration'].some((k) =>
+      ['totalEntityIncome', 'sharePercent', 'taxpayerSharePercent', 'ownRemuneration', 'otherRemuneration'].some((k) =>
         hasVal(e[k]),
       )
     ) {
       const total = num(e['totalEntityIncome']);
       const ownRem = num(e['ownRemuneration']);
       const otherRem = num(e['otherRemuneration']);
-      const pct = Math.max(0, Math.min(100, num(e['taxpayerSharePercent'])));
+      const pct = Math.max(0, Math.min(100, num(sharePctRaw)));
       return Math.round((total - ownRem - otherRem) * (pct / 100) + ownRem);
     }
     return num(e['shareOfIncome']);
@@ -504,13 +625,8 @@ export function computeIndividualAssessmentYearTax(
         u41Liability += tdsApp + Math.round(tdsApp * 0.5);
         return;
       }
-      if (
-        cat === 'business' &&
-        String(e['businessCategory'] || '') === 'Special Business Income' &&
-        String(e['specialType'] || '') ===
-          'Failure of deduction, collection or Payment of Source Tax [U/S 56]'
-      ) {
-        const tdsApp = num(e['tdsApplicableAmount']);
+      if (cat === 'business' && isU56BusinessEntry(e)) {
+        const tdsApp = sumU56TdsApplicable(e);
         u56Liability += tdsApp + Math.round(tdsApp * 0.5);
         return;
       }

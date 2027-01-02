@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { INDIVIDUAL_REGULAR_STORAGE_KEY } from '../../core/state/recent-drafts.rules';
 import { SimulatedSettlementRecord } from '../../core/state/simulated-payment.rules';
-import { resolveIndividualBusinessLinkage } from './individual-business-linkage.rules';
+import {
+  evaluateIndividualComputationLinkStatus,
+  resolveIndividualBusinessLinkage,
+} from './individual-business-linkage.rules';
 
 function makeMemoryStorage(initial: Record<string, string>) {
   const map = new Map<string, string>(Object.entries(initial));
@@ -166,5 +169,136 @@ describe('individual-business-linkage.rules', () => {
     assert.equal(summary.entries.length, 1);
     assert.equal(summary.totalTurnover, 750000);
     assert.equal(summary.totalNetProfit, 320000);
+  });
+
+  it('tracks P3 sync provenance across current, changed, removed, and manual-retained states', () => {
+    const initialStorage = makeMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027|d-prov': {
+            assessment: { tin: '482910374652', taxable: 'Yes', heads: ['business'] },
+            entries: {
+              business: [{ businessCategory: 'Regular Business Income', businessName: 'Studio A', turnover: 1000000, costOfGoodsSold: 600000 }],
+            },
+            updatedAt: '2027-01-01T10:00:00.000Z',
+          },
+        },
+      }),
+    });
+
+    const liveInitial = resolveIndividualBusinessLinkage({
+      storage: initialStorage,
+      activeTin: '482910374652',
+      assessmentYear: '2026-2027',
+    });
+
+    const syncedWorkspace = {
+      individualSourceLink: {
+        tin: '482910374652',
+        assessmentYear: '2026-2027',
+        origin: 'draft' as const,
+        originLabel: liveInitial.originLabel,
+        draftId: liveInitial.draftId,
+        sourceFingerprint: liveInitial.sourceFingerprint,
+        syncedTurnover: liveInitial.totalTurnover,
+        syncedNetProfit: liveInitial.totalNetProfit,
+        syncedAtIso: '2027-01-01T10:05:00.000Z',
+        mode: 'synced' as const,
+      },
+    };
+
+    assert.equal(evaluateIndividualComputationLinkStatus({ individualSourceLink: null }, liveInitial).status, 'none');
+    assert.equal(evaluateIndividualComputationLinkStatus(syncedWorkspace, liveInitial).status, 'current');
+
+    // Source turnover edited -> changed
+    const editedStorage = makeMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027|d-prov': {
+            assessment: { tin: '482910374652', taxable: 'Yes', heads: ['business'] },
+            entries: {
+              business: [{ businessCategory: 'Regular Business Income', businessName: 'Studio A', turnover: 1500000, costOfGoodsSold: 600000 }],
+            },
+            updatedAt: '2027-01-01T10:10:00.000Z',
+          },
+        },
+      }),
+    });
+    const liveChanged = resolveIndividualBusinessLinkage({
+      storage: editedStorage,
+      activeTin: '482910374652',
+      assessmentYear: '2026-2027',
+    });
+    assert.equal(evaluateIndividualComputationLinkStatus(syncedWorkspace, liveChanged).status, 'changed');
+
+    // Business unchecked / deleted -> removed
+    const removedStorage = makeMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027|d-prov': {
+            assessment: { tin: '482910374652', taxable: 'Yes', heads: ['employment'] },
+            entries: {
+              employment: [{ type: 'Private Service', basicSalary: 600000 }],
+            },
+            updatedAt: '2027-01-01T10:15:00.000Z',
+          },
+        },
+      }),
+    });
+    const liveRemoved = resolveIndividualBusinessLinkage({
+      storage: removedStorage,
+      activeTin: '482910374652',
+      assessmentYear: '2026-2027',
+    });
+    assert.equal(evaluateIndividualComputationLinkStatus(syncedWorkspace, liveRemoved).status, 'removed');
+
+    // Manual override decouples from sync
+    const manualWorkspace = {
+      individualSourceLink: { ...syncedWorkspace.individualSourceLink, mode: 'manual-retained' as const },
+    };
+    assert.equal(evaluateIndividualComputationLinkStatus(manualWorkspace, liveRemoved).status, 'manual-retained');
+  });
+
+  it('extracts P4 return period, taxpayer identity, and separates non-business income so Salary 600,000 + Business 0 yields Total Income 600,000', () => {
+    const storage = makeMemoryStorage({
+      [INDIVIDUAL_REGULAR_STORAGE_KEY]: JSON.stringify({
+        version: 2,
+        contexts: {
+          'individual|2026-2027|d-p4': {
+            assessment: {
+              tin: '482910374652',
+              taxpayerName: 'Farhana Karim',
+              from: '2025-01-01',
+              to: '2025-12-31',
+              taxable: 'Yes',
+              heads: ['employment', 'business'],
+            },
+            entries: {
+              employment: [{ type: 'Private Service', basicSalary: 600000 }],
+              business: [{ businessCategory: 'Regular Business Income', businessName: 'Zero Biz', turnover: 0, costOfGoodsSold: 0 }],
+            },
+            updatedAt: '2027-01-01T11:00:00.000Z',
+          },
+        },
+      }),
+    });
+
+    const summary = resolveIndividualBusinessLinkage({
+      storage,
+      activeTin: '482910374652',
+      assessmentYear: '2026-2027',
+    });
+
+    assert.equal(summary.taxpayerName, 'Farhana Karim');
+    assert.equal(summary.returnPeriodFrom, '2025-01-01');
+    assert.equal(summary.returnPeriodTo, '2025-12-31');
+    assert.equal(summary.totalTaxableBusinessIncome, 0);
+    assert.equal(summary.totalReturnIncome, 600000);
+    assert.equal(summary.nonBusinessReturnIncome, 600000);
+    // Appendix 10 combines nonBusinessReturnIncome (600,000) + ICS incomeFromBusiness (0) = 600,000
+    assert.equal((summary.nonBusinessReturnIncome ?? 0) + 0, 600000);
   });
 });

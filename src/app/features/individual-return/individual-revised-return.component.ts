@@ -56,8 +56,10 @@ import {
   saveIndividualRevisionDraft,
   sumIndividualHeads,
   sumSupplementaryHeads,
+  LinkedRevisionReadinessResult,
   validateIndividualOriginalRecord,
   validateIndividualRevisionDraft,
+  validateLinkedRevisionCopyReadiness,
 } from './individual-revised-return.rules';
 import {
   buildAllIndividualSimulatedDocuments,
@@ -239,6 +241,19 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       netPayable: summary.netPayable,
       reason: null,
     };
+  });
+
+  protected readonly linkedCopyReadiness = computed<LinkedRevisionReadinessResult>(() => {
+    this.copyRefreshTick();
+    const draft = this.activeDraft();
+    if (!draft || !isLinkedFullRevisionDraft(draft) || !draft.revisionContextKey) {
+      return { valid: true, issues: [] };
+    }
+    const copyCtx =
+      typeof window !== 'undefined'
+        ? readLinkedRevisionCopyContext(window.localStorage, draft.revisionContextKey)
+        : null;
+    return validateLinkedRevisionCopyReadiness(copyCtx);
   });
 
   protected readonly originalTaxComputation = computed<IndividualTaxComputationResult | null>(() => {
@@ -1073,6 +1088,15 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       this.step.set('edit');
       return;
     }
+    const readiness = this.linkedCopyReadiness();
+    if (!readiness.valid) {
+      this.toast.show(
+        this.txt('Complete amended return sections first', 'আগে সংশোধিত রিটার্নের অংশগুলো সম্পূর্ণ করুন'),
+        'warning',
+        readiness.issues[0],
+      );
+      return;
+    }
     const now = new Date();
     const confirmed: IndividualRevisionDraft = {
       ...draft,
@@ -1281,6 +1305,15 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.syncActiveLinkedDraftIfNeeded();
     this.copyRefreshTick.update((v) => v + 1);
     this.syncStaleRevisionSettlementIfNeeded();
+    const readiness = this.linkedCopyReadiness();
+    if (!readiness.valid) {
+      this.toast.show(
+        this.txt('Complete amended return sections first', 'আগে সংশোধিত রিটার্নের অংশগুলো সম্পূর্ণ করুন'),
+        'warning',
+        readiness.issues[0],
+      );
+      return;
+    }
     const derived = this.derivedRevisionPaymentSummary();
     if (derived.kind !== 'derived' || this.additionalPayableComparison() === null) {
       this.toast.show(
@@ -1414,6 +1447,11 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     const eligibility = this.revisionEligibility();
     if (!eligibility.eligible) {
       this.paymentError.set(eligibility.reasons[0] ?? 'Revision is blocked by statutory eligibility rules.');
+      return;
+    }
+    const readiness = this.linkedCopyReadiness();
+    if (!readiness.valid) {
+      this.paymentError.set(readiness.issues[0] ?? 'Complete required sections in the amended return copy before submitting.');
       return;
     }
     const comp = this.additionalPayableComparison();

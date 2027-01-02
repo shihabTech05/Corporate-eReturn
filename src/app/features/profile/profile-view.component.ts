@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AccountSessionService } from '../../core/state/account-session.service';
@@ -29,7 +29,11 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 {{ profileService.profile().displayName }}
               </h1>
               <p class="er-profile-meta mb-0">
-                {{ profileService.profile().designation }} · eTIN {{ profileService.profile().eTin }}
+                @if (accountSession.isIndividual()) {
+                  eTIN {{ profileService.profile().eTin || accountSession.activeIndividualTin() || '—' }}
+                } @else {
+                  {{ profileService.profile().designation }} · eTIN {{ profileService.profile().eTin }}
+                }
               </p>
               <p class="er-profile-company mb-0">
                 @if (accountSession.isIndividual()) {
@@ -75,8 +79,16 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
       <div class="er-profile-grid">
         <form class="er-profile-card" (ngSubmit)="saveProfile()" novalidate>
           <div class="er-card-header">
-            <h2 class="er-card-title mb-1">{{ i18n.t('profile.sectionRep') }}</h2>
-            <p class="er-card-subtitle mb-0">{{ i18n.t('profile.sectionRepDesc') }}</p>
+            <h2 class="er-card-title mb-1">
+              {{ accountSession.isIndividual() ? (i18n.isBangla() ? 'করদাতার তথ্য' : 'Taxpayer details') : i18n.t('profile.sectionRep') }}
+            </h2>
+            <p class="er-card-subtitle mb-0">
+              {{
+                accountSession.isIndividual()
+                  ? (i18n.isBangla() ? 'আপনার ব্যক্তিগত ই-রিটার্ন পরিচয় ও যোগাযোগের তথ্য হালনাগাদ রাখুন।' : 'Manage your individual eReturn identity and contact details.')
+                  : i18n.t('profile.sectionRepDesc')
+              }}
+            </p>
           </div>
 
           <div class="er-form-grid">
@@ -99,29 +111,32 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
               />
             </er-form-field>
 
-            <er-form-field
-              [label]="i18n.t('profile.designation')"
-              controlId="profile-designation"
-              [required]="true"
-              [error]="errors().designation ?? null"
-            >
-              <input
-                id="profile-designation"
-                name="designation"
-                type="text"
-                class="form-control"
-                [(ngModel)]="draftDesignation"
-                [class.is-invalid]="!!errors().designation"
-                [attr.aria-invalid]="!!errors().designation"
-                [attr.aria-describedby]="errors().designation ? 'profile-designation-error' : null"
-                autocomplete="organization-title"
-              />
-            </er-form-field>
+            @if (!accountSession.isIndividual()) {
+              <er-form-field
+                [label]="i18n.t('profile.designation')"
+                controlId="profile-designation"
+                [required]="true"
+                [error]="errors().designation ?? null"
+              >
+                <input
+                  id="profile-designation"
+                  name="designation"
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="draftDesignation"
+                  [class.is-invalid]="!!errors().designation"
+                  [attr.aria-invalid]="!!errors().designation"
+                  [attr.aria-describedby]="errors().designation ? 'profile-designation-error' : null"
+                  autocomplete="organization-title"
+                />
+              </er-form-field>
+            }
 
             <er-form-field
               [label]="i18n.t('profile.email')"
               controlId="profile-email"
-              [required]="true"
+              [required]="!accountSession.isIndividual()"
+              [showOptionalTag]="accountSession.isIndividual()"
               [error]="errors().email ?? null"
             >
               <input
@@ -140,7 +155,8 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
             <er-form-field
               [label]="i18n.t('profile.mobile')"
               controlId="profile-mobile"
-              [required]="true"
+              [required]="!accountSession.isIndividual()"
+              [showOptionalTag]="accountSession.isIndividual()"
               [hint]="i18n.t('profile.mobileHint')"
               [error]="errors().mobile ?? null"
             >
@@ -592,7 +608,10 @@ export class ProfileViewComponent {
   protected draftZone = '';
 
   constructor() {
-    this.syncDraftFromStore();
+    effect(() => {
+      this.profileService.profile();
+      this.syncDraftFromStore();
+    });
   }
 
   private syncDraftFromStore(): void {

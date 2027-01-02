@@ -231,24 +231,31 @@
         }
       </div>
 
-      <div class="er-banner-actions">
+      <div class="er-banner-actions" [class.er-banner-actions--single]="accountSession.isIndividual()">
         <button
           type="button"
-          class="er-tray-btn er-tray-btn--secondary"
+          class="er-tray-btn"
+          [class.er-tray-btn--primary]="accountSession.isIndividual()"
+          [class.er-tray-btn--secondary]="!accountSession.isIndividual()"
           data-er-primary-journey-1
           (click)="openPrimaryJourney()"
         >
-          {{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}
+          <span>{{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}</span>
+          @if (accountSession.isIndividual()) {
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          }
         </button>
-        <button
-          type="button"
-          class="er-tray-btn er-tray-btn--primary"
-          data-er-primary-journey-2
-          (click)="openSecondaryJourney()"
-        >
-          <span>{{ accountSession.isIndividual() ? 'Tax Record' : 'Audited Accounts' }}</span>
-          <i class="bi bi-arrow-right" aria-hidden="true"></i>
-        </button>
+        @if (!accountSession.isIndividual()) {
+          <button
+            type="button"
+            class="er-tray-btn er-tray-btn--primary"
+            data-er-primary-journey-2
+            (click)="openSecondaryJourney()"
+          >
+            <span>Audited Accounts</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        }
       </div>
     </div>
   </section>
@@ -370,10 +377,12 @@
       <span class="small text-secondary">AY {{ shell.selectedAssessmentYear() }}</span>
     </div>
 
-    <div class="p-3 p-md-4 er-primary-journeys-grid">
+    <div class="p-3 p-md-4 er-primary-journeys-grid" [class.er-primary-journeys-grid--single]="accountSession.isIndividual()">
       <button
         type="button"
-        class="btn btn-er-secondary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
+        class="btn d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
+        [class.btn-primary]="accountSession.isIndividual()"
+        [class.btn-er-secondary]="!accountSession.isIndividual()"
         data-er-desktop-primary-1
         (click)="openPrimaryJourney()"
       >
@@ -388,36 +397,21 @@
             <span class="d-block fw-semibold text-truncate">
               {{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}
             </span>
-            <span class="d-block small text-secondary text-truncate">
-              @if (accountSession.isCompany()) {
-                Corporate Regular eReturn setup & schedules
-              } @else if (accountSession.isIndividual() && hasSubmittedOriginal()) {
-                Submitted return
-              } @else {
+            @if (accountSession.isCompany()) {
+              <span class="d-block small text-secondary text-truncate">
+                Corporate Regular eReturn setup &amp; schedules
+              </span>
+            } @else if (!accountSession.isIndividual()) {
+              <span class="d-block small text-secondary text-truncate">
                 Individual income tax return
-              }
-            </span>
+              </span>
+            }
           </span>
         </span>
         <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
       </button>
 
-      @if (accountSession.isIndividual()) {
-        <button
-          type="button"
-          class="btn btn-primary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
-          data-er-desktop-primary-2
-          (click)="openTaxRecord()"
-        >
-          <span class="d-flex align-items-center gap-3 min-w-0">
-            <i class="bi bi-folder2-open fs-5 flex-shrink-0" aria-hidden="true"></i>
-            <span class="min-w-0">
-              <span class="d-block fw-semibold text-truncate">Tax Record</span>
-            </span>
-          </span>
-          <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
-        </button>
-      } @else {
+      @if (!accountSession.isIndividual()) {
         <button
           type="button"
           class="btn btn-primary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
@@ -447,19 +441,21 @@
   >
     <div class="er-quick-head er-recent-head">
       <div class="min-w-0">
-        <h2 id="er-recent-work-heading" class="er-quick-title mb-0">Recent work</h2>
-        <p class="small text-secondary mb-0 mt-1">
-          @if (accountSession.isIndividual()) {
-            Individual Regular eReturn drafts.
-          } @else if (accountSession.isCompany()) {
-            Company Audited Accounts drafts.
-          } @else {
-            Individual Regular eReturn and Audited Accounts drafts.
-          }
-        </p>
+        <h2 id="er-recent-work-heading" class="er-quick-title mb-0">
+          {{ accountSession.isIndividual() ? 'Saved drafts' : 'Recent work' }}
+        </h2>
+        @if (!accountSession.isIndividual()) {
+          <p class="small text-secondary mb-0 mt-1">
+            @if (accountSession.isCompany()) {
+              Company Audited Accounts drafts.
+            } @else {
+              Individual Regular eReturn and Audited Accounts drafts.
+            }
+          </p>
+        }
       </div>
       <div class="er-recent-head-actions">
-        @if (!accountSession.isCompany() && !hasSubmittedOriginal()) {
+        @if (accountSession.isUnknown() && !hasSubmittedOriginal()) {
           <er-button
             label="Start new Individual"
             icon="bi-plus-lg"

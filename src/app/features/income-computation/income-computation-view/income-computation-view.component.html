@@ -36,46 +36,99 @@
 
         <div class="small text-dark mb-3">
           <span class="fw-semibold">{{ accountSession.isIndividual() ? 'Taxpayer Name:' : 'Company Name:' }}</span>
-          <span class="ms-1 text-uppercase fw-semibold">{{ data.taxpayerName }}</span>
+          <span class="ms-1 text-uppercase fw-semibold" data-er-ic-taxpayer-name>{{ effectiveTaxpayerName() }}</span>
         </div>
 
         @if (accountSession.isIndividual() && icState.individualBusinessLinkage(); as indLink) {
+          @let linkStatus = icState.individualSourceLinkStatus();
           <section
-            class="er-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+            class="er-card p-3 mb-3 d-flex flex-column gap-2"
             aria-label="Individual eReturn business source linkage"
             data-er-ic-individual-business-link
           >
-            @if (indLink.entries.length > 0) {
-              <div class="small">
-                <div class="fw-semibold text-dark">
-                  Linked eReturn business sources ({{ indLink.entries.length }}) · {{ indLink.originLabel }}
-                </div>
-                <div class="text-secondary er-tabular mt-1">
-                  Declared Turnover: <strong>{{ indLink.totalTurnover | bdCurrency }}</strong>
-                  <span aria-hidden="true"> · </span>
-                  Declared Net Profit: <strong>{{ indLink.totalNetProfit | bdCurrency }}</strong>
-                  @if (totals.incomeFromBusiness !== indLink.totalTaxableBusinessIncome) {
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              @if (indLink.entries.length > 0) {
+                <div class="small">
+                  <div class="fw-semibold text-dark">
+                    Linked eReturn business sources ({{ indLink.entries.length }}) · {{ indLink.originLabel }}
+                  </div>
+                  <div class="text-secondary er-tabular mt-1">
+                    Declared Turnover: <strong>{{ indLink.totalTurnover | bdCurrency }}</strong>
                     <span aria-hidden="true"> · </span>
-                    <span class="text-primary fw-medium" data-er-ic-reconcile-diff>
-                      Reconciliation difference vs eReturn: {{ (totals.incomeFromBusiness - indLink.totalTaxableBusinessIncome) | bdCurrency }}
-                    </span>
-                  } @else {
-                    <span aria-hidden="true"> · </span>
-                    <span class="text-success fw-medium" data-er-ic-reconcile-match>Reconciled with eReturn</span>
+                    Declared Net Profit: <strong>{{ indLink.totalNetProfit | bdCurrency }}</strong>
+                    @if (totals.incomeFromBusiness !== indLink.totalTaxableBusinessIncome) {
+                      <span aria-hidden="true"> · </span>
+                      <span class="text-primary fw-medium" data-er-ic-reconcile-diff>
+                        Reconciliation difference vs eReturn: {{ (totals.incomeFromBusiness - indLink.totalTaxableBusinessIncome) | bdCurrency }}
+                      </span>
+                    } @else {
+                      <span aria-hidden="true"> · </span>
+                      <span class="text-success fw-medium" data-er-ic-reconcile-match>Reconciled with eReturn</span>
+                    }
+                  </div>
+                  @if (linkStatus.status === 'current' || linkStatus.status === 'manual-retained') {
+                    <div class="small text-secondary mt-1" [attr.data-er-ic-source-status]="linkStatus.status">
+                      {{ linkStatus.message }}
+                    </div>
                   }
                 </div>
-              </div>
-              <er-button
-                label="Sync from eReturn"
-                icon="bi-arrow-repeat"
-                variant="secondary"
-                size="md"
-                data-er-ic-sync-individual
-                (clicked)="icState.syncFromIndividualReturn()"
-              />
-            } @else {
-              <div class="small text-secondary">
-                No business income sources declared for AY {{ indLink.assessmentYear }} yet. Enter turnover and profit below, or add Income from Business in Regular e-Return.
+                @if (linkStatus.status !== 'changed') {
+                  <er-button
+                    label="Sync from eReturn"
+                    icon="bi-arrow-repeat"
+                    variant="secondary"
+                    size="md"
+                    data-er-ic-sync-individual
+                    (clicked)="icState.syncFromIndividualReturn()"
+                  />
+                }
+              } @else {
+                <div class="small text-secondary">
+                  No business income sources declared for AY {{ indLink.assessmentYear }} yet. Enter turnover and profit below, or add Income from Business in Regular e-Return.
+                  @if (linkStatus.status === 'manual-retained') {
+                    <div class="mt-1" data-er-ic-source-status="manual-retained">
+                      {{ linkStatus.message }}
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (linkStatus.status === 'changed' || linkStatus.status === 'removed') {
+              <div
+                class="alert alert-warning py-2 px-3 mb-0 d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 small"
+                role="alert"
+                [attr.data-er-ic-source-stale]="linkStatus.status"
+              >
+                <div>{{ linkStatus.message }}</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                  @if (linkStatus.status === 'changed' && indLink.entries.length > 0) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary rounded-pill px-3"
+                      data-er-ic-resync-individual
+                      (click)="icState.syncFromIndividualReturn()"
+                    >
+                      Re-sync from eReturn
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                    data-er-ic-keep-manual
+                    (click)="icState.keepIndividualComputationManual()"
+                  >
+                    Keep as manual entry
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    data-er-ic-clear-synced
+                    (click)="icState.clearSyncedIndividualAmounts()"
+                  >
+                    Clear synced amounts
+                  </button>
+                </div>
               </div>
             }
           </section>

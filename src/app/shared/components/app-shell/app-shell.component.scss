@@ -597,14 +597,14 @@
   // Restored floating dual-island bottom capsule dock (V13 signature mobile nav)
   .er-mobile-dock {
     position: fixed;
-    left: 12px;
-    right: 12px;
+    left: 10px;
+    right: 10px;
     bottom: max(12px, env(safe-area-inset-bottom, 0px));
     z-index: var(--er-z-sticky-bar);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     padding: 0;
     background: transparent;
     border: 0;
@@ -621,10 +621,10 @@
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--er-border);
     border-radius: 18px;
-    padding: 4px;
+    padding: 3px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 1.35fr);
+    gap: 2px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
   }
 
@@ -634,14 +634,14 @@
     background: transparent;
     color: var(--er-ink-muted);
     min-height: 48px;
-    padding: 5px 4px;
+    padding: 5px 2px;
     border-radius: 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: var(--er-fw-medium);
     line-height: 1.15;
     cursor: pointer;
@@ -681,14 +681,14 @@
     background: var(--er-primary);
     color: var(--er-ink-inverse);
     min-height: 58px;
-    padding: 0 16px;
+    padding: 0 12px;
     border-radius: 18px;
     font-size: var(--er-fs-sm);
     font-weight: var(--er-fw-semibold);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     box-shadow: 0 8px 22px rgba(20, 93, 160, 0.34), 0 2px 6px rgba(20, 93, 160, 0.18);
     white-space: nowrap;
     cursor: pointer;

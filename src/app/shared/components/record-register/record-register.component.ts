@@ -119,11 +119,18 @@ export class RecordRegisterComponent {
     this.rowAction.emit(row);
   }
 
+  onRowExpandToggle(row: RegisterRowItem, event: Event): void {
+    event.stopPropagation();
+    this.rowClick.emit(row);
+  }
+
   onRowClick(row: RegisterRowItem): void {
     if (this.rowClick.observed) {
       this.rowClick.emit(row);
     } else if (this.actionColumn) {
       this.rowAction.emit(row);
+    } else if (this.rowDetailTemplate) {
+      this.rowClick.emit(row);
     }
   }
 
