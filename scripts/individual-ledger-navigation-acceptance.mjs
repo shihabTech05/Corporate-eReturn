@@ -84,13 +84,16 @@ try {
   assert.match(url,/draft=d-ledger-menu/);
   assert.match(url,/source-head=employment/);
   assert.match(url,/source-index=1/);
-  const ids=['ledger-advance-tax','ledger-return-payment','ledger-environmental-surcharge','ledger-refund-adjustment','ledger-carry-forward'];
-  for(const id of ids) {
+  const sections=[['ledger-advance-tax','Claim AIT',3],['ledger-return-payment','Tax Paid With Return',1],['ledger-environmental-surcharge','Environmental Surcharge',2],['ledger-refund-adjustment','Adjustment of Tax Refund',1],['ledger-carry-forward','Carry-forward Tax u/s 163',1]];
+  for(const [id,title,count] of sections) {
     await nav.locator('[data-er-nav-child="'+id+'"]').click();
     await page.waitForURL(new RegExp('/ledger/'+id.slice(7)+'$'));
+    await page.getByRole('heading',{name:title,exact:true}).waitFor();
+    await page.locator('[data-er-ledger-payment-editor]').waitFor({state:'visible'});
     assert.equal(await page.locator('[data-er-ledger-payment-editor]').count(),1);
     assert.match(await page.locator('[data-er-ledger-payment-editor]').getAttribute('href'),/step=payment/);
-    assert.ok(await page.locator('[data-er-register-row]').count()>0,id);
+    await page.waitForFunction(n=>document.querySelectorAll('[data-er-register-row]').length===n,count);
+    assert.equal(await page.locator('[data-er-register-row]').count(),count,id);
   }
   await nav.locator('[data-er-nav-child="payment-transaction-history"]').click();
   await page.waitForURL(/payment-transaction-history$/);
@@ -119,6 +122,7 @@ try {
   assert.equal(await mobileNav.locator('[data-er-nav-child]').count(),8);
   await mobileNav.locator('[data-er-nav-child="ledger-source-tax"]').click();
   await page.waitForURL(/ledger\/source-tax$/);
+  await page.getByRole('heading',{name:'উৎসে কর দাবি',exact:true}).waitFor();
   await mobileNav.waitFor({state:'hidden'});
   assert.equal(await page.evaluate((storage)=>localStorage.getItem(storage),storage),raw,'Ledger views do not mutate declarations');
   assert.deepEqual(errors,[]);
