@@ -28,6 +28,7 @@ export interface ComputationLineItem {
   readonly amount: number;
   readonly defaultSign: '+' | '-';
   readonly hasSignToggle: boolean;
+  readonly signLocked?: boolean;
   readonly locked?: boolean;
 }
 

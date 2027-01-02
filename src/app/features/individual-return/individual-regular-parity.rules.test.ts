@@ -1753,13 +1753,39 @@ test('Final 8 Rev10 parity micro-gaps: Land-only disable, 104-bank borrowing, U/
   assert.equal(shortBnHtml.includes('সংক্ষিপ্ত রিটার্ন সারসংক্ষেপ'), true);
   assert.equal(shortBnHtml.includes('class="r-return-grid"'), false);
 
-  // 8. ait154 Zone dropdown includes Barishal and populates 22 Circle options
+  // 8. Tax zones (exact 50), Barishal (exact 22 observed circles), legacy alias, UNVERIFIED non-Barishal, DPS 102 select, reconciled banks (no wallets), 245 countries untouched
+  assert.equal(rt.run<number>(`rTaxZones.length`), 50);
+  assert.equal(rt.run<number>(`rGetCirclesForZone('Taxes Zone, Barishal').length`), 23);
+  assert.equal(rt.run<boolean>(`rGetCirclesForZone('Taxes Zone, Barishal').includes('Circle-01(Companies)')`), true);
+  assert.equal(rt.run<boolean>(`rGetCirclesForZone('Taxes Zone, Barishal').includes('Circle-07(Salaries)')`), true);
+  assert.equal(rt.run<boolean>(`rGetCirclesForZone('Taxes Zone, Barishal').includes('Circle-09')`), true);
+  assert.equal(rt.run<number>(`rGetCirclesForZone('Barishal').length`), 23);
+  assert.equal(rt.run<number>(`rGetCirclesForZone('Taxes zone-2, Dhaka').length`), 1);
+  assert.equal(rt.run<number>(`regularDpsBankOptions.length`), 102);
+  assert.equal(rt.run<number>(`regularCountryOptions.length`), 245);
+  assert.equal(rt.run<boolean>(`regularBankOptions.includes('bKash')`), false);
+  assert.equal(rt.run<boolean>(`regularBankOptions.includes('Alliance Finance PLC')`), true);
+  assert.equal(rt.run<boolean>(`regularBankOptions.includes('The UAE-Bangladesh Investment Company Limited')`), true);
+  assert.equal(rt.run<boolean>(`regularBankOptions.includes('Uttara Finance and Investments Limited')`), true);
+  assert.equal(rt.run<boolean>(`regularBankOptions.includes('SFIL Finance PLC.')`), true);
+  assert.equal(rt.run<boolean>(`regularBankOptions.includes('Other Financial Institutes')`), true);
+  assert.equal(rt.run<boolean>(`regularDonationBankOptions.includes('bKash')`), true);
+  assert.equal(rt.run<string>(`rResolveBankAlias('Shahjalal Bank PLC')`), 'Shahjalal Islami Bank PLC');
+  assert.equal(rt.run<string>(`rebateFieldMap['Deposit Pension Scheme (DPS)'][0][2]`), 'select');
+  assert.equal(rt.run<number>(`rebateFieldMap['Deposit Pension Scheme (DPS)'][0][3].length`), 102);
   const ait154Html = rt.run<string>(`(() => {
-    regularState.payment.ledgerItems = [{ kind: 'ait154', draft: { zone: 'Barishal', circle: 'Circle-5' }, saved: null }];
+    regularState.payment.ledgerItems = [{ kind: 'ait154', draft: { zone: 'Taxes Zone, Barishal', circle: 'Circle-07(Salaries)' }, saved: null }];
     return extFields('payment.ledgerItems.0.draft', extKinds.ait154.fields);
   })()`);
-  assert.equal(ait154Html.includes('<option value="Barishal" selected>Barishal</option>'), true);
-  assert.equal(ait154Html.includes('<option value="Circle-22"'), true);
+  assert.equal(ait154Html.includes('<option value="Taxes Zone, Barishal" selected>Taxes Zone, Barishal</option>'), true);
+  assert.equal(ait154Html.includes('<option value="Circle-07(Salaries)" selected>Circle-07(Salaries)</option>'), true);
+  assert.equal(ait154Html.includes('<option value="Circle-09"'), true);
+  const nonBarishalHtml = rt.run<string>(`(() => {
+    regularState.payment.ledgerItems = [{ kind: 'ait154', draft: { zone: 'Taxes zone-2, Dhaka', circle: 'Legacy Circle X' }, saved: null }];
+    return extFields('payment.ledgerItems.0.draft', extKinds.ait154.fields);
+  })()`);
+  assert.equal(nonBarishalHtml.includes('UNVERIFIED'), true);
+  assert.equal(nonBarishalHtml.includes('<option value="Legacy Circle X" selected>Legacy Circle X</option>'), true);
 
   // 9. Navigation label renamed to Payment & Transaction History, grouped summary strip, Section 173, u/s 56 exclusion, and Print button
   assert.equal(rt.run<string>(`regularSteps.find(s => s[0] === 'ledger')[1]`), 'Payment & Transaction History');

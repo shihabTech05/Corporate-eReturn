@@ -6,6 +6,7 @@ import {
   calculateIncomeComputationTotals,
   deriveCertificatePeriods,
   getReportedEntertainmentExpense,
+  isLockedNegativeComputationLine,
   validateAdmissibleVsSeparateExpenses,
   validateAllowableEntertainment,
   validateProfessionalInfo,
@@ -191,5 +192,21 @@ test('income-computation.rules', async (t) => {
       'admissible-expenses': 40,
     });
     assert.equal(lesser, null);
+  });
+
+  await t.test('R19-05: locks minus sign on Depreciation Of Assets without locking unrelated signed lines', () => {
+    const base = createComputationWorkspaceData('biz-dep', 'Dep Co', '123456789012');
+    const sepExp = base.groups.find((g) => g.id === 'separate-expenses')!;
+    const depRow = sepExp.rows.find((r) => r.id === 'ic-dep-assets')!;
+    assert.equal(depRow.defaultSign, '-');
+    assert.equal(depRow.hasSignToggle, true);
+    assert.equal(depRow.signLocked, true);
+    assert.equal(isLockedNegativeComputationLine(depRow), true);
+    assert.equal(isLockedNegativeComputationLine({ label: 'Depreciation Of Assets' }), true);
+
+    const sepInc = base.groups.find((g) => g.id === 'separate-income')!;
+    const finRow = sepInc.rows.find((r) => r.id === 'ic-fin-assets')!;
+    assert.equal(isLockedNegativeComputationLine(finRow), false);
+    assert.equal(finRow.hasSignToggle, true);
   });
 });

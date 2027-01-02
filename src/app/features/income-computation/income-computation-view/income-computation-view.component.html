@@ -351,7 +351,11 @@
                                 type="button"
                                 class="btn er-amount-sign-btn"
                                 [class.is-neg]="getRowDisplaySign(row) === '-'"
-                                [attr.aria-label]="'Toggle sign for ' + row.label"
+                                [disabled]="isRowSignLocked(row)"
+                                [attr.aria-disabled]="isRowSignLocked(row) ? 'true' : null"
+                                [attr.data-er-sign-locked]="isRowSignLocked(row) ? 'true' : null"
+                                [attr.title]="isRowSignLocked(row) ? 'Sign locked to negative (-)' : null"
+                                [attr.aria-label]="isRowSignLocked(row) ? 'Minus sign locked for ' + row.label : 'Toggle sign for ' + row.label"
                                 (click)="icState.toggleLineSign(group.id, row.id)"
                               >
                                 {{ getRowDisplaySign(row) }}

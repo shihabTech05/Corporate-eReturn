@@ -466,11 +466,31 @@ describe('Rev12 P4, P5, P6 structural & parity guarantees', () => {
     assert.ok(moduleSrc.includes('projectIndividualLedgerRows'));
   });
 
-  it('P6: Individual Home uses single blue primary CTA and removes duplicate Tax Record button and redundant subtitles', () => {
+  it('P6: Individual Home uses single blue primary CTA and removes duplicate Tax Record button and redundant cards', () => {
     const homeHtml = readFileSync('src/app/features/entry/service-selection/service-selection.component.html', 'utf8');
-    assert.match(homeHtml, /\[class\.btn-primary\]="accountSession\.isIndividual\(\)"/);
-    assert.match(homeHtml, /@if \(!accountSession\.isIndividual\(\)\) \{\s*<button[\s\S]*?data-er-desktop-primary-2/);
+    // Mobile banner switches journey 1 to primary blue and omits journey 2 (Audited Accounts / duplicate CTA)
+    assert.match(homeHtml, /\[class\.er-tray-btn--primary\]="accountSession\.isIndividual\(\)"/);
+    assert.match(homeHtml, /@if \(!accountSession\.isIndividual\(\)\) \{\s*<button[\s\S]*?data-er-primary-journey-2/);
+    // Corporate hero, Quick access, and dual Start-a-return card are excluded for Individual
+    assert.match(homeHtml, /@if \(!accountSession\.isIndividual\(\)\) \{\s*@if \(businessState\.selectedBusiness\(\)/);
+    assert.match(homeHtml, /<!-- Quick Access Card[\s\S]*?@if \(!accountSession\.isIndividual\(\)\)/);
+    assert.match(homeHtml, /@else \{\s*<!-- Primary Journey Pair[\s\S]*?data-er-desktop-primary-2/);
+    // Primary CTA switches cleanly between Start Regular Return and Submit Revised Return
+    assert.match(homeHtml, /hasSubmittedOriginal\(\) \? 'shell\.submitRevisedReturn' : 'shell\.startRegularReturn'/);
     assert.doesNotMatch(homeHtml, /Individual Regular eReturn drafts\./);
+  });
+
+  it('R20: History draft filter includes explicit All drafts option, status count tracks filtered lines, and Tax Record lists 7 honest services', () => {
+    const pthSrc = readFileSync('src/app/features/individual-return/payment-transaction-history.component.ts', 'utf8');
+    assert.match(pthSrc, /filteredStatusLines\(\)\.length/);
+    assert.doesNotMatch(pthSrc, /\[countLabel\]="statusLines\(\)\.length/);
+    assert.match(pthSrc, /All drafts/);
+
+    const trSrc = readFileSync('src/app/features/entry/service-selection/service-context-view.component.ts', 'utf8');
+    for (const svc of ['tin-certificate', 'express-psr-request', 'certificate-status', 'acknowledgement', 'return', 'challan', 'history']) {
+      assert.ok(trSrc.includes(`data-er-tr-service="${svc}"`), `Tax Record lists ${svc}`);
+    }
+    assert.match(trSrc, /public PSR lookup is not substituted/i);
   });
 });
 

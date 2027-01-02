@@ -64,19 +64,30 @@ try {
   const bankLine = status.getByRole('row',{name:/Bank\/FI Interest\/Profit/});
   await bankLine.getByRole('link',{name:'Details',exact:true}).click();
   await page.waitForURL(/ledger\/source-tax\?/);
-  await page.locator('#er-ledger-category').waitFor();
-  // Angular updates the select after rendering its category options on the reused route.
-  await page.waitForFunction(() => document.querySelector('#er-ledger-category')?.value === 'bank');
-  assert.equal(await page.locator('#er-ledger-category').inputValue(),'bank');
+  const openFilterPanel = async () => {
+    const panel = page.locator('[data-er-register-filter-panel]');
+    if (!(await panel.isVisible())) {
+      await page.locator('[data-er-register-filter-toggle]').click();
+      await panel.waitFor({ state: 'visible' });
+    }
+  };
+  const applyFilter = async (testId, value) => {
+    await openFilterPanel();
+    await page.locator(`[data-er-filter-field="${testId}"]`).selectOption(value);
+    await page.locator('[data-er-register-filter-apply]').click();
+  };
+  await openFilterPanel();
+  await page.waitForFunction(() => document.querySelector('[data-er-filter-field="ledger-category-filter"]')?.value === 'bank');
+  assert.equal(await page.locator('[data-er-filter-field="ledger-category-filter"]').inputValue(),'bank');
   assert.equal(await page.locator('[data-er-register-row]').count(),1);
   assert.match(await page.locator('[data-er-register-row]').first().innerText(), /Bank\/FI/);
-  assert.equal(await page.locator('#er-ledger-category option').count(),10);
+  assert.equal(await page.locator('[data-er-filter-field="ledger-category-filter"] option').count(),10);
   for (const category of ['salary-ibas','salary-other','bank','dividend','service','savings','import','vehicle','other']) {
-    await page.locator('#er-ledger-category').selectOption(category);
-    await page.waitForFunction(c => document.querySelector('#er-ledger-category')?.value === c && document.querySelectorAll('[data-er-register-row]').length === 1,category);
+    await applyFilter('ledger-category-filter', category);
+    await page.waitForFunction(() => document.querySelectorAll('[data-er-register-row]').length === 1);
     assert.equal(await page.locator('[data-er-register-row]').count(),1,category+' shows its canonical row only');
   }
-  await page.locator('#er-ledger-category').selectOption('salary-other');
+  await applyFilter('ledger-category-filter', 'salary-other');
   await page.waitForFunction(() => document.querySelector('[data-er-register-row]')?.textContent?.includes('Payment not through iBAS++'));
   const salary = page.locator('[data-er-register-row]').first();
   await salary.locator('[data-er-register-expand]').first().click();
@@ -102,10 +113,15 @@ try {
   assert.ok(await page.locator('[data-er-register-row]').count()>28,'Historic and current records remain in history');
   await nav.locator('[data-er-nav-child="ledger-status"]').click();
   await page.locator('[data-er-ledger-status]').waitFor();
-  await page.locator('#er-ledger-ay').selectOption('2025-2026');
+  // Verify filtered count tracks search query on Tax Payment Status
+  await page.locator('.er-reg-search-input').fill('Bank/FI');
+  await page.waitForFunction(() => document.querySelector('[data-er-ledger-status] tbody')?.querySelectorAll('tr').length === 1);
+  assert.match(await page.locator('[data-er-ledger-scope]').innerText(), /\b1 line\b/);
+  await page.locator('.er-reg-search-input').fill('');
+  await applyFilter('ledger-ay-filter', '2025-2026');
   await page.waitForFunction(() => !document.querySelector('[data-er-ledger-status-total]')?.textContent?.includes('541'));
   assert.doesNotMatch(await page.locator('[data-er-ledger-status-total]').innerText(),/541/);
-  await page.locator('#er-ledger-ay').selectOption('2026-2027');
+  await applyFilter('ledger-ay-filter', '2026-2027');
   await page.waitForFunction(() => document.querySelector('[data-er-ledger-status-total]')?.textContent?.includes('541'));
   assert.match(await page.locator('[data-er-ledger-status-total]').innerText(),/541/);
   await page.reload();

@@ -19,6 +19,20 @@ function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
 
+export function isLockedNegativeComputationLine(line: {
+  readonly id?: string;
+  readonly label?: string;
+  readonly signLocked?: boolean;
+}): boolean {
+  if (line.signLocked) {
+    return true;
+  }
+  if (line.id === 'ic-dep-assets') {
+    return true;
+  }
+  return (line.label ?? '').trim().toLowerCase() === 'depreciation of assets';
+}
+
 /**
  * Pure computation rule matching V13 prototype `calcIncome()` and supplied screenshot:
  * 1. Start with Net Profit Before Tax

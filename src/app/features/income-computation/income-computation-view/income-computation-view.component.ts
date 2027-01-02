@@ -31,6 +31,7 @@ import {
 import {
   buildComputationManageFieldOptions,
   getReportedEntertainmentExpense,
+  isLockedNegativeComputationLine,
   validateAdmissibleVsSeparateExpenses,
   validateAllowableEntertainment,
   validateProfessionalInfo,
@@ -246,11 +247,13 @@ export class IncomeComputationViewComponent {
       trimmed.startsWith('+') ||
       (trimmed.startsWith('(') && trimmed.endsWith(')'));
 
-    const signed = hasExplicitSign
-      ? parsed
-      : sign === '-'
-        ? -Math.abs(parsed)
-        : Math.abs(parsed);
+    const signed = isLockedNegativeComputationLine(row)
+      ? (parsed === 0 ? 0 : -Math.abs(parsed))
+      : hasExplicitSign
+        ? parsed
+        : sign === '-'
+          ? -Math.abs(parsed)
+          : Math.abs(parsed);
 
     this.icState.updateLineAmount(groupId, row.id, signed);
   }
@@ -271,7 +274,14 @@ export class IncomeComputationViewComponent {
     this.icState.updateAllowableEntertainment(parsed);
   }
 
+  isRowSignLocked(row: ComputationLineItem): boolean {
+    return isLockedNegativeComputationLine(row);
+  }
+
   getRowDisplaySign(row: ComputationLineItem): '+' | '-' {
+    if (isLockedNegativeComputationLine(row)) {
+      return '-';
+    }
     if (row.amount < 0) {
       return '-';
     }

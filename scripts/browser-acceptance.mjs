@@ -2471,31 +2471,28 @@ try {
   await revPage.getByRole('button', { name: 'Login', exact: true }).click();
   await revPage.waitForURL(/\/home$/);
   await revPage.locator('.er-dashboard').waitFor();
-  // Individual mode hides corporate Audited Accounts hero & duplicate Tax Record button, keeping a single blue primary CTA
+  // Individual mode hides corporate Audited Accounts hero & duplicate Tax Record button, keeping a single primary sidebar CTA
   assert.equal(await revPage.locator('[data-er-corporate-hero]').count(), 0, 'individual dashboard hides corporate Audited Accounts hero');
   assert.equal(await revPage.locator('[data-er-desktop-primary-2]').count(), 0, 'individual dashboard omits duplicate Tax Record button');
-  assert.equal(await revPage.locator('[data-er-desktop-primary-1].btn-primary').count(), 1, 'individual dashboard primary CTA is blue btn-primary');
+  assert.equal(await revPage.locator('[data-er-individual-primary-return]').count(), 1, 'individual dashboard shows single sidebar primary CTA');
   assert.deepEqual(await revPage.locator('.er-nav-card [data-er-nav-item]').evaluateAll(items => items.map(i => i.getAttribute('data-er-nav-item'))),
     ['home','tax-record','income-computation','ledger']);
   assert.equal(await revPage.locator('.er-nav-card [data-er-nav-item="tax-record"]').getAttribute('aria-expanded'), null);
-  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/);
-
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'button 1 flips to Apply for Revised Return once submitted locally with snapshot for matching Individual TIN');
+  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/, 'primary CTA flips to Submit Revised Return once submitted locally with snapshot for matching Individual TIN');
   await revPage.reload();
   await revPage.locator('.er-dashboard').waitFor();
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'unlocked Apply for Revised Return persists across reload');
+  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/, 'unlocked Submit Revised Return persists across reload');
 
-  // Switching AY locks button 1 again for the other assessment year
+  // Switching AY locks primary CTA again for the other assessment year
   await revPage.locator('#er-dash-ay').selectOption('2025-2026');
   await revPage.waitForTimeout(80);
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Start Regular Return/, 'different AY keeps revision locked');
-  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Start Regular Return/);
+  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Start Regular Return/, 'different AY keeps revision locked');
   await revPage.locator('#er-dash-ay').selectOption('2026-2027');
   await revPage.waitForTimeout(80);
-  assert.match(await revPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'returning to submitted AY restores Apply for Revised Return');
+  assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/, 'returning to submitted AY restores Submit Revised Return');
   corpShellBefore = await revPage.evaluate(() => localStorage.getItem('er_v13_shell'));
 
-  await revPage.locator('[data-er-desktop-primary-1]').click();
+  await revPage.locator('[data-er-individual-primary-return]').click();
   await revPage.waitForURL(/\/revised-return/);
   await revPage.getByRole('heading', { name: /Individual Revised Return/i }).waitFor();
   // Outside corporate shell & zero legacy corporate revision exposure
@@ -3890,23 +3887,22 @@ try {
   await simPage.locator('#er-context-individual-tin').fill('999988887777');
   await simPage.locator('[data-er-choose-individual]').click();
   await simPage.waitForTimeout(80);
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Start Regular Return/, 'different Individual TIN in same AY keeps revision locked');
   assert.match(await simPage.locator('[data-er-individual-primary-return]').innerText(), /Start Regular Return/, 'different Individual TIN sidebar primary CTA stays Start Regular Return');
   await simPage.goto(base + 'revised-return');
   await simPage.waitForURL(/\/home/);
 
-  // Switch to the submitted Individual TIN (333344445555) via Sign In: Dashboard flips primary button #1 to Apply for Revised Return and survives reload
+  // Switch to the submitted Individual TIN (333344445555) via Sign In: sidebar primary CTA flips to Submit Revised Return and survives reload
   await simPage.locator('[data-er-switch-account]').click();
   await simPage.locator('#signin-tin').waitFor();
   await simPage.locator('#signin-tin').fill('333344445555');
   await simPage.getByRole('button', { name: 'Login', exact: true }).click();
   await simPage.waitForURL(/\/home$/);
   await simPage.locator('.er-dashboard').waitFor();
-  await simPage.locator('[data-er-desktop-primary-1]').waitFor();
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'full UI simulated submit unlocks Revised Return on Dashboard for exact matching TIN');
+  await simPage.locator('[data-er-individual-primary-return]').waitFor();
+  assert.match(await simPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/, 'full UI simulated submit unlocks Revised Return on Dashboard for exact matching TIN');
   await simPage.reload();
-  await simPage.locator('[data-er-desktop-primary-1]').waitFor();
-  assert.match(await simPage.locator('[data-er-desktop-primary-1]').innerText(), /Submit Revised Return/, 'unlocked state survives reload');
+  await simPage.locator('[data-er-individual-primary-return]').waitFor();
+  assert.match(await simPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/, 'unlocked state survives reload');
 
   // Gap B: Cross-taxpayer ?origKey= and tampered ?tin= deep links MUST redirect to /home even when active Individual is unlocked
   await simPage.evaluate(() => {
@@ -3942,7 +3938,7 @@ try {
   await simPage.waitForURL(/\/home$/);
   await simPage.goto(base + 'revised-return?year=2026-2027&tin=888877776666&origKey=individual-regular%3A%3A333344445555%3A%3A2026-2027%3A%3Ae2e-sim-01');
   await simPage.waitForURL(/\/home$/);
-  await simPage.locator('[data-er-desktop-primary-1]').waitFor();
+  await simPage.locator('[data-er-individual-primary-return]').waitFor();
 
   // Finding 3: Delete the mutable original draft in corporate-ereturn-regular-v2 BEFORE starting revision;
   // revision MUST still hydrate and copy directly from immutableOriginalSnapshot!
@@ -3958,7 +3954,7 @@ try {
   });
 
   // Exercise real Individual Revised Return immutable snapshot hydration & derived settlement (Finding 3 & 4 — NO manual liability estimate!)
-  await simPage.locator('[data-er-desktop-primary-1]').click();
+  await simPage.locator('[data-er-individual-primary-return]').click();
   await simPage.waitForURL(/\/revised-return/);
   await simPage.locator('#ind-orig-tin').waitFor();
   assert.equal(await simPage.locator('#ind-orig-tin').inputValue(), '333344445555', 'Revised Return prefills submitted original TIN from immutable snapshot');
@@ -4661,7 +4657,7 @@ try {
 
   // P6 Lean Individual Home + logo rendered
   assert.equal(await s24Page.locator('[data-er-desktop-primary-2]').count(), 0, 'P6: no duplicate Tax Record button on Individual Home');
-  assert.equal(await s24Page.locator('[data-er-desktop-primary-1].btn-primary').count(), 1, 'P6: single blue primary CTA on Individual Home');
+  assert.equal(await s24Page.locator('[data-er-individual-primary-return]').count(), 1, 'P6: single primary CTA on Individual Home');
   const logoOk = await s24Page.evaluate(() => {
     const imgs = Array.from(document.querySelectorAll('img')).filter((i) => i.src.includes('ereturn-logo'));
     return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0);

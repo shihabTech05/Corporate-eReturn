@@ -12,6 +12,7 @@ function row(
     amount?: number;
     defaultSign?: '+' | '-';
     hasSignToggle?: boolean;
+    signLocked?: boolean;
     locked?: boolean;
   },
 ): ComputationLineItem {
@@ -21,6 +22,7 @@ function row(
     amount: options?.amount ?? 0,
     defaultSign: options?.defaultSign ?? '+',
     hasSignToggle: options?.hasSignToggle ?? false,
+    signLocked: options?.signLocked ?? false,
     locked: options?.locked ?? false,
   };
 }
@@ -87,6 +89,7 @@ export function createInitialComputationGroups(): readonly ComputationGroup[] {
         row('ic-dep-assets', 'Depreciation Of Assets', {
           defaultSign: '-',
           hasSignToggle: true,
+          signLocked: true,
         }),
         row('ic-amort-intangibles', 'Amortization Of Intangible Assets'),
         row('ic-promo-exp', 'Promotional Expense'),

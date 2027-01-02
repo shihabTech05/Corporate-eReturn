@@ -27,7 +27,10 @@ import {
   ComputationTotalsSummary,
   IncomeComputationWorkspaceData,
 } from './income-computation.models';
-import { calculateIncomeComputationTotals } from './income-computation.rules';
+import {
+  calculateIncomeComputationTotals,
+  isLockedNegativeComputationLine,
+} from './income-computation.rules';
 
 @Injectable({ providedIn: 'root' })
 export class IncomeComputationStateService {
@@ -312,15 +315,27 @@ export class IncomeComputationStateService {
         }
         return {
           ...group,
-          rows: group.rows.map((row) =>
-            row.id === rowId
-              ? {
-                  ...row,
-                  amount: signedAmount,
-                  defaultSign: signedAmount < 0 ? '-' : signedAmount > 0 ? '+' : row.defaultSign,
-                }
-              : row,
-          ),
+          rows: group.rows.map((row) => {
+            if (row.id !== rowId) {
+              return row;
+            }
+            const isLockedNeg = isLockedNegativeComputationLine(row);
+            const normalized = isLockedNeg
+              ? (signedAmount === 0 ? 0 : -Math.abs(signedAmount))
+              : signedAmount;
+            return {
+              ...row,
+              amount: normalized,
+              defaultSign: isLockedNeg
+                ? '-'
+                : normalized < 0
+                  ? '-'
+                  : normalized > 0
+                    ? '+'
+                    : row.defaultSign,
+              signLocked: isLockedNeg ? true : row.signLocked,
+            };
+          }),
         };
       }),
     }));
@@ -337,7 +352,7 @@ export class IncomeComputationStateService {
         return {
           ...group,
           rows: group.rows.map((row) => {
-            if (row.id !== rowId) {
+            if (row.id !== rowId || isLockedNegativeComputationLine(row)) {
               return row;
             }
             if (row.amount === 0) {
@@ -502,14 +517,16 @@ export class IncomeComputationStateService {
           if (existing) {
             nextRows.push(existing);
           } else {
+            const lockedNeg = opt.label.trim().toLowerCase() === 'depreciation of assets';
             nextRows.push({
               id: opt.id.startsWith('cat-')
                 ? `ic-row-${groupId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
                 : opt.id,
               label: opt.label.trim(),
               amount: 0,
-              defaultSign: opt.defaultSign,
+              defaultSign: lockedNeg ? '-' : opt.defaultSign,
               hasSignToggle: true,
+              signLocked: lockedNeg,
               locked: opt.locked,
             });
           }

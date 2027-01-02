@@ -2,13 +2,13 @@ import type { SidebarNavItem } from '../../core/models/ui.models';
 import type { DraftLedgerOption, UnifiedLedgerRow } from './payment-transaction-history.rules';
 
 export const LEDGER_SECTIONS = [
-  { id: 'status', label: 'Tax Payment Status', bn: 'কর পরিশোধের অবস্থা', icon: 'bi-check2-circle' },
-  { id: 'source-tax', label: 'Claim Source Tax', bn: 'উৎসে কর দাবি', icon: 'bi-file-earmark-text' },
-  { id: 'advance-tax', label: 'Claim AIT', bn: 'অগ্রিম কর দাবি', icon: 'bi-cash-coin' },
-  { id: 'return-payment', label: 'Tax Paid With Return', bn: 'রিটার্নের সঙ্গে পরিশোধিত কর', icon: 'bi-receipt' },
-  { id: 'environmental-surcharge', label: 'Environmental Surcharge', bn: 'পরিবেশ সারচার্জ', icon: 'bi-tree' },
-  { id: 'refund-adjustment', label: 'Adjustment of Tax Refund', bn: 'কর ফেরত সমন্বয়', icon: 'bi-arrow-counterclockwise' },
-  { id: 'carry-forward', label: 'Carry-forward Tax u/s 163', bn: 'ধারা ১৬৩-এর বহনকৃত কর', icon: 'bi-arrow-right-circle' },
+  { id: 'status', label: 'Tax Payment Status', bn: 'কর পরিশোধের অবস্থা', icon: 'fi-rr-check-circle' },
+  { id: 'source-tax', label: 'Claim Source Tax', bn: 'উৎসে কর দাবি', icon: 'fi-rr-document' },
+  { id: 'advance-tax', label: 'Claim AIT', bn: 'অগ্রিম কর দাবি', icon: 'fi-rr-coins' },
+  { id: 'return-payment', label: 'Tax Paid With Return', bn: 'রিটার্নের সঙ্গে পরিশোধিত কর', icon: 'fi-rr-receipt' },
+  { id: 'environmental-surcharge', label: 'Environmental Surcharge', bn: 'পরিবেশ সারচার্জ', icon: 'fi-rr-leaf' },
+  { id: 'refund-adjustment', label: 'Adjustment of Tax Refund', bn: 'কর ফেরত সমন্বয়', icon: 'fi-rr-rotate-left' },
+  { id: 'carry-forward', label: 'Carry-forward Tax u/s 163', bn: 'ধারা ১৬৩-এর বহনকৃত কর', icon: 'fi-rr-arrow-circle-right' },
 ] as const;
 export type LedgerSection = typeof LEDGER_SECTIONS[number]['id'] | 'history';
 
@@ -33,7 +33,7 @@ export const ADVANCE_TAX_CATEGORIES = [
 export function buildLedgerNavChildren(): readonly SidebarNavItem[] {
   return [
     ...LEDGER_SECTIONS.map(s => ({ id: 'ledger-' + s.id, label: s.label, icon: s.icon, route: '/ledger/' + s.id })),
-    { id: 'payment-transaction-history', label: 'Payment & Transaction History', icon: 'bi-receipt', route: '/payment-transaction-history' },
+    { id: 'payment-transaction-history', label: 'Payment & Transaction History', icon: 'fi-rr-receipt', route: '/payment-transaction-history' },
   ];
 }
 export function resolveLedgerSection(value: string | null): LedgerSection {

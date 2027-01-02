@@ -304,6 +304,126 @@ type RegularPageView = 'start' | 'review' | 'summary';
               </section>
             }
 
+            <section class="er-surface-strip mb-3" aria-labelledby="er-tax-record-services-heading" data-er-tax-record-services>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h2 id="er-tax-record-services-heading" class="h6 fw-semibold mb-0 text-dark">Tax Record services</h2>
+                <span class="er-inline-meta">AY {{ shell.selectedAssessmentYear() }}</span>
+              </div>
+              <div class="er-tr-row-list">
+                <article class="er-tr-row-card" data-er-tr-service="tin-certificate">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-badge-check text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">TIN Certificate</span>
+                      <span class="er-tr-status-pill" data-variant="neutral">Unverified</span>
+                    </div>
+                    <div class="er-tr-row-meta">Authenticated certificate download workflow was not observed in staging; unavailable in local mode.</div>
+                  </div>
+                </article>
+                <article class="er-tr-row-card" data-er-tr-service="express-psr-request">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-shield-check text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">Express Certificate / PSR Verification Request</span>
+                      <span class="er-tr-status-pill" data-variant="neutral">Unverified</span>
+                    </div>
+                    <div class="er-tr-row-meta">Authenticated request workflow was not observed in staging; public PSR lookup is not substituted.</div>
+                  </div>
+                </article>
+                <article class="er-tr-row-card" data-er-tr-service="certificate-status">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-clock text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">Certificate Status</span>
+                      <span class="er-tr-status-pill" data-variant="neutral">Unverified</span>
+                    </div>
+                    <div class="er-tr-row-meta">Authenticated processing status feed is unavailable in local mode.</div>
+                  </div>
+                </article>
+                <article class="er-tr-row-card" data-er-tr-service="acknowledgement">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-document text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">Acknowledgement</span>
+                      <span class="er-tr-status-pill" [attr.data-variant]="submittedIndividualOriginal() ? 'success' : 'neutral'">
+                        {{ submittedIndividualOriginal() ? 'Available locally' : 'No submission' }}
+                      </span>
+                    </div>
+                    <div class="er-tr-row-meta">Local simulated acknowledgement generated after return submission.</div>
+                  </div>
+                  @if (submittedIndividualOriginal(); as orig) {
+                    <er-button
+                      label="Download"
+                      icon="fi-rr-download"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="downloadIndividualSimulatedDoc(orig, 'acknowledgement')"
+                    />
+                  }
+                </article>
+                <article class="er-tr-row-card" data-er-tr-service="return">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-file-invoice text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">Return</span>
+                      <span class="er-tr-status-pill" [attr.data-variant]="submittedIndividualOriginal() ? 'success' : 'neutral'">
+                        {{ submittedIndividualOriginal() ? 'Available locally' : 'No submission' }}
+                      </span>
+                    </div>
+                    <div class="er-tr-row-meta">Local simulated return copy for the selected assessment year.</div>
+                  </div>
+                  @if (submittedIndividualOriginal(); as orig) {
+                    <er-button
+                      label="Download"
+                      icon="fi-rr-download"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="downloadIndividualSimulatedDoc(orig, 'return')"
+                    />
+                  }
+                </article>
+                <article class="er-tr-row-card" data-er-tr-service="challan">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-receipt text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">Challan</span>
+                      <span class="er-tr-status-pill" [attr.data-variant]="submittedIndividualOriginal() ? 'success' : 'neutral'">
+                        {{ submittedIndividualOriginal() ? 'Available locally' : 'No submission' }}
+                      </span>
+                    </div>
+                    <div class="er-tr-row-meta">Local simulated payment challan copy generated from return payment.</div>
+                  </div>
+                  @if (submittedIndividualOriginal(); as orig) {
+                    <er-button
+                      label="Download"
+                      icon="fi-rr-download"
+                      variant="secondary"
+                      size="md"
+                      (clicked)="downloadIndividualSimulatedDoc(orig, 'challan')"
+                    />
+                  }
+                </article>
+                <article class="er-tr-row-card" data-er-tr-service="history">
+                  <div class="er-tr-row-main min-w-0">
+                    <div class="er-tr-row-title-line">
+                      <i class="fi fi-rr-rotate-left text-secondary" aria-hidden="true"></i>
+                      <span class="er-tr-row-title">History</span>
+                      <span class="er-tr-status-pill" data-variant="success">Available locally</span>
+                    </div>
+                    <div class="er-tr-row-meta">Prior return snapshots appear below and in Ledger &rarr; Payment &amp; Transaction History.</div>
+                  </div>
+                  <er-button
+                    label="Open history"
+                    icon="fi-rr-arrow-right"
+                    iconPosition="end"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="goPaymentTransactionHistory()"
+                  />
+                </article>
+              </div>
+            </section>
+
             <er-individual-historical-section />
           } @else {
             <div class="mb-3">

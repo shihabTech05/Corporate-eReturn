@@ -4,6 +4,7 @@ import {
   WorkspaceTabItem,
 } from '../../core/models/ui.models';
 import { NoteAssignment } from '../../core/utils/financial-rules';
+import { buildLedgerNavChildren } from '../individual-return/ledger-navigation.rules';
 
 export const PORTAL_NAV_ITEMS: readonly SidebarNavItem[] = [
   {
@@ -43,8 +44,14 @@ export function buildIndividualPortalNavItems(): readonly SidebarNavItem[] {
     { id: 'home', label: 'Home', icon: 'fi-rr-home', route: '/home' },
     { id: 'tax-record', label: 'Tax Record', icon: 'fi-rr-folder-open', route: '/tax-record/return' },
     { id: 'income-computation', label: 'Income Computation Sheet', icon: 'fi-rr-calculator-simple', route: '/income-computation' },
-    { id: 'payment-transaction-history', label: 'Payment & Transaction History', shortLabel: 'Transactions',
-      icon: 'fi-rr-receipt', route: '/payment-transaction-history' },
+    {
+      id: 'ledger',
+      label: 'Ledger',
+      shortLabel: 'Ledger',
+      icon: 'fi-rr-receipt',
+      route: '/ledger/status',
+      children: buildLedgerNavChildren(),
+    },
   ];
 }
 

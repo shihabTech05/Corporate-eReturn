@@ -25,6 +25,11 @@ describe('portal navigation structure', () => {
       'ledger-refund-adjustment','ledger-carry-forward','payment-transaction-history',
     ]);
     assert.equal(ledger?.children?.at(-1)?.route, '/payment-transaction-history');
+    assert.match(ledger?.icon ?? '', /^fi-rr-/);
+    for (const child of ledger?.children ?? []) {
+      assert.match(child.icon, /^fi-rr-/, `Ledger child ${child.id} must use Flaticon fi-rr-* icon`);
+      assert.doesNotMatch(child.icon, /\bbi-/, `Ledger child ${child.id} must not use Bootstrap icon class`);
+    }
   });
 
   it('preserves Company main navigation including Businesses, Income Computation Sheet, and Notifications with flat Tax Record', () => {

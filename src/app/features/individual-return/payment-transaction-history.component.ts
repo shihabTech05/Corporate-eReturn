@@ -118,9 +118,9 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
             <div class="mb-3" data-er-ledger-scope>
               <er-register-toolbar
                 [title]="text('Tax payment status', 'কর পরিশোধের অবস্থা')"
-                [countLabel]="statusLines().length + (i18n.isBangla() ? ' টি লাইন' : ' lines')"
+                [countLabel]="filteredStatusLines().length + (i18n.isBangla() ? ' টি লাইন' : filteredStatusLines().length === 1 ? ' line' : ' lines')"
                 [searchable]="true"
-                [searchPlaceholder]="text('Search tax head or adjustment', 'কর খাত বা সমন্বয় খুঁজুন')"
+                [searchPlaceholder]="text('Search tax head', 'কর খাত খুঁজুন')"
                 [searchAriaLabel]="text('Search status lines', 'স্ট্যাটাস লাইন খুঁজুন')"
                 [searchQuery]="searchQuery()"
                 [filters]="activeFilterFields()"
@@ -615,12 +615,15 @@ export class PaymentTransactionHistoryComponent {
         },
       ];
       if (this.draftOptions().length > 1) {
+        const draftChoices = this.draftOptions().map((opt) => ({ value: opt.key, label: opt.label }));
         fields.push({
           id: 'draft',
           label: this.text('Draft scope', 'রিটার্ন খসড়া'),
           testId: 'pth-draft-filter',
           defaultValue: 'all',
-          options: this.draftOptions().map((opt) => ({ value: opt.key, label: opt.label })),
+          options: draftChoices.some((opt) => opt.value === 'all')
+            ? draftChoices
+            : [{ value: 'all', label: this.text('All drafts', 'সব খসড়া') }, ...draftChoices],
         });
       }
       fields.push({
