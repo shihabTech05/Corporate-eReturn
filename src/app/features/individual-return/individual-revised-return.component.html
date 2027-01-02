@@ -1373,7 +1373,7 @@
         type="button"
         class="er-ws-action-btn"
         data-er-rev-sim-payment-btn
-        [disabled]="!additionalPayableComparison()"
+        [disabled]="!additionalPayableComparison() || !linkedCopyReadiness().valid"
         (click)="openRevisionPaymentDialog()"
       >
         <i class="bi bi-credit-card" aria-hidden="true"></i>

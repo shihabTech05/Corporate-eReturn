@@ -77,6 +77,19 @@ function hasVal(v: unknown): boolean {
   return v !== undefined && v !== null && String(v).trim() !== '';
 }
 
+function firstVal(obj: Record<string, unknown>, keys: readonly string[]): unknown {
+  for (const k of keys) {
+    if (hasVal(obj[k])) return obj[k];
+  }
+  return undefined;
+}
+
+function isInvalidNonNegLossInput(v: unknown): boolean {
+  if (v === '' || v === undefined || v === null) return false;
+  const n = Number(v);
+  return !Number.isFinite(n) || n < 0;
+}
+
 function nonNegNumOrNull(v: unknown): number | null {
   if (!hasVal(v)) return null;
   const n = Number(v);
@@ -346,9 +359,11 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
       num(e['costOfProduction']) -
       (e['maintainBooks'] === 'Yes' ? num(e['otherAllowableDeduction']) : 0);
     if (type === 'Production of Tea or Rubber') {
-      return hasAgriInputs ? Math.round(net * 0.6) : num(e['agriculturalIncome'] ?? e['netIncome']);
+      return hasAgriInputs
+        ? Math.round(net * 0.6)
+        : num(firstVal(e, ['agriculturalIncome', 'netIncome']));
     }
-    return hasAgriInputs ? net : num(e['netIncome'] ?? e['agriculturalIncome']);
+    return hasAgriInputs ? net : num(firstVal(e, ['netIncome', 'agriculturalIncome']));
   }
 
   if (cat === 'business') {
@@ -373,7 +388,9 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
       num(e['financialExpenses']) +
       num(e['depreciation']) +
       num(e['amortization']);
-    const base = hasBizInputs ? gp - exp : num(e['netIncome'] ?? e['businessIncome']);
+    const base = hasBizInputs
+      ? gp - exp
+      : num(firstVal(e, ['netIncome', 'businessIncome']));
     return String(e['businessCategory'] || '') === 'Income Subject to Reduced Tax Rate'
       ? base - num(e['exemptIncome'])
       : base;
@@ -422,7 +439,7 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
     ) {
       return num(e['saleProceeds']) - num(e['acquisitionCost']) + num(e['excessAmount']);
     }
-    return num(e['taxableIncome'] ?? e['gain']);
+    return num(firstVal(e, ['taxableIncome', 'gain']));
   }
 
   if (cat === 'financialAssets') {
@@ -434,12 +451,12 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
       if ([gk, 'relatedExpenses', 'exemptIncome'].some((k) => hasVal(e[k]))) {
         return num(e[gk]) - num(e['relatedExpenses']) - num(e['exemptIncome']);
       }
-      return num(e['taxableIncome'] ?? e['interestIncome'] ?? e['netIncome']);
+      return num(firstVal(e, ['taxableIncome', 'interestIncome', 'netIncome']));
     }
     if (hasVal(e['netIncome'])) return num(e['netIncome']);
     return (
-      num(e['grossInterest'] ?? e['grossDividendAmount'] ?? e['grossAmountReceived']) -
-      num(e['relatedFeesCharges'] ?? e['relatedExpenses'] ?? e['relatedExpense'])
+      num(firstVal(e, ['grossInterest', 'grossDividendAmount', 'grossAmountReceived'])) -
+      num(firstVal(e, ['relatedFeesCharges', 'relatedExpenses', 'relatedExpense']))
     );
   }
 
@@ -496,6 +513,162 @@ function entryGrossAmount(cat: string, e: Record<string, unknown>): number {
   }
   if (cat === 'voluntary') return num(e['amountDisclosed']);
   return 0;
+}
+
+export function computeIndividualEntryGrossAmount(
+  cat: string,
+  entry: Record<string, unknown>,
+): number {
+  return entryGrossAmount(cat, entry);
+}
+
+export type IndividualLossHeadKey =
+  | 'rent'
+  | 'agriculture'
+  | 'business'
+  | 'capitalGain'
+  | 'financialAssets'
+  | 'otherSources';
+
+export interface IndividualLossHeadDef {
+  readonly key: IndividualLossHeadKey;
+  readonly label: string;
+}
+
+export const INDIVIDUAL_LOSS_HEAD_DEFS: readonly IndividualLossHeadDef[] = [
+  { key: 'rent', label: 'Income from Rent' },
+  { key: 'agriculture', label: 'Income from Agriculture' },
+  { key: 'business', label: 'Income from Business or Profession' },
+  { key: 'capitalGain', label: 'Capital Gains' },
+  { key: 'financialAssets', label: 'Income from Financial Assets' },
+  { key: 'otherSources', label: 'Income from Other Sources' },
+];
+
+export interface IndividualLossSetOffRow {
+  readonly key: IndividualLossHeadKey;
+  readonly label: string;
+  readonly active: boolean;
+  readonly net: number;
+  readonly currentLoss: number;
+  readonly broughtForward: number;
+  readonly setOff: number;
+  readonly availableLoss: number;
+  readonly excessSetOff: number;
+  readonly carried: number;
+  readonly invalidBroughtForward: boolean;
+  readonly invalidSetOffNegative: boolean;
+  readonly invalidSetOffExcess: boolean;
+  readonly invalidSetOff: boolean;
+}
+
+export interface IndividualLossSetOffSummary {
+  readonly rows: readonly IndividualLossSetOffRow[];
+  readonly currentLoss: number;
+  readonly broughtForward: number;
+  readonly availableLoss: number;
+  readonly setOff: number;
+  readonly excessSetOff: number;
+  readonly carried: number;
+  readonly hasInvalidSetOff: boolean;
+  readonly validationIssues: readonly string[];
+}
+
+export function computeIndividualLossSetOffRows(
+  rawState: unknown,
+): IndividualLossSetOffSummary {
+  const state = asRecord(rawState);
+  const assessment = asRecord(state['assessment']);
+  const entries = asRecord(state['entries']);
+  const lossSetOff = asRecord(state['lossSetOff']);
+  const activeSet = new Set(activeHeadKeys(assessment));
+  const validationIssues: string[] = [];
+
+  const rows: IndividualLossSetOffRow[] = INDIVIDUAL_LOSS_HEAD_DEFS.map(({ key, label }) => {
+    const active = activeSet.has(key);
+    const net = active
+      ? asList(entries[key]).reduce((sum, entry) => sum + entryGrossAmount(key, entry), 0)
+      : 0;
+    const cleanNet = Object.is(net, -0) ? 0 : net;
+    const currentLoss = cleanNet < 0 ? Math.abs(cleanNet) : 0;
+    const row = asRecord(lossSetOff[key]);
+    const rawBfVal = row['broughtForward'];
+    const rawSetOffVal = row['setOffCurrentYear'];
+    const rawBfNum = num(rawBfVal);
+    const broughtForward = Math.max(0, rawBfNum);
+    const setOff = num(rawSetOffVal);
+    const availableLoss = currentLoss + broughtForward;
+    const excessSetOff = Math.max(0, setOff - availableLoss);
+    const invalidBroughtForward = active && isInvalidNonNegLossInput(rawBfVal);
+    const invalidSetOffNegative = active && isInvalidNonNegLossInput(rawSetOffVal);
+    const invalidSetOffExcess = active && !invalidSetOffNegative && excessSetOff > 0;
+    const invalidSetOff =
+      active && (invalidBroughtForward || invalidSetOffNegative || invalidSetOffExcess);
+    const carried = Math.max(0, availableLoss - Math.max(0, setOff));
+
+    if (invalidBroughtForward) {
+      validationIssues.push(
+        `Set Off of Losses (${label}): brought-forward loss cannot be negative.`,
+      );
+    }
+    if (invalidSetOffNegative) {
+      validationIssues.push(
+        `Set Off of Losses (${label}): set-off amount cannot be negative.`,
+      );
+    }
+    if (invalidSetOffExcess) {
+      validationIssues.push(
+        `Set Off of Losses (${label}): set-off (${setOff}) cannot exceed available loss (${availableLoss}).`,
+      );
+    }
+
+    return {
+      key,
+      label,
+      active,
+      net: cleanNet,
+      currentLoss,
+      broughtForward: rawBfNum,
+      setOff,
+      availableLoss,
+      excessSetOff,
+      carried,
+      invalidBroughtForward,
+      invalidSetOffNegative,
+      invalidSetOffExcess,
+      invalidSetOff,
+    };
+  });
+
+  let currentLoss = 0;
+  let broughtForward = 0;
+  let availableLoss = 0;
+  let setOff = 0;
+  let excessSetOff = 0;
+  let carried = 0;
+  let hasInvalidSetOff = false;
+
+  for (const r of rows) {
+    if (!r.active) continue;
+    currentLoss += r.currentLoss;
+    broughtForward += r.broughtForward;
+    availableLoss += r.availableLoss;
+    setOff += r.setOff;
+    excessSetOff += r.excessSetOff;
+    carried += r.carried;
+    if (r.invalidSetOff) hasInvalidSetOff = true;
+  }
+
+  return {
+    rows,
+    currentLoss,
+    broughtForward,
+    availableLoss,
+    setOff,
+    excessSetOff,
+    carried,
+    hasInvalidSetOff,
+    validationIssues,
+  };
 }
 
 export function buildSroEntryBaseFingerprint(

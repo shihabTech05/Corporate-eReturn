@@ -7,6 +7,7 @@ import {
 } from './individual-tax-calculation.rules';
 import {
   computeIndividualAssessmentYearTax,
+  computeIndividualLossSetOffRows,
   IndividualTaxComputationResult,
 } from './individual-tax-computation.rules';
 
@@ -1983,8 +1984,16 @@ export function extractRev10TaxPaymentSummary(
   let u56Liability = 0;
   for (const item of businessList) {
     if (!item || typeof item !== 'object' || !isRev10BusinessU56Liability(item)) continue;
-    const baseAmt = Math.max(0, safeNum(item['tdsApplicableAmount']));
-    u56Liability += baseAmt + Math.round(baseAmt * 0.5);
+    if (Array.isArray(item['u56Rows'])) {
+      for (const row of item['u56Rows']) {
+        if (!row || typeof row !== 'object') continue;
+        const baseAmt = Math.max(0, safeNum((row as Record<string, unknown>)['tdsApplicableAmount']));
+        u56Liability += baseAmt + Math.round(baseAmt * 0.5);
+      }
+    } else {
+      const baseAmt = Math.max(0, safeNum(item['tdsApplicableAmount']));
+      u56Liability += baseAmt + Math.round(baseAmt * 0.5);
+    }
   }
   const sourceTaxFailureTotal = u41Liability + u56Liability;
 
@@ -2583,7 +2592,7 @@ const READINESS_REBATE_NAMES: readonly string[] = [
   'Life Insurance Premium',
   'Deposit Pension Scheme (DPS)',
   'Approved Sanchayapatra and Other Government Securities',
-  'Approved Unit Certificates / Mutual Funds / ETF',
+  'Unit Certificate / Mutual Fund / ETF / Joint Investment Scheme',
   'Listed Stocks or Shares',
   'General Provident Fund (GPF)',
   'Recognized Provident Fund (RPF)',
@@ -2822,7 +2831,144 @@ export function validateLinkedRevisionCopyReadiness(
       if (head === 'voluntary' && !row['lawfulDeclaration']) {
         issues.push(`${label} #${ri + 1}: confirm the lawful-source declaration.`);
       }
+      for (const k of ['tds', 'sourceTax', 'taxDeducted', 'ledgerAvailable']) {
+        if (isNegativeNumericVal(row[k])) {
+          issues.push(`${label} #${ri + 1}: ${k} cannot be negative.`);
+        }
+      }
+      for (const slotKey of ['claim', 'claimDraft']) {
+        const cl = row[slotKey];
+        if (cl && typeof cl === 'object' && !Array.isArray(cl)) {
+          const rec = cl as Record<string, unknown>;
+          if (isNegativeNumericVal(rec['documentAmount']) || isNegativeNumericVal(rec['claimedAmount'])) {
+            issues.push(`${label} #${ri + 1}: source-tax claim amounts cannot be negative.`);
+          } else if (
+            hasExplicitNumericVal(rec['documentAmount']) &&
+            hasExplicitNumericVal(rec['claimedAmount']) &&
+            Number(rec['claimedAmount']) > Number(rec['documentAmount'])
+          ) {
+            issues.push(`${label} #${ri + 1}: claimed source tax exceeds document amount.`);
+          }
+        }
+      }
+      if (Array.isArray(row['ledgerClaims'])) {
+        row['ledgerClaims'].forEach((lc, lci) => {
+          if (!lc || typeof lc !== 'object') return;
+          const lcRec = lc as Record<string, unknown>;
+          for (const slot of ['draft', 'saved']) {
+            const o = lcRec[slot];
+            if (!o || typeof o !== 'object') continue;
+            const oRec = o as Record<string, unknown>;
+            if (isNegativeNumericVal(oRec['amount']) || isNegativeNumericVal(oRec['documentAmount'])) {
+              issues.push(`${label} #${ri + 1} document #${lci + 1}: amounts cannot be negative.`);
+            } else if (
+              hasExplicitNumericVal(oRec['documentAmount']) &&
+              hasExplicitNumericVal(oRec['amount']) &&
+              Number(oRec['amount']) > Number(oRec['documentAmount'])
+            ) {
+              issues.push(`${label} #${ri + 1} document #${lci + 1}: claimed amount exceeds document amount.`);
+            }
+          }
+        });
+      }
+      if (head === 'rent') {
+        for (const k of [
+          'personalArea', 'totalArea', 'areaRentedOut', 'annualRent', 'rentReceived',
+          'chargePaidByTenant', 'vacancyAllowance', 'residentialAreaRentedOut',
+          'residentialAnnualRent', 'residentialRentReceived', 'residentialChargePaidByTenant',
+          'residentialVacancyAllowance', 'commercialAreaRentedOut', 'commercialAnnualRent',
+          'commercialRentReceived', 'commercialChargePaidByTenant', 'commercialVacancyAllowance',
+          'serviceChargeAmount', 'insurancePremium', 'loanInterest', 'municipalTax',
+          'repairCollections', 'preRentalInterest', 'otherDeduction', 'allowableDeduction',
+          'nonRefundableAdvance', 'refundableDeposit', 'unspentRepair',
+        ]) {
+          if (isNegativeNumericVal(row[k])) issues.push(`Rent #${ri + 1}: ${k} cannot be negative.`);
+        }
+        if (row['soleOwner'] === 'No' && hasExplicitNumericVal(row['ownershipShare'])) {
+          const share = Number(row['ownershipShare']);
+          if (!Number.isFinite(share) || share < 0 || share > 100) {
+            issues.push(`Rent #${ri + 1}: ownership share (%) must be between 0 and 100.`);
+          }
+        }
+        for (const mk of ['rentalMonths', 'residentialRentalMonths', 'commercialRentalMonths']) {
+          if (hasExplicitNumericVal(row[mk])) {
+            const m = Number(row[mk]);
+            if (!Number.isFinite(m) || m < 0 || m > 12) {
+              issues.push(`Rent #${ri + 1}: ${mk} must be between 0 and 12.`);
+            }
+          }
+        }
+      } else if (head === 'agriculture') {
+        for (const k of ['area', 'salesProceed', 'costOfProduction', 'otherAllowableDeduction', 'costOfAcquisition', 'writtenDownValue', 'expenseAmount', 'tdsApplicableAmount']) {
+          if (isNegativeNumericVal(row[k])) issues.push(`Agriculture #${ri + 1}: ${k} cannot be negative.`);
+        }
+      } else if (head === 'business') {
+        for (const k of ['turnover', 'businessConsideredAmount', 'costOfGoodsSold', 'administrativeExpenses', 'sellingExpenses', 'otherExpenses', 'financialExpenses', 'depreciation', 'amortization', 'wppf', 'withdrawals', 'assets', 'liabilities', 'grossAmount', 'relatedExpenses', 'exemptIncome', 'applicableTax']) {
+          if (isNegativeNumericVal(row[k])) issues.push(`Business #${ri + 1}: ${k} cannot be negative.`);
+        }
+        if (Array.isArray(row['u56Rows'])) {
+          row['u56Rows'].forEach((ur, uri) => {
+            if (!ur || typeof ur !== 'object') return;
+            const uRec = ur as Record<string, unknown>;
+            if (isNegativeNumericVal(uRec['amount'])) issues.push(`Business #${ri + 1} u/s 56 row #${uri + 1}: amount cannot be negative.`);
+            if (isNegativeNumericVal(uRec['tdsApplicableAmount'])) issues.push(`Business #${ri + 1} u/s 56 row #${uri + 1}: TDS applicable amount cannot be negative.`);
+          });
+        }
+      } else if (head === 'foreign') {
+        for (const k of ['grossForeignIncome', 'foreignTaxPaid']) {
+          if (isNegativeNumericVal(row[k])) issues.push(`Foreign Income #${ri + 1}: ${k} cannot be negative.`);
+        }
+      } else if (head === 'exempt') {
+        for (const k of ['remittedAmount', 'turnover', 'expenses', 'value', 'grossIncome', 'grossInterest', 'relatedExpenses', 'amount', 'cashAndBank', 'inventories', 'fixedAssets', 'otherAssets', 'totalAssets', 'withdrawals', 'liabilities']) {
+          if (isNegativeNumericVal(row[k])) issues.push(`Tax Exempted Income #${ri + 1}: ${k} cannot be negative.`);
+        }
+      } else if (head === 'voluntary') {
+        if (isNegativeNumericVal(row['amountDisclosed'])) {
+          issues.push(`Voluntary Disclosure #${ri + 1}: amountDisclosed cannot be negative.`);
+        }
+      } else if (head === 'employment') {
+        for (const [k, v] of Object.entries(row)) {
+          if (
+            /allowance|pay|bonus|basic|rent|medical|conveyance|fee|amount|value|salary|pension|gratuity|gpf/i.test(k) &&
+            k !== 'addMoreAllowances' &&
+            isNegativeNumericVal(v)
+          ) {
+            issues.push(`Employment #${ri + 1}: ${k} cannot be negative.`);
+          }
+        }
+        if (Array.isArray(row['addMoreAllowances'])) {
+          row['addMoreAllowances'].forEach((al, ai) => {
+            if (al && typeof al === 'object' && isNegativeNumericVal((al as Record<string, unknown>)['amount'])) {
+              issues.push(`Employment #${ri + 1} allowance #${ai + 1}: cannot be negative.`);
+            }
+          });
+        }
+        if (row['nonCashVehicle'] && hasExplicitNumericVal(row['vehicleMonths'])) {
+          const m = Number(row['vehicleMonths']);
+          if (!Number.isFinite(m) || m < 0 || m > 12) {
+            issues.push(`Employment #${ri + 1}: vehicle facility months must be between 0 and 12.`);
+          }
+        }
+      } else if (head === 'firm' || head === 'aop') {
+        for (const k of ['totalEntityIncome', 'sharePercent', 'taxpayerSharePercent', 'shareOfIncome', 'entityTaxPaid']) {
+          if (isNegativeNumericVal(row[k])) issues.push(`${label} #${ri + 1}: ${k} cannot be negative.`);
+        }
+        const sp = hasExplicitNumericVal(row['sharePercent']) ? Number(row['sharePercent']) : (hasExplicitNumericVal(row['taxpayerSharePercent']) ? Number(row['taxpayerSharePercent']) : null);
+        if (sp !== null && sp > 100) {
+          issues.push(`${label} #${ri + 1}: share percentage cannot exceed 100.`);
+        }
+      } else {
+        for (const k of ['grossAmount', 'amount', 'grossAmountReceived', 'relatedExpenses', 'salesProceeds', 'saleProceeds', 'costOfAcquisition', 'acquisitionCost', 'grossRealized', 'excessAmount', 'exemptIncome', 'propertyReceivedValue', 'shareOfProfit', 'totalJvProfitAfterTax']) {
+          if (isNegativeNumericVal(row[k])) issues.push(`${label} #${ri + 1}: ${k} cannot be negative.`);
+        }
+      }
     });
+  }
+
+  // Loss set-off negative/excess checks via canonical active-head / available-loss contract.
+  const lossSetOffSummary = computeIndividualLossSetOffRows(copyCtx);
+  if (lossSetOffSummary.validationIssues.length > 0) {
+    issues.push(...lossSetOffSummary.validationIssues);
   }
 
   // Rebate completeness: require enabled category + populated row inside an enabled category (ignore stale disabled rows).
@@ -2926,6 +3072,55 @@ export function validateLinkedRevisionCopyReadiness(
     }
     if ((it10bPromptYes || netWealthOver50L) && !hasExplicitNumericVal(copyCtx['previousNetWealth'])) {
       issues.push('Assets & Liabilities: Previous year net wealth is required when IT-10B is triggered (enter 0 if none).');
+    }
+  }
+
+  // Asset numeric sanity & motor vehicle capacity unit checks (mirroring Rev10 rValidateAssets).
+  const prevNwRaw = copyCtx['previousNetWealth'];
+  if (prevNwRaw !== '' && prevNwRaw !== null && prevNwRaw !== undefined && !Number.isFinite(Number(prevNwRaw))) {
+    issues.push('Assets & Liabilities: Previous-year net wealth must be a valid number.');
+  }
+  const nonMotorcycleCars: Record<string, unknown>[] = [];
+  for (const [secKey, secRows] of Object.entries(assetsObj)) {
+    if (!Array.isArray(secRows)) continue;
+    secRows.forEach((rawRow, rIdx) => {
+      if (!rawRow || typeof rawRow !== 'object') return;
+      const r = rawRow as Record<string, unknown>;
+      for (const [fk, fv] of Object.entries(r)) {
+        if (fk === 'businessCapital') {
+          if (fv !== '' && fv !== null && fv !== undefined && typeof fv !== 'boolean' && !Number.isFinite(Number(fv))) {
+            issues.push(`Assets (${secKey}) #${rIdx + 1}: businessCapital must be a valid number.`);
+          }
+        } else if (/amount|cost|value|cash|liability|balance|area|capital|deposit/i.test(fk) && isNegativeNumericVal(fv)) {
+          issues.push(`Assets (${secKey}) #${rIdx + 1}: ${fk} cannot be negative.`);
+        }
+      }
+      if (secKey === 'motorVehicle') {
+        if (
+          hasExplicitNumericVal(r['engineCapacityValue']) &&
+          !['CC', 'KW'].includes(String(r['engineCapacityUnit'] ?? '').toUpperCase())
+        ) {
+          issues.push(`Motor Vehicle #${rIdx + 1}: select engine capacity unit (CC or KW).`);
+        }
+        if (hasAnyPopulatedAssetField(r) && String(r['vehicleType'] ?? '').trim() !== 'Motorcycle') {
+          nonMotorcycleCars.push(r);
+        }
+      }
+    });
+  }
+
+  // Multi-car KW / missing engine capacity environmental surcharge check (mirroring Rev10 rValidatePayment).
+  const paymentObj = (copyCtx['payment'] as Record<string, unknown> | undefined) ?? {};
+  const hasManualEnv = hasExplicitNumericVal(paymentObj['environmentalSurcharge']);
+  if (taxable !== 'No' && nonMotorcycleCars.length > 1 && !hasManualEnv) {
+    const hasKw = nonMotorcycleCars.some(
+      (mv) => String(mv['engineCapacityUnit'] ?? 'CC').toUpperCase() === 'KW',
+    );
+    const hasMissing = nonMotorcycleCars.some((mv) => !hasExplicitNumericVal(mv['engineCapacityValue']));
+    if (hasKw || hasMissing) {
+      issues.push(
+        'Environmental surcharge for >1 motor vehicle with electric (KW) rating or unspecified engine capacity is UNVERIFIED.',
+      );
     }
   }
 

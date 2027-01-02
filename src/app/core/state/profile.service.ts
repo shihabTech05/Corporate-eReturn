@@ -59,14 +59,21 @@ export class ProfileService {
   }): void {
     const saved = this.storage.read<TaxpayerProfile>(scope.storageKey);
     if (saved && typeof saved.displayName === 'string' && saved.displayName.trim()) {
+      const sessionTin = isValidTwelveDigitTin(scope.tin) ? scope.tin.replace(/\D/g, '') : saved.eTin;
+      const needsNormalization =
+        scope.accountType === 'individual' &&
+        (saved.eTin !== sessionTin || saved.designation !== '');
       const normalized: TaxpayerProfile =
         scope.accountType === 'individual'
           ? {
               ...saved,
               designation: '',
-              eTin: isValidTwelveDigitTin(scope.tin) ? scope.tin.replace(/\D/g, '') : saved.eTin,
+              eTin: sessionTin,
             }
           : saved;
+      if (needsNormalization) {
+        this.storage.write(scope.storageKey, normalized);
+      }
       this.profileSignal.set(normalized);
       this.shell.taxpayerDisplayName.set(normalized.displayName.toUpperCase());
       return;

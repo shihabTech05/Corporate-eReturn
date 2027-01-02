@@ -161,10 +161,10 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
 
   private readonly translations: Record<string, { en: string; bn: string }> = {
     backPortal: { en: 'Back', bn: 'ফিরে যান' },
-    signIn: { en: 'Sign in', bn: 'সাইন ইন' },
-    signInTitle: { en: 'Sign in to eReturn', bn: 'ই-রিটার্নে সাইন ইন' },
+    signIn: { en: 'Login', bn: 'লগইন' },
+    signInTitle: { en: 'Login to eReturn', bn: 'ই-রিটার্নে লগইন' },
     tinLabel: { en: "Taxpayer's Identification Number (TIN)", bn: 'টিআইএন নম্বর (TIN)' },
-    selectAccountPrompt: { en: 'Select an account to sign in', bn: 'সাইন ইন করতে অ্যাকাউন্ট নির্বাচন করুন' },
+    selectAccountPrompt: { en: 'Select an account to login', bn: 'লগইন করতে অ্যাকাউন্ট নির্বাচন করুন' },
     password: { en: 'Password', bn: 'পাসওয়ার্ড' },
     remember: { en: 'Remember me', bn: 'মনে রাখুন' },
     forgotPassword: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
@@ -182,7 +182,7 @@ export class PortalAuthViewComponent implements OnInit, OnChanges, OnDestroy {
     registeredMobile: { en: 'Registered Mobile Number', bn: 'নিবন্ধিত মোবাইল নম্বর' },
     sendOtp: { en: 'Send OTP', bn: 'ওটিপি পাঠান' },
     verifyOtp: { en: 'Verify OTP', bn: 'ওটিপি যাচাই' },
-    backSignIn: { en: 'Back to Sign in', bn: 'সাইন ইনে ফিরুন' },
+    backSignIn: { en: 'Back to Login', bn: 'লগইনে ফিরুন' },
     signUpTitle: { en: 'Create an eReturn account', bn: 'ই-রিটার্ন অ্যাকাউন্ট তৈরি করুন' },
     signupHowPrompt: { en: 'Account type', bn: 'অ্যাকাউন্টের ধরন' },
     individualDesc: { en: 'Personal eTIN', bn: 'ব্যক্তিগত ই-টিআইএন' },

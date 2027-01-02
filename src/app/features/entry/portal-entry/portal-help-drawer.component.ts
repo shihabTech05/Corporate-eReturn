@@ -184,7 +184,7 @@ export class PortalHelpDrawerComponent implements OnChanges {
 
   helpPageLabel(): string {
     const labels: Record<AuthView, { en: string; bn: string }> = {
-      signin: { en: 'Sign In', bn: 'সাইন ইন' },
+      signin: { en: 'Login', bn: 'লগইন' },
       signup: { en: 'Sign Up', bn: 'নিবন্ধন' },
       'forgot-password': { en: 'Password Reset', bn: 'পাসওয়ার্ড রিসেট' },
       'change-mobile': { en: 'Change Mobile', bn: 'মোবাইল পরিবর্তন' },
@@ -195,9 +195,9 @@ export class PortalHelpDrawerComponent implements OnChanges {
 
   helpSummary(): string {
     const guide: Record<AuthView, { en: string; bn: string }> = {
-      signin: { en: 'Sign in with your 12-digit TIN and password to continue to the eReturn dashboard.', bn: 'ড্যাশবোর্ডে যেতে ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।' },
+      signin: { en: 'Login with your 12-digit TIN and password to continue to the eReturn dashboard.', bn: 'ড্যাশবোর্ডে যেতে ১২ ডিজিটের টিআইএন ও পাসওয়ার্ড দিয়ে লগইন করুন।' },
       signup: { en: 'Register as an individual or company with the required TIN and a biometric-verified mobile number.', bn: 'প্রয়োজনীয় টিআইএন ও বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর দিয়ে ব্যক্তি বা কোম্পানি হিসেবে নিবন্ধন করুন।' },
-      'forgot-password': { en: 'Verify your TIN and registered mobile number, then enter the OTP to return to Sign in.', bn: 'টিআইএন ও নিবন্ধিত মোবাইল নম্বর যাচাই করে ওটিপি দিন, তারপর সাইন ইনে ফিরুন।' },
+      'forgot-password': { en: 'Verify your TIN and registered mobile number, then enter the OTP to return to Login.', bn: 'টিআইএন ও নিবন্ধিত মোবাইল নম্বর যাচাই করে ওটিপি দিন, তারপর লগইনে ফিরুন।' },
       'change-mobile': { en: 'Enter your TIN and new biometric-verified mobile number, then confirm the OTP.', bn: 'টিআইএন ও নতুন বায়োমেট্রিক যাচাইকৃত মোবাইল নম্বর লিখে ওটিপি নিশ্চিত করুন।' },
       nrb: { en: 'Non-Resident Bangladeshis can use email and the official NRB instructions to continue.', bn: 'প্রবাসী বাংলাদেশিরা ইমেইল ও সরকারি এনআরবি নির্দেশিকা ব্যবহার করে এগোতে পারেন।' },
     };
@@ -208,7 +208,7 @@ export class PortalHelpDrawerComponent implements OnChanges {
     const guides: Record<AuthView, { en: string[]; bn: string[] }> = {
       signin: { en: ['Enter your 12-digit TIN and password.', 'Use Forgot password or Change mobile if you need account recovery.', 'Submit to continue to the existing eReturn dashboard.'], bn: ['১২ ডিজিটের টিআইএন ও পাসওয়ার্ড লিখুন।', 'অ্যাকাউন্ট পুনরুদ্ধারে পাসওয়ার্ড ভুলে গেলে বা মোবাইল পরিবর্তন বেছে নিন।', 'বিদ্যমান ই-রিটার্ন ড্যাশবোর্ডে যেতে জমা দিন।'] },
       signup: { en: ['Choose Individual or Company.', 'Enter the applicable TIN details and a registered mobile number.', 'Complete the verification steps shown on screen.'], bn: ['ব্যক্তিগত বা কোম্পানি নির্বাচন করুন।', 'প্রযোজ্য টিআইএন তথ্য ও নিবন্ধিত মোবাইল নম্বর লিখুন।', 'পর্দায় দেখানো যাচাই ধাপগুলো সম্পন্ন করুন।'] },
-      'forgot-password': { en: ['Enter your TIN to locate the registered number.', 'Confirm the registered mobile number.', 'Enter the six-digit OTP and return to Sign in.'], bn: ['নিবন্ধিত নম্বর খুঁজতে টিআইএন লিখুন।', 'নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।', 'ছয় ডিজিটের ওটিপি দিয়ে সাইন ইনে ফিরুন।'] },
+      'forgot-password': { en: ['Enter your TIN to locate the registered number.', 'Confirm the registered mobile number.', 'Enter the six-digit OTP and return to Login.'], bn: ['নিবন্ধিত নম্বর খুঁজতে টিআইএন লিখুন।', 'নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।', 'ছয় ডিজিটের ওটিপি দিয়ে লগইনে ফিরুন।'] },
       'change-mobile': { en: ['Check that the new SIM is biometric verified.', 'Enter your TIN and new mobile number.', 'Confirm the OTP for the new number.'], bn: ['নতুন সিম বায়োমেট্রিক যাচাইকৃত কিনা দেখুন।', 'টিআইএন ও নতুন মোবাইল নম্বর লিখুন।', 'নতুন নম্বরের ওটিপি নিশ্চিত করুন।'] },
       nrb: { en: ['Provide a valid TIN and active email address.', 'Continue to the official NRB registration instructions.', 'Follow the instructions on the official portal.'], bn: ['সঠিক টিআইএন ও সক্রিয় ইমেইল ঠিকানা দিন।', 'সরকারি এনআরবি নিবন্ধন নির্দেশিকায় এগিয়ে যান।', 'সরকারি পোর্টালের নির্দেশনা অনুসরণ করুন।'] },
     };

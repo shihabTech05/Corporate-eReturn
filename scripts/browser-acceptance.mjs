@@ -132,7 +132,7 @@ try {
     assert.equal(insideDialog, true, 'Tab key focus must remain trapped inside registration-choice dialog');
   }
   await entryPage.getByRole('button', { name: 'I am already registered' }).click();
-  await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+  await entryPage.getByRole('heading', { name: 'Login to eReturn', exact: true }).waitFor();
 
   // Office-style sign-in layout and its actual controls, with eReturn's own fields retained.
   const showcase = entryPage.locator('.tp-auth-page--signin .tp-showcase');
@@ -193,15 +193,15 @@ try {
   await entryPage.locator('#change-otp').fill('123456');
   await entryPage.getByRole('button', { name: 'Confirm New Number', exact: true }).click();
   await entryPage.locator('.tp-auth-modal[role="dialog"]').waitFor();
-  await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Back to Sign in', exact: true }).click();
-  await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+  await entryPage.locator('.tp-auth-modal[role="dialog"]').getByRole('button', { name: 'Back to Login', exact: true }).click();
+  await entryPage.getByRole('heading', { name: 'Login to eReturn', exact: true }).waitFor();
   await entryPage.getByRole('button', { name: 'Special Registration for NRB' }).click();
   await entryPage.getByRole('heading', { name: 'Special Registration for NRB' }).waitFor();
   await entryPage.locator('.tp-auth-card .tp-card-back-btn').click();
   await entryPage.getByRole('button', { name: 'Register', exact: true }).click();
   await entryPage.getByRole('dialog').getByRole('button', { name: 'Close notice' }).click();
   await entryPage.getByRole('heading', { name: 'Create an eReturn account' }).waitFor();
-  await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await entryPage.getByRole('button', { name: 'Login', exact: true }).click();
 
   for (const [width, illustrationVisible] of [[1024, true], [768, false]]) {
     await entryPage.setViewportSize({ width, height: 900 });
@@ -216,7 +216,7 @@ try {
   assert.equal(await entryPage.locator('[data-er-signin-account-option]').count(), 2, 'TIN dropdown lists exactly 2 account types');
   // Select Company account from TIN dropdown and verify Company dashboard + clean sidebar utility card
   await entryPage.locator('[data-er-signin-account-option="company"]').click();
-  await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await entryPage.getByRole('button', { name: 'Login', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('er-app-shell').waitFor();
   await entryPage.locator('.er-dashboard').waitFor();
@@ -235,7 +235,7 @@ try {
   if (process.env.LOGIN_PARITY_ARTIFACTS) {
     await entryPage.screenshot({ path: join(process.env.LOGIN_PARITY_ARTIFACTS, 'login-desktop.png') });
   }
-  await entryPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await entryPage.getByRole('button', { name: 'Login', exact: true }).click();
   await entryPage.waitForURL(/\/home$/);
   await entryPage.locator('er-app-shell').waitFor();
   await entryPage.locator('.er-dashboard').waitFor();
@@ -285,7 +285,7 @@ try {
   for (const width of [390, 320]) {
     await entryPage.setViewportSize({ width, height: 844 });
     await entryPage.goto(base + '#/sign-in');
-    await entryPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+    await entryPage.getByRole('heading', { name: 'Login to eReturn', exact: true }).waitFor();
     assert.equal(await entryPage.locator('.tp-showcase').isVisible(), false);
     assert.ok((await entryPage.locator('#signin-tin').boundingBox()).height >= 48);
     assert.equal(await entryPage.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth), true);
@@ -336,7 +336,7 @@ try {
     if (/(slide_|banner_).*\.jpg/.test(request.url())) compactIllustrationRequests.push(request.url());
   });
   await compactLoginPage.goto(base + '#/sign-in');
-  await compactLoginPage.getByRole('heading', { name: 'Sign in to eReturn', exact: true }).waitFor();
+  await compactLoginPage.getByRole('heading', { name: 'Login to eReturn', exact: true }).waitFor();
   await compactLoginPage.waitForTimeout(300);
   assert.deepEqual(compactIllustrationRequests, [], 'hidden desktop illustrations should not download on mobile');
   await compactLoginContext.close();
@@ -2462,7 +2462,7 @@ try {
   await revPage.locator('[data-er-switch-account]').click();
   await revPage.locator('#signin-tin').waitFor();
   await revPage.locator('#signin-tin').fill('222233334444');
-  await revPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await revPage.getByRole('button', { name: 'Login', exact: true }).click();
   await revPage.waitForURL(/\/home$/);
   await revPage.locator('.er-dashboard').waitFor();
   // Individual mode hides corporate Audited Accounts hero & duplicate Tax Record button, keeping a single blue primary CTA
@@ -2604,6 +2604,38 @@ try {
   await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
   await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
   assert.match(await revPage.locator('main').innerText(), /Changed/, 'Before/After review highlights changed rows');
+
+  // R14-01 Rendered Linked Revised Return Gate: active excess loss blocks Review & disables Settlement, fixing unblocks cleanly
+  await revPage.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') || '{"version":2,"contexts":{}}');
+    const rvrKey = Object.keys(raw.contexts || {}).find((k) => k.includes('|rvr-'));
+    if (rvrKey) {
+      raw.contexts[rvrKey].lossSetOff = { business: { broughtForward: 1000, setOffCurrentYear: 999999 } };
+      localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+    }
+  });
+  await revPage.reload();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.locator('[data-er-rev-readiness-blocked]').waitFor();
+  assert.match(await revPage.locator('[data-er-rev-readiness-blocked]').innerText(), /Set Off of Losses .*cannot exceed available loss/i, 'R14-01: Linked Revised Return Review blocks active excess loss');
+  if (await revPage.locator('[data-er-rev-sim-payment-btn]').count() > 0) {
+    assert.equal(await revPage.locator('[data-er-rev-sim-payment-btn]').isDisabled(), true, 'R14-01: Linked Revised Return disables Settlement while active loss exceeds cap');
+  }
+  await revPage.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') || '{"version":2,"contexts":{}}');
+    const rvrKey = Object.keys(raw.contexts || {}).find((k) => k.includes('|rvr-'));
+    if (rvrKey) {
+      raw.contexts[rvrKey].lossSetOff = { business: { broughtForward: 1000, setOffCurrentYear: 1000 } };
+      localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+    }
+  });
+  await revPage.reload();
+  await revPage.locator('#ind-rev-reason').waitFor();
+  await revPage.getByRole('button', { name: /Review Before \/ After/i }).click();
+  await revPage.getByRole('heading', { name: /Review Before \/ After Changes/i }).waitFor();
+  assert.equal(await revPage.locator('[data-er-rev-readiness-blocked]').count(), 0, 'R14-01: Valid loss set-off unblocks Linked Revised Return Review');
+
   await revPage.getByRole('button', { name: /Confirm Review/i }).click();
   await revPage.getByRole('heading', { name: /Revision Review Confirmed/i }).waitFor();
   await revPage.reload();
@@ -3861,7 +3893,7 @@ try {
   await simPage.locator('[data-er-switch-account]').click();
   await simPage.locator('#signin-tin').waitFor();
   await simPage.locator('#signin-tin').fill('333344445555');
-  await simPage.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await simPage.getByRole('button', { name: 'Login', exact: true }).click();
   await simPage.waitForURL(/\/home$/);
   await simPage.locator('.er-dashboard').waitFor();
   await simPage.locator('[data-er-desktop-primary-1]').waitFor();
@@ -4498,7 +4530,7 @@ try {
   await s23Page.goto(base + '#/sign-in');
   await s23Page.locator('#signin-tin').click();
   await s23Page.locator('[data-er-signin-tin-dropdown] [role="option"]', { hasText: /Company/i }).click();
-  await s23Page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await s23Page.getByRole('button', { name: 'Login', exact: true }).click();
   await s23Page.waitForURL(/\/home/);
 
   // Dedicated Businesses sidebar menu item is visible for Company accounts
@@ -4551,7 +4583,7 @@ try {
   await s23Page.goto(base + '#/sign-in');
   await s23Page.locator('#signin-tin').click();
   await s23Page.locator('[data-er-signin-tin-dropdown] [role="option"]', { hasText: /Individual/i }).click();
-  await s23Page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await s23Page.getByRole('button', { name: 'Login', exact: true }).click();
   await s23Page.waitForURL(/\/home/);
   assert.equal(await s23Page.locator('aside .er-v13-nav-item', { hasText: /^Businesses$/ }).count(), 0, 'Individual sidebar hides Businesses menu');
 
@@ -4617,7 +4649,7 @@ try {
   await s24Page.goto(base + '#/sign-in');
   await s24Page.locator('#signin-tin').waitFor();
   await s24Page.locator('#signin-tin').fill('482910374652');
-  await s24Page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await s24Page.getByRole('button', { name: 'Login', exact: true }).click();
   await s24Page.waitForURL(/\/home$/);
   await s24Page.locator('.er-dashboard').waitFor();
 
@@ -4850,7 +4882,57 @@ try {
   await s24Page.waitForTimeout(80);
   await s24Page.locator('[data-act="r-income"]').first().waitFor();
 
-  assert.deepEqual(s24Errors, [], 'No pageerrors across Suite 24 Rev12 checks');
+  // R14-01 Rendered Loss Set-Off Contract: Rev10 Regular + Linked Revised Return block active excess loss and unblock cleanly on fix
+  await s24Page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('corporate-ereturn-regular-v2') || '{"version":2,"contexts":{}}');
+    const bizCtx = {
+      assessment: {
+        scheme: 'Self',
+        year: '2026-2027',
+        period: 'July-June',
+        from: '2025-07-01',
+        to: '2026-06-30',
+        resident: 'Resident',
+        location: 'Dhaka North City Corporation',
+        taxable: 'Yes',
+        heads: ['business'],
+        exempt: 'No',
+        investmentRebateClaim: 'No',
+        donation6: 'No',
+        tin: '482910374652',
+        taxpayerName: 'Farhana Karim',
+      },
+      entries: {
+        business: [
+          { businessCategory: 'Regular Business Income', businessName: 'Karim Trade', turnover: 800000, costOfGoodsSold: 300000 },
+        ],
+      },
+      lossSetOff: {
+        business: { broughtForward: 1000, setOffCurrentYear: 1001 },
+      },
+      payment: { taxRegular: 10000 },
+      updatedAt: '2027-01-01T12:00:00.000Z',
+    };
+    raw.contexts['individual|2026-2027|d-r14-loss'] = bizCtx;
+    localStorage.setItem('corporate-ereturn-regular-v2', JSON.stringify(raw));
+  });
+  await s24Page.goto(base + 'corporate-ereturn-interactive-prototype-rev10.html?context=individual&year=2026-2027&draft=d-r14-loss#/regular');
+  // Stage-navigation gate must block advancing past Income to Return View while active loss set-off exceeds cap
+  await s24Page.locator('[data-act="r-step"][data-id="return"]').click();
+  await s24Page.waitForTimeout(100);
+  assert.equal(await s24Page.locator('.r-readiness-card').count(), 0, 'R14-01: Rev10 blocks advancing to Return View while active loss set-off exceeds available loss');
+  await s24Page.locator('[data-act="r-step"][data-id="income"]').click();
+  await s24Page.locator('#r-loss-err-business').waitFor();
+  assert.match(await s24Page.locator('#r-loss-err-business').innerText(), /exceeds available loss/i, 'R14-01: Income step displays inline excess loss error for active business head');
+  assert.equal(await s24Page.locator('[data-rbind="lossSetOff.business.setOffCurrentYear"]').getAttribute('aria-invalid'), 'true', 'R14-01: Excess set-off input sets aria-invalid="true"');
+  await s24Page.locator('[data-rbind="lossSetOff.business.setOffCurrentYear"]').fill('1000');
+  await s24Page.waitForTimeout(80);
+  assert.equal(await s24Page.locator('[data-rbind="lossSetOff.business.setOffCurrentYear"]').getAttribute('aria-invalid'), 'false', 'R14-01: Valid set-off clears aria-invalid');
+  await s24Page.locator('[data-act="r-step"][data-id="return"]').click();
+  await s24Page.locator('.r-readiness-card').waitFor();
+  assert.doesNotMatch(await s24Page.locator('.r-readiness-card').innerText(), /cannot exceed available loss/i, 'R14-01: Fixing business set-off to 1000 unlocks Return View cleanly');
+
+  assert.deepEqual(s24Errors, [], 'No pageerrors across Suite 24 Rev12/Rev14 checks');
   await s24Ctx.close();
 
   console.log('Browser acceptance passed for desktop and mobile.');
