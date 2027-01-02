@@ -64,8 +64,17 @@ try {
   const bankLine = status.getByRole('row',{name:/Bank\/FI Interest\/Profit/});
   await bankLine.getByRole('link',{name:'Details',exact:true}).click();
   await page.waitForURL(/ledger\/source-tax\?/);
+  // The router can update the URL before the prior status register is destroyed.
+  // Wait for the destination and its actual scoped row, then use its own toolbar.
+  await page.getByRole('heading',{name:'Claim Source Tax',exact:true}).waitFor();
+  await page.locator('[data-er-ledger-status]').waitFor({state:'detached'});
+  await page.waitForFunction(() => {
+    const rows = document.querySelectorAll('[data-er-register-row]');
+    return rows.length === 1 && /Bank\/FI/.test(rows[0].textContent ?? '');
+  });
   const openFilterPanel = async () => {
-    const panel = page.locator('[data-er-register-filter-panel]');
+    const status = await page.locator('[data-er-ledger-status]').isVisible();
+    const panel = page.locator(`[data-er-register-filter-panel="${status?'ledger-status-filters':'pth-filters'}"]`);
     if (!(await panel.isVisible())) {
       await page.locator('[data-er-register-filter-toggle]').click();
       await panel.waitFor({ state: 'visible' });
@@ -82,9 +91,17 @@ try {
   assert.equal(await page.locator('[data-er-register-row]').count(),1);
   assert.match(await page.locator('[data-er-register-row]').first().innerText(), /Bank\/FI/);
   assert.equal(await page.locator('[data-er-filter-field="ledger-category-filter"] option').count(),10);
-  for (const category of ['salary-ibas','salary-other','bank','dividend','service','savings','import','vehicle','other']) {
+  const expectedCategoryText = {
+    'salary-ibas': 'Payment through iBAS++', 'salary-other': 'Payment not through iBAS++',
+    bank: 'Bank/FI', dividend: 'Dividend', service: 'Fees for Technical Services',
+    savings: 'Sanchayapatra', import: 'Import', vehicle: 'Commercial Vehicle', other: 'Other'
+  };
+  for (const [category, expected] of Object.entries(expectedCategoryText)) {
     await applyFilter('ledger-category-filter', category);
-    await page.waitForFunction(() => document.querySelectorAll('[data-er-register-row]').length === 1);
+    await page.waitForFunction(expected => {
+      const rows = document.querySelectorAll('[data-er-register-row]');
+      return rows.length === 1 && rows[0].textContent?.toLowerCase().includes(expected.toLowerCase());
+    }, expected);
     assert.equal(await page.locator('[data-er-register-row]').count(),1,category+' shows its canonical row only');
   }
   await applyFilter('ledger-category-filter', 'salary-other');
