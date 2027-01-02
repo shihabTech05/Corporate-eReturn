@@ -216,6 +216,7 @@ test('reproduces and fixes SRO salary 97,000 -> 197,000 staleness and unsubmitte
     regularState.entries.employment = [{
       id: 'emp-sro-1',
       type: 'Salary Subject to Reduced Tax Rate',
+      employerName: 'Probe Employer',
       taxableIncome: 97000,
       exemptIncome: 7600,
       tds: 0
@@ -309,7 +310,7 @@ test('reassessment reconciliation: unchanged due reuses prior payment without do
     regularState.assessment.donation6 = 'No';
     regularState.assessment.investmentRebateClaim = 'No';
     regularState.assessment.heads = ['employment'];
-    regularState.entries.employment = [{ id: 'e1', type: 'Salary Subject to Reduced Tax Rate', taxableIncome: 97000, exemptIncome: 7600, tds: 0 }];
+    regularState.entries.employment = [{ id: 'e1', type: 'Salary Subject to Reduced Tax Rate', employerName: 'Same Due Employer', taxableIncome: 97000, exemptIncome: 7600, tds: 0 }];
     regularState.payment.taxRegular = 1200;
     saveRegular();
     rSimRecordAttempt('success');
@@ -505,7 +506,7 @@ test('TDS credit change updates net payable deterministically without false tax-
     regularState.assessment.donation6 = 'No';
     regularState.assessment.investmentRebateClaim = 'No';
     regularState.assessment.heads = ['employment'];
-    regularState.entries.employment = [{ id: 'e1', type: 'Private Sector', basicSalary: 400000, tds: 500 }];
+    regularState.entries.employment = [{ id: 'e1', type: 'Private Sector', employerName: 'TDS Employer', basicSalary: 400000, tds: 500 }];
     regularState.payment.taxRegular = 2500;
     saveRegular();
     rSimRecordAttempt('success');

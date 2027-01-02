@@ -149,14 +149,18 @@ export interface IndividualRentStatutoryDeductionResult {
   readonly totalAllowableDeductions: number;
   readonly netRentIncome: number;
   readonly taxpayerShareNetRent: number;
+  readonly verificationStatus: 'UNVERIFIED';
 }
 
 /**
- * Pure statutory rent computation helper (ITA 2023 s.36–39):
- * - Residential repair & collection allowance: 25% of annual rental value; commercial: 30%.
+ * Candidate rent deduction helper matching bounded staging observations (NOT universally verified law):
+ * - Residential repair & collection allowance: 25% of net rental value; commercial: 30%.
  * - Non-repair deductions prorated by rentedArea / totalArea with explicit zero-area guard (never NaN/Infinity).
  * - Vacancy allowance capped at min(max(0, annualRent - rentReceived), annualRent * unrentedMonths / 12).
  * - Negative net rental income is preserved (never silently zeroed).
+ *
+ * NOTE: Rev10 and computeIndividualAssessmentYearTax use explicit user-entered itemized deductions /
+ * allowableDeduction overrides rather than silently auto-applying these unverified statutory repair rules.
  */
 export function computeIndividualRentStatutoryDeductions(
   entry: Record<string, unknown>,
@@ -241,6 +245,7 @@ export function computeIndividualRentStatutoryDeductions(
     totalAllowableDeductions,
     netRentIncome,
     taxpayerShareNetRent,
+    verificationStatus: 'UNVERIFIED',
   };
 }
 
@@ -838,6 +843,26 @@ export function computeIndividualAssessmentYearTax(
     unverifiedReasons.push(
       'House property area unit may not be Square Feet; >8,000 sq ft wealth surcharge condition requires verification.',
     );
+  }
+  if (heads.includes('rent')) {
+    const hasUnverifiedRentDeduction = asList(entries['rent']).some((e) => {
+      const propType = String(e['propertyType'] || 'House Property');
+      if (propType === 'Other Property') return false;
+      const hasRentInputs = [
+        'residentialAnnualRent',
+        'residentialRentReceived',
+        'commercialAnnualRent',
+        'commercialRentReceived',
+        'annualRent',
+        'rentReceived',
+      ].some((k) => hasVal(e[k]) && num(e[k]) > 0);
+      return hasRentInputs && !hasVal(e['allowableDeduction']) && !hasVal(e['repairCollections']);
+    });
+    if (hasUnverifiedRentDeduction) {
+      unverifiedReasons.push(
+        'House property statutory repair allowance (25%/30%), area-month proration, and vacancy cap rules are UNVERIFIED; calculation uses entered itemized deductions.',
+      );
+    }
   }
 
   // Environmental surcharge verification & derivation

@@ -30,7 +30,7 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
               </h1>
               <p class="er-profile-meta mb-0">
                 @if (accountSession.isIndividual()) {
-                  eTIN {{ profileService.profile().eTin || accountSession.activeIndividualTin() || '—' }}
+                  eTIN <span class="er-tabular" data-er-profile-individual-tin>{{ accountSession.activeIndividualTin() || profileService.profile().eTin || '—' }}</span>
                 } @else {
                   {{ profileService.profile().designation }} · eTIN {{ profileService.profile().eTin }}
                 }
@@ -38,9 +38,6 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
               <p class="er-profile-company mb-0">
                 @if (accountSession.isIndividual()) {
                   <span>{{ i18n.isBangla() ? 'ব্যক্তিগত অ্যাকাউন্ট' : 'Individual Account' }}</span>
-                  @if (accountSession.activeIndividualTin(); as indTin) {
-                    · <span class="er-tabular" data-er-profile-individual-tin>TIN {{ indTin }}</span>
-                  }
                 } @else {
                   {{ i18n.t('profile.activeCompany') }}:
                   <strong>{{ activeBusinessName() }}</strong>
@@ -177,7 +174,9 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
               [label]="i18n.t('profile.etin')"
               controlId="profile-etin"
               [required]="true"
-              [hint]="i18n.t('profile.etinHint')"
+              [hint]="accountSession.isIndividual() && accountSession.activeIndividualTin()
+                ? (i18n.isBangla() ? 'সাইন-ইন করা অ্যাকাউন্টের সাথে সংযুক্ত (পরিবর্তনযোগ্য নয়)।' : 'Bound to your signed-in Individual account.')
+                : i18n.t('profile.etinHint')"
               [error]="errors().eTin ?? null"
             >
               <input
@@ -188,8 +187,10 @@ import { FormFieldComponent } from '../../shared/components/form-field/form-fiel
                 maxlength="12"
                 class="form-control"
                 [(ngModel)]="draftEtin"
+                [readonly]="accountSession.isIndividual() && !!accountSession.activeIndividualTin()"
                 [class.is-invalid]="!!errors().eTin"
                 [attr.aria-invalid]="!!errors().eTin"
+                [attr.aria-readonly]="accountSession.isIndividual() && !!accountSession.activeIndividualTin() ? 'true' : null"
                 [attr.aria-describedby]="errors().eTin ? 'profile-etin-error' : 'profile-etin-hint'"
               />
             </er-form-field>

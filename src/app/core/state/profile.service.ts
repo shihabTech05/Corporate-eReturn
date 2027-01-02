@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AccountSessionService } from './account-session.service';
-import { PortalAccountType } from './account-session.rules';
+import { PortalAccountType, isValidTwelveDigitTin } from './account-session.rules';
 import {
   ProfileValidationResult,
   TaxpayerProfile,
@@ -64,6 +64,7 @@ export class ProfileService {
           ? {
               ...saved,
               designation: '',
+              eTin: isValidTwelveDigitTin(scope.tin) ? scope.tin.replace(/\D/g, '') : saved.eTin,
             }
           : saved;
       this.profileSignal.set(normalized);
@@ -101,20 +102,27 @@ export class ProfileService {
     readonly writeResult?: StorageWriteResult;
   } {
     const scope = this.activeScope();
-    const validation = validateProfile(draft, scope.accountType);
+    const lockedSessionTin =
+      scope.accountType === 'individual' && isValidTwelveDigitTin(scope.tin)
+        ? scope.tin.replace(/\D/g, '')
+        : undefined;
+    const effectiveDraft = lockedSessionTin
+      ? { ...draft, eTin: lockedSessionTin }
+      : draft;
+    const validation = validateProfile(effectiveDraft, scope.accountType, lockedSessionTin);
     if (!validation.isValid) {
       return { validation };
     }
 
     const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const next: TaxpayerProfile = {
-      displayName: draft.displayName.trim(),
-      designation: scope.accountType === 'individual' ? '' : draft.designation.trim(),
-      email: draft.email.trim(),
-      mobile: draft.mobile.replace(/\s+/g, ''),
-      eTin: draft.eTin.replace(/\s+/g, ''),
-      circle: draft.circle.trim(),
-      zone: draft.zone.trim(),
+      displayName: effectiveDraft.displayName.trim(),
+      designation: scope.accountType === 'individual' ? '' : effectiveDraft.designation.trim(),
+      email: effectiveDraft.email.trim(),
+      mobile: effectiveDraft.mobile.replace(/\s+/g, ''),
+      eTin: effectiveDraft.eTin.replace(/\s+/g, ''),
+      circle: effectiveDraft.circle.trim(),
+      zone: effectiveDraft.zone.trim(),
       updatedAtLabel: `Saved at ${timeLabel}`,
     };
 

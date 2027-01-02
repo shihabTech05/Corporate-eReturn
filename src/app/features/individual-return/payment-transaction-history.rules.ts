@@ -277,7 +277,14 @@ function extractStringDetails(source: Record<string, unknown> | null | undefined
     if (val === null || val === undefined || val === '' || typeof val === 'object') {
       continue;
     }
+    if (key === 'externalVerification') {
+      continue;
+    }
     const label = formatDetailLabel(key);
+    if (typeof val === 'boolean') {
+      out[label] = val ? 'Yes' : 'No';
+      continue;
+    }
     if (typeof val === 'number' && Number.isFinite(val) && isCurrencyDetailKey(key)) {
       out[label] = `৳ ${Math.round(val).toLocaleString('en-IN')}`;
       continue;

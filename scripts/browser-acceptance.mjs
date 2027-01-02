@@ -1652,7 +1652,7 @@ try {
     const envelope = JSON.parse(localStorage.getItem(key));
     const contextKey = Object.keys(envelope.contexts).find((item) => item.startsWith('individual|'));
     envelope.contexts[contextKey].entries.foreign.push({
-      id: 'legacy-foreign-check', country: 'Previously entered region', employer: 'Earlier Employer',
+      id: 'legacy-foreign-check', country: 'Previously entered region', employer: 'Earlier Employer', grossForeignIncome: 0,
     });
     localStorage.setItem(key, JSON.stringify(envelope));
   });
@@ -1704,6 +1704,8 @@ try {
   await indRegPage.locator('input[data-rbind="entries.rent.0.soleOwner"][value="Yes"]').check();
   await indRegPage.waitForTimeout(60);
   assert.equal(await indRegPage.locator('input[data-rbind="entries.rent.0.ownershipShare"]').count(), 0, 'soleOwner = Yes hides and resets ownershipShare');
+  // Provide an explicit 0 nil rent amount so R13-02 treats this row as intentionally completed rather than blank
+  await indRegPage.locator('input[data-rbind="entries.rent.0.netTotalRent"]').fill('0');
 
   // Verify Mixed-Use House Property simultaneous Residential + Commercial calculation and 0..12 rental period gating (Rev 21)
   await indRegPage.locator('.r-income-card-actions [data-act="r-add-entry"][data-id="rent"]').click();
@@ -1910,6 +1912,8 @@ try {
   await indRegPage.waitForTimeout(60);
   assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmName"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm name field');
   assert.equal(await indRegPage.locator('input[data-rbind="entries.exempt.1.firmTin"]').count(), 1, '6th Schedule Paragraph 15 reveals Firm TIN field');
+  // Provide explicit 0 on the test-only exempt row so R13-02 recognizes it as a complete nil declaration
+  await indRegPage.locator('input[data-rbind="entries.exempt.1.grossIncome"]').fill('0');
 
   // Reuse the foreign entry above to check the later source-backed fields.
   await indRegPage.locator('[data-act="r-income"][data-id="foreign"]').click();
@@ -2371,7 +2375,7 @@ try {
           immutableOriginalSnapshot: {
             assessment: { year: '2026-2027', taxpayerName: 'Ayesha Rahman', tin: '222233334444', taxable: 'Yes', heads: ['employment', 'rent', 'business'] },
             entries: {
-              employment: [{ basicSalary: 600000, tds: 20000 }],
+              employment: [{ employerName: 'Rahman Textiles Ltd.', basicSalary: 600000, tds: 20000 }],
               rent: [{ propertyType: 'House Property', residentialRentReceived: 150000 }],
               business: [{ turnover: 100000, costOfGoodsSold: 125000 }],
             },
@@ -2400,7 +2404,7 @@ try {
           submittedAtIso: nowIso,
           immutableOriginalSnapshot: {
             assessment: { year: '2026-2027', taxpayerName: 'Ayesha Rahman', tin: '222233334444', taxable: 'Yes', heads: ['employment'] },
-            entries: { employment: [{ basicSalary: 480000, tds: 5000 }] },
+            entries: { employment: [{ employerName: 'Rahman Advisory Ltd.', basicSalary: 480000, tds: 5000 }] },
             payment: { grossTaxBeforeRebate: 8000 },
           },
           attempts: [],
@@ -3715,6 +3719,7 @@ try {
   await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
   await simPage.locator('select[data-rbind="entries.employment.1.type"]').selectOption('Salary Subject to Reduced Tax Rate');
   await simPage.locator('[data-rbind="entries.employment.1.shareholderDirector"]').first().waitFor();
+  await simPage.locator('[data-rbind="entries.employment.1.employerName"]').fill('SRO Employer Ltd');
   await simPage.locator('[data-rbind="entries.employment.1.exemptIncome"]').fill('7600');
   await simPage.locator('[data-rbind="entries.employment.1.exemptIncome"]').dispatchEvent('change');
   await simPage.locator('[data-rbind="entries.employment.1.taxableIncome"]').fill('97000');
@@ -4022,6 +4027,7 @@ try {
   await simPage.locator('.r-steps [data-act="r-step"][data-id="income"]').click();
   await simPage.locator('[data-act="r-income"][data-id="employment"]').click();
   await simPage.locator('[data-act="r-add-entry"][data-id="employment"]').first().click();
+  await simPage.locator('[data-rbind="entries.employment.0.officeName"]').fill('Zero Due Office');
   await simPage.locator('[data-rbind="entries.employment.0.basicSalary"]').fill('300000');
   await simPage.locator('input[data-rbind="entries.employment.0.nonCashVehicle"]').check();
   await simPage.locator('[data-er-vehicle-unknown-notice]').waitFor();
@@ -4236,7 +4242,7 @@ try {
               foreign: true,
             },
             entries: {
-              employment: [{ basicSalary: 600000, tds: 1000 }],
+              employment: [{ employerName: 'Delta Employer Ltd.', basicSalary: 600000, tds: 1000 }],
               firm: [{ firmName: 'Delta Partners', shareOfIncome: 40000, tds: 500 }],
               foreign: [{ country: 'United Kingdom', grossForeignIncome: 50000, foreignTaxPaid: 6000 }],
               exempt: [{ type: 'Income from Old Home', grossIncome: 25000, relatedExpenses: 5000 }],

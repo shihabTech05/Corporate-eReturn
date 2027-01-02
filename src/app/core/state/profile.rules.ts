@@ -94,6 +94,7 @@ export function validateProfile(
     readonly eTin: string;
   },
   accountType: PortalAccountType = 'company',
+  lockedSessionTin?: string,
 ): ProfileValidationResult {
   const errors: ProfileValidationErrors = {};
   const isIndividual = accountType === 'individual';
@@ -102,6 +103,7 @@ export function validateProfile(
   const email = input.email.trim();
   const mobile = input.mobile.replace(/\s+/g, '');
   const eTin = input.eTin.replace(/\s+/g, '');
+  const cleanSessionTin = (lockedSessionTin ?? '').replace(/\D/g, '');
 
   if (name.length < 2) {
     errors.displayName = 'Enter at least 2 characters for full name.';
@@ -121,6 +123,8 @@ export function validateProfile(
   }
   if (!/^\d{12}$/.test(eTin)) {
     errors.eTin = 'eTIN must contain exactly 12 numeric digits.';
+  } else if (isIndividual && isValidTwelveDigitTin(cleanSessionTin) && eTin !== cleanSessionTin) {
+    errors.eTin = 'Individual eTIN is bound to the signed-in account and cannot be changed here.';
   }
 
   return {

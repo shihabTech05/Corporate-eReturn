@@ -321,6 +321,7 @@ test('Audit failure reproduction: mutating SRO salary 97k->197k marks SRO stale,
     c.assessment.heads = ['employment', 'financialAssets'];
     c.entries.employment = [{
       type: 'Salary Subject to Reduced Tax Rate',
+      employerName: 'Audit Employer',
       sroNo: 'SRO-2025-1',
       grossAmount: 97000,
       exemptIncome: 0,
@@ -424,6 +425,7 @@ test('Auto-sync FA 2026 regular tax on Step 6 and invalidation on salary edit in
     c.assessment.heads = ['employment'];
     c.entries.employment = [{
       type: 'Regular Salary (u/s 32)',
+      employerName: 'Slab Employer',
       salaryParticularsAmount: 1000000,
       taxableIncome: 1000000,
       exemptIncome: 0,
