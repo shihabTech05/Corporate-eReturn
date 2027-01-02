@@ -1395,7 +1395,7 @@
         type="button"
         class="er-ws-action-btn"
         data-er-rev-sim-payment-btn
-        [disabled]="!additionalPayableComparison() && !activeRevisionSettlement()"
+        [disabled]="(!additionalPayableComparison() || !linkedCopyReadiness().valid) && activeRevisionSettlement()?.submissionStatus !== 'submitted'"
         (click)="openRevisionPaymentDialog()"
       >
         <i class="bi bi-receipt" aria-hidden="true"></i>

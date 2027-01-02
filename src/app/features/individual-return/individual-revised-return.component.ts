@@ -1357,6 +1357,14 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
     this.syncStaleRevisionSettlementIfNeeded();
     const draft = this.activeDraft();
     if (!draft || this.paymentBusy()) return;
+    const readiness = this.linkedCopyReadiness();
+    if (!readiness.valid) {
+      this.paymentError.set(
+        readiness.issues[0] ??
+          this.txt('Complete required sections in the amended return copy before paying.', 'পেমেন্টের আগে সংশোধিত রিটার্ন কপির আবশ্যক অংশগুলো সম্পূর্ণ করুন।'),
+      );
+      return;
+    }
     const comp = this.additionalPayableComparison();
     if (!comp) {
       this.paymentError.set(

@@ -302,6 +302,16 @@ describe('R14-01: Canonical Loss Set-Off Contract across Rev10 Regular, Angular 
     assert.equal(revActive.valid, false);
     assert.deepEqual(revActive.issues, [...regActive.issues]);
 
+    // Initial HTML render parity: inactive row has aria-invalid="false" and empty error, reactivated row shows inline negative error + aria-invalid="true"
+    const inactiveHtml = sbInactive.eval('rLossSetOffSection()') as string;
+    assert.match(inactiveHtml, /aria-invalid="false" aria-describedby="r-loss-err-business" data-rbind="lossSetOff\.business\.broughtForward"/);
+    assert.match(inactiveHtml, /id="r-loss-err-business" role="alert"><\/span>/);
+    assert.doesNotMatch(inactiveHtml, /Brought-forward loss cannot be negative\./);
+
+    const activeHtml = sbActive.eval('rLossSetOffSection()') as string;
+    assert.match(activeHtml, /aria-invalid="true" aria-describedby="r-loss-err-business" data-rbind="lossSetOff\.business\.broughtForward"/);
+    assert.match(activeHtml, /id="r-loss-err-business" role="alert">Brought-forward loss cannot be negative\.<\/span>/);
+
     // Setting assessment.taxable = 'No' deactivates all taxable heads -> excluded again
     const nonTaxableState = {
       ...reactivatedState,
@@ -505,7 +515,7 @@ describe('R14-02: Executable Per-Group Coverage for ER5-F001..ER5-F168 (163 Func
         employment: [
           { type: 'Government Pay Scale (Payment through iBAS++)', officeName: 'Ministry of Finance', basicSalary: 480000, festivalBonus: 80000 },
           { type: 'Government Pay Scale (Payment not through iBAS++)', officeName: 'Public Corp', basicSalary: 360000 },
-          { type: 'Private/Other than Government Pay Scale', employerName: 'Acme Ltd', basicSalary: 600000, nonCashRentFree: true, rentFreeValue: 120000, nonCashConcessional: true, concessionalValue: 100000, concessionalRentPaid: 40000, nonCashOther: true, otherNonCashValue: 20000 },
+          { type: 'Private/Other than Government Pay Scale', employerName: 'Acme Ltd', basicSalary: 600000, nonCashRentFree: true, rentFreeValue: 120000, nonCashConcessional: true, concessionalValue: 7878, concessionalRentPaid: 77, nonCashOther: true, otherNonCashValue: 20000 },
           { type: 'Salary Subject to Reduced Tax Rate', employerName: 'SRO Co', basicSalary: 500000, exemptIncome: 100000, applicableTax: 20000 },
         ],
       },
@@ -514,7 +524,7 @@ describe('R14-02: Executable Per-Group Coverage for ER5-F001..ER5-F168 (163 Func
     const summary = sb.eval('rSummary()') as { income: number; taxableIncome: number; exemptIncome: number; count: number };
     assert.equal(summary.count, 4);
     assert.equal(summary.exemptIncome, 100000);
-    assert.equal(summary.income, 560000 + 360000 + 800000 + 500000);
+    assert.equal(summary.income, 560000 + 360000 + (600000 + 120000 + 7801 + 20000) + 500000);
     assert.equal(summary.taxableIncome, summary.income - 100000);
 
     // Add More + Remove record via real regularClick
