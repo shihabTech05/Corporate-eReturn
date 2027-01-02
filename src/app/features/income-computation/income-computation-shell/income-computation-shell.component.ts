@@ -19,6 +19,7 @@ import { BusinessListComponent } from '../../business/business-list/business-lis
 import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady } from '../../entry/assessment-flow.rules';
 import { JourneyGuideComponent } from '../../../shared/components/journey-guide/journey-guide.component';
+import { maskTin } from '../../../shared/components/main-nav/main-nav.rules';
 import { WorkspaceCloseDialogComponent } from '../../../shared/components/workspace-close-dialog/workspace-close-dialog.component';
 import { WorkspaceFooterComponent } from '../../../shared/components/workspace-footer/workspace-footer.component';
 import { WorkspaceHeaderComponent } from '../../../shared/components/workspace-header/workspace-header.component';
@@ -50,6 +51,7 @@ export type IncomeComputationSubTab = 'computation' | 'appendix-10';
 })
 export class IncomeComputationShellComponent {
   protected readonly accountSession = inject(AccountSessionService);
+  protected readonly maskTin = maskTin;
   protected readonly shell = inject(ShellStateService);
   protected readonly businessState = inject(BusinessStateService);
   private readonly icState = inject(IncomeComputationStateService);

@@ -18,7 +18,7 @@
         <span>Individual Account</span>
         @if (accountSession.activeIndividualTin(); as tin) {
           <span aria-hidden="true">·</span>
-          <span class="er-tabular">TIN {{ tin }}</span>
+          <span class="er-tabular">TIN {{ maskTin(tin) }}</span>
         }
         <span aria-hidden="true">·</span>
         <span>AY {{ shell.selectedAssessmentYear() }}</span>

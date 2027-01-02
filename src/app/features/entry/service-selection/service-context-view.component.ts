@@ -186,10 +186,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       <div class="er-tr-row-main min-w-0">
                         <div class="er-tr-row-title-line">
                           <span class="er-tr-row-title">{{ draft.title }}</span>
-                          <span class="er-tr-status-pill" [attr.data-variant]="draft.statusVariant">
-                            <span class="er-tr-status-dot" aria-hidden="true"></span>
-                            {{ draft.statusLabel }}
-                          </span>
+                          <er-status-badge [label]="draft.statusLabel" [variant]="draft.statusVariant" />
                         </div>
                         <div class="er-tr-row-meta">
                           <span>{{ draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts' }}</span>
@@ -782,46 +779,6 @@ type RegularPageView = 'start' | 'review' | 'summary';
         font-size: 0.82rem;
         color: var(--er-ink-muted);
         line-height: 1.35;
-      }
-
-      .er-tr-status-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 0.76rem;
-        font-weight: var(--er-fw-medium);
-        padding: 2px 8px;
-        border-radius: 6px;
-        background: var(--er-neutral-bg);
-        color: var(--er-neutral-ink);
-
-        &[data-variant='warning'] {
-          background: var(--er-warning-bg);
-          color: var(--er-warning);
-        }
-
-        &[data-variant='success'] {
-          background: var(--er-success-bg);
-          color: var(--er-success);
-        }
-
-        &[data-variant='info'] {
-          background: var(--er-primary-soft);
-          color: var(--er-primary-dark);
-        }
-
-        &[data-variant='danger'] {
-          background: var(--er-danger-bg);
-          color: var(--er-danger);
-        }
-      }
-
-      .er-tr-status-dot {
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: currentColor;
-        flex-shrink: 0;
       }
 
       .er-tr-row-actions {

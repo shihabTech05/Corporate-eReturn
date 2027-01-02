@@ -12,6 +12,7 @@ import { LanguageService } from '../../core/state/language.service';
 import { ShellStateService } from '../../core/state/shell-state.service';
 import { SimulatedPaymentService } from '../../core/state/simulated-payment.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
+import { maskTin } from '../../shared/components/main-nav/main-nav.rules';
 import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
 import {
@@ -402,43 +403,6 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
       font-variant-numeric: tabular-nums;
     }
 
-    .er-pth-filters {
-      background: var(--er-bg-surface);
-      border: 1px solid var(--er-border);
-      border-radius: var(--er-radius-md);
-      padding: 0.85rem 1.15rem;
-      box-shadow: var(--er-shadow-xs);
-    }
-
-    .er-pth-select {
-      min-width: 170px;
-      border-radius: 9px;
-      border-color: var(--er-border);
-    }
-
-    .er-pth-reset-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--er-primary);
-      font-size: 0.82rem;
-      font-weight: var(--er-fw-medium);
-      padding: 6px 4px;
-      cursor: pointer;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-
-    .er-pth-provenance {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.82rem;
-      color: var(--er-ink-muted);
-    }
-
     .er-pth-detail {
       display: flex;
       flex-direction: column;
@@ -565,8 +529,9 @@ export class PaymentTransactionHistoryComponent {
 
   protected readonly headerSubtitle = computed(() => {
     const tin = this.accountSession.activeIndividualTin();
-    return tin
-      ? (this.isHistory() ? `Tax payment and credit ledger · TIN ${tin}` : this.text('TIN ', 'টিআইএন ') + tin)
+    const masked = tin ? maskTin(tin) : '';
+    return masked
+      ? (this.isHistory() ? `Tax payment and credit ledger · TIN ${masked}` : this.text('TIN ', 'টিআইএন ') + masked)
       : this.text('Tax payment and credit ledger', 'কর পরিশোধ ও কর ক্রেডিট লেজার');
   });
 

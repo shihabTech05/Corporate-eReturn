@@ -415,26 +415,6 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
         gap: 16px;
       }
 
-      .er-hist-provenance {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 0.82rem;
-        color: var(--er-ink-muted);
-
-        .fi {
-          color: var(--er-primary);
-          font-size: 0.9rem;
-        }
-      }
-
-      .er-hist-select {
-        width: auto;
-        min-width: 132px;
-        border-radius: 8px;
-        border-color: var(--er-border);
-      }
-
       .tabular-nums {
         font-variant-numeric: tabular-nums;
       }

@@ -103,31 +103,29 @@
                 <div>{{ linkStatus.message }}</div>
                 <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
                   @if (linkStatus.status === 'changed' && indLink.entries.length > 0) {
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-primary rounded-pill px-3"
+                    <er-button
+                      label="Re-sync from eReturn"
+                      icon="fi-rr-refresh"
+                      variant="primary"
+                      size="md"
                       data-er-ic-resync-individual
-                      (click)="icState.syncFromIndividualReturn()"
-                    >
-                      Re-sync from eReturn
-                    </button>
+                      (clicked)="icState.syncFromIndividualReturn()"
+                    />
                   }
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                  <er-button
+                    label="Keep as manual entry"
+                    variant="secondary"
+                    size="md"
                     data-er-ic-keep-manual
-                    (click)="icState.keepIndividualComputationManual()"
-                  >
-                    Keep as manual entry
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    (clicked)="icState.keepIndividualComputationManual()"
+                  />
+                  <er-button
+                    label="Clear synced amounts"
+                    variant="destructive-outline"
+                    size="md"
                     data-er-ic-clear-synced
-                    (click)="icState.clearSyncedIndividualAmounts()"
-                  >
-                    Clear synced amounts
-                  </button>
+                    (clicked)="icState.clearSyncedIndividualAmounts()"
+                  />
                 </div>
               </div>
             }
