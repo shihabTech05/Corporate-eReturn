@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { isValidTwelveDigitTin, normalizeSessionTin } from '../../../core/state/account-session.rules';
 import { AccountSessionService } from '../../../core/state/account-session.service';
 import { RecentDraftEntry } from '../../../core/state/recent-drafts.rules';
+import { presentIndividualDraft, presentDraftStorageMessage } from '../../../core/state/individual-draft-presentation.rules';
 import { RecentWorkService } from '../../../core/state/recent-work.service';
 import { LanguageService } from '../../../core/state/language.service';
 import { ShellStateService } from '../../../core/state/shell-state.service';
@@ -74,11 +75,41 @@ export class ServiceSelectionComponent {
     return this.i18n.isBangla() ? bn : en;
   }
 
+  protected draftTxt(en: string, bn: string): string {
+    return this.accountSession.isIndividual() ? this.txt(en, bn) : en;
+  }
+
+  protected draftStorageText(message: string): string {
+    return presentDraftStorageMessage(message, this.accountSession.isIndividual() && this.i18n.isBangla());
+  }
+
+  protected readonly displayedDrafts = computed(() =>
+    this.recentWork.visibleDrafts().map((draft) => ({
+      draft,
+      display: presentIndividualDraft(draft, this.accountSession.isIndividual() && this.i18n.isBangla()),
+    })),
+  );
+
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
   protected readonly individualAssessmentModalOpen = signal<boolean>(false);
   protected readonly pendingAction = signal<PendingDraftAction | null>(null);
+  protected readonly pendingActionDisplay = computed<PendingDraftAction | null>(() => {
+    const action = this.pendingAction();
+    if (!action || action.draft?.journey !== 'individual-regular' ||
+        !this.accountSession.isIndividual() || !this.i18n.isBangla()) return action;
+    const draft = presentIndividualDraft(action.draft, true);
+    const clear = action.kind === 'clear-and-start';
+    return {
+      ...action,
+      title: (clear ? 'মুছে নতুন করে শুরু করুন' : 'খসড়া মুছুন') + ' · ' + draft.title + ' (করবর্ষ ' + draft.assessmentYear + ')',
+      message: 'ব্যক্তিগত নিয়মিত রিটার্ন · ' + draft.title + ' · করবর্ষ ' + draft.assessmentYear +
+        '। শুধু এই খসড়ার কর নির্ধারণ, আয়, রেয়াত, ব্যয়, সম্পদ, পরিশোধ ও পর্যালোচনার তথ্য মুছে যাবে। অন্য ব্যক্তিগত খসড়া, সংশোধিত রিটার্ন ও প্রাতিষ্ঠানিক হিসাব অপরিবর্তিত থাকবে।',
+      confirmLabel: clear ? 'মুছে নতুন করে শুরু করুন' : 'খসড়া মুছুন',
+    };
+  });
+
   protected contextIndividualTinInput = '';
   protected readonly contextTinError = signal<string | null>(null);
 
@@ -193,7 +224,7 @@ export class ServiceSelectionComponent {
   applyIndividualTinForSession(): void {
     const cleaned = normalizeSessionTin(this.contextIndividualTinInput);
     if (!isValidTwelveDigitTin(cleaned)) {
-      this.contextTinError.set('Enter a valid 12-digit Individual TIN.');
+      this.contextTinError.set(this.txt('Enter a valid 12-digit Individual TIN.', 'সঠিক ১২ সংখ্যার ব্যক্তিগত টিআইএন দিন।'));
       return;
     }
     this.contextTinError.set(null);
@@ -206,7 +237,7 @@ export class ServiceSelectionComponent {
       return;
     }
     this.contextIndividualTinInput = '';
-    this.toast.show('Individual TIN confirmed', 'success', `Dashboard scoped to TIN ${cleaned}.`);
+    this.toast.show(this.txt('Individual TIN confirmed', 'ব্যক্তিগত টিআইএন নিশ্চিত হয়েছে'), 'success', this.txt(`Dashboard scoped to TIN ${cleaned}.`, `ড্যাশবোর্ডে শুধু টিআইএন ${cleaned}-এর তথ্য দেখানো হচ্ছে।`));
   }
 
   switchAccount(): void {

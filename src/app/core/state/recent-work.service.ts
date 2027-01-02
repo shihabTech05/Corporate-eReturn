@@ -28,6 +28,8 @@ import {
 import { AccountSessionService } from './account-session.service';
 import { ShellStateService } from './shell-state.service';
 import { ToastService } from './toast.service';
+import { LanguageService } from './language.service';
+import { presentDraftStorageMessage, presentIndividualDraft } from './individual-draft-presentation.rules';
 
 @Injectable({ providedIn: 'root' })
 export class RecentWorkService implements OnDestroy {
@@ -43,6 +45,15 @@ export class RecentWorkService implements OnDestroy {
   private readonly auditorReport = inject(AuditorReportStateService);
   private readonly incomeComputation = inject(IncomeComputationStateService);
   private readonly toast = inject(ToastService);
+  private readonly i18n = inject(LanguageService);
+
+  private draftTxt(en: string, bn: string): string {
+    return this.accountSession.isIndividual() && this.i18n.isBangla() ? bn : en;
+  }
+
+  private draftStorageText(message: string): string {
+    return presentDraftStorageMessage(message, this.accountSession.isIndividual() && this.i18n.isBangla());
+  }
 
   private readonly refreshTick = signal<number>(0);
 
@@ -250,17 +261,17 @@ export class RecentWorkService implements OnDestroy {
     this.refresh();
     if (!res.ok) {
       this.toast.show(
-        'Could not delete draft',
+        this.draftTxt('Could not delete draft', 'খসড়া মোছা যায়নি'),
         'danger',
-        res.error ?? 'Draft could not be updated. Previous draft state was preserved.',
+        this.draftStorageText(res.error ?? 'Draft could not be updated. Previous draft state was preserved.'),
       );
       return res;
     }
 
     this.toast.show(
-      startNew ? 'Draft cleared — starting new return' : 'Individual draft deleted',
+      startNew ? this.draftTxt('Draft cleared — starting new return', 'খসড়া মুছে নতুন রিটার্ন শুরু হচ্ছে') : this.draftTxt('Individual draft deleted', 'ব্যক্তিগত খসড়া মোছা হয়েছে'),
       'success',
-      `Removed ${draft.title} (AY ${draft.assessmentYear}).`,
+      this.draftTxt(`Removed ${draft.title} (AY ${draft.assessmentYear}).`, `${presentIndividualDraft(draft, true).title} (করবর্ষ ${draft.assessmentYear})-এর খসড়া মোছা হয়েছে।`),
     );
 
     if (startNew) {
@@ -334,15 +345,15 @@ export class RecentWorkService implements OnDestroy {
     this.refresh();
     if (res.ok) {
       this.toast.show(
-        'Recent list cleared',
+        this.draftTxt('Recent list cleared', 'সাম্প্রতিক তালিকা পরিষ্কার হয়েছে'),
         'info',
-        'Cleared recent shortcuts only. Your saved drafts remain stored and can be shown again anytime.',
+        this.draftTxt('Cleared recent shortcuts only. Your saved drafts remain stored and can be shown again anytime.', 'শুধু সাম্প্রতিক তালিকা লুকানো হয়েছে। সংরক্ষিত খসড়া আবার দেখা যাবে।'),
       );
     } else {
       this.toast.show(
-        'Could not clear recent list',
+        this.draftTxt('Could not clear recent list', 'সাম্প্রতিক তালিকা পরিষ্কার করা যায়নি'),
         'warning',
-        res.error ?? 'Recent list could not be updated.',
+        this.draftStorageText(res.error ?? 'Recent list could not be updated.'),
       );
     }
     return res;
@@ -356,15 +367,15 @@ export class RecentWorkService implements OnDestroy {
     this.refresh();
     if (res.ok) {
       this.toast.show(
-        'Saved drafts restored to recent list',
+        this.draftTxt('Saved drafts restored to recent list', 'সংরক্ষিত খসড়া সাম্প্রতিক তালিকায় ফিরেছে'),
         'info',
-        'All saved drafts are visible again.',
+        this.draftTxt('All saved drafts are visible again.', 'সব সংরক্ষিত খসড়া আবার দেখা যাচ্ছে।'),
       );
     } else {
       this.toast.show(
-        'Could not restore recent list',
+        this.draftTxt('Could not restore recent list', 'সাম্প্রতিক তালিকা ফেরানো যায়নি'),
         'warning',
-        res.error ?? 'Recent list could not be updated.',
+        this.draftStorageText(res.error ?? 'Recent list could not be updated.'),
       );
     }
     return res;

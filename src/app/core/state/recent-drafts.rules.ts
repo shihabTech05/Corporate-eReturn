@@ -27,6 +27,7 @@ export interface RecentDraftEntry {
   readonly journey: RecentDraftJourney;
   readonly contextKey: string;
   readonly title: string;
+  readonly titleIsFallback?: boolean;
   readonly subtitle: string;
   readonly assessmentYear: string;
   readonly businessId?: string;
@@ -358,10 +359,9 @@ export function enumerateIndividualRegularDrafts(
       typeof ctx.assessment?.year === 'string' && isValidAssessmentYearFormat(ctx.assessment.year)
         ? ctx.assessment.year
         : keyMeta.assessmentYear;
-    const taxpayerName =
-      typeof ctx.assessment?.taxpayerName === 'string' && ctx.assessment.taxpayerName.trim()
-        ? ctx.assessment.taxpayerName.trim()
-        : 'Individual Taxpayer';
+    const storedTaxpayerName =
+      typeof ctx.assessment?.taxpayerName === 'string' ? ctx.assessment.taxpayerName.trim() : '';
+    const taxpayerName = storedTaxpayerName || 'Individual Taxpayer';
     const cleanTin =
       typeof ctx.assessment?.tin === 'string' ? ctx.assessment.tin.replace(/\D/g, '') : '';
     const lastStepKey = typeof ctx.lastStep === 'string' ? ctx.lastStep : 'assessment';
@@ -384,6 +384,7 @@ export function enumerateIndividualRegularDrafts(
       journey: 'individual-regular',
       contextKey,
       title: taxpayerName,
+      titleIsFallback: !storedTaxpayerName,
       subtitle: subtitleParts.join(' · '),
       assessmentYear: ay,
       taxpayerTin: cleanTin || undefined,
