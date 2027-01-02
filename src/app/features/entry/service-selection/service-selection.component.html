@@ -477,7 +477,7 @@
         }
         @if (recentWork.visibleDrafts().length > 0) {
           <er-button
-            label="Clear recent list"
+            [label]="draftTxt('Clear recent list', 'সাম্প্রতিক তালিকা পরিষ্কার করুন')"
             icon="bi-eye-slash"
             variant="quiet"
             size="md"
@@ -487,7 +487,7 @@
         }
         @if (recentWork.hiddenDraftCount() > 0) {
           <er-button
-            [label]="'Show hidden (' + recentWork.hiddenDraftCount() + ')'"
+            [label]="draftTxt('Show hidden', 'লুকানো খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
             icon="bi-arrow-counterclockwise"
             variant="quiet"
             size="md"
@@ -503,7 +503,7 @@
         <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
           <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
           <div>
-            <strong>Storage warning:</strong> {{ err }}
+            <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
           </div>
         </div>
       </div>
@@ -512,36 +512,37 @@
     @if (recentWork.otherTaxpayerIndividualDraftCount() > 0) {
       <div class="px-3 py-2 border-bottom bg-light small text-secondary" data-er-other-tin-note>
         <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-        {{ recentWork.otherTaxpayerIndividualDraftCount() }} individual draft(s) belonging to other TINs remain separated by account.
+        {{ recentWork.otherTaxpayerIndividualDraftCount() }} {{ draftTxt('individual draft(s) belonging to other TINs remain separated by account.', 'টি অন্য টিআইএনের ব্যক্তিগত খসড়া আলাদা অ্যাকাউন্টে সংরক্ষিত আছে।') }}
       </div>
     }
 
     @if (recentWork.visibleDrafts().length > 0) {
       <div class="er-recent-list" role="list">
-        @for (draft of recentWork.visibleDrafts(); track draft.id) {
+        @for (row of displayedDrafts(); track row.draft.id) {
+          @let draft = row.draft;
           <div class="er-recent-row" role="listitem" [attr.data-er-recent-item]="draft.id">
             <div class="er-recent-info min-w-0">
               <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span class="er-recent-title text-truncate">{{ draft.title }}</span>
+                <span class="er-recent-title text-truncate">{{ row.display.title }}</span>
                 <span class="er-recent-status" [attr.data-variant]="draft.statusVariant">
                   <span class="er-recent-status-dot" aria-hidden="true"></span>
-                  {{ draft.statusLabel }}
+                  {{ row.display.statusLabel }}
                 </span>
               </div>
               <div class="er-recent-meta">
-                <span>{{ draft.journey === 'individual-regular' ? 'Individual Regular' : 'Audited Accounts' }}</span>
+                <span>{{ draft.journey === 'individual-regular' ? draftTxt('Individual Regular', 'ব্যক্তিগত নিয়মিত রিটার্ন') : 'Audited Accounts' }}</span>
                 <span aria-hidden="true">·</span>
-                <span class="er-tabular">AY {{ draft.assessmentYear }}</span>
+                <span class="er-tabular">{{ draftTxt('AY', 'করবর্ষ') }} {{ draft.assessmentYear }}</span>
                 <span aria-hidden="true">·</span>
-                <span>{{ draft.subtitle }}</span>
+                <span>{{ row.display.subtitle }}</span>
                 <span aria-hidden="true">·</span>
-                <span>{{ draft.updatedAtLabel }}</span>
+                <span>{{ row.display.updatedAtLabel }}</span>
               </div>
             </div>
 
             <div class="er-recent-row-actions">
               <er-button
-                label="Resume"
+                [label]="draftTxt('Resume', 'চালিয়ে যান')"
                 icon="bi-arrow-right"
                 iconPosition="end"
                 variant="secondary"
@@ -550,7 +551,7 @@
                 (clicked)="resumeRecentDraft(draft)"
               />
               <er-button
-                label="Clear & start new"
+                [label]="draftTxt('Clear & start new', 'মুছে নতুন করে শুরু করুন')"
                 icon="bi-arrow-repeat"
                 variant="quiet"
                 size="md"
@@ -558,7 +559,7 @@
                 (clicked)="requestDeleteDraft(draft, true)"
               />
               <er-button
-                label="Delete draft"
+                [label]="draftTxt('Delete draft', 'খসড়া মুছুন')"
                 icon="bi-trash"
                 variant="destructive-outline"
                 size="md"
@@ -572,7 +573,7 @@
     } @else if (recentWork.hiddenDraftCount() > 0) {
       <div class="er-recent-empty" data-er-recent-hidden-empty>
         <er-button
-          [label]="'Show saved drafts (' + recentWork.hiddenDraftCount() + ')'"
+          [label]="draftTxt('Show saved drafts', 'সংরক্ষিত খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
           icon="bi-arrow-counterclockwise"
           variant="secondary"
           size="md"
@@ -621,13 +622,15 @@
 }
 
 <!-- Scoped Draft Delete / Clear & Start New Confirmation -->
-@if (pendingAction(); as action) {
+@if (pendingActionDisplay(); as action) {
   <er-confirm-dialog
     [open]="true"
     [title]="action.title"
     [message]="action.message"
     [confirmLabel]="action.confirmLabel"
-    cancelLabel="Cancel"
+    [cancelLabel]="draftTxt('Cancel', 'বাতিল')"
+    [eyebrowLabel]="draftTxt('Confirm action', 'কাজটি নিশ্চিত করুন')"
+    [closeLabel]="draftTxt('Close confirmation', 'নিশ্চিতকরণ বন্ধ করুন')"
     variant="destructive"
     (cancelled)="cancelPendingAction()"
     (confirmed)="confirmPendingAction()"

@@ -46,14 +46,14 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         <div class="er-confirm-header d-flex align-items-start justify-content-between gap-2">
           <div class="min-w-0">
             <div class="er-confirm-eyebrow">
-              {{ variant === 'destructive' ? 'Confirm action' : 'Confirmation' }}
+              {{ eyebrowLabel || (variant === 'destructive' ? 'Confirm action' : 'Confirmation') }}
             </div>
             <h2 [id]="titleId" class="er-confirm-title mb-0">{{ title }}</h2>
           </div>
           <button
             type="button"
             class="er-icon-tile-btn"
-            aria-label="Close confirmation"
+            [attr.aria-label]="closeLabel"
             (click)="onCancel()"
           >
             <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -303,6 +303,8 @@ export class ConfirmDialogComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) message = '';
   @Input() confirmLabel = 'Confirm';
   @Input() cancelLabel = 'Cancel';
+  @Input() eyebrowLabel = '';
+  @Input() closeLabel = 'Close confirmation';
   @Input() variant: 'primary' | 'destructive' = 'primary';
   private readonly centeredSignal = signal(false);
   @Input() set centered(value: boolean) {
