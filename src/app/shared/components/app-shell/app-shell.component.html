@@ -42,7 +42,7 @@
   <!-- Scalable Desktop 2-Column Layout (>= 1024px) or Single Full-Width Workspace Column -->
   <div [class]="shell.isWorkspaceRoute() ? 'er-workspace-fullscreen-inner' : 'er-v13-container'">
     @if (!shell.isWorkspaceRoute()) {
-      <aside class="er-v13-sidebar" aria-label="Primary portal navigation">
+      <aside class="er-v13-sidebar" [class.er-v13-sidebar--individual]="accountType === 'individual'" aria-label="Primary portal navigation">
         <er-portal-nav-rail variant="sidebar">
           <er-portal-nav-brand
             nav-brand
@@ -67,7 +67,7 @@
             variant="sidebar"
             [items]="navItems"
             [activeId]="shell.activeSidebarId()"
-            [expandedIds]="expandedGroupIds"
+            [expandedIds]="expandedGroupIds()"
             [unreadNotificationsCount]="notifications.unreadCount()"
             [sectionLabel]="i18n.lang() === 'bn' ? 'মেনু' : 'Menu'"
             [labelResolver]="navLabel"
@@ -129,7 +129,7 @@
             variant="drawer"
             [items]="navItems"
             [activeId]="shell.activeSidebarId()"
-            [expandedIds]="expandedGroupIds"
+            [expandedIds]="expandedGroupIds()"
             [unreadNotificationsCount]="notifications.unreadCount()"
             [sectionLabel]="i18n.lang() === 'bn' ? 'মেনু' : 'Menu'"
             [labelResolver]="navLabel"

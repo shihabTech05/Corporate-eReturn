@@ -4,7 +4,7 @@ import { UI_TRANSLATIONS } from '../../../core/state/language.rules';
 
 export type NavLayoutMode = 'mobile' | 'tablet' | 'desktop';
 export type ReturnMenuChoice = 'regular-return' | 'audited-accounts' | 'revised-return';
-export type DockNavTarget = 'home' | 'tax-record' | 'report' | 'transactions';
+export type DockNavTarget = 'home' | 'tax-record' | 'report' | 'ledger';
 export type NavTranslationKey = keyof typeof UI_TRANSLATIONS.en;
 
 export interface TargetResolution {
@@ -116,15 +116,23 @@ export function resolveNavCount(item: SidebarNavItem, unreadNotificationsCount: 
   return null;
 }
 
+export function isLedgerNavActive(activeId: string): boolean {
+  return activeId === 'ledger' || activeId.startsWith('ledger-') || activeId === 'payment-transaction-history';
+}
+
+export function isDockItemActive(item: DockNavItem, activeId: string): boolean {
+  return item.target === 'ledger' ? isLedgerNavActive(activeId) : activeId === item.activeId;
+}
+
 export function resolveDockItems(accountType: PortalAccountType): readonly DockNavItem[] {
   const thirdItem: DockNavItem =
     accountType === 'individual'
       ? {
-          target: 'transactions',
-          activeId: 'payment-transaction-history',
-          icon: 'bi-receipt',
-          labelKey: 'shell.transactionsShort',
-          ariaLabelKey: 'nav.payment-transaction-history',
+          target: 'ledger',
+          activeId: 'ledger-status',
+          icon: 'bi-journal-text',
+          labelKey: 'nav.ledger',
+          ariaLabelKey: 'nav.ledger',
         }
       : {
           target: 'report',

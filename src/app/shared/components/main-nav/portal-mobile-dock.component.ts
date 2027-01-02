@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, ViewChild, inject } from '@angular/core';
 import { PortalAccountType } from '../../../core/state/account-session.rules';
 import { LanguageService } from '../../../core/state/language.service';
-import { DockNavItem, DockNavTarget, ReturnMenuChoice, resolveDockItems } from './main-nav.rules';
+import { DockNavItem, DockNavTarget, ReturnMenuChoice, resolveDockItems, isDockItemActive } from './main-nav.rules';
 import { PortalReturnActionComponent } from './portal-return-action.component';
 
 @Component({
@@ -13,7 +13,7 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
     <nav class="er-mobile-dock" aria-label="Quick navigation dock">
       <div class="er-dock-capsule">
         @for (item of dockItems; track item.target) {
-          @let active = activeId === item.activeId;
+          @let active = isDockActive(item);
           <button
             type="button"
             class="er-dock-item"
@@ -149,6 +149,7 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
   `,
 })
 export class PortalMobileDockComponent {
+  protected isDockActive(item: DockNavItem): boolean { return isDockItemActive(item, this.activeId); }
   protected readonly i18n = inject(LanguageService);
 
   @ViewChild('returnAction') returnAction?: PortalReturnActionComponent;

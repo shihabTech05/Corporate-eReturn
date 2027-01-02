@@ -92,6 +92,14 @@ export const APP_ROUTES: Routes = [
         title: 'Return — Tax Record — eReturn',
       },
       {
+        path: 'ledger', redirectTo: 'ledger/status', pathMatch: 'full',
+      },
+      {
+        path: 'ledger/:section',
+        loadComponent: () => import('./features/individual-return/payment-transaction-history.component').then(m => m.PaymentTransactionHistoryComponent),
+        title: 'Ledger — eReturn',
+      },
+      {
         path: 'payment-transaction-history',
         loadComponent: () =>
           import('./features/individual-return/payment-transaction-history.component').then(

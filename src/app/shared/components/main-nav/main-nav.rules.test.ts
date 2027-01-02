@@ -10,6 +10,8 @@ import {
   formatGroupedTin,
   isDrawerNavMode,
   isNavItemActive,
+  isDockItemActive,
+  isLedgerNavActive,
   resolveDockItems,
   resolveNavAccountContext,
   resolveNavCount,
@@ -81,8 +83,16 @@ test('isNavItemActive, resolveNavCount, and resolveDockItems support both accoun
 
   assert.deepEqual(
     resolveDockItems('individual').map((i) => i.target),
-    ['home', 'tax-record', 'transactions'],
+    ['home', 'tax-record', 'ledger'],
   );
+  const ledgerDock = resolveDockItems('individual')[2];
+  assert.equal(ledgerDock.activeId, 'ledger-status');
+  for (const id of ['ledger', 'ledger-status', 'ledger-source-tax', 'ledger-advance-tax', 'ledger-return-payment', 'ledger-environmental-surcharge', 'ledger-refund-adjustment', 'ledger-carry-forward', 'payment-transaction-history']) {
+    assert.equal(isLedgerNavActive(id), true);
+    assert.equal(isDockItemActive(ledgerDock, id), true);
+  }
+  assert.equal(isDockItemActive(ledgerDock, 'tax-record'), false);
+  assert.equal(isDockItemActive(resolveDockItems('company')[2], 'ledger-status'), false);
   assert.deepEqual(
     resolveDockItems('company').map((i) => i.target),
     ['home', 'tax-record', 'report'],

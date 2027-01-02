@@ -2476,7 +2476,7 @@ try {
   assert.equal(await revPage.locator('[data-er-desktop-primary-2]').count(), 0, 'individual dashboard omits duplicate Tax Record button');
   assert.equal(await revPage.locator('[data-er-desktop-primary-1].btn-primary').count(), 1, 'individual dashboard primary CTA is blue btn-primary');
   assert.deepEqual(await revPage.locator('.er-nav-card [data-er-nav-item]').evaluateAll(items => items.map(i => i.getAttribute('data-er-nav-item'))),
-    ['home','tax-record','income-computation','payment-transaction-history']);
+    ['home','tax-record','income-computation','ledger']);
   assert.equal(await revPage.locator('.er-nav-card [data-er-nav-item="tax-record"]').getAttribute('aria-expanded'), null);
   assert.match(await revPage.locator('[data-er-individual-primary-return]').innerText(), /Submit Revised Return/);
 
