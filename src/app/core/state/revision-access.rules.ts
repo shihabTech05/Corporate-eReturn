@@ -58,7 +58,7 @@ export function evaluateRevisionRouteAccess(
     return { allowed: false, reason: 'Company accounts cannot access Individual Revised Return.' };
   }
   if (session.accountType !== 'individual') {
-    return { allowed: false, reason: 'Sign in with an Individual account to access Revised Return.' };
+    return { allowed: false, reason: 'Login with an Individual account to access Revised Return.' };
   }
 
   const activeTin = normalizeSessionTin(session.taxpayerTin);

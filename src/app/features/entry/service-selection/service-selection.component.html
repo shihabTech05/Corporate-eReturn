@@ -82,18 +82,18 @@
   <header class="er-dash-header">
     <div class="min-w-0">
       <h1 class="er-dash-title mb-1">
-        {{ accountSession.isIndividual() ? 'Individual Dashboard' : 'Dashboard' }}
+        {{ accountSession.isIndividual() ? txt('Individual Dashboard', 'ব্যক্তিগত ড্যাশবোর্ড') : txt('Dashboard', 'ড্যাশবোর্ড') }}
       </h1>
 
       @if (accountSession.isIndividual()) {
         <div class="er-dash-meta d-flex flex-wrap align-items-center gap-2" data-er-individual-meta>
-          <span class="fw-semibold text-dark">Individual Account</span>
+          <span class="fw-semibold text-dark">{{ txt('Individual Account', 'ব্যক্তিগত অ্যাকাউন্ট') }}</span>
           @if (accountSession.activeIndividualTin(); as activeTin) {
             <span aria-hidden="true">·</span>
-            <span class="er-tabular">TIN {{ activeTin }}</span>
+            <span class="er-tabular">{{ txt('TIN', 'টিআইএন') }} {{ activeTin }}</span>
           } @else {
             <span aria-hidden="true">·</span>
-            <span class="text-secondary">TIN not confirmed</span>
+            <span class="text-secondary">{{ txt('TIN not confirmed', 'টিআইএন নিশ্চিত নয়') }}</span>
           }
           <span aria-hidden="true">·</span>
           <button
@@ -102,7 +102,7 @@
             data-er-switch-account
             (click)="switchAccount()"
           >
-            Switch account
+            {{ txt('Switch account', 'অ্যাকাউন্ট পরিবর্তন') }}
           </button>
         </div>
       } @else if (businessState.selectedBusiness(); as active) {
@@ -141,7 +141,7 @@
     </div>
 
     <div class="er-ay-pill-wrap flex-shrink-0">
-      <label for="er-dash-ay" class="er-ay-pill-label">Assessment year</label>
+      <label for="er-dash-ay" class="er-ay-pill-label">{{ txt('Assessment year', 'করবর্ষ') }}</label>
       <select
         id="er-dash-ay"
         class="form-select er-ay-pill-select"
@@ -160,7 +160,7 @@
     <section class="er-card p-3 p-md-4" data-er-individual-tin-bar>
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div class="small text-secondary">
-          <strong class="text-dark">Confirm TIN</strong> (12 digits) to check revised-return eligibility.
+          <strong class="text-dark">{{ txt('Confirm TIN', 'টিআইএন নিশ্চিত করুন') }}</strong> {{ txt('(12 digits) to check revised-return eligibility.', '(১২ সংখ্যার) সংশোধিত রিটার্নের যোগ্যতা যাচাইয়ের জন্য।') }}
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <input
@@ -173,10 +173,10 @@
             placeholder="123456789012"
             [(ngModel)]="contextIndividualTinInput"
             name="individualSessionTin"
-            aria-label="12-digit Individual TIN"
+            [attr.aria-label]="txt('12-digit Individual TIN', '১২ সংখ্যার ব্যক্তিগত টিআইএন')"
           >
           <er-button
-            label="Confirm TIN"
+            [label]="txt('Confirm TIN', 'টিআইএন নিশ্চিত')"
             variant="secondary"
             size="md"
             data-er-confirm-individual-tin
@@ -215,14 +215,14 @@
             <circle cx="8.2" cy="6" r="3.1" fill="var(--er-flag-red)" />
           </svg>
         </span>
-        <span>{{ accountSession.isIndividual() ? 'Individual Tax' : 'Corporate Tax' }}</span>
+        <span>{{ accountSession.isIndividual() ? txt('Individual Tax', 'ব্যক্তিগত কর') : txt('Corporate Tax', 'কোম্পানি কর') }}</span>
         <span aria-hidden="true">·</span>
-        <span class="er-tabular">AY {{ shell.selectedAssessmentYear() }}</span>
+        <span class="er-tabular">{{ txt('AY', 'করবর্ষ') }} {{ shell.selectedAssessmentYear() }}</span>
       </div>
 
       <div class="er-banner-heading-group">
         <h1 class="er-banner-title mb-1">
-          {{ accountSession.isIndividual() ? 'Manage your individual return' : 'Manage your corporate return' }}
+          {{ accountSession.isIndividual() ? txt('Manage your individual return', 'আপনার ব্যক্তিগত রিটার্ন পরিচালনা করুন') : txt('Manage your corporate return', 'আপনার কোম্পানি রিটার্ন পরিচালনা করুন') }}
         </h1>
         @if (!accountSession.isIndividual()) {
           <p class="er-banner-subtitle mb-0">
@@ -373,8 +373,8 @@
     data-er-primary-journeys
   >
     <div class="er-quick-head d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <h2 id="er-individual-section-heading" class="er-quick-title mb-0">Start a return</h2>
-      <span class="small text-secondary">AY {{ shell.selectedAssessmentYear() }}</span>
+      <h2 id="er-individual-section-heading" class="er-quick-title mb-0">{{ txt('Start a return', 'রিটার্ন শুরু করুন') }}</h2>
+      <span class="small text-secondary">{{ txt('AY', 'করবর্ষ') }} {{ shell.selectedAssessmentYear() }}</span>
     </div>
 
     <div class="p-3 p-md-4 er-primary-journeys-grid" [class.er-primary-journeys-grid--single]="accountSession.isIndividual()">
@@ -442,7 +442,7 @@
     <div class="er-quick-head er-recent-head">
       <div class="min-w-0">
         <h2 id="er-recent-work-heading" class="er-quick-title mb-0">
-          {{ accountSession.isIndividual() ? 'Saved drafts' : 'Recent work' }}
+          {{ accountSession.isIndividual() ? txt('Saved drafts', 'সংরক্ষিত খসড়া') : txt('Recent work', 'সাম্প্রতিক কাজ') }}
         </h2>
         @if (!accountSession.isIndividual()) {
           <p class="small text-secondary mb-0 mt-1">
@@ -583,7 +583,7 @@
     } @else {
       <div class="er-recent-empty" data-er-recent-empty>
         <p class="small text-secondary mb-0">
-          No saved drafts.
+          {{ txt('No saved drafts.', 'কোনো সংরক্ষিত খসড়া নেই।') }}
         </p>
       </div>
     }

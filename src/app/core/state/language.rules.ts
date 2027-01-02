@@ -41,12 +41,12 @@ export const UI_TRANSLATIONS = {
     'utility.languageSwitchAria': 'Switch language to Bangla',
 
     // Logout dialog
-    'logout.title': 'Sign out of eReturn?',
+    'logout.title': 'Logout of eReturn?',
     'logout.message':
       'You will return to the Taxpayer Services entry page. Your saved drafts and preferences will be preserved.',
     'logout.confirm': 'Logout',
     'logout.cancel': 'Cancel',
-    'logout.toastTitle': 'Signed out',
+    'logout.toastTitle': 'Logged out',
     'logout.toastDetail': 'Returned to Taxpayer Services entry page.',
 
     // Language toast

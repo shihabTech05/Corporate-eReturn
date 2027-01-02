@@ -70,6 +70,10 @@ export class ServiceSelectionComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
+  protected txt(en: string, bn: string): string {
+    return this.i18n.isBangla() ? bn : en;
+  }
+
   protected readonly assessmentYears = ['2026-2027', '2025-2026', '2024-2025'];
   protected readonly manageDrawerOpen = signal<boolean>(false);
   protected readonly nestedOverlayOpen = signal<boolean>(false);
