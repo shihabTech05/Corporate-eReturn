@@ -304,125 +304,69 @@ type RegularPageView = 'start' | 'review' | 'summary';
               </section>
             }
 
-            <section class="er-surface-strip mb-3" aria-labelledby="er-tax-record-services-heading" data-er-tax-record-services>
-              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                <h2 id="er-tax-record-services-heading" class="h6 fw-semibold mb-0 text-dark">Tax Record services</h2>
-                <span class="er-inline-meta">AY {{ shell.selectedAssessmentYear() }}</span>
-              </div>
-              <div class="er-tr-row-list">
-                <article class="er-tr-row-card" data-er-tr-service="tin-certificate">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-badge-check text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">TIN Certificate</span>
-                      <span class="er-tr-status-pill" data-variant="neutral">Unverified</span>
+            <div class="mb-3" data-er-tax-record-services>
+              <er-record-register
+                title="Tax Record services"
+                [countLabel]="filteredTaxRecordServices().length + (filteredTaxRecordServices().length === 1 ? ' service' : ' services')"
+                [searchable]="true"
+                searchPlaceholder="Search service or status"
+                searchAriaLabel="Search Tax Record services"
+                [searchQuery]="trServiceSearchQuery()"
+                [filters]="trServiceFilterFields"
+                [filterValues]="trServiceFilterValues()"
+                filterButtonAriaLabel="Filter Tax Record services by availability"
+                filterPanelTestId="tr-services-filters"
+                [customBody]="true"
+                (searchChange)="trServiceSearchQuery.set($event)"
+                (filtersApply)="onTrServiceFiltersApply($event)"
+                (filtersReset)="resetTrServiceFilters()"
+              >
+                <div register-body class="er-tr-row-list">
+                  @for (svc of filteredTaxRecordServices(); track svc.id) {
+                    <article class="er-tr-row-card" [attr.data-er-tr-service]="svc.id">
+                      <div class="er-tr-row-main min-w-0">
+                        <div class="er-tr-row-title-line">
+                          <i [class]="'fi ' + svc.icon + ' text-secondary'" aria-hidden="true"></i>
+                          <span class="er-tr-row-title">{{ svc.title }}</span>
+                          <er-status-badge [label]="svc.badgeLabel" [variant]="svc.badgeVariant" />
+                        </div>
+                        <div class="er-tr-row-meta">{{ svc.description }}</div>
+                      </div>
+                      @if (svc.actionKind === 'download' && svc.docKind) {
+                        @if (submittedIndividualOriginal(); as orig) {
+                          <er-button
+                            label="Download"
+                            icon="fi-rr-download"
+                            variant="secondary"
+                            size="md"
+                            (clicked)="downloadIndividualSimulatedDoc(orig, svc.docKind)"
+                          />
+                        }
+                      } @else if (svc.actionKind === 'history') {
+                        <er-button
+                          label="Open history"
+                          icon="fi-rr-arrow-right"
+                          iconPosition="end"
+                          variant="secondary"
+                          size="md"
+                          (clicked)="goPaymentTransactionHistory()"
+                        />
+                      }
+                    </article>
+                  } @empty {
+                    <div class="er-tr-compact-empty">
+                      <span>No Tax Record services match your search or filter.</span>
+                      <er-button
+                        label="Reset filters"
+                        variant="quiet"
+                        size="md"
+                        (clicked)="resetTrServiceFilters()"
+                      />
                     </div>
-                    <div class="er-tr-row-meta">Authenticated certificate download workflow was not observed in staging; unavailable in local mode.</div>
-                  </div>
-                </article>
-                <article class="er-tr-row-card" data-er-tr-service="express-psr-request">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-shield-check text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">Express Certificate / PSR Verification Request</span>
-                      <span class="er-tr-status-pill" data-variant="neutral">Unverified</span>
-                    </div>
-                    <div class="er-tr-row-meta">Authenticated request workflow was not observed in staging; public PSR lookup is not substituted.</div>
-                  </div>
-                </article>
-                <article class="er-tr-row-card" data-er-tr-service="certificate-status">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-clock text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">Certificate Status</span>
-                      <span class="er-tr-status-pill" data-variant="neutral">Unverified</span>
-                    </div>
-                    <div class="er-tr-row-meta">Authenticated processing status feed is unavailable in local mode.</div>
-                  </div>
-                </article>
-                <article class="er-tr-row-card" data-er-tr-service="acknowledgement">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-document text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">Acknowledgement</span>
-                      <span class="er-tr-status-pill" [attr.data-variant]="submittedIndividualOriginal() ? 'success' : 'neutral'">
-                        {{ submittedIndividualOriginal() ? 'Available locally' : 'No submission' }}
-                      </span>
-                    </div>
-                    <div class="er-tr-row-meta">Local simulated acknowledgement generated after return submission.</div>
-                  </div>
-                  @if (submittedIndividualOriginal(); as orig) {
-                    <er-button
-                      label="Download"
-                      icon="fi-rr-download"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="downloadIndividualSimulatedDoc(orig, 'acknowledgement')"
-                    />
                   }
-                </article>
-                <article class="er-tr-row-card" data-er-tr-service="return">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-file-invoice text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">Return</span>
-                      <span class="er-tr-status-pill" [attr.data-variant]="submittedIndividualOriginal() ? 'success' : 'neutral'">
-                        {{ submittedIndividualOriginal() ? 'Available locally' : 'No submission' }}
-                      </span>
-                    </div>
-                    <div class="er-tr-row-meta">Local simulated return copy for the selected assessment year.</div>
-                  </div>
-                  @if (submittedIndividualOriginal(); as orig) {
-                    <er-button
-                      label="Download"
-                      icon="fi-rr-download"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="downloadIndividualSimulatedDoc(orig, 'return')"
-                    />
-                  }
-                </article>
-                <article class="er-tr-row-card" data-er-tr-service="challan">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-receipt text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">Challan</span>
-                      <span class="er-tr-status-pill" [attr.data-variant]="submittedIndividualOriginal() ? 'success' : 'neutral'">
-                        {{ submittedIndividualOriginal() ? 'Available locally' : 'No submission' }}
-                      </span>
-                    </div>
-                    <div class="er-tr-row-meta">Local simulated payment challan copy generated from return payment.</div>
-                  </div>
-                  @if (submittedIndividualOriginal(); as orig) {
-                    <er-button
-                      label="Download"
-                      icon="fi-rr-download"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="downloadIndividualSimulatedDoc(orig, 'challan')"
-                    />
-                  }
-                </article>
-                <article class="er-tr-row-card" data-er-tr-service="history">
-                  <div class="er-tr-row-main min-w-0">
-                    <div class="er-tr-row-title-line">
-                      <i class="fi fi-rr-rotate-left text-secondary" aria-hidden="true"></i>
-                      <span class="er-tr-row-title">History</span>
-                      <span class="er-tr-status-pill" data-variant="success">Available locally</span>
-                    </div>
-                    <div class="er-tr-row-meta">Prior return snapshots appear below and in Ledger &rarr; Payment &amp; Transaction History.</div>
-                  </div>
-                  <er-button
-                    label="Open history"
-                    icon="fi-rr-arrow-right"
-                    iconPosition="end"
-                    variant="secondary"
-                    size="md"
-                    (clicked)="goPaymentTransactionHistory()"
-                  />
-                </article>
-              </div>
-            </section>
+                </div>
+              </er-record-register>
+            </div>
 
             <er-individual-historical-section />
           } @else {
@@ -1274,6 +1218,8 @@ export class ServiceContextViewComponent {
   protected readonly draftStatusFilter = signal<string>('all');
   protected readonly moduleSearchQuery = signal<string>('');
   protected readonly moduleGroupFilter = signal<string>('all');
+  protected readonly trServiceSearchQuery = signal<string>('');
+  protected readonly trServiceStatusFilter = signal<string>('all');
 
   protected readonly draftFilterFields = computed<readonly RegisterFilterField[]>(() => {
     const years = Array.from(
@@ -1407,6 +1353,131 @@ export class ServiceContextViewComponent {
   protected resetModuleFilters(): void {
     this.moduleSearchQuery.set('');
     this.moduleGroupFilter.set('all');
+  }
+
+  protected readonly trServiceFilterFields: readonly RegisterFilterField[] = [
+    {
+      id: 'status',
+      label: 'Availability',
+      testId: 'tr-service-status-filter',
+      defaultValue: 'all',
+      options: [
+        { value: 'all', label: 'All statuses' },
+        { value: 'available', label: 'Available locally' },
+        { value: 'unverified', label: 'Unverified' },
+        { value: 'none', label: 'No submission' },
+      ],
+    },
+  ];
+
+  protected readonly trServiceFilterValues = computed<RegisterFilterValues>(() => ({
+    status: this.trServiceStatusFilter(),
+  }));
+
+  private readonly individualTaxRecordServices = computed(() => {
+    const hasSubmission = Boolean(this.submittedIndividualOriginal());
+    const docStatus: 'available' | 'none' = hasSubmission ? 'available' : 'none';
+    const docBadgeLabel = hasSubmission ? 'Available locally' : 'No submission';
+    const docBadgeVariant: 'success' | 'neutral' = hasSubmission ? 'success' : 'neutral';
+
+    return [
+      {
+        id: 'tin-certificate',
+        icon: 'fi-rr-badge-check',
+        title: 'TIN Certificate',
+        description: 'Authenticated certificate download workflow was not observed in staging; unavailable in local mode.',
+        status: 'unverified' as const,
+        badgeLabel: 'Unverified',
+        badgeVariant: 'neutral' as const,
+        actionKind: null,
+        docKind: null as SimulatedDocumentKind | null,
+      },
+      {
+        id: 'express-psr-request',
+        icon: 'fi-rr-shield-check',
+        title: 'Express Certificate / PSR Verification Request',
+        description: 'Authenticated request workflow was not observed in staging; public PSR lookup is not substituted.',
+        status: 'unverified' as const,
+        badgeLabel: 'Unverified',
+        badgeVariant: 'neutral' as const,
+        actionKind: null,
+        docKind: null as SimulatedDocumentKind | null,
+      },
+      {
+        id: 'certificate-status',
+        icon: 'fi-rr-clock',
+        title: 'Certificate Status',
+        description: 'Authenticated processing status feed is unavailable in local mode.',
+        status: 'unverified' as const,
+        badgeLabel: 'Unverified',
+        badgeVariant: 'neutral' as const,
+        actionKind: null,
+        docKind: null as SimulatedDocumentKind | null,
+      },
+      {
+        id: 'acknowledgement',
+        icon: 'fi-rr-document',
+        title: 'Acknowledgement',
+        description: 'Local simulated acknowledgement generated after return submission.',
+        status: docStatus,
+        badgeLabel: docBadgeLabel,
+        badgeVariant: docBadgeVariant,
+        actionKind: 'download' as const,
+        docKind: 'acknowledgement' as SimulatedDocumentKind,
+      },
+      {
+        id: 'return',
+        icon: 'fi-rr-file-invoice',
+        title: 'Return',
+        description: 'Local simulated return copy for the selected assessment year.',
+        status: docStatus,
+        badgeLabel: docBadgeLabel,
+        badgeVariant: docBadgeVariant,
+        actionKind: 'download' as const,
+        docKind: 'return' as SimulatedDocumentKind,
+      },
+      {
+        id: 'challan',
+        icon: 'fi-rr-receipt',
+        title: 'Challan',
+        description: 'Local simulated payment challan copy generated from return payment.',
+        status: docStatus,
+        badgeLabel: docBadgeLabel,
+        badgeVariant: docBadgeVariant,
+        actionKind: 'download' as const,
+        docKind: 'challan' as SimulatedDocumentKind,
+      },
+      {
+        id: 'history',
+        icon: 'fi-rr-rotate-left',
+        title: 'History',
+        description: 'Prior return snapshots appear below and in Ledger → Payment & Transaction History.',
+        status: 'available' as const,
+        badgeLabel: 'Available locally',
+        badgeVariant: 'success' as const,
+        actionKind: 'history' as const,
+        docKind: null as SimulatedDocumentKind | null,
+      },
+    ];
+  });
+
+  protected readonly filteredTaxRecordServices = computed(() => {
+    const status = this.trServiceStatusFilter();
+    const needle = this.trServiceSearchQuery().trim().toLowerCase();
+    return this.individualTaxRecordServices().filter((svc) => {
+      if (status !== 'all' && svc.status !== status) return false;
+      if (!needle) return true;
+      return `${svc.title} ${svc.description} ${svc.badgeLabel}`.toLowerCase().includes(needle);
+    });
+  });
+
+  protected onTrServiceFiltersApply(values: Record<string, string>): void {
+    this.trServiceStatusFilter.set(values['status'] || 'all');
+  }
+
+  protected resetTrServiceFilters(): void {
+    this.trServiceSearchQuery.set('');
+    this.trServiceStatusFilter.set('all');
   }
 
   protected openCorporateModule(id: 'workspace' | 'computation' | 'appendix10' | 'fullView'): void {

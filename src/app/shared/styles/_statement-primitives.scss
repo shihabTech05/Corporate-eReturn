@@ -178,7 +178,7 @@
     justify-content: center;
     flex-shrink: 0;
 
-    &:hover {
+    &:hover:not(:disabled):not([data-er-sign-locked='true']) {
       background-color: var(--er-primary-soft);
       color: var(--er-primary);
     }
@@ -187,6 +187,15 @@
       color: var(--er-danger);
       background-color: var(--er-danger-bg);
       border-color: var(--er-danger-border);
+    }
+
+    &:disabled,
+    &[data-er-sign-locked='true'] {
+      background-color: var(--er-bg-subtle);
+      border-color: var(--er-border);
+      color: var(--er-ink-muted);
+      cursor: not-allowed;
+      opacity: 1;
     }
   }
 

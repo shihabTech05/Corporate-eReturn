@@ -14,7 +14,6 @@ import { SimulatedPaymentService } from '../../core/state/simulated-payment.serv
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
-import { RegisterToolbarComponent } from '../../shared/components/record-register/register-toolbar.component';
 import {
   RegisterColumnDef,
   RegisterFilterField,
@@ -51,7 +50,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 @Component({
   selector: 'er-payment-transaction-history',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent, RegisterToolbarComponent, RouterLink],
+  imports: [CommonModule, FormsModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent, RouterLink],
   template: `
     <div class="er-pth" data-er-payment-history-page>
       <er-page-frame
@@ -115,8 +114,8 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 
         @if (!isHistory()) {
           @if (section() === 'status') {
-            <div class="mb-3" data-er-ledger-scope>
-              <er-register-toolbar
+            <div data-er-ledger-scope>
+              <er-record-register
                 [title]="text('Tax payment status', 'কর পরিশোধের অবস্থা')"
                 [countLabel]="filteredStatusLines().length + (i18n.isBangla() ? ' টি লাইন' : filteredStatusLines().length === 1 ? ' line' : ' lines')"
                 [searchable]="true"
@@ -131,13 +130,42 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
                 [clearSearchAriaLabel]="text('Clear search', 'অনুসন্ধান মুছুন')"
                 [isBangla]="i18n.isBangla()"
                 filterPanelTestId="ledger-status-filters"
+                [customBody]="true"
                 (searchChange)="searchQuery.set($event)"
                 (filtersApply)="onFiltersApply($event)"
                 (filtersReset)="resetFilters()"
-              />
+              >
+                <section register-body class="er-pth-status-card" aria-label="Tax Payment Status" data-er-ledger-status>
+                  <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                      <thead><tr>
+                        <th>{{ text('Tax / adjustment', 'কর / সমন্বয়') }}</th>
+                        <th class="text-end text-nowrap">{{ text('Recognized (৳)', 'স্বীকৃত (৳)') }}</th>
+                        <th><span class="visually-hidden">{{ text('Details', 'বিবরণ') }}</span></th>
+                      </tr></thead>
+                      <tbody>
+                        @for (line of filteredStatusLines(); track line.id) {
+                          <tr>
+                            <td [class.fw-semibold]="!line.category" [class.ps-4]="!!line.category">{{ line.label }}</td>
+                            <td class="text-end tabular-nums">{{ line.liability ? formatBdt(line.liability) : formatBdt(line.credit) }}
+                              @if (line.section === 'environmental-surcharge') { <span class="d-block small text-secondary">{{ text('Liability only', 'শুধু দায়') }}</span> }
+                            </td>
+                            <td class="text-end"><a class="er-pth-edit-link" [routerLink]="['/ledger', line.section]" [queryParams]="line.category ? { category: line.category, ay: scopeYear(), draft: selectedDraftKey() } : { ay: scopeYear(), draft: selectedDraftKey() }">{{ text('Details', 'বিবরণ') }}</a></td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot><tr class="fw-semibold"><td>{{ text('Total recognized credits', 'মোট স্বীকৃত কর ক্রেডিট') }}</td><td data-er-ledger-status-total class="text-end tabular-nums">{{ formatBdt(summary().totalRecognizedCredits) }}</td><td></td></tr></tfoot>
+                    </table>
+                  </div>
+                </section>
+                @if (editorHref('payment'); as href) {
+                  <div register-footer class="d-flex justify-content-end pt-1">
+                    <a [href]="href" class="btn btn-er-secondary er-btn--md d-inline-flex align-items-center justify-content-center gap-2 text-decoration-none">{{ text('Open Tax & Payment', 'কর ও পরিশোধ খুলুন') }}</a>
+                  </div>
+                }
+              </er-record-register>
             </div>
-          }
-          @if (section() !== 'status') {
+          } @else {
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <div class="er-pth-stat">
                 <span class="er-pth-stat-label">{{ text('Recognized credit', 'স্বীকৃত কর ক্রেডিট') }}</span>
@@ -151,44 +179,16 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
               }
               <div class="d-flex flex-wrap gap-2">
                 @if (showIncomeEditor() && editorHref('income'); as href) {
-                  <a class="btn btn-outline-primary btn-sm" [href]="href" data-er-ledger-income-editor>{{ text('Open income declarations', 'আয়ের বিবরণ খুলুন') }}</a>
+                  <a class="btn btn-er-secondary er-btn--md d-inline-flex align-items-center justify-content-center gap-2 text-decoration-none" [href]="href" data-er-ledger-income-editor>{{ text('Open income declarations', 'আয়ের বিবরণ খুলুন') }}</a>
                 }
                 @if (showPaymentEditor() && editorHref('payment'); as href) {
-                  <a class="btn btn-outline-primary btn-sm" [href]="href" data-er-ledger-payment-editor>{{ text('Open Tax & Payment', 'কর ও পরিশোধ খুলুন') }}</a>
+                  <a class="btn btn-er-secondary er-btn--md d-inline-flex align-items-center justify-content-center gap-2 text-decoration-none" [href]="href" data-er-ledger-payment-editor>{{ text('Open Tax & Payment', 'কর ও পরিশোধ খুলুন') }}</a>
                 }
                 @if (!selectedDraft() && !contextFilteredRows().length) {
-                  <a routerLink="/home" class="btn btn-outline-primary btn-sm">{{ text('Go to Home', 'হোমে যান') }}</a>
+                  <a routerLink="/home" class="btn btn-er-secondary er-btn--md d-inline-flex align-items-center justify-content-center gap-2 text-decoration-none">{{ text('Go to Home', 'হোমে যান') }}</a>
                 }
               </div>
             </div>
-          }
-          @if (section() === 'status') {
-            <section class="er-pth-notice d-block" aria-label="Tax Payment Status" data-er-ledger-status>
-              <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                  <thead><tr>
-                    <th>{{ text('Tax / adjustment', 'কর / সমন্বয়') }}</th>
-                    <th class="text-end">{{ text('Recognized (৳)', 'স্বীকৃত (৳)') }}</th>
-                    <th><span class="visually-hidden">{{ text('Details', 'বিবরণ') }}</span></th>
-                  </tr></thead>
-                  <tbody>
-                    @for (line of filteredStatusLines(); track line.id) {
-                      <tr>
-                        <td [class.fw-semibold]="!line.category" [class.ps-4]="!!line.category">{{ line.label }}</td>
-                        <td class="text-end tabular-nums">{{ line.liability ? formatBdt(line.liability) : formatBdt(line.credit) }}
-                          @if (line.section === 'environmental-surcharge') { <span class="d-block small text-secondary">{{ text('Liability only', 'শুধু দায়') }}</span> }
-                        </td>
-                        <td class="text-end"><a [routerLink]="['/ledger', line.section]" [queryParams]="line.category ? { category: line.category, ay: scopeYear(), draft: selectedDraftKey() } : { ay: scopeYear(), draft: selectedDraftKey() }">{{ text('Details', 'বিবরণ') }}</a></td>
-                      </tr>
-                    }
-                  </tbody>
-                  <tfoot><tr class="fw-semibold"><td>{{ text('Total recognized credits', 'মোট স্বীকৃত কর ক্রেডিট') }}</td><td data-er-ledger-status-total class="text-end tabular-nums">{{ formatBdt(summary().totalRecognizedCredits) }}</td><td></td></tr></tfoot>
-                </table>
-              </div>
-              @if (editorHref('payment'); as href) {
-                <div class="d-flex justify-content-end pt-3"><a [href]="href" class="btn btn-outline-primary btn-sm">{{ text('Open Tax & Payment', 'কর ও পরিশোধ খুলুন') }}</a></div>
-              }
-            </section>
           }
         }
         @if (section() !== 'status') {
@@ -289,6 +289,71 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
     [data-er-ledger-status] .table { font-size: var(--er-fs-sm); }
     [data-er-ledger-status] a { white-space: nowrap; }
 
+    .er-pth-status-card {
+      background: var(--er-bg-surface);
+      border: 1px solid var(--er-border);
+      border-radius: var(--er-radius-md);
+      padding: 0;
+      box-shadow: var(--er-shadow-xs);
+      overflow: hidden;
+    }
+
+    .er-pth-status-card .table {
+      margin-bottom: 0;
+    }
+
+    .er-pth-status-card th,
+    .er-pth-status-card td {
+      padding-inline: 1rem;
+    }
+
+    .er-pth-status-card th:first-child,
+    .er-pth-status-card td:first-child {
+      padding-inline-start: 1.25rem;
+    }
+
+    .er-pth-status-card th:last-child,
+    .er-pth-status-card td:last-child {
+      padding-inline-end: 1.25rem;
+    }
+
+    .er-pth-status-card thead th {
+      background: var(--er-bg-subtle);
+      color: var(--er-ink-muted);
+      font-weight: var(--er-fw-regular);
+      border-bottom: 1px solid var(--er-border);
+      padding-block: 0.72rem;
+    }
+
+    .er-pth-status-card tbody td {
+      border-bottom-color: var(--er-border);
+      padding-block: 0.65rem;
+    }
+
+    .er-pth-status-card tfoot td {
+      border-bottom: 0;
+      border-top: 1px solid var(--er-border);
+      padding-block: 0.85rem;
+      background: var(--er-bg-surface);
+    }
+
+    @media (max-width: 600px) {
+      .er-pth-status-card th,
+      .er-pth-status-card td {
+        padding-inline: 0.5rem;
+      }
+
+      .er-pth-status-card th:first-child,
+      .er-pth-status-card td:first-child {
+        padding-inline-start: 0.9rem;
+      }
+
+      .er-pth-status-card th:last-child,
+      .er-pth-status-card td:last-child {
+        padding-inline-end: 0.9rem;
+      }
+    }
+
     .er-pth-notice {
       background: var(--er-bg-surface);
       border: 1px solid var(--er-border);
@@ -319,7 +384,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
       min-width: 0;
 
       &.is-liability {
-        border-color: var(--er-danger-border, #f5c2c7);
+        border-color: var(--er-danger-border);
         background: var(--er-danger-bg);
       }
     }

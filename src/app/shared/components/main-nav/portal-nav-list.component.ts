@@ -82,6 +82,9 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
 
     .er-nav-card {
       flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       background: var(--er-bg-surface);
       border: 1px solid var(--er-border);
       border-radius: 1rem;
@@ -89,7 +92,7 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.2rem;
     }
 
     .er-drawer-nav {
@@ -232,10 +235,11 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       border: 0;
       background: transparent;
       color: var(--er-ink-muted);
-      padding: 0.5rem 0.625rem;
+      padding: 0.36rem 0.625rem;
       border-radius: 0.625rem;
       font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
+      line-height: 1.3;
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease;
 

@@ -480,15 +480,20 @@ describe('Rev12 P4, P5, P6 structural & parity guarantees', () => {
     assert.doesNotMatch(homeHtml, /Individual Regular eReturn drafts\./);
   });
 
-  it('R20: History draft filter includes explicit All drafts option, status count tracks filtered lines, and Tax Record lists 7 honest services', () => {
+  it('R20: History draft filter includes explicit All drafts option, status count tracks filtered lines, and Tax Record lists 7 honest services using unified components', () => {
     const pthSrc = readFileSync('src/app/features/individual-return/payment-transaction-history.component.ts', 'utf8');
     assert.match(pthSrc, /filteredStatusLines\(\)\.length/);
     assert.doesNotMatch(pthSrc, /\[countLabel\]="statusLines\(\)\.length/);
     assert.match(pthSrc, /All drafts/);
+    assert.match(pthSrc, /data-er-ledger-scope>\s*<er-record-register/);
+    assert.doesNotMatch(pthSrc, /btn-outline-primary/);
 
     const trSrc = readFileSync('src/app/features/entry/service-selection/service-context-view.component.ts', 'utf8');
+    assert.match(trSrc, /data-er-tax-record-services>\s*<er-record-register/);
+    assert.match(trSrc, /\[attr\.data-er-tr-service\]="svc\.id"/);
+    assert.match(trSrc, /<er-status-badge \[label\]="svc\.badgeLabel" \[variant\]="svc\.badgeVariant"/);
     for (const svc of ['tin-certificate', 'express-psr-request', 'certificate-status', 'acknowledgement', 'return', 'challan', 'history']) {
-      assert.ok(trSrc.includes(`data-er-tr-service="${svc}"`), `Tax Record lists ${svc}`);
+      assert.ok(trSrc.includes(`id: '${svc}'`), `Tax Record lists ${svc}`);
     }
     assert.match(trSrc, /public PSR lookup is not substituted/i);
   });
