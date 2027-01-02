@@ -13,6 +13,7 @@ import { BdCurrencyPipe } from '../../pipes/bd-currency.pipe';
 import { AppButtonComponent } from '../app-button/app-button.component';
 import { DetailDrawerComponent } from '../detail-drawer/detail-drawer.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
+import { ValidationMessageComponent } from '../validation-message/validation-message.component';
 
 @Component({
   selector: 'er-simulated-payment-dialog',
@@ -24,6 +25,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
     BdCurrencyPipe,
     DetailDrawerComponent,
     StatusBadgeComponent,
+    ValidationMessageComponent,
   ],
   template: `
     <er-detail-drawer
@@ -75,15 +77,21 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         }
 
         @if (errorMessage) {
-          <div class="alert alert-warning small py-2 px-3 mb-0" role="alert">
-            {{ errorMessage }}
-          </div>
+          <er-validation-message
+            mode="banner"
+            variant="warning"
+            [compact]="true"
+            [message]="errorMessage"
+          />
         }
 
         @if (isStale()) {
-          <div class="alert alert-warning small py-2 px-3 mb-0" role="alert">
-            Amount due changed since the previous payment. Re-settle the updated amount before completing submission.
-          </div>
+          <er-validation-message
+            mode="banner"
+            variant="warning"
+            [compact]="true"
+            message="Amount due changed since the previous payment. Re-settle the updated amount before completing submission."
+          />
         }
 
         @if (isSettledValid() && settlement) {
@@ -129,9 +137,8 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
                   type="button"
                   role="radio"
                   [attr.aria-checked]="selectedMethod() === m"
-                  class="btn btn-sm"
-                  [class.btn-primary]="selectedMethod() === m"
-                  [class.btn-outline-secondary]="selectedMethod() !== m"
+                  class="er-sim-pay-method-btn"
+                  [class.is-active]="selectedMethod() === m"
                   (click)="selectedMethod.set(m)"
                 >
                   {{ m }}
@@ -218,6 +225,39 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
       </ng-container>
     </er-detail-drawer>
   `,
+  styles: [
+    `
+      .er-sim-pay-method-btn {
+        min-height: 2.15rem;
+        padding: 0 0.75rem;
+        border-radius: var(--er-radius-sm);
+        border: 1px solid var(--er-border);
+        background: var(--er-bg-surface);
+        color: var(--er-ink);
+        font-size: var(--er-fs-sm);
+        font-weight: var(--er-fw-medium);
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      }
+
+      .er-sim-pay-method-btn:hover {
+        background: var(--er-primary-soft);
+        border-color: var(--er-info-border);
+        color: var(--er-primary);
+      }
+
+      .er-sim-pay-method-btn.is-active {
+        background: var(--er-primary);
+        border-color: var(--er-primary);
+        color: var(--er-bg-surface);
+      }
+
+      .er-sim-pay-method-btn:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring);
+      }
+    `,
+  ],
 })
 export class SimulatedPaymentDialogComponent implements OnChanges {
   @Input() open = false;

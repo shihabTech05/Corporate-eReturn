@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { StatusVariant } from '../../../core/models/ui.models';
+import { AppButtonComponent } from '../app-button/app-button.component';
 
 @Component({
   selector: 'er-validation-message',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AppButtonComponent],
   template: `
     @if (mode === 'inline') {
       <div
@@ -15,33 +16,46 @@ import { StatusVariant } from '../../../core/models/ui.models';
         [attr.role]="variant === 'danger' ? 'alert' : 'status'"
       >
         <i [class]="'fi ' + resolvedIcon + ' flex-shrink-0 mt-1'" aria-hidden="true"></i>
-        <span>{{ message }}</span>
+        <span>
+          @if (message) {
+            {{ message }}
+          }
+          <ng-content></ng-content>
+        </span>
       </div>
     } @else {
       <div
-        class="er-callout d-flex flex-column flex-sm-row align-items-start justify-content-between gap-3"
+        class="er-callout d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2"
+        [class.er-callout--compact]="compact"
         [ngClass]="'er-callout--' + variant"
         [attr.role]="variant === 'danger' || variant === 'warning' ? 'alert' : 'status'"
         [attr.aria-live]="variant === 'danger' ? 'assertive' : 'polite'"
       >
-        <div class="d-flex align-items-start gap-2">
+        <div class="d-flex align-items-start gap-2 min-w-0 flex-grow-1">
           <i [class]="'fi ' + resolvedIcon + ' er-callout-icon flex-shrink-0'" aria-hidden="true"></i>
-          <div>
+          <div class="min-w-0">
             @if (title) {
               <div class="fw-semibold mb-1">{{ title }}</div>
             }
-            <div class="er-callout-body">{{ message }}</div>
+            <div class="er-callout-body">
+              @if (message) {
+                {{ message }}
+              }
+              <ng-content></ng-content>
+            </div>
           </div>
         </div>
-        @if (actionLabel) {
-          <button
-            type="button"
-            class="btn btn-er-secondary d-inline-flex align-items-center justify-content-center flex-shrink-0"
-            (click)="actionClicked.emit()"
-          >
-            {{ actionLabel }}
-          </button>
-        }
+        <div class="er-callout-actions d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+          @if (actionLabel) {
+            <er-button
+              [label]="actionLabel"
+              variant="secondary"
+              size="md"
+              (clicked)="actionClicked.emit()"
+            />
+          }
+          <ng-content select="[callout-actions]"></ng-content>
+        </div>
       </div>
     }
   `,
@@ -76,9 +90,17 @@ import { StatusVariant } from '../../../core/models/ui.models';
         font-size: var(--er-fs-sm);
       }
 
+      .er-callout--compact {
+        padding: 0.55rem 0.85rem;
+      }
+
       .er-callout-icon {
         font-size: var(--er-fs-base);
         margin-top: 0.1rem;
+      }
+
+      .er-callout-actions:empty {
+        display: none !important;
       }
 
       .er-callout--danger {
@@ -117,21 +139,19 @@ import { StatusVariant } from '../../../core/models/ui.models';
           border-radius: 12px;
         }
 
-        .er-callout > button {
+        .er-callout-actions {
           width: 100%;
-          min-height: 38px;
-          font-size: 0.8125rem;
-          border-radius: 10px;
         }
       }
     `,
   ],
 })
 export class ValidationMessageComponent {
-  @Input({ required: true }) message = '';
+  @Input() message = '';
   @Input() title = '';
   @Input() variant: StatusVariant = 'danger';
   @Input() mode: 'inline' | 'banner' = 'inline';
+  @Input() compact = false;
   @Input() messageId = '';
   @Input() actionLabel = '';
 

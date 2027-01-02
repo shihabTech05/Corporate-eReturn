@@ -155,16 +155,22 @@
             @if (bsState.activeData(); as bsData) {
               @if (bsState.totals(); as bsTotals) {
                 @if (!bsTotals.currentReconciliation.isBalanced) {
-                  <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
-                    <i class="fi fi-rr-triangle-warning me-2" aria-hidden="true"></i>
-                    {{ bsTotals.currentReconciliation.message }}
-                  </div>
+                  <er-validation-message
+                    mode="banner"
+                    variant="warning"
+                    [compact]="true"
+                    [message]="bsTotals.currentReconciliation.message"
+                    class="d-block mb-3"
+                  />
                 }
                 @if (!bsTotals.priorReconciliation.isBalanced) {
-                  <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
-                    <i class="fi fi-rr-triangle-warning me-2" aria-hidden="true"></i>
-                    Prior period ({{ bsData.priorPeriodLabel }}): {{ bsTotals.priorReconciliation.message }}
-                  </div>
+                  <er-validation-message
+                    mode="banner"
+                    variant="warning"
+                    [compact]="true"
+                    [message]="'Prior period (' + bsData.priorPeriodLabel + '): ' + bsTotals.priorReconciliation.message"
+                    class="d-block mb-3"
+                  />
                 }
 
                 <div class="table-responsive">

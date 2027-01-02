@@ -497,12 +497,22 @@ describe('Rev12 P4, P5, P6 structural & parity guarantees', () => {
     for (const svc of ['tin-certificate', 'express-psr-request', 'certificate-status', 'acknowledgement', 'return', 'challan', 'history']) {
       assert.ok(trSrc.includes(`id: '${svc}'`), `Tax Record lists ${svc}`);
     }
+    assert.match(trSrc, /maskTin\(orig\.entityId\)/);
     assert.match(trSrc, /public PSR lookup is not substituted/i);
+
+    const revHtml = readFileSync('src/app/features/individual-return/individual-revised-return.component.html', 'utf8');
+    assert.doesNotMatch(revHtml, /TIN \{\{\s*(draft|item)\.original\.taxpayerTin\s*\}\}/);
+    assert.match(revHtml, /maskTin\(draft\.original\.taxpayerTin\)/);
+    assert.match(revHtml, /maskTin\(item\.original\.taxpayerTin\)/);
 
     const icHtml = readFileSync('src/app/features/income-computation/income-computation-view/income-computation-view.component.html', 'utf8');
     assert.doesNotMatch(icHtml, /btn-outline-/);
     const icShellHtml = readFileSync('src/app/features/income-computation/income-computation-shell/income-computation-shell.component.html', 'utf8');
     assert.match(icShellHtml, /maskTin\(tin\)/);
+
+    const app10Html = readFileSync('src/app/features/income-computation/appendix-10-certificate/appendix-10-certificate.component.html', 'utf8');
+    assert.match(app10Html, /<er-status-badge[^>]*data-er-cert-draft-badge/);
+    assert.doesNotMatch(app10Html, /badge text-bg-warning/);
   });
 });
 

@@ -235,13 +235,12 @@
           <span class="er-tabular">
             Showing {{ filteredBusinesses().length }} of {{ businessState.businesses().length }} businesses
           </span>
-          <button
-            type="button"
-            class="btn btn-link p-0 text-decoration-none text-secondary"
-            (click)="businessState.simulateLoadError()"
-          >
-            Preview error state
-          </button>
+          <er-button
+            label="Preview error state"
+            variant="quiet"
+            size="md"
+            (clicked)="businessState.simulateLoadError()"
+          />
         </div>
       }
     </er-record-register>

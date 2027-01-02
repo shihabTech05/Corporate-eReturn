@@ -193,14 +193,14 @@
                     </div>
                   </td>
                   <td class="text-center">
-                    <button
-                      type="button"
-                      class="btn btn-outline-danger er-del-btn"
-                      [attr.aria-label]="'Remove ' + (item.particulars || 'row')"
-                      (click)="removeGeneralRow(item.id)"
-                    >
-                      <i class="fi fi-rr-trash" aria-hidden="true"></i>
-                    </button>
+                    <er-button
+                      variant="destructive-outline"
+                      size="md"
+                      icon="fi-rr-trash"
+                      [iconOnly]="true"
+                      [label]="'Remove ' + (item.particulars || 'row')"
+                      (clicked)="removeGeneralRow(item.id)"
+                    />
                   </td>
                 </tr>
               } @empty {

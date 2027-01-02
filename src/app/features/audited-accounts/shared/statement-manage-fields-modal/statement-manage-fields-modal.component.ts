@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../../shared/components/detail-drawer/detail-drawer.component';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../../shared/components/validation-message/validation-message.component';
 import { AmountSign } from '../../../balance-sheet/balance-sheet.models';
 import { StatementManageFieldOption } from '../statement-line.models';
@@ -26,6 +27,7 @@ import { StatementManageFieldOption } from '../statement-line.models';
     AppButtonComponent,
     ConfirmDialogComponent,
     DetailDrawerComponent,
+    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './statement-manage-fields-modal.component.html',

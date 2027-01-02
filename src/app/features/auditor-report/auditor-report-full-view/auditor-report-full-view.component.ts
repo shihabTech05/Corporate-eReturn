@@ -4,6 +4,7 @@ import { ShellStateService } from '../../../core/state/shell-state.service';
 import { resolveEffectiveIncomePeriod } from '../../../core/state/workspace-slice.rules';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { AuditedAccountsNoteRegistryService } from '../../audited-accounts/audited-accounts-note-registry.service';
 import { StatementAccountRow } from '../../audited-accounts/shared/statement-line.models';
@@ -61,6 +62,7 @@ export interface FullViewNoteEntry {
     BdCurrencyPipe,
     EmptyStateComponent,
     ReportContentRendererComponent,
+    ValidationMessageComponent,
   ],
   templateUrl: './auditor-report-full-view.component.html',
   styleUrl: './auditor-report-full-view.component.scss',

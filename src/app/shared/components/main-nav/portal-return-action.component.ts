@@ -53,7 +53,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
             </button>
             <button
               type="button"
-              class="btn btn-primary er-drawer-cta d-flex align-items-center justify-content-between"
+              class="er-my-return-btn justify-content-between"
               (click)="selectChoice('audited-accounts')"
             >
               <span><i class="fi fi-rr-memo-circle-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>

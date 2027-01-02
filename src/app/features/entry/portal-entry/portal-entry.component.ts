@@ -4,6 +4,8 @@ import { AccountSessionService } from '../../../core/state/account-session.servi
 import { LanguageService } from '../../../core/state/language.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { seedIndividualHistoricalFixtureForDemo } from '../../individual-return/individual-historical-fixture.rules';
+import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
+import { LanguageToggleComponent } from '../../../shared/components/language-toggle/language-toggle.component';
 import { handleFocusTrapKeydown } from '../../../shared/utils/focus-trap';
 import type { AuthView } from './portal-auth.validation';
 import { HERO_SLIDES, HERO_SLIDE_INTERVAL_MS, nextHeroSlideIndex, type HeroSlide } from './hero-slider';
@@ -35,7 +37,7 @@ interface PortalService {
 @Component({
   selector: 'er-portal-entry',
   standalone: true,
-  imports: [ServiceLineArtComponent, PortalAuthViewComponent, PortalHelpDrawerComponent],
+  imports: [AppButtonComponent, LanguageToggleComponent, ServiceLineArtComponent, PortalAuthViewComponent, PortalHelpDrawerComponent],
   templateUrl: './portal-entry.component.html',
   styleUrl: './portal-entry.component.scss',
 })

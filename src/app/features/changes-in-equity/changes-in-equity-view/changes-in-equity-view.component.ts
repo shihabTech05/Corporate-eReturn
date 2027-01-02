@@ -8,6 +8,7 @@ import {
   StatementToolbarComponent,
   StatementViewMode,
 } from '../../../shared/components/statement-toolbar/statement-toolbar.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BdCurrencyPipe } from '../../../shared/pipes/bd-currency.pipe';
 import { StatementManageFieldOption } from '../../audited-accounts/shared/statement-line.models';
@@ -30,6 +31,7 @@ import { ManageColumnsModalComponent } from '../manage-columns-modal/manage-colu
     ManageColumnsModalComponent,
     StatementManageFieldsModalComponent,
     StatementToolbarComponent,
+    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './changes-in-equity-view.component.html',

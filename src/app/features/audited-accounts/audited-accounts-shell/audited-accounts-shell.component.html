@@ -100,30 +100,30 @@
           @case ('auditor-report-view') {
             @if (activeSettlement(); as corpSet) {
               @if (corpSet.submissionStatus === 'submitted') {
-                <div
-                  class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 er-shell-print-hide"
-                  role="status"
+                <er-validation-message
+                  mode="banner"
+                  variant="success"
+                  [compact]="true"
+                  class="d-block mb-3 er-shell-print-hide"
                   data-er-corp-completion-banner
                 >
-                  <div class="small">
-                    <strong>Submitted:</strong>
-                    @if (corpSet.submissionRef) {
-                      <span class="er-tabular ms-1">Ref {{ corpSet.submissionRef }}</span>
-                    }
-                    @if (corpSet.transactionId) {
-                      <span class="er-tabular ms-1">· Payment {{ corpSet.transactionId }}</span>
-                    } @else {
-                      <span class="ms-1">· Zero-due (no transaction)</span>
-                    }
-                  </div>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-success"
-                    (click)="openPaymentDialog()"
-                  >
-                    View receipt
-                  </button>
-                </div>
+                  <strong>Submitted:</strong>
+                  @if (corpSet.submissionRef) {
+                    <span class="er-tabular ms-1">Ref {{ corpSet.submissionRef }}</span>
+                  }
+                  @if (corpSet.transactionId) {
+                    <span class="er-tabular ms-1">· Payment {{ corpSet.transactionId }}</span>
+                  } @else {
+                    <span class="ms-1">· Zero-due (no transaction)</span>
+                  }
+                  <er-button
+                    callout-actions
+                    label="View receipt"
+                    variant="secondary"
+                    size="md"
+                    (clicked)="openPaymentDialog()"
+                  />
+                </er-validation-message>
               }
             }
             <er-auditor-report-full-view

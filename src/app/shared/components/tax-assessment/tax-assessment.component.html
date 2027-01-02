@@ -1,11 +1,17 @@
 <ng-template #assessmentStepsBody>
   <div class="er-ta-shell" [attr.data-er-tax-assessment]="mode">
     @if (errorList().length > 0) {
-      <div class="alert alert-danger py-2 px-3 small mb-3" role="alert" data-er-assess-error>
+      <er-validation-message
+        mode="banner"
+        variant="danger"
+        [compact]="true"
+        class="d-block mb-3"
+        data-er-assess-error
+      >
         @for (msg of errorList(); track msg) {
           <div>{{ msg }}</div>
         }
-      </div>
+      </er-validation-message>
     }
 
     <!-- STEP 1: Assessment Info (Progressive: From/To dates reveal ONLY after period preset is picked) -->
@@ -416,7 +422,7 @@
                 </label>
               </div>
               @if (indForm.guardianOfDisabled) {
-                <div class="er-modal-subcard mt-3" style="max-width: 280px;">
+                <div class="er-modal-subcard mt-3 er-ta-compact-subcard">
                   <label for="er-ind-guard-deps" class="form-label small fw-medium text-dark">
                     Number of disabled dependents
                   </label>
@@ -1216,7 +1222,7 @@
               @if (indForm.tin.trim()) {
                 <div class="er-ta-review-row">
                   <dt>TIN</dt>
-                  <dd class="er-tabular">{{ indForm.tin }}</dd>
+                  <dd class="er-tabular">{{ maskTin(indForm.tin) }}</dd>
                 </div>
               }
               <div class="er-ta-review-row">

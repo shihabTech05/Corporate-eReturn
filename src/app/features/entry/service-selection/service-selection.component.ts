@@ -16,6 +16,8 @@ import { AppButtonComponent } from '../../../shared/components/app-button/app-bu
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BusinessListComponent } from '../../business/business-list/business-list.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { isAssessmentReady, resolveAuditedAccountsDestination } from '../assessment-flow.rules';
@@ -56,7 +58,9 @@ interface PendingDraftAction {
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
+    StatusBadgeComponent,
     TaxAssessmentComponent,
+    ValidationMessageComponent,
   ],
   templateUrl: './service-selection.component.html',
   styleUrl: './service-selection.component.scss',

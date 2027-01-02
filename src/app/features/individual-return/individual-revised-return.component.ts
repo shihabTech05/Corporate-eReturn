@@ -19,10 +19,13 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../shared/components/detail-drawer/detail-drawer.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LanguageToggleComponent } from '../../shared/components/language-toggle/language-toggle.component';
+import { maskTin } from '../../shared/components/main-nav/main-nav.rules';
 import { SimulatedPaymentDialogComponent } from '../../shared/components/simulated-payment-dialog/simulated-payment-dialog.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
+import { ValidationMessageComponent } from '../../shared/components/validation-message/validation-message.component';
 import { WorkspaceCloseDialogComponent } from '../../shared/components/workspace-close-dialog/workspace-close-dialog.component';
 import { WorkspaceFooterComponent } from '../../shared/components/workspace-footer/workspace-footer.component';
 import { WorkspaceHeaderComponent } from '../../shared/components/workspace-header/workspace-header.component';
@@ -85,10 +88,12 @@ type RevisionViewStep = 'select' | 'edit' | 'review' | 'confirmed';
     ConfirmDialogComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
+    LanguageToggleComponent,
     SimulatedPaymentDialogComponent,
     StatusBadgeComponent,
     TabNavComponent,
     ToastContainerComponent,
+    ValidationMessageComponent,
     WorkspaceCloseDialogComponent,
     WorkspaceFooterComponent,
     WorkspaceHeaderComponent,
@@ -108,6 +113,7 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
   protected readonly supplementaryDefs = INDIVIDUAL_SUPPLEMENTARY_HEAD_DEFS;
   protected readonly isLossCapableHead = isLossCapableHead;
   protected readonly isLinkedFullRevisionDraft = isLinkedFullRevisionDraft;
+  protected readonly maskTin = maskTin;
 
   protected readonly step = signal<RevisionViewStep>('select');
   protected readonly savedDrafts = signal<Readonly<Record<string, IndividualRevisionDraft>>>(
@@ -372,8 +378,8 @@ export class IndividualRevisedReturnComponent implements OnDestroy {
       );
     }
     return this.txt(
-      `Individual Revised Return · ${target.original.taxpayerName} (TIN ${target.original.taxpayerTin}) · AY ${target.assessmentYear} · Ref ${target.original.originalReturnRef}. Removes only this revision draft. Original records, other revision drafts, and corporate data remain untouched.`,
-      `ব্যক্তিগত সংশোধিত রিটার্ন · ${target.original.taxpayerName} (টিআইএন ${target.original.taxpayerTin}) · করবর্ষ ${target.assessmentYear} · রেফারেন্স ${target.original.originalReturnRef}। এটি শুধুমাত্র এই সংশোধনী খসড়াটি মুছে ফেলবে।`,
+      `Individual Revised Return · ${target.original.taxpayerName} (TIN ${maskTin(target.original.taxpayerTin)}) · AY ${target.assessmentYear} · Ref ${target.original.originalReturnRef}. Removes only this revision draft. Original records, other revision drafts, and corporate data remain untouched.`,
+      `ব্যক্তিগত সংশোধিত রিটার্ন · ${target.original.taxpayerName} (টিআইএন ${maskTin(target.original.taxpayerTin)}) · করবর্ষ ${target.assessmentYear} · রেফারেন্স ${target.original.originalReturnRef}। এটি শুধুমাত্র এই সংশোধনী খসড়াটি মুছে ফেলবে।`,
     );
   });
 

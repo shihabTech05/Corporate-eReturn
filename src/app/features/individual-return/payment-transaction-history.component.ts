@@ -15,6 +15,7 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
 import { maskTin } from '../../shared/components/main-nav/main-nav.rules';
 import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
+import { ValidationMessageComponent } from '../../shared/components/validation-message/validation-message.component';
 import {
   RegisterColumnDef,
   RegisterFilterField,
@@ -51,7 +52,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 @Component({
   selector: 'er-payment-transaction-history',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent, RouterLink],
+  imports: [CommonModule, FormsModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent, RouterLink, ValidationMessageComponent],
   template: `
     <div class="er-pth" data-er-payment-history-page>
       <er-page-frame
@@ -110,7 +111,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
         </section>
       } @else {
         @if (storageError(); as err) {
-          <div class="alert alert-warning small mb-3" role="alert">{{ err }}</div>
+          <er-validation-message mode="banner" variant="warning" [compact]="true" [message]="err" class="d-block mb-3" />
         }
 
         @if (!isHistory()) {

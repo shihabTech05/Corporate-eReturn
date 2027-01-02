@@ -67,7 +67,9 @@ import {
 } from '../assessment-step-nav/assessment-step-nav.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { HelpTipComponent } from '../help-tip/help-tip.component';
+import { maskTin } from '../main-nav/main-nav.rules';
 import { ProgressModalComponent } from '../progress-modal/progress-modal.component';
+import { ValidationMessageComponent } from '../validation-message/validation-message.component';
 
 export type TaxAssessmentMode = 'corporate' | 'individual';
 
@@ -83,6 +85,7 @@ export type TaxAssessmentMode = 'corporate' | 'individual';
     ConfirmDialogComponent,
     HelpTipComponent,
     ProgressModalComponent,
+    ValidationMessageComponent,
   ],
   templateUrl: './tax-assessment.component.html',
   styleUrl: './tax-assessment.component.scss',
@@ -91,6 +94,7 @@ export class TaxAssessmentComponent implements OnChanges {
   private readonly shell = inject(ShellStateService);
   private readonly toast = inject(ToastService);
   private readonly elRef = inject(ElementRef<HTMLElement>);
+  protected readonly maskTin = maskTin;
 
   @Input() mode: TaxAssessmentMode = 'corporate';
   @Input() open = false;

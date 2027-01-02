@@ -19,6 +19,7 @@ import {
   AssessmentStepNavComponent,
   type AssessmentStepNavItem,
 } from '../../../shared/components/assessment-step-nav/assessment-step-nav.component';
+import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { DigitBoxInputComponent } from '../../../shared/components/digit-box-input/digit-box-input.component';
 import { handleFocusTrapKeydown } from '../../../shared/utils/focus-trap';
 import {
@@ -65,7 +66,7 @@ export interface AuthContinuePayload {
 @Component({
   selector: 'er-portal-auth-view',
   standalone: true,
-  imports: [FormsModule, AssessmentStepNavComponent, DigitBoxInputComponent],
+  imports: [FormsModule, AppButtonComponent, AssessmentStepNavComponent, DigitBoxInputComponent],
   templateUrl: './portal-auth-view.component.html',
   styleUrl: './portal-auth-view.component.scss',
 })

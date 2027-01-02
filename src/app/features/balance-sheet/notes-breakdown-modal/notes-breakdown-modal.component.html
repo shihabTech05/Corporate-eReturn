@@ -164,7 +164,7 @@
                 <tr>
                   <td class="er-sticky-col er-ppe-col-type">
                     <div class="d-flex align-items-start gap-2">
-                      <span class="badge text-bg-light border text-secondary mt-1">{{ i + 1 }}</span>
+                      <er-status-badge [label]="'' + (i + 1)" variant="neutral" class="mt-1" />
                       <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
                         <label class="visually-hidden" [attr.for]="'ppe-type-' + item.id">
                           Property {{ i + 1 }} Type

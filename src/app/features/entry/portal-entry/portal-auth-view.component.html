@@ -206,7 +206,7 @@
               </label>
               <button type="button" class="tp-text-button" (click)="authViewSelected.emit('forgot-password')">{{ t('forgotPassword') }}</button>
             </div>
-            <button type="submit" class="btn btn-primary tp-submit">{{ t('signIn') }}</button>
+            <er-button type="submit" [label]="t('signIn')" variant="primary" size="xl" [fullWidth]="true" />
           </form>
           <div class="tp-auth-links">
             <p>{{ t('noAccount') }} <button type="button" class="tp-text-button" (click)="authViewSelected.emit('signup')">{{ t('register') }}</button></p>
@@ -263,9 +263,13 @@
                 </button>
               </div>
 
-              <button type="button" class="btn btn-primary tp-submit" (click)="advanceFromAccountType()">
-                {{ t('continueBtn') }}
-              </button>
+              <er-button
+                [label]="t('continueBtn')"
+                variant="primary"
+                size="xl"
+                [fullWidth]="true"
+                (clicked)="advanceFromAccountType()"
+              />
             </div>
           } @else if (signupStep === 2) {
             <form class="tp-form" (ngSubmit)="submitSignUp()" novalidate>
@@ -329,7 +333,7 @@
                 @if (errors['mobile']) { <div id="signup-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }
               </div>
 
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('verify') }}</button>
+              <er-button type="submit" [label]="t('verify')" variant="primary" size="xl" [fullWidth]="true" />
             </form>
           } @else {
             <form class="tp-form" (ngSubmit)="submitSignUp()" novalidate>
@@ -373,7 +377,7 @@
                 </button>
               </div>
 
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('confirmRegistration') }}</button>
+              <er-button type="submit" [label]="t('confirmRegistration')" variant="primary" size="xl" [fullWidth]="true" />
             </form>
           }
 
@@ -396,7 +400,7 @@
                 />
                 @if (errors['tin']) { <div id="forgot-tin-error" class="tp-error" role="alert">{{ errors['tin'] }}</div> }
               </div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('continueBtn') }}</button>
+              <er-button type="submit" [label]="t('continueBtn')" variant="primary" size="xl" [fullWidth]="true" />
             } @else if (forgotStep === 2) {
               <div class="tp-field">
                 <label for="forgot-mobile">{{ t('registeredMobile') }}</label>
@@ -418,7 +422,7 @@
                 </div>
                 @if (errors['mobile']) { <div id="forgot-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }
               </div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('sendOtp') }}</button>
+              <er-button type="submit" [label]="t('sendOtp')" variant="primary" size="xl" [fullWidth]="true" />
             } @else {
               <div class="tp-field">
                 <label for="forgot-otp">{{ language === 'bn' ? 'ওটিপি কোড' : 'Verification Code (OTP)' }}</label>
@@ -457,7 +461,7 @@
                   {{ t('resendOtp') }}
                 </button>
               </div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('verifyOtp') }}</button>
+              <er-button type="submit" [label]="t('verifyOtp')" variant="primary" size="xl" [fullWidth]="true" />
             }
           </form>
           <div class="tp-auth-links tp-auth-links--single">
@@ -507,7 +511,7 @@
                 </div>
                 @if (errors['mobile']) { <div id="change-mobile-error" class="tp-error" role="alert">{{ errors['mobile'] }}</div> }
               </div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('verify') }}</button>
+              <er-button type="submit" [label]="t('verify')" variant="primary" size="xl" [fullWidth]="true" />
             </form>
           } @else {
             <form class="tp-form" (ngSubmit)="submitChangeMobile()" novalidate>
@@ -549,7 +553,7 @@
                   {{ t('resendOtp') }}
                 </button>
               </div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('confirmNewMobile') }}</button>
+              <er-button type="submit" [label]="t('confirmNewMobile')" variant="primary" size="xl" [fullWidth]="true" />
             </form>
           }
         } @else {
@@ -583,7 +587,7 @@
                 >
                 @if (errors['email']) { <div id="nrb-email-error" class="tp-error" role="alert">{{ errors['email'] }}</div> }
               </div>
-              <button type="submit" class="btn btn-primary tp-submit">{{ t('continueEmail') }}</button>
+              <er-button type="submit" [label]="t('continueEmail')" variant="primary" size="xl" [fullWidth]="true" />
             </form>
           } @else {
             <div class="tp-complete-state">
@@ -636,13 +640,25 @@
           {{ completionModal === 'signup' ? t('noAccountCreated') : t('noAccountChanged') }}
         </p>
         @if (completionModal === 'signup') {
-          <button type="button" class="btn btn-primary tp-submit" (click)="emitSignupContinue()">
-            {{ t('continueDashboard') }} <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i>
-          </button>
+          <er-button
+            [label]="t('continueDashboard')"
+            icon="fi-rr-arrow-up-right"
+            iconPosition="end"
+            variant="primary"
+            size="xl"
+            [fullWidth]="true"
+            (clicked)="emitSignupContinue()"
+          />
         } @else {
-          <button type="button" class="btn btn-primary tp-submit" (click)="closeCompletionModal('signin')">
-            {{ t('backSignIn') }} <i class="fi fi-rr-arrow-right" aria-hidden="true"></i>
-          </button>
+          <er-button
+            [label]="t('backSignIn')"
+            icon="fi-rr-arrow-right"
+            iconPosition="end"
+            variant="primary"
+            size="xl"
+            [fullWidth]="true"
+            (clicked)="closeCompletionModal('signin')"
+          />
         }
       </section>
     </div>

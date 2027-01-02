@@ -111,18 +111,6 @@
   margin-bottom: 12px;
 }
 
-.er-status-amber {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: var(--er-radius-pill);
-  background-color: var(--er-warning-bg);
-  color: var(--er-warning);
-  border: 1px solid var(--er-warning-border);
-  font-size: var(--er-fs-sm);
-  font-weight: var(--er-fw-semibold);
-}
-
 .er-hero-title {
   font-size: var(--er-fs-xl);
   font-weight: var(--er-fw-semibold);
@@ -458,12 +446,6 @@
     font-size: 0.78rem;
     color: var(--er-ink-muted);
     line-height: 1.35;
-  }
-
-  .er-status-amber {
-    padding: 3px 9px;
-    font-size: 0.72rem;
-    border-radius: 8px;
   }
 
   .er-hero-actions {

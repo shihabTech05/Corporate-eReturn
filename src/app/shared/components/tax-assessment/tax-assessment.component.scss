@@ -12,6 +12,10 @@
   color: var(--er-ink, #0f172a);
 }
 
+.er-ta-compact-subcard {
+  max-width: 280px;
+}
+
 .er-option-card--tall {
   align-items: flex-start;
   height: 100%;

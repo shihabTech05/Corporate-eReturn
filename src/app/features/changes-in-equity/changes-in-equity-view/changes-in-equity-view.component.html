@@ -371,13 +371,11 @@
                     <article class="er-stmt-mobile-card p-3">
                       <div class="d-flex align-items-start justify-content-between gap-2 pb-2 mb-2 border-bottom">
                         <h3 class="h6 fs-6 fw-semibold text-dark mb-0">{{ row.label }}</h3>
-                        <span
-                          class="badge text-bg-light border er-tabular fw-semibold flex-shrink-0"
-                          [class.text-danger]="getRowTotal(row.id) < 0"
-                          [class.text-primary]="getRowTotal(row.id) >= 0"
-                        >
-                          {{ getRowTotal(row.id) | bdCurrency }}
-                        </span>
+                        <er-status-badge
+                          class="er-tabular flex-shrink-0"
+                          [label]="getRowTotal(row.id) | bdCurrency"
+                          [variant]="getRowTotal(row.id) < 0 ? 'danger' : 'info'"
+                        />
                       </div>
 
                       <div class="row g-2">

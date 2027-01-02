@@ -38,9 +38,12 @@
             <span class="tp-brand-divider" aria-hidden="true"></span>
             <img class="tp-logo-ereturn" src="assets/images/ereturn-logo.svg" alt="eReturn">
           </a>
-          <button type="button" class="tp-language btn btn-outline-secondary" (click)="toggleLanguage()" [attr.aria-label]="language === 'en' ? 'Switch language to Bengali' : 'Switch language to English'">
-            <i class="fi fi-rr-globe" aria-hidden="true"></i><span>{{ language === 'en' ? 'বাংলা' : 'English' }}</span>
-          </button>
+          <er-language-toggle
+            [lang]="language"
+            variant="outline"
+            [ariaLabel]="language === 'en' ? 'Switch language to Bengali' : 'Switch language to English'"
+            (toggled)="toggleLanguage()"
+          />
         </div>
       </header>
 
@@ -178,7 +181,13 @@
         <p>{{ t('noticeIntro') }}</p>
         <div class="tp-dial-note">{{ t('noticeDial') }}</div>
         <p class="tp-notice-support">{{ language === 'en' ? 'For further information, visit our' : 'আরও তথ্যের জন্য দেখুন' }} <a href="https://ticket.etaxnbr.gov.bd/" target="_blank" rel="noopener noreferrer">{{ t('faq') }}</a>.</p>
-        <button type="button" class="btn btn-success tp-notice-ok" (click)="closeNotice()">{{ t('ok') }}</button>
+        <er-button
+          [label]="t('ok')"
+          variant="primary"
+          size="md"
+          [fullWidth]="true"
+          (clicked)="closeNotice()"
+        />
       </section>
     </div>
   }

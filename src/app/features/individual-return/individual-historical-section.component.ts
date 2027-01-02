@@ -4,6 +4,7 @@ import { AccountSessionService } from '../../core/state/account-session.service'
 import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
+import { ValidationMessageComponent } from '../../shared/components/validation-message/validation-message.component';
 import {
   RegisterColumnDef,
   RegisterFilterField,
@@ -43,12 +44,13 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
     CommonModule,
     AppButtonComponent,
     RecordRegisterComponent,
+    ValidationMessageComponent,
   ],
   template: `
     @if (isEligibleDemo()) {
       <div class="er-hist-stack" data-er-historical-demo-section>
         @if (storageError(); as err) {
-          <div class="alert alert-warning small mb-0" role="alert">{{ err }}</div>
+          <er-validation-message mode="banner" variant="warning" [compact]="true" [message]="err" />
         }
 
         <!-- Return History Register with inline AY 2026-2027 wealth autofill & expandable return breakdown -->

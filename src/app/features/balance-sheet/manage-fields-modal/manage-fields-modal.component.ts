@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { AppButtonComponent } from '../../../shared/components/app-button/app-button.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DetailDrawerComponent } from '../../../shared/components/detail-drawer/detail-drawer.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ValidationMessageComponent } from '../../../shared/components/validation-message/validation-message.component';
 import { BALANCE_SHEET_FIELD_CATALOG } from '../balance-sheet.mock-data';
 import {
@@ -34,6 +35,7 @@ import {
     AppButtonComponent,
     ConfirmDialogComponent,
     DetailDrawerComponent,
+    StatusBadgeComponent,
     ValidationMessageComponent,
   ],
   templateUrl: './manage-fields-modal.component.html',

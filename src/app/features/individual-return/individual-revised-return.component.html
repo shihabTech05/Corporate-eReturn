@@ -18,7 +18,7 @@
   >
     <ng-container header-meta>
       @if (activeDraft(); as draft) {
-        <span class="d-none d-md-inline er-tabular">TIN {{ draft.original.taxpayerTin }}</span>
+        <span class="d-none d-md-inline er-tabular">TIN {{ maskTin(draft.original.taxpayerTin) }}</span>
         <span class="d-none d-md-inline" aria-hidden="true">·</span>
         <span>AY {{ draft.assessmentYear }}</span>
         <span class="d-none d-lg-inline" aria-hidden="true">·</span>
@@ -30,17 +30,14 @@
       }
     </ng-container>
 
-    <button
+    <er-language-toggle
       header-right-extra
-      type="button"
-      class="er-ws-action-btn er-ind-lang-btn"
-      (click)="toggleLanguage()"
-      [attr.aria-label]="lang === 'en' ? 'Switch language to Bangla' : 'Switch language to English'"
-      [attr.title]="lang === 'en' ? 'Switch to Bangla' : 'Switch to English'"
-    >
-      <i class="fi fi-rr-globe" aria-hidden="true"></i>
-      <span class="d-none d-sm-inline">{{ lang === 'en' ? 'বাংলা' : 'EN' }}</span>
-    </button>
+      [lang]="lang"
+      variant="workspace"
+      [hideLabelOnXs]="true"
+      [ariaLabel]="lang === 'en' ? 'Switch language to Bangla' : 'Switch language to English'"
+      (toggled)="toggleLanguage()"
+    />
   </er-workspace-header>
 
   <div class="er-workspace-body">
@@ -94,7 +91,7 @@
                     <div class="min-w-0">
                       <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <span class="fw-semibold text-dark">{{ item.original.taxpayerName }}</span>
-                        <span class="small text-secondary er-tabular">TIN {{ item.original.taxpayerTin }}</span>
+                        <span class="small text-secondary er-tabular">TIN {{ maskTin(item.original.taxpayerTin) }}</span>
                         <er-status-badge
                           [label]="item.status === 'review-confirmed'
                             ? txt('Review confirmed', 'পর্যালোচনা নিশ্চিত')
@@ -188,19 +185,29 @@
             </div>
 
             @if (selectedSubmittedOriginalKey() && hydratedFromImmutableSnapshot()) {
-              <div class="alert alert-info py-2 px-3 small mb-3" role="status" data-er-immutable-snapshot-banner>
-                {{ txt(
+              <er-validation-message
+                mode="banner"
+                variant="info"
+                [compact]="true"
+                class="d-block mb-3"
+                data-er-immutable-snapshot-banner
+                [message]="txt(
                   'Loaded from the submitted original. Starting revision creates an independent editable copy; the original return stays locked.',
                   'দাখিলকৃত মূল রিটার্ন থেকে লোড হয়েছে। শুরু করলে আলাদা সম্পাদনাযোগ্য কপি তৈরি হবে; মূল রিটার্ন অপরিবর্তিত থাকবে।'
-                ) }}
-              </div>
+                )"
+              />
             } @else {
-              <div class="alert alert-warning py-2 px-3 small mb-3" role="alert" data-er-no-submitted-original-banner>
-                {{ errors()['originalSelection'] || txt(
+              <er-validation-message
+                mode="banner"
+                variant="warning"
+                [compact]="true"
+                class="d-block mb-3"
+                data-er-no-submitted-original-banner
+                [message]="errors()['originalSelection'] || txt(
                   'No eligible original return found for this assessment year and TIN. Complete and submit Regular eReturn first to start a revision.',
                   'এই করবর্ষ এবং সক্রিয় টিআইএন-এর জন্য কোনো দাখিলকৃত মূল রিটার্ন পাওয়া যায়নি। নতুন সংশোধনী শুরু করতে প্রথমে নিয়মিত ই-রিটার্ন সম্পন্ন ও দাখিল করুন।'
-                ) }}
-              </div>
+                )"
+              />
             }
 
             @if (selectedSubmittedOriginalKey() && hydratedFromImmutableSnapshot()) {
@@ -223,12 +230,18 @@
                 </div>
               </div>
               @if (!revisionEligibility().eligible) {
-                <div class="alert alert-danger py-2 px-3 small mb-3" role="alert" data-er-revision-ineligible-banner>
-                  <div class="fw-semibold mb-1">{{ txt('Revision blocked under statutory rules', 'আইনগত শর্তে সংশোধনী স্থগিত') }}</div>
+                <er-validation-message
+                  mode="banner"
+                  variant="danger"
+                  [compact]="true"
+                  class="d-block mb-3"
+                  [title]="txt('Revision blocked under statutory rules', 'আইনগত শর্তে সংশোধনী স্থগিত')"
+                  data-er-revision-ineligible-banner
+                >
                   @for (reason of revisionEligibility().reasons; track reason) {
                     <div>{{ reason }}</div>
                   }
-                </div>
+                </er-validation-message>
               }
             }
 
@@ -509,15 +522,13 @@
 
           <section class="er-card p-3 p-md-4 mb-3">
             @if (isLinkedFullRevisionDraft(draft)) {
-              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3" role="status">
-                <span class="small">
-                  <strong>{{ txt('Linked full revision copy:', 'সংযুক্ত পূর্ণ সংশোধনী কপি:') }}</strong>
-                  {{ txt(
-                    'Original snapshot is locked and summary figures below are synced from the separate full revision copy. Edit incomes, exemptions, credits, and tax inside the linked copy, and edit Reason for Revision here.',
-                    'মূল স্ন্যাপশট লক করা এবং নিচের সারসংক্ষেপ ঘরগুলো আলাদা পূর্ণ সংশোধনী কপি থেকে স্বয়ংক্রিয়ভাবে আসে। আয়, অব্যাহতি, ক্রেডিট ও কর সংযুক্ত কপিতে সম্পাদনা করুন এবং সংশোধনের কারণ এখানে লিখুন।'
-                  ) }}
-                </span>
-                <div class="d-flex flex-wrap gap-2">
+              <er-validation-message mode="banner" variant="info" [compact]="true" class="d-block mb-3">
+                <strong>{{ txt('Linked full revision copy:', 'সংযুক্ত পূর্ণ সংশোধনী কপি:') }}</strong>
+                {{ txt(
+                  'Original snapshot is locked and summary figures below are synced from the separate full revision copy. Edit incomes, exemptions, credits, and tax inside the linked copy, and edit Reason for Revision here.',
+                  'মূল স্ন্যাপশট লক করা এবং নিচের সারসংক্ষেপ ঘরগুলো আলাদা পূর্ণ সংশোধনী কপি থেকে স্বয়ংক্রিয়ভাবে আসে। আয়, অব্যাহতি, ক্রেডিট ও কর সংযুক্ত কপিতে সম্পাদনা করুন এবং সংশোধনের কারণ এখানে লিখুন।'
+                ) }}
+                <ng-container callout-actions>
                   <er-button
                     [label]="txt('Edit full revision copy', 'পূর্ণ সংশোধনী কপি সম্পাদনা')"
                     icon="fi-rr-arrow-up-right-from-square"
@@ -532,8 +543,8 @@
                     size="md"
                     (clicked)="refreshFromLinkedCopy()"
                   />
-                </div>
-              </div>
+                </ng-container>
+              </er-validation-message>
             } @else {
               <p class="small text-muted mb-3" data-er-legacy-summary-only-notice>
                 <i class="fi fi-rr-info me-1" aria-hidden="true"></i>
@@ -932,11 +943,14 @@
 
           <section class="er-card p-3 p-md-4 mb-3">
             @if (isLinkedFullRevisionDraft(draft)) {
-              <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 er-shell-print-hide" role="status">
-                <span class="small">
-                  {{ txt('Linked to separate editable revision copy.', 'আলাদা সম্পাদনাযোগ্য সংশোধনী কপির সাথে সংযুক্ত।') }}
-                </span>
-                <div class="d-flex flex-wrap gap-2">
+              <er-validation-message
+                mode="banner"
+                variant="info"
+                [compact]="true"
+                class="d-block mb-3 er-shell-print-hide"
+                [message]="txt('Linked to separate editable revision copy.', 'আলাদা সম্পাদনাযোগ্য সংশোধনী কপির সাথে সংযুক্ত।')"
+              >
+                <ng-container callout-actions>
                   <er-button
                     [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
                     icon="fi-rr-arrow-up-right-from-square"
@@ -951,8 +965,8 @@
                     size="md"
                     (clicked)="refreshFromLinkedCopy()"
                   />
-                </div>
-              </div>
+                </ng-container>
+              </er-validation-message>
             }
 
             <div class="er-ind-reason-box p-3 mb-3">
@@ -1105,52 +1119,74 @@
                   </div>
                 </div>
                 @if (!linkedCopyReadiness().valid) {
-                  <div class="alert alert-danger small py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert" data-er-rev-readiness-blocked>
-                    <div>
-                      <div class="fw-semibold">{{ txt('Incomplete sections in amended return copy', 'সংশোধিত রিটার্ন কপিতে অসম্পূর্ণ অংশ রয়েছে') }}</div>
-                      <ul class="mb-0 ps-3 mt-1">
-                        @for (issue of linkedCopyReadiness().issues; track issue) {
-                          <li>{{ issue }}</li>
-                        }
-                      </ul>
-                    </div>
-                    @if (isLinkedFullRevisionDraft(draft)) {
-                      <er-button
-                        [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                        icon="fi-rr-arrow-up-right-from-square"
-                        variant="secondary"
-                        size="md"
-                        (clicked)="openLinkedRevisionCopy()"
-                      />
-                    }
-                  </div>
+                  <er-validation-message
+                    mode="banner"
+                    variant="danger"
+                    [compact]="true"
+                    class="d-block mt-2"
+                    [title]="txt('Incomplete sections in amended return copy', 'সংশোধিত রিটার্ন কপিতে অসম্পূর্ণ অংশ রয়েছে')"
+                    data-er-rev-readiness-blocked
+                  >
+                    <ul class="mb-0 ps-3 mt-1">
+                      @for (issue of linkedCopyReadiness().issues; track issue) {
+                        <li>{{ issue }}</li>
+                      }
+                    </ul>
+                    <ng-container callout-actions>
+                      @if (isLinkedFullRevisionDraft(draft)) {
+                        <er-button
+                          [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
+                          icon="fi-rr-arrow-up-right-from-square"
+                          variant="secondary"
+                          size="md"
+                          (clicked)="openLinkedRevisionCopy()"
+                        />
+                      }
+                    </ng-container>
+                  </er-validation-message>
                 }
                 @if (derivedPay.kind !== 'derived' && derivedPay.reason) {
-                  <div class="alert alert-warning small py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert" data-er-rev-unknown-liability>
-                    <span>{{ derivedPay.reason }}</span>
-                    @if (isLinkedFullRevisionDraft(draft)) {
-                      <er-button
-                        [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                        icon="fi-rr-arrow-up-right-from-square"
-                        variant="secondary"
-                        size="md"
-                        (clicked)="openLinkedRevisionCopy()"
-                      />
-                    }
-                  </div>
+                  <er-validation-message
+                    mode="banner"
+                    variant="warning"
+                    [compact]="true"
+                    class="d-block mt-2"
+                    [message]="derivedPay.reason"
+                    data-er-rev-unknown-liability
+                  >
+                    <ng-container callout-actions>
+                      @if (isLinkedFullRevisionDraft(draft)) {
+                        <er-button
+                          [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
+                          icon="fi-rr-arrow-up-right-from-square"
+                          variant="secondary"
+                          size="md"
+                          (clicked)="openLinkedRevisionCopy()"
+                        />
+                      }
+                    </ng-container>
+                  </er-validation-message>
                 } @else if (derivedPay.summary?.hasSroTaxMismatch && derivedPay.summary.sroTaxMismatchMessage) {
-                  <div class="alert alert-warning small py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert" data-er-rev-sro-mismatch>
-                    <span>{{ derivedPay.summary.sroTaxMismatchMessage }}</span>
-                    @if (isLinkedFullRevisionDraft(draft)) {
-                      <er-button
-                        [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                        icon="fi-rr-arrow-up-right-from-square"
-                        variant="secondary"
-                        size="md"
-                        (clicked)="openLinkedRevisionCopy()"
-                      />
-                    }
-                  </div>
+                  <er-validation-message
+                    mode="banner"
+                    variant="warning"
+                    [compact]="true"
+                    class="d-block mt-2"
+                    [message]="derivedPay.summary.sroTaxMismatchMessage"
+                    data-er-rev-sro-mismatch
+                  >
+                    <ng-container callout-actions>
+                      @if (isLinkedFullRevisionDraft(draft)) {
+                        <er-button
+                          [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
+                          icon="fi-rr-arrow-up-right-from-square"
+                          variant="secondary"
+                          size="md"
+                          (clicked)="openLinkedRevisionCopy()"
+                        />
+                      }
+                    </ng-container>
+                  </er-validation-message>
                 } @else if (comp?.lowerOrEqualNote; as lowerNote) {
                   <div class="small text-muted mt-2" data-er-rev-lower-note>{{ lowerNote }}</div>
                 }
@@ -1258,18 +1294,30 @@
                       </table>
                     </div>
                     @if (revTax.staleReasons.length > 0) {
-                      <div class="alert alert-danger small py-2 px-3 mb-2" role="alert" data-er-rev-stale-warning>
+                      <er-validation-message
+                        mode="banner"
+                        variant="danger"
+                        [compact]="true"
+                        class="d-block mb-2"
+                        data-er-rev-stale-warning
+                      >
                         @for (reason of revTax.staleReasons; track reason) {
                           <div>{{ reason }}</div>
                         }
-                      </div>
+                      </er-validation-message>
                     }
                     @if (revTax.unverifiedReasons.length > 0) {
-                      <div class="alert alert-warning small py-2 px-3 mb-0" role="alert" data-er-rev-unverified-warning>
+                      <er-validation-message
+                        mode="banner"
+                        variant="warning"
+                        [compact]="true"
+                        class="d-block"
+                        data-er-rev-unverified-warning
+                      >
                         @for (reason of revTax.unverifiedReasons; track reason) {
                           <div>{{ reason }}</div>
                         }
-                      </div>
+                      </er-validation-message>
                     }
                   </div>
                 }
@@ -1433,7 +1481,7 @@
         <div class="small text-muted mb-1">{{ txt('Active Revision Copy', 'সক্রিয় সংশোধনী কপি') }}</div>
         <div class="fw-semibold text-dark">{{ draft.original.taxpayerName }}</div>
         <div class="small text-secondary er-tabular">
-          TIN {{ draft.original.taxpayerTin }} · AY {{ draft.assessmentYear }}
+          TIN {{ maskTin(draft.original.taxpayerTin) }} · AY {{ draft.assessmentYear }}
         </div>
         <div class="small text-secondary">
           {{ txt('Ref:', 'রেফারেন্স:') }} {{ draft.original.originalReturnRef }}
@@ -1679,7 +1727,7 @@
       [title]="txt('Revised Return — Payment & Submission', 'সংশোধিত রিটার্ন — পেমেন্ট ও দাখিল')"
       [subtitle]="txt('Original settled vs derived revised position', 'মূল পরিশোধ বনাম হিসাবকৃত সংশোধিত অবস্থা')"
       [entityLabel]="txt('Individual Taxpayer', 'ব্যক্তিগত করদাতা')"
-      [entityName]="draft.original.taxpayerName + ' · TIN ' + draft.original.taxpayerTin"
+      [entityName]="draft.original.taxpayerName + ' · TIN ' + maskTin(draft.original.taxpayerTin)"
       [assessmentYear]="draft.assessmentYear"
       [amountLabel]="txt('Additional payable (if derived revised > original settled)', 'অতিরিক্ত প্রদেয় (যদি সংশোধিত > মূল পরিশোধ)')"
       [amountDue]="comp.additionalDue"

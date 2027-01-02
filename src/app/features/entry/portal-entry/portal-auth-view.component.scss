@@ -25,8 +25,8 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 1.5rem 0;
-  background: #f5f7fb;
-  color: #1e293b;
+  background: var(--er-bg-page);
+  color: var(--er-ink);
 }
 
 .tp-auth-layout {

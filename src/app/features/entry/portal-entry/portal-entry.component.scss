@@ -5,19 +5,19 @@
 }
 
 .tp-app {
-  --tp-green: #006b47;
-  --tp-green-dark: #004d32;
-  --tp-slate-navy: #145da0;
-  --tp-ink: #1e293b;
-  --tp-muted: #606e80;
-  --tp-blue: #145da0;
-  --tp-blue-dark: #0f487d;
-  --tp-border: #dfe5ee;
+  --tp-green: var(--er-success);
+  --tp-green-dark: var(--er-success);
+  --tp-slate-navy: var(--er-primary);
+  --tp-ink: var(--er-ink);
+  --tp-muted: var(--er-ink-muted);
+  --tp-blue: var(--er-primary);
+  --tp-blue-dark: var(--er-primary-dark);
+  --tp-border: var(--er-border);
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--tp-ink);
-  background: #f5f7fb;
-  font-family: 'Poppins', 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--er-bg-page);
+  font-family: var(--er-font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }

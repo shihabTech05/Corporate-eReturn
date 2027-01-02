@@ -1,11 +1,16 @@
 <div class="er-dashboard" [attr.data-er-account-type]="accountSession.accountType()">
   <!-- Corrupt Storage Preservation & Explicit Recovery Banners (Finding 6) -->
   @if (accountSession.corruptError(); as sessionErr) {
-    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert" data-er-corrupt-session-banner>
-      <div class="small">
-        <strong>Account session storage unreadable:</strong> {{ sessionErr }}
-      </div>
+    <er-validation-message
+      mode="banner"
+      variant="warning"
+      [compact]="true"
+      class="d-block"
+      data-er-corrupt-session-banner
+    >
+      <strong>Account session storage unreadable:</strong> {{ sessionErr }}
       <er-button
+        callout-actions
         label="Archive & reset session"
         icon="fi-rr-rotate-left"
         variant="secondary"
@@ -13,15 +18,20 @@
         data-er-recover-corrupt-session
         (clicked)="recoverCorruptAccountSession()"
       />
-    </div>
+    </er-validation-message>
   }
 
   @if (simulatedPayment.corruptStorageError(); as payErr) {
-    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert" data-er-corrupt-payment-banner>
-      <div class="small">
-        <strong>Payment records unreadable:</strong> {{ payErr }}
-      </div>
+    <er-validation-message
+      mode="banner"
+      variant="warning"
+      [compact]="true"
+      class="d-block"
+      data-er-corrupt-payment-banner
+    >
+      <strong>Payment records unreadable:</strong> {{ payErr }}
       <er-button
+        callout-actions
         label="Archive & reset payment store"
         icon="fi-rr-rotate-left"
         variant="secondary"
@@ -29,7 +39,7 @@
         data-er-recover-corrupt-payment
         (clicked)="recoverCorruptPaymentStore()"
       />
-    </div>
+    </er-validation-message>
   }
 
   <!-- Non-destructive Account Context Selector for direct / legacy unknown sessions -->
@@ -245,7 +255,7 @@
       <section class="er-hero-card" aria-label="Active audited accounts draft" data-er-corporate-hero>
         <div class="er-hero-left">
           <div class="er-hero-status er-hero-desktop-only">
-            <span class="er-status-amber">{{ assessmentReady() ? 'In progress' : 'Setup' }}</span>
+            <er-status-badge [label]="assessmentReady() ? 'In progress' : 'Setup'" variant="warning" />
           </div>
 
           <!-- Mobile-only draft card header leading with business name + Draft badge -->
@@ -256,7 +266,7 @@
                 FY end {{ effectivePeriod().toDate }} · {{ lastTabLabel() }}
               </div>
             </div>
-            <span class="er-status-amber flex-shrink-0">Draft</span>
+            <er-status-badge label="Draft" variant="warning" class="flex-shrink-0" />
           </div>
 
           <h2 class="er-hero-title er-hero-desktop-only">Audited Accounts</h2>
@@ -412,13 +422,10 @@
         </div>
 
         @if (recentWork.storageError(); as err) {
-          <div class="p-3 border-bottom" role="alert" data-er-recent-error>
-            <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
-              <i class="fi fi-rr-triangle-warning mt-1 flex-shrink-0" aria-hidden="true"></i>
-              <div>
-                <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
-              </div>
-            </div>
+          <div class="p-3 border-bottom" data-er-recent-error>
+            <er-validation-message mode="banner" variant="warning" [compact]="true">
+              <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
+            </er-validation-message>
           </div>
         }
 
@@ -619,13 +626,10 @@
       </div>
 
       @if (recentWork.storageError(); as err) {
-        <div class="p-3 border-bottom" role="alert" data-er-recent-error>
-          <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
-            <i class="fi fi-rr-triangle-warning mt-1 flex-shrink-0" aria-hidden="true"></i>
-            <div>
-              <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
-            </div>
-          </div>
+        <div class="p-3 border-bottom" data-er-recent-error>
+          <er-validation-message mode="banner" variant="warning" [compact]="true">
+            <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
+          </er-validation-message>
         </div>
       }
 

@@ -108,7 +108,7 @@
               <span class="er-note-pill">Note {{ opt.noteNumber }}</span>
             }
             @if (opt.locked) {
-              <span class="badge text-bg-light border text-secondary fw-medium">Required</span>
+              <er-status-badge label="Required" variant="neutral" />
             }
           </span>
         </label>
