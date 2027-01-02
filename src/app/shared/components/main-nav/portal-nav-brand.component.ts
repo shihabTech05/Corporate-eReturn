@@ -67,9 +67,7 @@ import { resolveNavAccountContext } from './main-nav.rules';
     .er-nav-brand--drawer {
       padding: calc(0.875rem + env(safe-area-inset-top, 0px)) 0.875rem 0.75rem;
       border-bottom: 1px solid var(--er-border);
-      background:
-        radial-gradient(120% 80% at 15% 0%, rgba(20, 93, 160, 0.08) 0%, rgba(20, 93, 160, 0) 72%),
-        var(--er-bg-surface);
+      background: var(--er-bg-surface);
     }
 
     .er-nav-brand-top {
@@ -145,8 +143,8 @@ import { resolveNavAccountContext } from './main-nav.rules';
       gap: 0.5625rem;
       padding: 0.5rem 0.5625rem;
       border-radius: 0.75rem;
-      background: rgba(20, 93, 160, 0.045);
-      border: 1px solid rgba(20, 93, 160, 0.11);
+      background: var(--er-bg-subtle);
+      border: 1px solid var(--er-border);
       min-width: 0;
     }
 
@@ -154,8 +152,9 @@ import { resolveNavAccountContext } from './main-nav.rules';
       width: 1.95rem;
       height: 1.95rem;
       border-radius: 0.5625rem;
-      background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
-      color: var(--er-ink-inverse);
+      background: var(--er-bg-surface);
+      border: 1px solid var(--er-border);
+      color: var(--er-ink);
       font-size: 0.75rem;
       font-weight: var(--er-fw-semibold);
       letter-spacing: 0.02em;
@@ -163,7 +162,7 @@ import { resolveNavAccountContext } from './main-nav.rules';
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 3px 8px -2px rgba(20, 93, 160, 0.3);
+      box-shadow: var(--er-shadow-xs);
     }
 
     .er-nav-context-meta {

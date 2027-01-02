@@ -230,7 +230,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
     .er-my-return-btn {
       appearance: none;
       border: 0;
-      background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
+      background: var(--er-primary);
       color: var(--er-ink-inverse);
       min-height: var(--er-nav-cta-h, 2.875rem);
       padding: 0.4375rem 0.5625rem 0.4375rem 0.4375rem;
@@ -241,27 +241,22 @@ import { ReturnMenuChoice } from './main-nav.rules';
       align-items: center;
       justify-content: space-between;
       gap: 0.375rem;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        0 8px 20px -6px rgba(20, 93, 160, 0.44);
+      box-shadow: var(--er-shadow-xs);
       cursor: pointer;
-      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, filter 0.16s ease;
+      transition: background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 
       &:hover {
-        filter: brightness(1.04);
-        transform: translateY(-1px);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.26),
-          0 12px 24px -6px rgba(20, 93, 160, 0.48);
+        background: var(--er-primary-dark);
+        box-shadow: var(--er-shadow-sm);
       }
 
       &:active {
-        transform: translateY(0) scale(0.985);
+        transform: scale(0.985);
       }
 
       &:focus-visible {
         outline: none;
-        box-shadow: var(--er-focus-ring), 0 8px 20px -6px rgba(20, 93, 160, 0.44);
+        box-shadow: var(--er-focus-ring);
       }
     }
 
@@ -276,8 +271,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
       width: 1.6875rem;
       height: 1.6875rem;
       border-radius: 0.5rem;
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.14);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -329,7 +323,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
     .er-dock-return-btn {
       appearance: none;
       border: 0;
-      background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
+      background: var(--er-primary);
       color: var(--er-ink-inverse);
       min-height: 3.5rem;
       padding: 0 0.95rem;
@@ -340,18 +334,15 @@ import { ReturnMenuChoice } from './main-nav.rules';
       align-items: center;
       justify-content: center;
       gap: 0.35rem;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        0 10px 24px -4px rgba(20, 93, 160, 0.42),
-        0 2px 6px rgba(20, 93, 160, 0.18);
+      box-shadow: var(--er-shadow-md);
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
-      transition: filter 0.14s ease, transform 0.12s ease;
+      transition: background-color 0.14s ease, transform 0.12s ease;
 
       &:hover,
       &:active {
-        filter: brightness(1.05);
+        background: var(--er-primary-dark);
       }
 
       &:active {
@@ -364,10 +355,10 @@ import { ReturnMenuChoice } from './main-nav.rules';
       left: 0;
       right: 0;
       background: var(--er-bg-surface);
-      border: 1px solid rgba(20, 93, 160, 0.14);
+      border: 1px solid var(--er-border);
       border-radius: var(--er-radius-panel);
       padding: 0.5rem;
-      box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.2);
+      box-shadow: var(--er-shadow-md);
       z-index: 1055;
       display: flex;
       flex-direction: column;

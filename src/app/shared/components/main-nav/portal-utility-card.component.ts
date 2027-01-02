@@ -67,7 +67,7 @@ import { LanguageService } from '../../../core/state/language.service';
     .er-utility-card {
       background: transparent;
       border: 0;
-      border-top: 1px solid rgba(20, 93, 160, 0.11);
+      border-top: 1px solid var(--er-border);
       border-radius: 0;
       padding: 0.625rem 0 0;
       box-shadow: none;
@@ -104,12 +104,13 @@ import { LanguageService } from '../../../core/state/language.service';
       transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 
       &:hover:not(.er-utility-row--language):not(.is-active):not(.er-utility-row--danger) {
-        background-color: rgba(20, 93, 160, 0.055);
+        background-color: var(--er-bg-subtle);
         color: var(--er-ink);
 
         .er-utility-icon-wrap {
-          background-color: var(--er-primary-soft);
-          color: var(--er-primary);
+          background-color: var(--er-bg-surface);
+          border-color: var(--er-border);
+          color: var(--er-ink);
         }
       }
 
@@ -119,10 +120,10 @@ import { LanguageService } from '../../../core/state/language.service';
       }
 
       &.is-active {
-        background: linear-gradient(90deg, rgba(20, 93, 160, 0.11) 0%, rgba(20, 93, 160, 0.04) 100%);
-        color: var(--er-primary-dark);
+        background: var(--er-primary-soft);
+        color: var(--er-primary);
         font-weight: var(--er-fw-semibold);
-        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.16);
+        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.14);
       }
     }
 
@@ -160,17 +161,19 @@ import { LanguageService } from '../../../core/state/language.service';
       width: 1.875rem;
       height: 1.875rem;
       border-radius: 0.5rem;
-      background: rgba(15, 23, 42, 0.045);
+      background: var(--er-bg-subtle);
+      border: 1px solid transparent;
       color: var(--er-ink-secondary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
       &.is-active {
-        background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
-        color: var(--er-ink-inverse);
+        background: var(--er-bg-surface);
+        border-color: rgba(20, 93, 160, 0.18);
+        color: var(--er-primary);
       }
     }
 
@@ -186,9 +189,9 @@ import { LanguageService } from '../../../core/state/language.service';
 
     .er-lang-chip {
       appearance: none;
-      border: 1px solid rgba(20, 93, 160, 0.16);
+      border: 1px solid var(--er-border);
       background: var(--er-bg-surface);
-      color: var(--er-primary);
+      color: var(--er-ink);
       border-radius: 0.5rem;
       min-height: 1.875rem;
       min-width: 3.375rem;
@@ -203,9 +206,9 @@ import { LanguageService } from '../../../core/state/language.service';
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
       &:hover {
-        background: var(--er-primary-soft);
-        border-color: var(--er-primary);
-        color: var(--er-primary-dark);
+        background: var(--er-bg-subtle);
+        border-color: var(--er-border-strong);
+        color: var(--er-primary);
       }
 
       &:focus-visible {

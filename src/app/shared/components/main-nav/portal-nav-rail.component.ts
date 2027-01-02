@@ -48,16 +48,12 @@ import { Component, Input } from '@angular/core';
     }
 
     .er-nav-rail--sidebar {
-      background:
-        radial-gradient(130% 42% at 50% 0%, rgba(20, 93, 160, 0.075) 0%, rgba(20, 93, 160, 0) 72%),
-        linear-gradient(180deg, #ffffff 0%, #f9fbfe 100%);
-      border: 1px solid rgba(20, 93, 160, 0.13);
+      background: var(--er-bg-surface);
+      border: 1px solid var(--er-border);
       border-radius: var(--er-radius-lg);
       padding: 0.75rem;
       gap: 0.75rem;
-      box-shadow:
-        0 14px 34px -16px rgba(15, 23, 42, 0.11),
-        0 2px 6px rgba(20, 93, 160, 0.04);
+      box-shadow: var(--er-shadow-sm);
     }
 
     .er-nav-rail--drawer {

@@ -128,12 +128,13 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 
       &:hover:not(.is-active) {
-        background-color: rgba(20, 93, 160, 0.055);
+        background-color: var(--er-bg-subtle);
         color: var(--er-ink);
 
         .er-v13-nav-icon-wrap {
-          background-color: var(--er-primary-soft);
-          color: var(--er-primary);
+          background-color: var(--er-bg-surface);
+          border-color: var(--er-border);
+          color: var(--er-ink);
         }
       }
 
@@ -143,10 +144,10 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       }
 
       &.is-active {
-        background: linear-gradient(90deg, rgba(20, 93, 160, 0.11) 0%, rgba(20, 93, 160, 0.04) 100%);
-        color: var(--er-primary-dark);
+        background: var(--er-primary-soft);
+        color: var(--er-primary);
         font-weight: var(--er-fw-semibold);
-        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.17);
+        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.14);
       }
 
       &:active {
@@ -171,18 +172,19 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       width: 2rem;
       height: 2rem;
       border-radius: 0.5625rem;
-      background-color: rgba(15, 23, 42, 0.045);
+      background-color: var(--er-bg-subtle);
+      border: 1px solid transparent;
       color: var(--er-ink-secondary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 
       &.is-active {
-        background: linear-gradient(135deg, var(--er-primary) 0%, var(--er-primary-dark) 100%);
-        color: var(--er-ink-inverse);
-        box-shadow: 0 4px 10px -2px rgba(20, 93, 160, 0.36);
+        background: var(--er-bg-surface);
+        border-color: rgba(20, 93, 160, 0.18);
+        color: var(--er-primary);
       }
     }
 
@@ -206,8 +208,9 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
     .er-nav-count {
       font-size: 0.75rem;
       font-weight: var(--er-fw-semibold);
-      color: var(--er-primary);
-      background-color: rgba(20, 93, 160, 0.1);
+      color: var(--er-ink-secondary);
+      background-color: var(--er-bg-subtle);
+      border: 1px solid var(--er-border);
       border-radius: 0.4375rem;
       font-variant-numeric: tabular-nums;
       line-height: 1;
@@ -216,14 +219,15 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
     }
 
     .er-v13-nav-item.is-active .er-nav-count {
-      background-color: var(--er-primary);
-      color: var(--er-ink-inverse);
+      background-color: var(--er-bg-surface);
+      border-color: rgba(20, 93, 160, 0.18);
+      color: var(--er-primary);
     }
 
     .er-v13-subnav-list {
       margin: 0.25rem 0 0.25rem 1.4375rem;
       padding: 0.125rem 0 0.125rem 0.75rem;
-      border-left: 1px solid rgba(20, 93, 160, 0.16);
+      border-left: 1px solid var(--er-border);
       display: flex;
       flex-direction: column;
       gap: 0.1875rem;
