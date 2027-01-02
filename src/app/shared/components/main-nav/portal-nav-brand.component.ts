@@ -35,7 +35,7 @@ import { resolveNavAccountContext } from './main-nav.rules';
             [attr.aria-label]="i18n.t('shell.closeMenu')"
             (click)="closeRequested.emit()"
           >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
           </button>
         }
       </div>
@@ -61,11 +61,19 @@ import { resolveNavAccountContext } from './main-nav.rules';
     .er-nav-brand {
       display: flex;
       flex-direction: column;
-      gap: 0.625rem;
+      gap: 0.875rem;
+      background: var(--er-bg-surface);
+      border: 1px solid var(--er-border);
+      border-radius: 1rem;
+      padding: 1.125rem 1rem 0.9375rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
     .er-nav-brand--drawer {
-      padding: calc(0.875rem + env(safe-area-inset-top, 0px)) 0.875rem 0.75rem;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem 0.875rem;
       border-bottom: 1px solid var(--er-border);
       background: var(--er-bg-surface);
     }
@@ -81,9 +89,9 @@ import { resolveNavAccountContext } from './main-nav.rules';
       appearance: none;
       border: 0;
       background: transparent;
-      padding: 0.25rem 0.125rem;
+      padding: 0.125rem 0;
       margin: 0;
-      border-radius: 0.625rem;
+      border-radius: 0.5rem;
       display: inline-flex;
       align-items: center;
       justify-content: flex-start;
@@ -91,7 +99,7 @@ import { resolveNavAccountContext } from './main-nav.rules';
       transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 
       &:hover {
-        opacity: 0.88;
+        opacity: 0.86;
       }
 
       &:active {
@@ -112,17 +120,17 @@ import { resolveNavAccountContext } from './main-nav.rules';
     }
 
     .er-brand-logo--desktop {
-      height: clamp(1.625rem, 3.2dvh, 2rem);
+      height: clamp(1.625rem, 3.1dvh, 1.95rem);
     }
 
     .er-drawer-close-btn {
       appearance: none;
-      border: 1px solid var(--er-border);
-      background: var(--er-bg-subtle);
-      color: var(--er-ink);
-      width: 2.75rem;
-      height: 2.75rem;
-      border-radius: 0.75rem;
+      border: 0;
+      background: transparent;
+      color: var(--er-ink-secondary);
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.625rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -132,29 +140,32 @@ import { resolveNavAccountContext } from './main-nav.rules';
 
       &:hover,
       &:active {
-        background: var(--er-primary-soft);
-        color: var(--er-primary);
+        background: var(--er-bg-subtle);
+        color: var(--er-ink);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--er-focus-ring);
       }
     }
 
     .er-nav-context-card {
       display: flex;
       align-items: center;
-      gap: 0.5625rem;
-      padding: 0.5rem 0.5625rem;
-      border-radius: 0.75rem;
-      background: var(--er-bg-subtle);
-      border: 1px solid var(--er-border);
+      gap: 0.625rem;
+      padding: 0.75rem 0 0;
+      border-top: 1px solid var(--er-border);
+      background: transparent;
       min-width: 0;
     }
 
     .er-nav-context-avatar {
-      width: 1.95rem;
-      height: 1.95rem;
-      border-radius: 0.5625rem;
-      background: var(--er-bg-surface);
-      border: 1px solid var(--er-border);
-      color: var(--er-ink);
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      background: var(--er-primary-soft);
+      color: var(--er-primary);
       font-size: 0.75rem;
       font-weight: var(--er-fw-semibold);
       letter-spacing: 0.02em;
@@ -162,13 +173,12 @@ import { resolveNavAccountContext } from './main-nav.rules';
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: var(--er-shadow-xs);
     }
 
     .er-nav-context-meta {
       display: flex;
       flex-direction: column;
-      gap: 0.0625rem;
+      gap: 0.125rem;
     }
 
     .er-nav-context-name {
@@ -182,7 +192,7 @@ import { resolveNavAccountContext } from './main-nav.rules';
     }
 
     .er-nav-context-sub {
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       font-weight: var(--er-fw-regular);
       color: var(--er-ink-muted);
       line-height: 1.2;

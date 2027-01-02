@@ -20,7 +20,7 @@ import { LanguageService } from '../../../core/state/language.service';
         (click)="profileRequested.emit()"
       >
         <span class="er-utility-icon-wrap" [class.is-active]="profileActive" aria-hidden="true">
-          <i class="bi bi-person er-utility-icon"></i>
+          <i class="fi fi-rr-user er-utility-icon"></i>
         </span>
         <span class="er-utility-label">{{ i18n.t('utility.profile') }}</span>
       </button>
@@ -31,7 +31,7 @@ import { LanguageService } from '../../../core/state/language.service';
       >
         <span class="er-utility-lead">
           <span class="er-utility-icon-wrap" aria-hidden="true">
-            <i class="bi bi-translate er-utility-icon"></i>
+            <i class="fi fi-rr-language er-utility-icon"></i>
           </span>
           <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
         </span>
@@ -53,7 +53,7 @@ import { LanguageService } from '../../../core/state/language.service';
         (click)="logoutRequested.emit()"
       >
         <span class="er-utility-icon-wrap" aria-hidden="true">
-          <i class="bi bi-box-arrow-right er-utility-icon"></i>
+          <i class="fi fi-rr-exit er-utility-icon"></i>
         </span>
         <span class="er-utility-label">{{ i18n.t('utility.logout') }}</span>
       </button>
@@ -65,15 +65,14 @@ import { LanguageService } from '../../../core/state/language.service';
     }
 
     .er-utility-card {
-      background: transparent;
-      border: 0;
-      border-top: 1px solid var(--er-border);
-      border-radius: 0;
-      padding: 0.625rem 0 0;
-      box-shadow: none;
+      background: var(--er-bg-surface);
+      border: 1px solid var(--er-border);
+      border-radius: 1rem;
+      padding: 0.5rem 0.625rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.125rem;
     }
 
     .er-mobile-utility-footer {
@@ -82,34 +81,32 @@ import { LanguageService } from '../../../core/state/language.service';
       background: var(--er-bg-subtle);
       display: flex;
       flex-direction: column;
-      gap: 0.375rem;
+      gap: 0.25rem;
     }
 
     .er-utility-row {
       appearance: none;
       width: 100%;
-      min-height: 2.5rem;
-      padding: 0.3125rem 0.5rem;
-      border: 0;
-      border-radius: 0.6875rem;
+      min-height: 2.625rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid transparent;
+      border-radius: 0.75rem;
       background: transparent;
       color: var(--er-ink-secondary);
       font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       display: flex;
       align-items: center;
-      gap: 0.625rem;
+      gap: 0.75rem;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
       &:hover:not(.er-utility-row--language):not(.is-active):not(.er-utility-row--danger) {
-        background-color: var(--er-bg-subtle);
+        background-color: var(--er-bg-hover);
         color: var(--er-ink);
 
         .er-utility-icon-wrap {
-          background-color: var(--er-bg-surface);
-          border-color: var(--er-border);
           color: var(--er-ink);
         }
       }
@@ -121,9 +118,9 @@ import { LanguageService } from '../../../core/state/language.service';
 
       &.is-active {
         background: var(--er-primary-soft);
+        border-color: var(--er-info-border);
         color: var(--er-primary);
         font-weight: var(--er-fw-semibold);
-        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.14);
       }
     }
 
@@ -133,7 +130,6 @@ import { LanguageService } from '../../../core/state/language.service';
         color: var(--er-danger);
 
         .er-utility-icon-wrap {
-          background-color: rgba(180, 35, 24, 0.12);
           color: var(--er-danger);
         }
       }
@@ -148,7 +144,7 @@ import { LanguageService } from '../../../core/state/language.service';
     .er-utility-lead {
       display: inline-flex;
       align-items: center;
-      gap: 0.625rem;
+      gap: 0.75rem;
       min-width: 0;
     }
 
@@ -158,27 +154,24 @@ import { LanguageService } from '../../../core/state/language.service';
     }
 
     .er-utility-icon-wrap {
-      width: 1.875rem;
-      height: 1.875rem;
-      border-radius: 0.5rem;
-      background: var(--er-bg-subtle);
-      border: 1px solid transparent;
-      color: var(--er-ink-secondary);
+      width: 1.25rem;
+      height: 1.25rem;
+      background: transparent;
+      border: 0;
+      color: var(--er-ink-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: color 0.15s ease;
 
       &.is-active {
-        background: var(--er-bg-surface);
-        border-color: rgba(20, 93, 160, 0.18);
         color: var(--er-primary);
       }
     }
 
     .er-utility-icon {
-      font-size: 0.96rem;
+      font-size: 1.075rem;
       line-height: 1;
       flex-shrink: 0;
     }
@@ -190,7 +183,7 @@ import { LanguageService } from '../../../core/state/language.service';
     .er-lang-chip {
       appearance: none;
       border: 1px solid var(--er-border);
-      background: var(--er-bg-surface);
+      background: var(--er-bg-subtle);
       color: var(--er-ink);
       border-radius: 0.5rem;
       min-height: 1.875rem;
@@ -202,12 +195,11 @@ import { LanguageService } from '../../../core/state/language.service';
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: var(--er-shadow-xs);
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
       &:hover {
-        background: var(--er-bg-subtle);
-        border-color: var(--er-border-strong);
+        background: var(--er-primary-soft);
+        border-color: var(--er-info-border);
         color: var(--er-primary);
       }
 

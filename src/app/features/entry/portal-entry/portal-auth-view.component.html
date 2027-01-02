@@ -37,7 +37,7 @@
             [attr.aria-pressed]="!carouselPlaying"
             [attr.aria-label]="carouselPlaying ? (language === 'bn' ? 'স্লাইড বন্ধ করুন' : 'Pause slides') : (language === 'bn' ? 'স্লাইড চালু করুন' : 'Play slides')"
           >
-            <i class="bi" [class.bi-pause-fill]="carouselPlaying" [class.bi-play-fill]="!carouselPlaying" aria-hidden="true"></i>
+            <i class="fi" [class.fi-rr-pause]="carouselPlaying" [class.fi-rr-play]="!carouselPlaying" aria-hidden="true"></i>
           </button>
           <button type="button" class="tp-carousel-sr-nav visually-hidden-focusable" (click)="advanceSlide(1)">{{ language === 'bn' ? 'পরের স্লাইড' : 'Next slide' }}</button>
         </div>
@@ -78,7 +78,7 @@
               [attr.data-tooltip]="cardBackLabel()"
               [attr.title]="cardBackLabel()"
             >
-              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+              <i class="fi fi-rr-arrow-left" aria-hidden="true"></i>
             </button>
             <div class="tp-form-heading-copy">
               <h1>{{ currentHeadingTitle() }}</h1>
@@ -97,7 +97,7 @@
               [attr.data-tooltip]="t('helpGuide')"
               [attr.title]="t('helpGuide')"
             >
-              <i class="bi bi-book" aria-hidden="true"></i>
+              <i class="fi fi-rr-book-alt" aria-hidden="true"></i>
             </button>
             <button
               type="button"
@@ -107,7 +107,7 @@
               [attr.data-tooltip]="language === 'en' ? 'বাংলা' : 'English'"
               [attr.title]="language === 'en' ? 'Switch to বাংলা' : 'Switch to English'"
             >
-              <i class="bi bi-translate" aria-hidden="true"></i>
+              <i class="fi fi-rr-language" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -151,7 +151,7 @@
                         (click)="selectDemoAccount(account)"
                       >
                         <span class="tp-tin-option-icon" aria-hidden="true">
-                          <i class="bi" [class.bi-person]="account.accountType === 'individual'" [class.bi-building]="account.accountType === 'company'"></i>
+                          <i class="fi" [class.fi-rr-user]="account.accountType === 'individual'" [class.fi-rr-building]="account.accountType === 'company'"></i>
                         </span>
                         <span class="tp-tin-option-body">
                           <span class="tp-tin-option-top">
@@ -163,7 +163,7 @@
                           </span>
                         </span>
                         @if (selectedDemoAccountId === account.id) {
-                          <i class="bi bi-check2 tp-tin-option-check" aria-hidden="true"></i>
+                          <i class="fi fi-rr-check tp-tin-option-check" aria-hidden="true"></i>
                         }
                       </button>
                     }
@@ -194,7 +194,7 @@
                   [attr.aria-pressed]="showPassword"
                   [attr.aria-label]="showPassword ? t('hidePassword') : t('showPassword')"
                 >
-                  <i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword" aria-hidden="true"></i>
+                  <i class="fi" [class.fi-rr-eye]="!showPassword" [class.fi-rr-eye-crossed]="showPassword" aria-hidden="true"></i>
                 </button>
               </div>
               @if (errors['password']) { <div id="signin-password-error" class="tp-error" role="alert">{{ errors['password'] }}</div> }
@@ -234,13 +234,13 @@
                   [attr.aria-pressed]="accountType === 'individual'"
                   (click)="setAccountType('individual')"
                 >
-                  <span class="tp-account-choice-icon"><i class="bi bi-person" aria-hidden="true"></i></span>
+                  <span class="tp-account-choice-icon"><i class="fi fi-rr-user" aria-hidden="true"></i></span>
                   <span class="tp-account-choice-copy">
                     <strong>{{ t('individual') }}</strong>
                     <span>{{ t('individualDesc') }}</span>
                   </span>
                   <span class="tp-account-choice-check" aria-hidden="true">
-                    <i class="bi" [class.bi-check-circle-fill]="accountType === 'individual'" [class.bi-circle]="accountType !== 'individual'"></i>
+                    <i class="fi" [class.fi-rr-check-circle]="accountType === 'individual'" [class.fi-rr-circle]="accountType !== 'individual'"></i>
                   </span>
                 </button>
 
@@ -252,13 +252,13 @@
                   [attr.aria-pressed]="accountType === 'company'"
                   (click)="setAccountType('company')"
                 >
-                  <span class="tp-account-choice-icon"><i class="bi bi-building" aria-hidden="true"></i></span>
+                  <span class="tp-account-choice-icon"><i class="fi fi-rr-building" aria-hidden="true"></i></span>
                   <span class="tp-account-choice-copy">
                     <strong>{{ t('company') }}</strong>
                     <span>{{ t('companyDesc') }}</span>
                   </span>
                   <span class="tp-account-choice-check" aria-hidden="true">
-                    <i class="bi" [class.bi-check-circle-fill]="accountType === 'company'" [class.bi-circle]="accountType !== 'company'"></i>
+                    <i class="fi" [class.fi-rr-check-circle]="accountType === 'company'" [class.fi-rr-circle]="accountType !== 'company'"></i>
                   </span>
                 </button>
               </div>
@@ -587,7 +587,7 @@
             </form>
           } @else {
             <div class="tp-complete-state">
-              <div class="tp-success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
+              <div class="tp-success-icon"><i class="fi fi-rr-check" aria-hidden="true"></i></div>
               <h2>{{ t('nrbReady') }}</h2>
               <a class="btn btn-primary tp-submit" href="https://etaxnbr.gov.bd/#/special-registration/instructions" target="_blank" rel="noopener noreferrer">{{ t('openOfficial') }}</a>
             </div>
@@ -601,7 +601,7 @@
       <div class="tp-nrb-callout">
         <p>{{ t('nrbCallout') }}</p>
         <button type="button" class="tp-nrb-button" (click)="authViewSelected.emit('nrb')">
-          <i class="bi bi-globe2" aria-hidden="true"></i>{{ t('nrbButton') }}
+          <i class="fi fi-rr-globe" aria-hidden="true"></i>{{ t('nrbButton') }}
         </button>
       </div>
     </section>
@@ -625,10 +625,10 @@
             [attr.aria-label]="language === 'bn' ? 'বন্ধ করুন' : 'Close dialog'"
             (click)="closeCompletionModal()"
           >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
           </button>
         </div>
-        <div class="tp-success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
+        <div class="tp-success-icon"><i class="fi fi-rr-check" aria-hidden="true"></i></div>
         <h2 id="auth-completion-modal-title">
           {{ completionModal === 'signup' ? t('registrationDone') : t('mobileUpdatedTitle') }}
         </h2>
@@ -637,11 +637,11 @@
         </p>
         @if (completionModal === 'signup') {
           <button type="button" class="btn btn-primary tp-submit" (click)="emitSignupContinue()">
-            {{ t('continueDashboard') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+            {{ t('continueDashboard') }} <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i>
           </button>
         } @else {
           <button type="button" class="btn btn-primary tp-submit" (click)="closeCompletionModal('signin')">
-            {{ t('backSignIn') }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            {{ t('backSignIn') }} <i class="fi fi-rr-arrow-right" aria-hidden="true"></i>
           </button>
         }
       </section>

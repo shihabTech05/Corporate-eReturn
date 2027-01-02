@@ -11,14 +11,14 @@
     <div page-actions class="d-flex flex-wrap align-items-center gap-2">
       <er-button
         label="Reset Showcase"
-        icon="bi-arrow-counterclockwise"
+        icon="fi-rr-rotate-left"
         variant="quiet"
         size="md"
         (clicked)="confirmOpen.set(true)"
       />
       <er-button
         label="Manage Business"
-        icon="bi-gear"
+        icon="fi-rr-settings"
         variant="secondary"
         size="md"
         (clicked)="openManageBusinessDrawer()"
@@ -48,7 +48,7 @@
         <h2 id="sec-foundation-title" class="h6 fw-semibold mb-0">
           Unified Design Tokens, Bilingual Typography &amp; Preserved Treatments
         </h2>
-        <er-status-badge label="Primary #145DA0 · 3 Weights · 5 Sizes" variant="info" icon="bi-palette2" />
+        <er-status-badge label="Primary #145DA0 · 3 Weights · 5 Sizes" variant="info" icon="fi-rr-palette" />
       </div>
 
       <div class="p-3 d-flex flex-column gap-4">
@@ -126,7 +126,7 @@
             <span class="er-state-demo-btn is-hover">Hover (#0F487D / Soft)</span>
             <span class="er-state-demo-btn is-focus">Focus Visible (Primary Ring)</span>
             <span class="er-state-demo-btn is-active">Selected / Active (#0C3963)</span>
-            <er-status-badge label="Read-only (#F1F3F6)" variant="neutral" icon="bi-lock" />
+            <er-status-badge label="Read-only (#F1F3F6)" variant="neutral" icon="fi-rr-lock" />
             <er-status-badge label="Validation Error (#B42318)" variant="danger" />
           </div>
         </div>
@@ -192,7 +192,7 @@
         <h2 id="sec-controls-title" class="h6 fw-semibold mb-0">
           Buttons, Status Indicators &amp; Toast Feedback
         </h2>
-        <er-status-badge label="WCAG AA Contrast" variant="info" icon="bi-universal-access" />
+        <er-status-badge label="WCAG AA Contrast" variant="info" icon="fi-rr-universal-access" />
       </div>
 
       <div class="p-3">
@@ -203,14 +203,14 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
               <er-button
                 label="Primary Action"
-                icon="bi-check2"
+                icon="fi-rr-check"
                 variant="primary"
                 size="xl"
                 (clicked)="triggerToast('success')"
               />
               <er-button
                 label="Secondary Action"
-                icon="bi-pencil-square"
+                icon="fi-rr-edit"
                 variant="secondary"
                 size="md"
                 (clicked)="openManageBusinessDrawer()"
@@ -223,14 +223,14 @@
               />
               <er-button
                 label="Destructive"
-                icon="bi-trash"
+                icon="fi-rr-trash"
                 variant="destructive"
                 size="md"
                 (clicked)="confirmOpen.set(true)"
               />
               <er-button
                 label="Edit note details"
-                icon="bi-sliders"
+                icon="fi-rr-settings-sliders"
                 variant="secondary"
                 size="md"
                 [iconOnly]="true"
@@ -246,7 +246,7 @@
               />
               <er-button
                 label="Locked Action"
-                icon="bi-lock"
+                icon="fi-rr-lock"
                 variant="secondary"
                 size="md"
                 [disabled]="true"
@@ -276,14 +276,14 @@
               />
               <er-button
                 label="Modal with Progress Bar"
-                icon="bi-window-stack"
+                icon="fi-rr-layers"
                 variant="secondary"
                 size="md"
                 (clicked)="openProgressModalDemo(1)"
               />
               <er-button
                 label="Tax Assessment Panel"
-                icon="bi-sliders"
+                icon="fi-rr-settings-sliders"
                 variant="primary"
                 size="xl"
                 (clicked)="taxAssessmentDemoOpen.set(true)"
@@ -295,8 +295,8 @@
           <div class="col-12 col-xl-5">
             <h3 class="er-subsection-title">Non-Color-Only Status Badges</h3>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <er-status-badge label="Draft" variant="neutral" icon="bi-file-earmark" />
-              <er-status-badge label="Auto-Calculated" variant="info" icon="bi-calculator" />
+              <er-status-badge label="Draft" variant="neutral" icon="fi-rr-document" />
+              <er-status-badge label="Auto-Calculated" variant="info" icon="fi-rr-calculator-simple" />
               <er-status-badge label="Reconciled" variant="success" />
               <er-status-badge label="Pending Decision" variant="warning" />
               <er-status-badge label="Mismatch Found" variant="danger" />
@@ -328,7 +328,7 @@
         </h2>
         <er-button
           label="Trigger Edge-Case Errors"
-          icon="bi-bug"
+          icon="fi-rr-bug"
           variant="secondary"
           size="md"
           (clicked)="applyInvalidEdgeCases()"
@@ -557,7 +557,7 @@
         <div class="d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
           <er-button
             label="Validate Fields"
-            icon="bi-shield-check"
+            icon="fi-rr-shield-check"
             type="submit"
             variant="primary"
             size="xl"
@@ -727,7 +727,7 @@
     />
     <er-button
       label="Save &amp; Close"
-      icon="bi-check2"
+      icon="fi-rr-check"
       variant="primary"
       size="xl"
       (clicked)="saveDrawerChanges()"

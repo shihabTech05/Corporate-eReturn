@@ -44,7 +44,7 @@ import {
           @if (showGoToAssessment) {
             <er-button
               label="Go to Assessment step"
-              icon="bi-sliders"
+              icon="fi-rr-settings-sliders"
               variant="quiet"
               size="md"
               (clicked)="goToAssessmentRequested.emit()"

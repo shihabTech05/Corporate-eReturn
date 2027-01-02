@@ -8,7 +8,7 @@
         <div class="er-full-view-btn-row d-flex align-items-center gap-2 flex-shrink-0">
           <er-button
             [label]="report.hasReport ? 'Edit' : 'Add Report'"
-            icon="bi-pencil"
+            icon="fi-rr-pencil"
             variant="secondary"
             size="md"
             (clicked)="editRequested.emit()"
@@ -21,7 +21,7 @@
             [disabled]="!report.hasReport && !bsState.hasAnyLineItems() && !isState.hasAnyNonZeroValues()"
             (click)="printReport()"
           >
-            <i class="bi bi-printer" aria-hidden="true"></i>
+            <i class="fi fi-rr-print" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -128,9 +128,9 @@
                   biz.name +
                   ' to generate the formatted Independent Auditor\'s Report preview.'
                 "
-                icon="bi-file-earmark-text"
+                icon="fi-rr-document"
                 actionLabel="Add Audit Report"
-                actionIcon="bi-plus-lg"
+                actionIcon="fi-rr-plus"
                 (actionClicked)="editRequested.emit()"
               />
             </section>
@@ -156,13 +156,13 @@
               @if (bsState.totals(); as bsTotals) {
                 @if (!bsTotals.currentReconciliation.isBalanced) {
                   <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
-                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                    <i class="fi fi-rr-triangle-warning me-2" aria-hidden="true"></i>
                     {{ bsTotals.currentReconciliation.message }}
                   </div>
                 }
                 @if (!bsTotals.priorReconciliation.isBalanced) {
                   <div class="alert alert-warning py-2 px-3 small mb-3" role="status">
-                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                    <i class="fi fi-rr-triangle-warning me-2" aria-hidden="true"></i>
                     Prior period ({{ bsData.priorPeriodLabel }}): {{ bsTotals.priorReconciliation.message }}
                   </div>
                 }
@@ -648,9 +648,9 @@
   <er-empty-state
     title="Select a business first"
     description="Select a business in Manage Business to open the Full Report View."
-    icon="bi-building-exclamation"
+    icon="fi-rr-triangle-warning"
     actionLabel="Manage Business"
-    actionIcon="bi-gear"
+    actionIcon="fi-rr-settings"
     (actionClicked)="manageBusinessRequested.emit()"
   />
 }

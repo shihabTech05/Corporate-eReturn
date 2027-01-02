@@ -30,7 +30,7 @@ export type StatementViewMode = 'summary' | 'extended';
               title="Summary view"
               (click)="summarySelected.emit()"
             >
-              <i class="bi bi-list-ul" aria-hidden="true"></i>
+              <i class="fi fi-rr-list" aria-hidden="true"></i>
             </button>
             <button
               type="button"
@@ -41,7 +41,7 @@ export type StatementViewMode = 'summary' | 'extended';
               title="Extended view"
               (click)="extendedSelected.emit()"
             >
-              <i class="bi bi-layout-text-window-reverse" aria-hidden="true"></i>
+              <i class="fi fi-rr-browser" aria-hidden="true"></i>
             </button>
           </div>
         }

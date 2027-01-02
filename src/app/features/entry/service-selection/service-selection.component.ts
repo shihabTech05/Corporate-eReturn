@@ -124,7 +124,7 @@ export class ServiceSelectionComponent {
               ? {
                   ...s,
                   title: 'Submit Revised Return',
-                  icon: 'bi-file-earmark-diff',
+                  icon: 'fi-rr-file-edit',
                   description: 'Submitted return',
                 }
               : {

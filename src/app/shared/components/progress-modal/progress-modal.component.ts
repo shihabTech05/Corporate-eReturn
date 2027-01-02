@@ -63,7 +63,7 @@ export class ProgressModalComponent implements OnChanges, OnDestroy {
   @Input() cancelLabel = 'Cancel';
   @Input() showPrimary = true;
   @Input() primaryLabel = 'Next';
-  @Input() primaryIcon = 'bi-arrow-right';
+  @Input() primaryIcon = 'fi-rr-arrow-right';
   @Input() primaryIconPosition: 'start' | 'end' = 'end';
   @Input() disablePrimary = false;
 

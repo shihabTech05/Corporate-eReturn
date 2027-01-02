@@ -14,7 +14,7 @@ import { StatusVariant } from '../../../core/models/ui.models';
         [attr.id]="messageId || null"
         [attr.role]="variant === 'danger' ? 'alert' : 'status'"
       >
-        <i [class]="'bi ' + resolvedIcon + ' flex-shrink-0 mt-1'" aria-hidden="true"></i>
+        <i [class]="'fi ' + resolvedIcon + ' flex-shrink-0 mt-1'" aria-hidden="true"></i>
         <span>{{ message }}</span>
       </div>
     } @else {
@@ -25,7 +25,7 @@ import { StatusVariant } from '../../../core/models/ui.models';
         [attr.aria-live]="variant === 'danger' ? 'assertive' : 'polite'"
       >
         <div class="d-flex align-items-start gap-2">
-          <i [class]="'bi ' + resolvedIcon + ' er-callout-icon flex-shrink-0'" aria-hidden="true"></i>
+          <i [class]="'fi ' + resolvedIcon + ' er-callout-icon flex-shrink-0'" aria-hidden="true"></i>
           <div>
             @if (title) {
               <div class="fw-semibold mb-1">{{ title }}</div>
@@ -140,13 +140,13 @@ export class ValidationMessageComponent {
   get resolvedIcon(): string {
     switch (this.variant) {
       case 'danger':
-        return 'bi-exclamation-octagon-fill';
+        return 'fi-rr-octagon-exclamation';
       case 'warning':
-        return 'bi-exclamation-triangle-fill';
+        return 'fi-rr-triangle-warning';
       case 'success':
-        return 'bi-check-circle-fill';
+        return 'fi-rr-check-circle';
       default:
-        return 'bi-info-circle-fill';
+        return 'fi-rr-info';
     }
   }
 }

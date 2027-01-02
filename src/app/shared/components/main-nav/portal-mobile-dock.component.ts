@@ -24,7 +24,7 @@ import { PortalReturnActionComponent } from './portal-return-action.component';
             (click)="dockSelected.emit(item.target)"
           >
             <span class="er-dock-icon-wrap" [class.is-active]="active" aria-hidden="true">
-              <i class="bi" [class]="item.icon"></i>
+              <i class="fi" [class]="item.icon"></i>
             </span>
             <span class="er-dock-label">{{ i18n.t(item.labelKey) }}</span>
           </button>

@@ -21,7 +21,7 @@ interface HelpEntry {
       <aside #helpDrawer tabindex="-1" class="tp-help-drawer" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" (click)="$event.stopPropagation()">
         <div class="tp-help-drawer-head">
           <div class="tp-help-drawer-title">
-            <span><i class="bi bi-book-half" aria-hidden="true"></i></span>
+            <span><i class="fi fi-rr-book-open-cover" aria-hidden="true"></i></span>
             <div>
               <h2 id="help-modal-title">{{ language === 'bn' ? 'সহায়তা ও ব্যবহার নির্দেশিকা' : 'Help & User Guide' }}</h2>
               <p>{{ helpPageLabel() }}</p>
@@ -33,11 +33,11 @@ interface HelpEntry {
             [attr.aria-label]="language === 'bn' ? 'ডায়ালগ বন্ধ করুন' : 'Close dialog'"
             (click)="closed.emit()"
           >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
           </button>
         </div>
         <label class="tp-help-search">
-          <i class="bi bi-search" aria-hidden="true"></i>
+          <i class="fi fi-rr-search" aria-hidden="true"></i>
           <span class="visually-hidden">{{ language === 'en' ? 'Search help' : 'সহায়তা খুঁজুন' }}</span>
           <input
             type="search"
@@ -48,24 +48,24 @@ interface HelpEntry {
         </label>
         <div class="tp-help-drawer-content">
           <section class="tp-help-section">
-            <h3><i class="bi bi-play-circle" aria-hidden="true"></i>{{ language === 'en' ? 'Official Resources' : 'অফিসিয়াল রিসোর্স' }}</h3>
+            <h3><i class="fi fi-rr-play-circle" aria-hidden="true"></i>{{ language === 'en' ? 'Official Resources' : 'অফিসিয়াল রিসোর্স' }}</h3>
             <div class="tp-help-resource-list">
               @for (item of filteredHelp(helpResources); track item.href) {
                 <a [href]="item.href" target="_blank" rel="noopener noreferrer">
-                  <span class="tp-help-resource-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                  <span class="tp-help-resource-icon"><i class="fi fi-rr-document" aria-hidden="true"></i></span>
                   <span><strong>{{ helpLabel(item) }}</strong><small>{{ language === 'bn' ? item.descriptionBn : item.descriptionEn }}</small></span>
-                  <i class="bi bi-arrow-up-right tp-help-outbound" aria-hidden="true"></i>
+                  <i class="fi fi-rr-arrow-up-right tp-help-outbound" aria-hidden="true"></i>
                 </a>
               }
             </div>
           </section>
           <section class="tp-help-section tp-help-current">
-            <h3><i class="bi bi-info-circle" aria-hidden="true"></i>{{ language === 'en' ? 'Current Page Guide' : 'বর্তমান পেজ নির্দেশিকা' }}<span>{{ helpPageLabel() }}</span></h3>
+            <h3><i class="fi fi-rr-info" aria-hidden="true"></i>{{ language === 'en' ? 'Current Page Guide' : 'বর্তমান পেজ নির্দেশিকা' }}<span>{{ helpPageLabel() }}</span></h3>
             <p>{{ helpSummary() }}</p>
             <div class="tp-help-accordion">
               <button type="button" (click)="helpOpenSection = helpOpenSection === 'workflow' ? '' : 'workflow'" [attr.aria-expanded]="helpOpenSection === 'workflow'">
                 <span>{{ language === 'en' ? 'Step-by-Step Workflow' : 'ধাপে ধাপে নির্দেশনা' }}</span>
-                <i class="bi" [class.bi-chevron-down]="helpOpenSection !== 'workflow'" [class.bi-chevron-up]="helpOpenSection === 'workflow'" aria-hidden="true"></i>
+                <i class="fi" [class.fi-rr-angle-down]="helpOpenSection !== 'workflow'" [class.fi-rr-angle-up]="helpOpenSection === 'workflow'" aria-hidden="true"></i>
               </button>
               @if (helpOpenSection === 'workflow') {
                 <ol>@for (step of helpSteps(); track $index) { <li><span>{{ $index + 1 }}</span>{{ step }}</li> }</ol>
@@ -73,28 +73,28 @@ interface HelpEntry {
             </div>
             <div class="tp-help-accordion">
               <button type="button" (click)="helpOpenSection = helpOpenSection === 'videos' ? '' : 'videos'" [attr.aria-expanded]="helpOpenSection === 'videos'">
-                <span><i class="bi bi-camera-video" aria-hidden="true"></i> {{ language === 'en' ? 'Video Guides' : 'ভিডিও নির্দেশিকা' }} ({{ filteredHelp(helpVideos).length }})</span>
-                <i class="bi" [class.bi-chevron-down]="helpOpenSection !== 'videos'" [class.bi-chevron-up]="helpOpenSection === 'videos'" aria-hidden="true"></i>
+                <span><i class="fi fi-rr-video-camera-alt" aria-hidden="true"></i> {{ language === 'en' ? 'Video Guides' : 'ভিডিও নির্দেশিকা' }} ({{ filteredHelp(helpVideos).length }})</span>
+                <i class="fi" [class.fi-rr-angle-down]="helpOpenSection !== 'videos'" [class.fi-rr-angle-up]="helpOpenSection === 'videos'" aria-hidden="true"></i>
               </button>
               @if (helpOpenSection === 'videos') {
                 <div class="tp-help-video-list">
                   @for (item of filteredHelp(helpVideos); track item.href) {
-                    <a [href]="item.href" target="_blank" rel="noopener noreferrer">{{ helpLabel(item) }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    <a [href]="item.href" target="_blank" rel="noopener noreferrer">{{ helpLabel(item) }} <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i></a>
                   }
                 </div>
               }
             </div>
             @if (authView === 'signup' || authView === 'change-mobile') {
               <button type="button" class="tp-help-biometric" (click)="biometricRequested.emit()">
-                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                <i class="fi fi-rr-shield-check" aria-hidden="true"></i>
                 {{ language === 'en' ? 'Check biometric SIM (*16001#)' : 'বায়োমেট্রিক সিম যাচাই (*16001#)' }}
-                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i>
               </button>
             }
             <div class="tp-help-accordion">
               <button type="button" (click)="helpOpenSection = helpOpenSection === 'faqs' ? '' : 'faqs'" [attr.aria-expanded]="helpOpenSection === 'faqs'">
                 <span>{{ language === 'en' ? 'FAQs' : 'সাধারণ প্রশ্ন' }} ({{ filteredHelpFaqs().length }})</span>
-                <i class="bi" [class.bi-chevron-down]="helpOpenSection !== 'faqs'" [class.bi-chevron-up]="helpOpenSection === 'faqs'" aria-hidden="true"></i>
+                <i class="fi" [class.fi-rr-angle-down]="helpOpenSection !== 'faqs'" [class.fi-rr-angle-up]="helpOpenSection === 'faqs'" aria-hidden="true"></i>
               </button>
               @if (helpOpenSection === 'faqs') {
                 <div class="tp-help-faq-list">

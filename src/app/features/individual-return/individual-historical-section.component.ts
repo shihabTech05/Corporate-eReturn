@@ -59,7 +59,7 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           [exportable]="true"
           exportAriaLabel="Export return history CSV"
           emptyTitle="No historical returns for this year"
-          emptyIcon="bi-folder2"
+          emptyIcon="fi-rr-folder"
           (exportClick)="exportReturnsCsv()"
           (rowAction)="toggleYear($event.id)"
           (rowClick)="toggleYear($event.id)"
@@ -384,7 +384,7 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
                     @for (doc of docsFor(snap); track doc.reference) {
                       <er-button
                         [label]="doc.type"
-                        icon="bi-download"
+                        icon="fi-rr-download"
                         variant="secondary"
                         size="md"
                         [attr.data-er-hist-doc-btn]="doc.reference"
@@ -405,7 +405,7 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
         [columns]="returnColumns"
         [rows]="[]"
         emptyTitle="No filed returns yet"
-        emptyIcon="bi-folder2"
+        emptyIcon="fi-rr-folder"
       />
     }
   `,
@@ -424,7 +424,7 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
         font-size: 0.82rem;
         color: var(--er-ink-muted);
 
-        .bi {
+        .fi {
           color: var(--er-primary);
           font-size: 0.9rem;
         }

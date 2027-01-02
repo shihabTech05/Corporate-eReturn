@@ -20,7 +20,7 @@ import { ValidationMessageComponent } from '../validation-message/validation-mes
         </label>
         @if (computedReadOnly) {
           <span class="er-computed-tag d-inline-flex align-items-center gap-1">
-            <i class="bi bi-calculator" aria-hidden="true"></i>
+            <i class="fi fi-rr-calculator-simple" aria-hidden="true"></i>
             <span>Auto-calculated</span>
           </span>
         }

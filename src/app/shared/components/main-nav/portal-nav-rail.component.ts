@@ -48,12 +48,12 @@ import { Component, Input } from '@angular/core';
     }
 
     .er-nav-rail--sidebar {
-      background: var(--er-bg-surface);
-      border: 1px solid var(--er-border);
-      border-radius: var(--er-radius-lg);
-      padding: 0.75rem;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
       gap: 0.75rem;
-      box-shadow: var(--er-shadow-sm);
+      box-shadow: none;
     }
 
     .er-nav-rail--drawer {

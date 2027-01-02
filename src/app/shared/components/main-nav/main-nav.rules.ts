@@ -130,20 +130,20 @@ export function resolveDockItems(accountType: PortalAccountType): readonly DockN
       ? {
           target: 'ledger',
           activeId: 'ledger-status',
-          icon: 'bi-journal-text',
+          icon: 'fi-rr-journal-alt',
           labelKey: 'nav.ledger',
           ariaLabelKey: 'nav.ledger',
         }
       : {
           target: 'report',
           activeId: 'audited-accounts',
-          icon: 'bi-file-earmark-text',
+          icon: 'fi-rr-document',
           labelKey: 'shell.reportShort',
         };
 
   return [
-    { target: 'home', activeId: 'home', icon: 'bi-house-door', labelKey: 'nav.home' },
-    { target: 'tax-record', activeId: 'tax-record', icon: 'bi-folder2-open', labelKey: 'shell.recordsShort' },
+    { target: 'home', activeId: 'home', icon: 'fi-rr-home', labelKey: 'nav.home' },
+    { target: 'tax-record', activeId: 'tax-record', icon: 'fi-rr-folder-open', labelKey: 'shell.recordsShort' },
     thirdItem,
   ];
 }
@@ -161,6 +161,20 @@ export function formatGroupedTin(rawTin: string | undefined | null): string {
     return digits;
   }
   return `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8, 12)}`;
+}
+
+export function maskTin(rawTin: string | undefined | null): string {
+  const digits = String(rawTin ?? '').replace(/\D/g, '');
+  if (!digits) {
+    return '';
+  }
+  if (digits.length === 12) {
+    return `•••• •••• ${digits.slice(-4)}`;
+  }
+  if (digits.length <= 4) {
+    return '•'.repeat(digits.length);
+  }
+  return `${'•'.repeat(digits.length - 4)}${digits.slice(-4)}`;
 }
 
 export function resolveNavInitials(name: string | undefined | null, accountType: PortalAccountType): string {
@@ -215,8 +229,8 @@ export function resolveNavAccountContext(params: {
         : 'eReturn Taxpayer';
 
   const entityName = String(params.taxpayerName ?? '').trim() || fallbackEntity;
-  const formattedTin = formatGroupedTin(params.tin);
-  const tinDisplay = formattedTin ? `TIN ${formattedTin}` : '';
+  const maskedTin = maskTin(params.tin);
+  const tinDisplay = maskedTin ? `TIN ${maskedTin}` : '';
   const initials = resolveNavInitials(params.taxpayerName, params.accountType);
 
   return {

@@ -29,13 +29,12 @@ import { ReturnMenuChoice } from './main-nav.rules';
             (click)="selectChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return')"
           >
             <span class="er-my-return-lead min-w-0">
-              <span class="er-my-return-icon-well" aria-hidden="true">
-                <i
-                  class="bi"
-                  [class.bi-plus-lg]="!hasSubmittedOriginal"
-                  [class.bi-file-earmark-diff]="hasSubmittedOriginal"
-                ></i>
-              </span>
+              <i
+                class="fi er-my-return-icon"
+                [class.fi-rr-add]="!hasSubmittedOriginal"
+                [class.fi-rr-file-edit]="hasSubmittedOriginal"
+                aria-hidden="true"
+              ></i>
               <span class="er-btn-label">{{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
             </span>
           </button>
@@ -49,16 +48,16 @@ import { ReturnMenuChoice } from './main-nav.rules';
               class="btn btn-er-secondary er-drawer-cta d-flex align-items-center justify-content-between"
               (click)="selectChoice('regular-return')"
             >
-              <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>{{ i18n.t('shell.regularReturn') }}</span>
-              <i class="bi bi-chevron-right er-chevron-sm" aria-hidden="true"></i>
+              <span><i class="fi fi-rr-document me-2" aria-hidden="true"></i>{{ i18n.t('shell.regularReturn') }}</span>
+              <i class="fi fi-rr-angle-right er-chevron-sm" aria-hidden="true"></i>
             </button>
             <button
               type="button"
               class="btn btn-primary er-drawer-cta d-flex align-items-center justify-content-between"
               (click)="selectChoice('audited-accounts')"
             >
-              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
-              <i class="bi bi-chevron-right er-chevron-sm" aria-hidden="true"></i>
+              <span><i class="fi fi-rr-memo-circle-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
+              <i class="fi fi-rr-angle-right er-chevron-sm" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -74,9 +73,9 @@ import { ReturnMenuChoice } from './main-nav.rules';
             (click)="selectChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return')"
           >
             <i
-              class="bi"
-              [class.bi-plus-lg]="!hasSubmittedOriginal"
-              [class.bi-file-earmark-diff]="hasSubmittedOriginal"
+              class="fi"
+              [class.fi-rr-plus]="!hasSubmittedOriginal"
+              [class.fi-rr-file-edit]="hasSubmittedOriginal"
               aria-hidden="true"
             ></i>
             <span>{{ i18n.t('shell.returnShort') }}</span>
@@ -95,7 +94,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
                 class="er-return-menu-item"
                 (click)="selectChoice('regular-return')"
               >
-                <span class="er-return-menu-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                <span class="er-return-menu-icon"><i class="fi fi-rr-document" aria-hidden="true"></i></span>
                 <span class="text-start">
                   <span class="d-block er-return-menu-title">{{ i18n.t('shell.regularReturn') }}</span>
                   <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSubShort') }}</span>
@@ -107,7 +106,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
                 class="er-return-menu-item"
                 (click)="selectChoice('audited-accounts')"
               >
-                <span class="er-return-menu-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+                <span class="er-return-menu-icon"><i class="fi fi-rr-memo-circle-check" aria-hidden="true"></i></span>
                 <span class="text-start">
                   <span class="d-block er-return-menu-title">{{ i18n.t('shell.auditedAccounts') }}</span>
                   <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSubShort') }}</span>
@@ -124,7 +123,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
             [attr.aria-expanded]="menuOpen()"
             (click)="toggleMenu()"
           >
-            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-plus" aria-hidden="true"></i>
             <span>{{ i18n.t('shell.returnShort') }}</span>
           </button>
         }
@@ -139,16 +138,14 @@ import { ReturnMenuChoice } from './main-nav.rules';
           (click)="selectChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return')"
         >
           <span class="er-my-return-lead min-w-0">
-            <span class="er-my-return-icon-well" aria-hidden="true">
-              <i
-                class="bi"
-                [class.bi-plus-lg]="!hasSubmittedOriginal"
-                [class.bi-file-earmark-diff]="hasSubmittedOriginal"
-              ></i>
-            </span>
+            <i
+              class="fi er-my-return-icon"
+              [class.fi-rr-add]="!hasSubmittedOriginal"
+              [class.fi-rr-file-edit]="hasSubmittedOriginal"
+              aria-hidden="true"
+            ></i>
             <span class="er-btn-label">{{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
           </span>
-          <i class="bi bi-arrow-right-short er-my-return-arrow" aria-hidden="true"></i>
         </button>
       } @else {
         <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
@@ -161,15 +158,13 @@ import { ReturnMenuChoice } from './main-nav.rules';
             (click)="toggleMenu()"
           >
             <span class="er-my-return-lead min-w-0">
-              <span class="er-my-return-icon-well" aria-hidden="true">
-                <i class="bi bi-plus-lg"></i>
-              </span>
+              <i class="fi fi-rr-add er-my-return-icon" aria-hidden="true"></i>
               <span class="er-btn-label">{{ i18n.t('shell.myTaxReturn') }}</span>
             </span>
             <i
-              class="bi er-my-return-arrow"
-              [class.bi-chevron-up]="menuOpen()"
-              [class.bi-chevron-down]="!menuOpen()"
+              class="fi er-my-return-arrow"
+              [class.fi-rr-angle-up]="menuOpen()"
+              [class.fi-rr-angle-down]="!menuOpen()"
               aria-hidden="true"
             ></i>
           </button>
@@ -187,7 +182,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
                 class="er-return-menu-item"
                 (click)="selectChoice('regular-return')"
               >
-                <span class="er-return-menu-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                <span class="er-return-menu-icon"><i class="fi fi-rr-document" aria-hidden="true"></i></span>
                 <span class="text-start">
                   <span class="d-block er-return-menu-title">{{ i18n.t('shell.regularReturn') }}</span>
                   <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSub') }}</span>
@@ -199,7 +194,7 @@ import { ReturnMenuChoice } from './main-nav.rules';
                 class="er-return-menu-item"
                 (click)="selectChoice('audited-accounts')"
               >
-                <span class="er-return-menu-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+                <span class="er-return-menu-icon"><i class="fi fi-rr-memo-circle-check" aria-hidden="true"></i></span>
                 <span class="text-start">
                   <span class="d-block er-return-menu-title">{{ i18n.t('shell.auditedAccounts') }}</span>
                   <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
@@ -232,22 +227,22 @@ import { ReturnMenuChoice } from './main-nav.rules';
       border: 0;
       background: var(--er-primary);
       color: var(--er-ink-inverse);
-      min-height: var(--er-nav-cta-h, 2.875rem);
-      padding: 0.4375rem 0.5625rem 0.4375rem 0.4375rem;
-      border-radius: 0.8125rem;
-      font-size: 0.84rem;
+      min-height: 2.95rem;
+      padding: 0.625rem 0.9375rem;
+      border-radius: 0.875rem;
+      font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-semibold);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.375rem;
-      box-shadow: var(--er-shadow-xs);
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 2px 6px rgba(20, 93, 160, 0.18);
       cursor: pointer;
-      transition: background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+      transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s ease, box-shadow 0.16s ease;
 
       &:hover {
         background: var(--er-primary-dark);
-        box-shadow: var(--er-shadow-sm);
+        box-shadow: 0 4px 12px rgba(20, 93, 160, 0.24);
       }
 
       &:active {
@@ -263,30 +258,25 @@ import { ReturnMenuChoice } from './main-nav.rules';
     .er-my-return-lead {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      text-align: left;
+      justify-content: center;
+      gap: 0.5rem;
+      text-align: center;
     }
 
-    .er-my-return-icon-well {
-      width: 1.6875rem;
-      height: 1.6875rem;
-      border-radius: 0.5rem;
-      background: rgba(255, 255, 255, 0.14);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .er-my-return-icon {
+      font-size: 1.05rem;
+      line-height: 1;
       flex-shrink: 0;
-      font-size: 0.875rem;
     }
 
     .er-my-return-arrow {
-      font-size: 1rem;
+      font-size: 0.85rem;
       flex-shrink: 0;
-      opacity: 0.85;
+      opacity: 0.9;
     }
 
     .er-btn-label {
-      letter-spacing: -0.01em;
+      letter-spacing: -0.005em;
       line-height: 1.25;
       overflow-wrap: break-word;
     }
@@ -404,16 +394,14 @@ import { ReturnMenuChoice } from './main-nav.rules';
     }
 
     .er-return-menu-icon {
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: 0.625rem;
-      background: var(--er-primary-soft);
+      width: 1.5rem;
+      height: 1.5rem;
       color: var(--er-primary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      font-size: var(--er-fs-base);
+      font-size: 1.05rem;
     }
 
     .er-return-menu-title {

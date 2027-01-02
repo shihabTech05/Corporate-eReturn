@@ -11,7 +11,7 @@
     <!-- Search Input matching screenshot -->
     <div class="input-group input-group-sm">
       <span class="input-group-text bg-white border-end-0 text-secondary">
-        <i class="bi bi-search" aria-hidden="true"></i>
+        <i class="fi fi-rr-search" aria-hidden="true"></i>
       </span>
       <label class="visually-hidden" for="er-eq-mc-search">Search equity columns</label>
       <input
@@ -33,13 +33,13 @@
         (click)="customExpanded.set(!customExpanded())"
       >
         <span class="d-inline-flex align-items-center gap-2 fw-semibold small text-primary">
-          <i class="bi bi-plus-circle" aria-hidden="true"></i>
+          <i class="fi fi-rr-add" aria-hidden="true"></i>
           Add Custom Column
         </span>
         <i
-          class="bi"
-          [class.bi-chevron-up]="customExpanded()"
-          [class.bi-chevron-down]="!customExpanded()"
+          class="fi"
+          [class.fi-rr-angle-up]="customExpanded()"
+          [class.fi-rr-angle-down]="!customExpanded()"
           aria-hidden="true"
         ></i>
       </button>
@@ -99,7 +99,7 @@
             <div class="d-inline-flex align-items-center gap-2 flex-shrink-0">
               @if (opt.locked) {
                 <span class="small text-secondary" title="Core required column">
-                  <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                  <i class="fi fi-rr-lock" aria-hidden="true"></i>
                 </span>
               }
               <button
@@ -110,7 +110,7 @@
                 [title]="opt.description"
                 (click)="toggleInfo(opt.id, $event)"
               >
-                <i class="bi bi-question-circle" aria-hidden="true"></i>
+                <i class="fi fi-rr-interrogation" aria-hidden="true"></i>
               </button>
             </div>
           </div>

@@ -51,7 +51,7 @@ import { getWorkspaceCloseCopy } from './workspace-close-dialog.rules';
             [attr.aria-label]="copy().closeAriaLabel"
             (click)="onCancel()"
           >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -63,13 +63,13 @@ import { getWorkspaceCloseCopy } from './workspace-close-dialog.rules';
             (click)="saveAndExit.emit()"
           >
             <span class="er-close-option-icon" aria-hidden="true">
-              <i class="bi bi-bookmark-check"></i>
+              <i class="fi fi-rr-bookmark"></i>
             </span>
             <span class="er-close-option-text">
               <span class="er-close-option-title">{{ saveLabel || copy().saveLabel }}</span>
               <span class="er-close-option-desc">{{ saveDescription || copy().saveDescription }}</span>
             </span>
-            <i class="bi bi-arrow-right er-close-option-arrow" aria-hidden="true"></i>
+            <i class="fi fi-rr-arrow-right er-close-option-arrow" aria-hidden="true"></i>
           </button>
 
           <button
@@ -79,13 +79,13 @@ import { getWorkspaceCloseCopy } from './workspace-close-dialog.rules';
             (click)="exitWithoutSaving.emit()"
           >
             <span class="er-close-option-icon" aria-hidden="true">
-              <i class="bi bi-box-arrow-left"></i>
+              <i class="fi fi-rr-sign-in-alt"></i>
             </span>
             <span class="er-close-option-text">
               <span class="er-close-option-title">{{ discardLabel || copy().discardLabel }}</span>
               <span class="er-close-option-desc">{{ discardDescription || copy().discardDescription }}</span>
             </span>
-            <i class="bi bi-chevron-right er-close-option-arrow" aria-hidden="true"></i>
+            <i class="fi fi-rr-angle-right er-close-option-arrow" aria-hidden="true"></i>
           </button>
 
           @if (showRestart) {
@@ -98,13 +98,13 @@ import { getWorkspaceCloseCopy } from './workspace-close-dialog.rules';
               (click)="restartWork.emit()"
             >
               <span class="er-close-option-icon" aria-hidden="true">
-                <i class="bi bi-arrow-counterclockwise"></i>
+                <i class="fi fi-rr-rotate-left"></i>
               </span>
               <span class="er-close-option-text">
                 <span class="er-close-option-title">{{ restartLabel || copy().restartLabel }}</span>
                 <span class="er-close-option-desc">{{ restartDescription || copy().restartDescription }}</span>
               </span>
-              <i class="bi bi-chevron-right er-close-option-arrow" aria-hidden="true"></i>
+              <i class="fi fi-rr-angle-right er-close-option-arrow" aria-hidden="true"></i>
             </button>
           }
         </div>

@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
 import { AppButtonComponent } from '../app-button/app-button.component';
 
 @Component({
@@ -8,7 +9,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
   template: `
     <div class="er-empty-state text-center py-5 px-3" role="status">
       <div class="er-empty-icon mx-auto mb-3 d-inline-flex align-items-center justify-content-center">
-        <i [class]="'bi ' + icon" aria-hidden="true"></i>
+        <i [class]="'fi ' + icon" aria-hidden="true"></i>
       </div>
       <h3 class="h6 fw-semibold mb-1">{{ title }}</h3>
       <p class="text-secondary small mx-auto mb-3 er-empty-desc">{{ description }}</p>
@@ -16,8 +17,8 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         <er-button
           [label]="actionLabel"
           [icon]="actionIcon"
-          variant="primary"
-          size="xl"
+          [variant]="actionVariant"
+          [size]="actionSize"
           (clicked)="actionClicked.emit()"
         />
       }
@@ -49,9 +50,11 @@ import { AppButtonComponent } from '../app-button/app-button.component';
 export class EmptyStateComponent {
   @Input({ required: true }) title = '';
   @Input({ required: true }) description = '';
-  @Input() icon = 'bi-journal-text';
+  @Input() icon = 'fi-rr-journal-alt';
   @Input() actionLabel = '';
-  @Input() actionIcon = 'bi-plus-lg';
+  @Input() actionIcon = 'fi-rr-plus';
+  @Input() actionVariant: ButtonVariant = 'primary';
+  @Input() actionSize: ButtonSize = 'xl';
 
   @Output() actionClicked = new EventEmitter<void>();
 }

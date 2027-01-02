@@ -22,7 +22,7 @@
       >
         1. Details
         @if (step1Complete) {
-          <i class="bi bi-check-circle-fill text-success ms-1" aria-hidden="true"></i>
+          <i class="fi fi-rr-check-circle text-success ms-1" aria-hidden="true"></i>
         }
       </button>
       <button
@@ -34,7 +34,7 @@
       >
         2. Signatories
         @if (step2Complete) {
-          <i class="bi bi-check-circle-fill text-success ms-1" aria-hidden="true"></i>
+          <i class="fi fi-rr-check-circle text-success ms-1" aria-hidden="true"></i>
         }
       </button>
       <button
@@ -80,7 +80,7 @@
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
             <label class="btn btn-er-secondary d-inline-flex align-items-center justify-content-center gap-1 mb-0 er-attach-label">
-              <i class="bi bi-paperclip" aria-hidden="true"></i>
+              <i class="fi fi-rr-clip" aria-hidden="true"></i>
               <span>Choose file</span>
               <input
                 type="file"
@@ -92,7 +92,7 @@
             </label>
             @if (attachment(); as fileMeta) {
               <span class="er-attach-chip d-inline-flex align-items-center gap-2 small">
-                <i class="bi" [class.bi-file-earmark-pdf]="fileMeta.fileType === 'pdf'" [class.bi-file-earmark-text]="fileMeta.fileType === 'txt'" aria-hidden="true"></i>
+                <i class="fi" [class.fi-rr-file-pdf]="fileMeta.fileType === 'pdf'" [class.fi-rr-document]="fileMeta.fileType === 'txt'" aria-hidden="true"></i>
                 <span class="text-truncate er-maxw-180">{{ fileMeta.fileName }}</span>
                 <span class="text-secondary">({{ formatFileSize(fileMeta.sizeBytes) }})</span>
                 <button
@@ -204,7 +204,7 @@
             [attr.aria-pressed]="formatting().highlightColor !== 'transparent'"
             (click)="toggleHighlight()"
           >
-            <i class="bi bi-highlighter" aria-hidden="true"></i>
+            <i class="fi fi-rr-highlighter" aria-hidden="true"></i>
           </button>
 
           <span class="er-tb-divider" aria-hidden="true"></span>
@@ -216,7 +216,7 @@
             aria-label="Insert bulleted list"
             (click)="applyToolbarCommand('bullet-list')"
           >
-            <i class="bi bi-list-ul" aria-hidden="true"></i>
+            <i class="fi fi-rr-list" aria-hidden="true"></i>
           </button>
           <button
             type="button"
@@ -225,7 +225,7 @@
             aria-label="Insert numbered list"
             (click)="applyToolbarCommand('numbered-list')"
           >
-            <i class="bi bi-list-ol" aria-hidden="true"></i>
+            <i class="fi fi-rr-bars-staggered" aria-hidden="true"></i>
           </button>
 
           <span class="er-tb-divider" aria-hidden="true"></span>
@@ -239,7 +239,7 @@
             [attr.aria-pressed]="formatting().textAlign === 'left'"
             (click)="setAlignment('left')"
           >
-            <i class="bi bi-text-left" aria-hidden="true"></i>
+            <i class="fi fi-rr-align-left" aria-hidden="true"></i>
           </button>
           <button
             type="button"
@@ -250,7 +250,7 @@
             [attr.aria-pressed]="formatting().textAlign === 'center'"
             (click)="setAlignment('center')"
           >
-            <i class="bi bi-text-center" aria-hidden="true"></i>
+            <i class="fi fi-rr-align-center" aria-hidden="true"></i>
           </button>
           <button
             type="button"
@@ -261,7 +261,7 @@
             [attr.aria-pressed]="formatting().textAlign === 'right'"
             (click)="setAlignment('right')"
           >
-            <i class="bi bi-text-right" aria-hidden="true"></i>
+            <i class="fi fi-rr-indent" aria-hidden="true"></i>
           </button>
           <button
             type="button"
@@ -272,7 +272,7 @@
             [attr.aria-pressed]="formatting().textAlign === 'justify'"
             (click)="setAlignment('justify')"
           >
-            <i class="bi bi-justify" aria-hidden="true"></i>
+            <i class="fi fi-rr-align-justify" aria-hidden="true"></i>
           </button>
 
           <span class="er-tb-divider" aria-hidden="true"></span>
@@ -302,7 +302,7 @@
             aria-label="Insert table"
             (click)="applyToolbarCommand('table')"
           >
-            <i class="bi bi-table" aria-hidden="true"></i>
+            <i class="fi fi-rr-table" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -434,7 +434,7 @@
           </div>
           <er-button
             label="Add Signatory"
-            icon="bi-plus-lg"
+            icon="fi-rr-plus"
             variant="secondary"
             size="md"
             (clicked)="addSignatoryRow()"
@@ -465,7 +465,7 @@
                       title="Add signatory row"
                       (click)="addSignatoryRow()"
                     >
-                      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                      <i class="fi fi-rr-plus" aria-hidden="true"></i>
                     </button>
                   </th>
                 </tr>
@@ -561,7 +561,7 @@
                         title="Remove signatory"
                         (click)="removeSignatoryRow(i)"
                       >
-                        <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
                       </button>
                     </td>
                   </tr>
@@ -582,7 +582,7 @@
                     [attr.aria-label]="'Remove signatory ' + (i + 1)"
                     (click)="removeSignatoryRow(i)"
                   >
-                    <i class="bi bi-trash3-fill me-1" aria-hidden="true"></i>
+                    <i class="fi fi-rr-trash me-1" aria-hidden="true"></i>
                     <span>Remove</span>
                   </button>
                 </div>
@@ -670,7 +670,7 @@
             <p class="text-secondary mb-3">No signatories added yet.</p>
             <er-button
               label="Add First Signatory"
-              icon="bi-plus-lg"
+              icon="fi-rr-plus"
               variant="primary"
               size="xl"
               (clicked)="addSignatoryRow()"
@@ -691,14 +691,14 @@
           <div class="d-flex flex-wrap gap-2">
             <er-button
               label="Edit Report Text"
-              icon="bi-pencil"
+              icon="fi-rr-pencil"
               variant="quiet"
               size="md"
               (clicked)="goToStep(1)"
             />
             <er-button
               label="Edit Signatories"
-              icon="bi-people"
+              icon="fi-rr-users"
               variant="quiet"
               size="md"
               (clicked)="goToStep(2)"
@@ -776,7 +776,7 @@
         } @else {
           <er-button
             label="Save Report"
-            icon="bi-check2"
+            icon="fi-rr-check"
             variant="primary"
             size="xl"
             (clicked)="saveFinalReport()"

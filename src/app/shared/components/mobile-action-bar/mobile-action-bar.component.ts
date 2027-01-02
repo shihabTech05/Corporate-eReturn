@@ -16,7 +16,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         </span>
         @if (config.lastSavedLabel) {
           <span class="er-draft-stamp d-inline-flex align-items-center gap-1">
-            <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
+            <i class="fi fi-rr-check-circle text-success" aria-hidden="true"></i>
             <span>{{ config.lastSavedLabel }}</span>
           </span>
         }
@@ -25,7 +25,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       <div class="er-step-actions d-flex flex-wrap align-items-center justify-content-end gap-2">
         <er-button
           [label]="config.previousLabel || 'Previous'"
-          icon="bi-arrow-left"
+          icon="fi-rr-arrow-left"
           variant="secondary"
           size="md"
           [disabled]="!config.canGoPrevious"
@@ -42,7 +42,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         />
         <er-button
           [label]="config.nextLabel || 'Save & Continue'"
-          icon="bi-arrow-right"
+          icon="fi-rr-arrow-right"
           iconPosition="end"
           variant="primary"
           size="xl"

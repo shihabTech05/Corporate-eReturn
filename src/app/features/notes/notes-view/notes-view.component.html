@@ -25,7 +25,7 @@
             <h2 id="er-notes-index-title" class="h6 fw-semibold mb-0 text-dark">Notes Index</h2>
             <er-button
               label="Add Note"
-              icon="bi-plus-lg"
+              icon="fi-rr-plus"
               variant="secondary"
               size="md"
               (clicked)="openAddNoteFlow()"
@@ -45,7 +45,7 @@
                 (ngModelChange)="searchQuery.set($event)"
               />
               <span class="input-group-text bg-white text-secondary">
-                <i class="bi bi-search" aria-hidden="true"></i>
+                <i class="fi fi-rr-search" aria-hidden="true"></i>
               </span>
             </div>
 
@@ -82,7 +82,7 @@
                 aria-label="Back to all notes"
                 (click)="backToNotesList()"
               >
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <i class="fi fi-rr-arrow-left" aria-hidden="true"></i>
                 <span>All Notes</span>
               </button>
               <h2 id="er-notes-desc-title" class="h6 fw-semibold mb-0 text-dark d-none d-md-block">Notes Description</h2>
@@ -112,7 +112,7 @@
                   @if (note.source !== 'standalone') {
                     <er-button
                       [label]="'View in ' + note.sourceLabel"
-                      icon="bi-box-arrow-up-right"
+                      icon="fi-rr-arrow-up-right-from-square"
                       variant="quiet"
                       size="md"
                       (clicked)="openSourceStatement(note.source)"
@@ -120,14 +120,14 @@
                   }
                   <er-button
                     label="Edit Note"
-                    icon="bi-pencil"
+                    icon="fi-rr-pencil"
                     variant="secondary"
                     size="md"
                     (clicked)="openEditNote()"
                   />
                   <er-button
                     [label]="note.source === 'standalone' ? 'Delete Note' : 'Unlink Note'"
-                    icon="bi-trash"
+                    icon="fi-rr-trash"
                     variant="destructive-outline"
                     size="md"
                     (clicked)="deleteConfirmOpen.set(true)"
@@ -437,9 +437,9 @@
               <er-empty-state
                 title="No note selected"
                 description="Select a note."
-                icon="bi-journal-text"
+                icon="fi-rr-journal-alt"
                 actionLabel="Add Note"
-                actionIcon="bi-plus-lg"
+                actionIcon="fi-rr-plus"
                 (actionClicked)="openAddNoteFlow()"
               />
             }
@@ -465,9 +465,9 @@
             (click)="toggleExpand(node.id, $event)"
           >
             <i
-              class="bi"
-              [class.bi-chevron-down]="isExpanded(node.id)"
-              [class.bi-chevron-right]="!isExpanded(node.id)"
+              class="fi"
+              [class.fi-rr-angle-down]="isExpanded(node.id)"
+              [class.fi-rr-angle-right]="!isExpanded(node.id)"
               aria-hidden="true"
             ></i>
           </button>
@@ -544,9 +544,9 @@
   <er-empty-state
     title="Select a business first"
     description="Select a business in Manage Business to open the Notes workspace."
-    icon="bi-building-exclamation"
+    icon="fi-rr-triangle-warning"
     actionLabel="Manage Business"
-    actionIcon="bi-gear"
+    actionIcon="fi-rr-settings"
     (actionClicked)="manageBusinessRequested.emit()"
   />
 }

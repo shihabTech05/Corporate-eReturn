@@ -101,7 +101,7 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
                   [attr.aria-label]="backAriaLabel"
                   (click)="backClicked.emit()"
                 >
-                  <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                  <i class="fi fi-rr-arrow-left" aria-hidden="true"></i>
                 </button>
               }
               <div class="min-w-0 flex-grow-1">
@@ -127,7 +127,7 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
                   title="Reset width to fit content"
                   (click)="resetWidthToContent()"
                 >
-                  <i class="bi bi-arrows-angle-contract" aria-hidden="true"></i>
+                  <i class="fi fi-rr-compress-alt" aria-hidden="true"></i>
                 </button>
               }
               <button
@@ -136,7 +136,7 @@ import { handleFocusTrapKeydown } from '../../utils/focus-trap';
                 [attr.aria-label]="closeAriaLabel"
                 (click)="requestClose()"
               >
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
               </button>
             </div>
           </div>

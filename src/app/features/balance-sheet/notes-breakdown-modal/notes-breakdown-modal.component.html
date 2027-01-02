@@ -80,9 +80,9 @@
           (click)="descriptionExpanded.set(!descriptionExpanded())"
         >
           <i
-            class="bi"
-            [class.bi-chevron-down]="!descriptionExpanded()"
-            [class.bi-chevron-up]="descriptionExpanded()"
+            class="fi"
+            [class.fi-rr-angle-down]="!descriptionExpanded()"
+            [class.fi-rr-angle-up]="descriptionExpanded()"
             aria-hidden="true"
           ></i>
           <span class="fw-semibold small text-dark">Note Description</span>
@@ -121,7 +121,7 @@
           </div>
           <er-button
             label="Add Property"
-            icon="bi-plus-circle"
+            icon="fi-rr-add"
             variant="secondary"
             size="md"
             (clicked)="addPpeRow()"
@@ -326,7 +326,7 @@
                       title="Remove property row"
                       (click)="removePpeRow(item.id)"
                     >
-                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      <i class="fi fi-rr-trash" aria-hidden="true"></i>
                     </button>
                   </td>
                 </tr>
@@ -362,7 +362,7 @@
                   [attr.aria-label]="'Remove property row ' + (i + 1)"
                   (click)="removePpeRow(item.id)"
                 >
-                  <i class="bi bi-trash3-fill me-1" aria-hidden="true"></i>
+                  <i class="fi fi-rr-trash me-1" aria-hidden="true"></i>
                   <span>Remove</span>
                 </button>
               </div>
@@ -525,7 +525,7 @@
           </div>
           <er-button
             label="Add Row"
-            icon="bi-plus-circle"
+            icon="fi-rr-add"
             variant="secondary"
             size="md"
             (clicked)="addBankLoanRow()"
@@ -657,7 +657,7 @@
                       [attr.aria-label]="'Remove bank row ' + (i + 1)"
                       (click)="removeBankLoanRow(item.id)"
                     >
-                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      <i class="fi fi-rr-trash" aria-hidden="true"></i>
                     </button>
                   </td>
                 </tr>
@@ -674,7 +674,7 @@
                 <td colspan="3">
                   <div class="d-flex align-items-center gap-2">
                     <span>Total Amount</span>
-                    <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
+                    <er-status-badge label="Auto-calculated" variant="info" icon="fi-rr-calculator-simple" />
                   </div>
                 </td>
                 <td class="text-end er-tabular" [class.text-danger]="bankLoanTotals().current < 0">
@@ -701,7 +701,7 @@
                   [attr.aria-label]="'Remove bank row ' + (i + 1)"
                   (click)="removeBankLoanRow(item.id)"
                 >
-                  <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                  <i class="fi fi-rr-trash" aria-hidden="true"></i>
                 </button>
               </div>
               <er-form-field label="Bank Name" [controlId]="'mob-bl-bank-' + item.id" [required]="true">
@@ -949,7 +949,7 @@
           </div>
           <er-button
             label="Add Row"
-            icon="bi-plus-circle"
+            icon="fi-rr-add"
             variant="secondary"
             size="md"
             (clicked)="addShareholderRow()"
@@ -1065,7 +1065,7 @@
                       [attr.aria-label]="'Remove shareholder row ' + (i + 1)"
                       (click)="removeShareholderRow(item.id)"
                     >
-                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      <i class="fi fi-rr-trash" aria-hidden="true"></i>
                     </button>
                   </td>
                 </tr>
@@ -1102,7 +1102,7 @@
                   [attr.aria-label]="'Remove shareholder row ' + (i + 1)"
                   (click)="removeShareholderRow(item.id)"
                 >
-                  <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                  <i class="fi fi-rr-trash" aria-hidden="true"></i>
                 </button>
               </div>
               <div class="form-check mb-2">
@@ -1280,7 +1280,7 @@
                       title="Add breakdown row"
                       (click)="addGeneralRow()"
                     >
-                      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                      <i class="fi fi-rr-plus" aria-hidden="true"></i>
                     </button>
                   </th>
                 </tr>
@@ -1297,7 +1297,7 @@
                           [attr.aria-label]="'Move row ' + (i + 1) + ' up'"
                           (click)="moveGeneralRow(i, -1)"
                         >
-                          <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                          <i class="fi fi-rr-arrow-up" aria-hidden="true"></i>
                         </button>
                         <button
                           type="button"
@@ -1306,7 +1306,7 @@
                           [attr.aria-label]="'Move row ' + (i + 1) + ' down'"
                           (click)="moveGeneralRow(i, 1)"
                         >
-                          <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                          <i class="fi fi-rr-arrow-down" aria-hidden="true"></i>
                         </button>
                       </div>
                     </td>
@@ -1385,7 +1385,7 @@
                         title="Remove row"
                         (click)="removeGeneralRow(item.id)"
                       >
-                        <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
                       </button>
                     </td>
                   </tr>
@@ -1402,7 +1402,7 @@
                   <td colspan="2">
                     <div class="d-flex flex-wrap align-items-center gap-1">
                       <span>Total Amount</span>
-                      <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
+                      <er-status-badge label="Auto-calculated" variant="info" icon="fi-rr-calculator-simple" />
                     </div>
                   </td>
                   <td
@@ -1428,7 +1428,7 @@
             <div class="d-flex justify-content-end">
               <er-button
                 label="Add Breakdown Row"
-                icon="bi-plus-lg"
+                icon="fi-rr-plus"
                 variant="secondary"
                 size="md"
                 (clicked)="addGeneralRow()"
@@ -1447,7 +1447,7 @@
                       [attr.aria-label]="'Move row ' + (i + 1) + ' up'"
                       (click)="moveGeneralRow(i, -1)"
                     >
-                      <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                      <i class="fi fi-rr-arrow-up" aria-hidden="true"></i>
                     </button>
                     <button
                       type="button"
@@ -1456,7 +1456,7 @@
                       [attr.aria-label]="'Move row ' + (i + 1) + ' down'"
                       (click)="moveGeneralRow(i, 1)"
                     >
-                      <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                      <i class="fi fi-rr-arrow-down" aria-hidden="true"></i>
                     </button>
                     <button
                       type="button"
@@ -1464,7 +1464,7 @@
                       [attr.aria-label]="'Remove breakdown row ' + (i + 1)"
                       (click)="removeGeneralRow(item.id)"
                     >
-                      <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      <i class="fi fi-rr-trash" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -1536,7 +1536,7 @@
             <div class="er-mobile-total-summary p-3">
               <div class="d-flex align-items-center justify-content-between mb-2">
                 <span class="fw-semibold text-dark">Total Amount</span>
-                <er-status-badge label="Auto-calculated" variant="info" icon="bi-calculator" />
+                <er-status-badge label="Auto-calculated" variant="info" icon="fi-rr-calculator-simple" />
               </div>
               <div class="d-flex justify-content-between small mb-1">
                 <span>{{ currentPeriodLabel }}</span>
@@ -1591,7 +1591,7 @@
         @if (canUnlinkNote) {
           <er-button
             label="Unlink Note"
-            icon="bi-x-circle"
+            icon="fi-rr-cross-circle"
             variant="destructive-outline"
             size="md"
             (clicked)="unlinkDialogOpen.set(true)"
@@ -1605,7 +1605,7 @@
           @if (canUnlinkNote) {
             <er-button
               label="Unlink Note"
-              icon="bi-x-circle"
+              icon="fi-rr-cross-circle"
               variant="destructive-outline"
               size="md"
               (clicked)="unlinkDialogOpen.set(true)"

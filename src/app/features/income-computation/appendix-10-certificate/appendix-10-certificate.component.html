@@ -7,7 +7,7 @@
           <div class="d-flex flex-wrap align-items-center gap-2">
             <er-button
               label="Print"
-              icon="bi-printer"
+              icon="fi-rr-print"
               variant="secondary"
               size="md"
               [disabled]="!isCertificateComplete()"
@@ -16,7 +16,7 @@
             />
             <er-button
               label="Edit Computation"
-              icon="bi-pencil"
+              icon="fi-rr-pencil"
               variant="quiet"
               size="md"
               (clicked)="backToComputationRequested.emit()"
@@ -235,9 +235,9 @@
   <er-empty-state
     title="Select a business first"
     description="Select a business in Manage Business to view the Appendix 10 Certificate."
-    icon="bi-building-exclamation"
+    icon="fi-rr-triangle-warning"
     actionLabel="Manage Business"
-    actionIcon="bi-gear"
+    actionIcon="fi-rr-settings"
     (actionClicked)="manageBusinessRequested.emit()"
   />
 }

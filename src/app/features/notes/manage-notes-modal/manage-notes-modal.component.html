@@ -10,7 +10,7 @@
     <!-- Search Input matching "9. Manage Notes.png" -->
     <div class="input-group input-group-sm">
       <span class="input-group-text bg-white border-end-0 text-secondary">
-        <i class="bi bi-search" aria-hidden="true"></i>
+        <i class="fi fi-rr-search" aria-hidden="true"></i>
       </span>
       <label class="visually-hidden" for="er-mn-search">Search note templates</label>
       <input
@@ -32,13 +32,13 @@
         (click)="customExpanded.set(!customExpanded())"
       >
         <span class="d-inline-flex align-items-center gap-2 fw-semibold small text-dark">
-          <i class="bi bi-plus-circle text-primary" aria-hidden="true"></i>
+          <i class="fi fi-rr-add text-primary" aria-hidden="true"></i>
           Add Custom Field
         </span>
         <i
-          class="bi"
-          [class.bi-chevron-up]="customExpanded()"
-          [class.bi-chevron-down]="!customExpanded()"
+          class="fi"
+          [class.fi-rr-angle-up]="customExpanded()"
+          [class.fi-rr-angle-down]="!customExpanded()"
           aria-hidden="true"
         ></i>
       </button>
@@ -91,7 +91,7 @@
         >
           <span class="small fw-medium text-dark">{{ title }}</span>
           @if (selectedTitle() === title) {
-            <i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i>
+            <i class="fi fi-rr-check-circle text-primary" aria-hidden="true"></i>
           }
         </button>
       } @empty {

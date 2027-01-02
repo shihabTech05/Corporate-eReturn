@@ -33,7 +33,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
             (click)="backClicked.emit()"
             [attr.aria-label]="backAriaLabel || backLabel"
           >
-            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <i class="fi fi-rr-arrow-left" aria-hidden="true"></i>
             <span class="d-none d-sm-inline">{{ backLabel }}</span>
           </button>
         </div>
@@ -48,7 +48,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
           <span class="er-ws-company d-inline-flex align-items-center justify-content-center gap-1 mw-100">
             <span class="text-truncate">{{ title }}</span>
             @if (showTriggerCaret) {
-              <i class="bi bi-chevron-down er-ws-company-caret flex-shrink-0" aria-hidden="true"></i>
+              <i class="fi fi-rr-angle-down er-ws-company-caret flex-shrink-0" aria-hidden="true"></i>
             }
           </span>
           <span class="er-ws-meta">
@@ -66,7 +66,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
               [attr.title]="closeTitle"
               (click)="closeClicked.emit()"
             >
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
+              <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
             </button>
           }
         </div>

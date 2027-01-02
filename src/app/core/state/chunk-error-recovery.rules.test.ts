@@ -4,7 +4,9 @@ import {
   CHUNK_RELOAD_COOLDOWN_MS,
   SessionStorageLike,
   attemptChunkErrorReload,
+  createChunkRecoveryCoordinator,
   isDynamicImportChunkError,
+  resolveChunkRecoveryUrl,
 } from './chunk-error-recovery.rules';
 
 function createMemorySessionStorage(): SessionStorageLike {
@@ -90,3 +92,47 @@ test('attemptChunkErrorReload avoids infinite reload loops when sessionStorage t
   assert.equal(didReload, false);
   assert.equal(called, false);
 });
+
+test('resolveChunkRecoveryUrl handles root and subpath base href without double prefixing', () => {
+  assert.equal(resolveChunkRecoveryUrl('/', '/businesses'), '/businesses');
+  assert.equal(resolveChunkRecoveryUrl('/', 'businesses'), '/businesses');
+  assert.equal(resolveChunkRecoveryUrl('/Corporate-eReturn/', '/home'), '/Corporate-eReturn/home');
+  assert.equal(
+    resolveChunkRecoveryUrl('/Corporate-eReturn/', '/Corporate-eReturn/home'),
+    '/Corporate-eReturn/home',
+  );
+  assert.equal(
+    resolveChunkRecoveryUrl('/Corporate-eReturn/', 'https://example.test/home'),
+    'https://example.test/home',
+  );
+});
+
+test('createChunkRecoveryCoordinator suppresses duplicate chunk errors while reload is in flight', () => {
+  const storage = createMemorySessionStorage();
+  const actions: string[] = [];
+  const coordinator = createChunkRecoveryCoordinator({
+    getStorage: () => storage,
+    getFallbackUrl: () => '/home',
+    getBaseHref: () => '/',
+    reload: () => actions.push('reload'),
+    assign: (url) => actions.push(`assign:${url}`),
+    nowMs: () => 2_000,
+  });
+
+  const chunkErr = new TypeError(
+    'Failed to fetch dynamically imported module: https://example.test/chunk-HCYQQ7CC.js',
+  );
+
+  // Router navigation error triggers assign('/businesses')
+  assert.equal(coordinator.recover(chunkErr, '/businesses'), true);
+  assert.equal(coordinator.isReloadInFlight(), true);
+  assert.deepEqual(actions, ['assign:/businesses']);
+
+  // Subsequent ErrorHandler call with no targetPath must NOT trigger a conflicting reload('/home')
+  assert.equal(coordinator.recover(chunkErr), true);
+  assert.deepEqual(actions, ['assign:/businesses']);
+
+  // Ordinary non-chunk errors still propagate normally
+  assert.equal(coordinator.recover(new Error('Validation error')), false);
+});
+

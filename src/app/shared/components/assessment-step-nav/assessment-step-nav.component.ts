@@ -34,7 +34,7 @@ export interface AssessmentStepNavItem {
                 </span>
                 @if (isStepDone(item.step)) {
                   <span class="step-card-check" aria-hidden="true">
-                    <i class="bi bi-check-lg"></i>
+                    <i class="fi fi-rr-check"></i>
                   </span>
                 }
               </button>
@@ -44,7 +44,7 @@ export interface AssessmentStepNavItem {
                   [class.is-lit]="isConnectorLit(item.step)"
                   aria-hidden="true"
                 >
-                  <i class="bi bi-chevron-double-right"></i>
+                  <i class="fi fi-rr-angle-double-right"></i>
                 </span>
               }
             </li>
@@ -81,7 +81,7 @@ export interface AssessmentStepNavItem {
               >
                 <span class="stepper-circle" aria-hidden="true">
                   @if (activeStep > item.step) {
-                    <i class="bi bi-check-lg"></i>
+                    <i class="fi fi-rr-check"></i>
                   } @else {
                     {{ item.marker ?? item.step }}
                   }

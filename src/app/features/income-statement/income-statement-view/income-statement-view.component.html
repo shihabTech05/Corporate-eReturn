@@ -18,7 +18,7 @@
             title="Configure terminology"
             (click)="openTerminologyDrawer()"
           >
-            <i class="bi bi-sliders" aria-hidden="true"></i>
+            <i class="fi fi-rr-settings-sliders" aria-hidden="true"></i>
           </button>
         </er-statement-toolbar>
 
@@ -61,9 +61,9 @@
                   >
                     <span class="er-chevron-badge" aria-hidden="true">
                       <i
-                        class="bi"
-                        [class.bi-chevron-up]="isBlockExpanded(block.id)"
-                        [class.bi-chevron-down]="!isBlockExpanded(block.id)"
+                        class="fi"
+                        [class.fi-rr-angle-up]="isBlockExpanded(block.id)"
+                        [class.fi-rr-angle-down]="!isBlockExpanded(block.id)"
                       ></i>
                     </span>
                     <span class="fw-semibold text-dark">{{ block.title }}</span>
@@ -95,7 +95,7 @@
                   } @else {
                     <er-button
                       label="Manage Fields"
-                      icon="bi-pencil"
+                      icon="fi-rr-pencil"
                       variant="secondary"
                       size="md"
                       (clicked)="openManageFields(block.id)"
@@ -118,7 +118,7 @@
                             [attr.aria-label]="'Move ' + getRowLabel(row) + ' up'"
                             (click)="onReorderRow(block.id, row.id, -1)"
                           >
-                            <i class="bi bi-caret-up-fill" aria-hidden="true"></i>
+                            <i class="fi fi-rr-caret-up" aria-hidden="true"></i>
                           </button>
                           <button
                             type="button"
@@ -127,7 +127,7 @@
                             [attr.aria-label]="'Move ' + getRowLabel(row) + ' down'"
                             (click)="onReorderRow(block.id, row.id, 1)"
                           >
-                            <i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+                            <i class="fi fi-rr-caret-down" aria-hidden="true"></i>
                           </button>
                         </div>
 
@@ -140,7 +140,7 @@
                         </button>
 
                         @if (isComputedRow(row)) {
-                          <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                          <er-status-badge label="Computed" variant="info" icon="fi-rr-calculator-simple" />
                         }
                       </div>
 
@@ -163,7 +163,7 @@
                             title="Unlink note"
                             (click)="requestInlineUnlink(block.id, row)"
                           >
-                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
                           </button>
                         } @else {
                           <button
@@ -173,7 +173,7 @@
                             title="Add Notes and breakdowns"
                             (click)="openNotesModal(block.id, row.id)"
                           >
-                            <i class="bi bi-calculator-fill" aria-hidden="true"></i>
+                            <i class="fi fi-rr-calculator-simple" aria-hidden="true"></i>
                           </button>
                         }
                       </div>
@@ -264,14 +264,14 @@
                           <div class="fw-semibold text-dark">{{ getRowLabel(row) }}</div>
                           @if (isComputedRow(row)) {
                             <div class="mt-1">
-                              <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                              <er-status-badge label="Computed" variant="info" icon="fi-rr-calculator-simple" />
                             </div>
                           }
                         </div>
                         <div class="d-flex align-items-center gap-1 flex-shrink-0">
                           <er-button
                             [label]="row.noteNumber ? 'Note ' + row.noteNumber : 'Breakdown'"
-                            icon="bi-calculator"
+                            icon="fi-rr-calculator-simple"
                             variant="secondary"
                             size="md"
                             (clicked)="openNotesModal(block.id, row.id)"
@@ -283,7 +283,7 @@
                               [attr.aria-label]="'Unlink Note ' + row.noteNumber + ' from ' + getRowLabel(row)"
                               (click)="requestInlineUnlink(block.id, row)"
                             >
-                              <i class="bi bi-x-lg" aria-hidden="true"></i>
+                              <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
                             </button>
                           }
                         </div>
@@ -532,9 +532,9 @@
   <er-empty-state
     title="Select a business first"
     description="Select a business in Manage Business to open the Income Statement workspace."
-    icon="bi-building-exclamation"
+    icon="fi-rr-triangle-warning"
     actionLabel="Manage Business"
-    actionIcon="bi-gear"
+    actionIcon="fi-rr-settings"
     (actionClicked)="manageBusinessRequested.emit()"
   />
 }

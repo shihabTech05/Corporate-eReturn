@@ -38,7 +38,7 @@
       [attr.aria-label]="lang === 'en' ? 'Switch language to Bangla' : 'Switch language to English'"
       [attr.title]="lang === 'en' ? 'Switch to Bangla' : 'Switch to English'"
     >
-      <i class="bi bi-globe2" aria-hidden="true"></i>
+      <i class="fi fi-rr-globe" aria-hidden="true"></i>
       <span class="d-none d-sm-inline">{{ lang === 'en' ? 'বাংলা' : 'EN' }}</span>
     </button>
   </er-workspace-header>
@@ -71,7 +71,7 @@
               [attr.title]="txt('Open Individual Regular eReturn', 'ব্যক্তিগত নিয়মিত ই-রিটার্ন খুলুন')"
               (click)="openIndividualRegularPrototype()"
             >
-              <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+              <i class="fi fi-rr-arrow-up-right-from-square" aria-hidden="true"></i>
               <span class="d-none d-md-inline">{{ txt('Individual Regular eReturn', 'নিয়মিত ই-রিটার্ন') }}</span>
             </button>
           </div>
@@ -113,14 +113,14 @@
                     <div class="d-flex flex-wrap gap-2 flex-shrink-0 er-ind-draft-actions">
                       <er-button
                         [label]="item.status === 'review-confirmed' ? txt('View', 'দেখুন') : txt('Resume', 'চালিয়ে যান')"
-                        icon="bi-pencil-square"
+                        icon="fi-rr-edit"
                         variant="primary"
                         size="md"
                         (clicked)="resumeDraft(item)"
                       />
                       <er-button
                         [label]="txt('Delete', 'মুছুন')"
-                        icon="bi-trash"
+                        icon="fi-rr-trash"
                         variant="quiet"
                         size="md"
                         (clicked)="requestDeleteDraft(item.key)"
@@ -136,7 +136,7 @@
                   'Select a submitted original return below to create an independent editable full revision copy.',
                   'আলাদা পূর্ণ সংশোধনী কপি তৈরি করতে নিচে দাখিলকৃত মূল রিটার্ন নির্বাচন করুন।'
                 )"
-                icon="bi-file-earmark-diff"
+                icon="fi-rr-file-edit"
               />
             }
           </section>
@@ -159,7 +159,7 @@
                 @for (orig of submittedOriginalsForActiveAccount(); track orig.key) {
                   <er-button
                     [label]="(orig.submissionRef || orig.returnId) + ' · ' + txt('Settled', 'পরিশোধিত') + ' ৳' + orig.settledAmount"
-                    icon="bi-shield-check"
+                    icon="fi-rr-shield-check"
                     [variant]="selectedSubmittedOriginalKey() === orig.key ? 'primary' : 'secondary'"
                     size="md"
                     [attr.data-er-pick-submitted-orig]="orig.key"
@@ -520,14 +520,14 @@
                 <div class="d-flex flex-wrap gap-2">
                   <er-button
                     [label]="txt('Edit full revision copy', 'পূর্ণ সংশোধনী কপি সম্পাদনা')"
-                    icon="bi-box-arrow-up-right"
+                    icon="fi-rr-arrow-up-right-from-square"
                     variant="primary"
                     size="md"
                     (clicked)="openLinkedRevisionCopy()"
                   />
                   <er-button
                     [label]="txt('Refresh from revision copy', 'কপি থেকে হালনাগাদ')"
-                    icon="bi-arrow-clockwise"
+                    icon="fi-rr-rotate-right"
                     variant="secondary"
                     size="md"
                     (clicked)="refreshFromLinkedCopy()"
@@ -536,7 +536,7 @@
               </div>
             } @else {
               <p class="small text-muted mb-3" data-er-legacy-summary-only-notice>
-                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                <i class="fi fi-rr-info me-1" aria-hidden="true"></i>
                 {{ txt(
                   'Incomplete older draft — recovery only.',
                   'পূর্ববর্তী সারসংক্ষেপ খসড়া (শুধু পুনরুদ্ধারের জন্য — দাখিলকৃত নয় এবং পূর্ণ ফর্ম নেই)।'
@@ -654,7 +654,7 @@
                           [attr.title]="txt('Open detail drawer', 'বিস্তারিত ড্রয়ার খুলুন')"
                           (click)="openHeadDrawer(head.key)"
                         >
-                          <i class="bi bi-sliders2" aria-hidden="true"></i>
+                          <i class="fi fi-rr-sliders-v" aria-hidden="true"></i>
                         </button>
                       </td>
                     </tr>
@@ -925,7 +925,7 @@
                 [attr.title]="txt('Print Summary', 'সারসংক্ষেপ প্রিন্ট')"
                 (click)="printSummary()"
               >
-                <i class="bi bi-printer" aria-hidden="true"></i>
+                <i class="fi fi-rr-print" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -939,14 +939,14 @@
                 <div class="d-flex flex-wrap gap-2">
                   <er-button
                     [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                    icon="bi-box-arrow-up-right"
+                    icon="fi-rr-arrow-up-right-from-square"
                     variant="secondary"
                     size="md"
                     (clicked)="openLinkedRevisionCopy()"
                   />
                   <er-button
                     [label]="txt('Refresh from revision copy', 'কপি থেকে হালনাগাদ')"
-                    icon="bi-arrow-clockwise"
+                    icon="fi-rr-rotate-right"
                     variant="secondary"
                     size="md"
                     (clicked)="refreshFromLinkedCopy()"
@@ -1117,7 +1117,7 @@
                     @if (isLinkedFullRevisionDraft(draft)) {
                       <er-button
                         [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                        icon="bi-box-arrow-up-right"
+                        icon="fi-rr-arrow-up-right-from-square"
                         variant="secondary"
                         size="md"
                         (clicked)="openLinkedRevisionCopy()"
@@ -1131,7 +1131,7 @@
                     @if (isLinkedFullRevisionDraft(draft)) {
                       <er-button
                         [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                        icon="bi-box-arrow-up-right"
+                        icon="fi-rr-arrow-up-right-from-square"
                         variant="secondary"
                         size="md"
                         (clicked)="openLinkedRevisionCopy()"
@@ -1144,7 +1144,7 @@
                     @if (isLinkedFullRevisionDraft(draft)) {
                       <er-button
                         [label]="txt('Edit full revision copy', 'পূর্ণ কপি সম্পাদনা')"
-                        icon="bi-box-arrow-up-right"
+                        icon="fi-rr-arrow-up-right-from-square"
                         variant="secondary"
                         size="md"
                         (clicked)="openLinkedRevisionCopy()"
@@ -1297,7 +1297,7 @@
                 @for (doc of confirmedSimulatedDocs(); track doc.kind) {
                   <er-button
                     [label]="lang === 'bn' ? doc.labelBn : doc.labelEn"
-                    icon="bi-download"
+                    icon="fi-rr-download"
                     variant="secondary"
                     size="md"
                     [attr.data-er-rev-sim-doc-btn]="doc.kind"
@@ -1329,7 +1329,7 @@
           [attr.title]="txt('Clear form', 'ফর্ম পরিষ্কার করুন')"
           (click)="resetOriginalForm()"
         >
-          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+          <i class="fi fi-rr-rotate-left" aria-hidden="true"></i>
           <span class="d-none d-sm-inline">{{ txt('Clear form', 'পরিষ্কার') }}</span>
         </button>
       </ng-container>
@@ -1363,7 +1363,7 @@
       [previousLabel]="txt('Edit Draft', 'খসড়া সম্পাদনা')"
       [nextLabel]="txt('Confirm Review', 'পর্যালোচনা নিশ্চিত করুন')"
       [nextMobileLabel]="txt('Confirm', 'নিশ্চিত')"
-      nextIcon="bi-check2-circle"
+      nextIcon="fi-rr-check-circle"
       (saveDraftClicked)="saveDraft(true)"
       (previousClicked)="step.set('edit')"
       (nextClicked)="confirmLocalReview()"
@@ -1376,7 +1376,7 @@
         [disabled]="!additionalPayableComparison() || !linkedCopyReadiness().valid"
         (click)="openRevisionPaymentDialog()"
       >
-        <i class="bi bi-credit-card" aria-hidden="true"></i>
+        <i class="fi fi-rr-credit-card" aria-hidden="true"></i>
         <span class="d-none d-sm-inline">{{ txt('Pay & submit', 'পেমেন্ট ও দাখিল') }}</span>
       </button>
     </er-workspace-footer>
@@ -1386,7 +1386,7 @@
       [previousLabel]="txt('Edit Draft', 'খসড়া সম্পাদনা')"
       [nextLabel]="txt('Done — Back to List', 'সম্পন্ন — তালিকায় ফিরুন')"
       [nextMobileLabel]="txt('Done', 'সম্পন্ন')"
-      nextIcon="bi-check2"
+      nextIcon="fi-rr-check"
       (previousClicked)="step.set('edit')"
       (nextClicked)="step.set('select')"
     >
@@ -1398,7 +1398,7 @@
         [disabled]="(!additionalPayableComparison() || !linkedCopyReadiness().valid) && activeRevisionSettlement()?.submissionStatus !== 'submitted'"
         (click)="openRevisionPaymentDialog()"
       >
-        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <i class="fi fi-rr-receipt" aria-hidden="true"></i>
         <span class="d-none d-sm-inline">{{ txt('Settlement receipt', 'পেমেন্ট রসিদ') }}</span>
       </button>
       <button
@@ -1409,7 +1409,7 @@
         [attr.title]="txt('Start New Revision', 'নতুন সংশোধনী শুরু করুন')"
         (click)="startAnotherRevision()"
       >
-        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <i class="fi fi-rr-plus" aria-hidden="true"></i>
         <span class="d-none d-sm-inline">{{ txt('Start New Revision', 'নতুন শুরু') }}</span>
       </button>
     </er-workspace-footer>
@@ -1494,7 +1494,7 @@
     <div class="pt-2 border-top">
       <er-button
         [label]="txt('Open Individual Regular eReturn', 'ব্যক্তিগত নিয়মিত ই-রিটার্ন খুলুন')"
-        icon="bi-box-arrow-up-right"
+        icon="fi-rr-arrow-up-right-from-square"
         iconPosition="end"
         variant="secondary"
         size="md"
@@ -1511,7 +1511,7 @@
         data-er-ind-clear-start-new
         (click)="startAnotherRevision()"
       >
-        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+        <i class="fi fi-rr-refresh" aria-hidden="true"></i>
         <span>{{ txt('Clear & start new', 'নতুন শুরু করুন') }}</span>
       </button>
       <er-button
@@ -1597,7 +1597,7 @@
               </div>
               <er-button
                 [label]="txt('Edit in full revision copy', 'পূর্ণ কপিতে সম্পাদনা করুন')"
-                icon="bi-box-arrow-up-right"
+                icon="fi-rr-arrow-up-right-from-square"
                 variant="secondary"
                 size="md"
                 (clicked)="openLinkedRevisionCopy()"
@@ -1608,7 +1608,7 @@
                 class="er-ws-action-btn"
                 (click)="resetHeadToOriginal(def.key)"
               >
-                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                <i class="fi fi-rr-rotate-left" aria-hidden="true"></i>
                 <span>{{ txt('Reset to original', 'মূল মানে ফিরিয়ে আনুন') }}</span>
               </button>
             }
@@ -1628,7 +1628,7 @@
           [attr.aria-label]="txt('Previous income head', 'পূর্ববর্তী খাত')"
           (click)="stepHeadDrawer(-1)"
         >
-          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+          <i class="fi fi-rr-angle-left" aria-hidden="true"></i>
         </button>
         <button
           type="button"
@@ -1637,7 +1637,7 @@
           [attr.aria-label]="txt('Next income head', 'পরবর্তী খাত')"
           (click)="stepHeadDrawer(1)"
         >
-          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          <i class="fi fi-rr-angle-right" aria-hidden="true"></i>
         </button>
       </div>
       <er-button

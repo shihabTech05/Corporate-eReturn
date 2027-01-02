@@ -9,7 +9,7 @@ import { StatusVariant } from '../../../core/models/ui.models';
   template: `
     <span class="er-badge d-inline-flex align-items-center gap-1" [ngClass]="'er-badge--' + variant">
       @if (resolvedIcon) {
-        <i [class]="'bi ' + resolvedIcon" aria-hidden="true"></i>
+        <i [class]="'fi ' + resolvedIcon" aria-hidden="true"></i>
       }
       <span>{{ label }}</span>
     </span>
@@ -69,13 +69,13 @@ export class StatusBadgeComponent {
     }
     switch (this.variant) {
       case 'success':
-        return 'bi-check-circle-fill';
+        return 'fi-rr-check-circle';
       case 'warning':
-        return 'bi-exclamation-triangle-fill';
+        return 'fi-rr-triangle-warning';
       case 'danger':
-        return 'bi-x-octagon-fill';
+        return 'fi-rr-octagon-xmark';
       case 'info':
-        return 'bi-info-circle-fill';
+        return 'fi-rr-info';
       default:
         return '';
     }

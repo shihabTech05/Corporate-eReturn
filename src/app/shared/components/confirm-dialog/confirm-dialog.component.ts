@@ -56,7 +56,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
             [attr.aria-label]="closeLabel"
             (click)="onCancel()"
           >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -66,9 +66,9 @@ import { AppButtonComponent } from '../app-button/app-button.component';
             [class.er-confirm-callout--danger]="variant === 'destructive'"
           >
             <i
-              class="bi"
-              [class.bi-exclamation-triangle-fill]="variant === 'destructive'"
-              [class.bi-info-circle-fill]="variant !== 'destructive'"
+              class="fi"
+              [class.fi-rr-triangle-warning]="variant === 'destructive'"
+              [class.fi-rr-info]="variant !== 'destructive'"
               aria-hidden="true"
             ></i>
             <p class="mb-0">{{ message }}</p>
@@ -228,12 +228,12 @@ import { AppButtonComponent } from '../app-button/app-button.component';
         background: var(--er-danger-bg);
         border-color: var(--er-danger-border);
 
-        .bi {
+        .fi {
           color: var(--er-danger);
         }
       }
 
-      .er-confirm-callout .bi {
+      .er-confirm-callout .fi {
         font-size: 1.1rem;
         margin-top: 0.1rem;
         flex-shrink: 0;

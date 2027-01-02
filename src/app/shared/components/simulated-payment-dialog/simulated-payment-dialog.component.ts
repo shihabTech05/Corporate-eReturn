@@ -37,7 +37,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
       <div class="d-flex flex-column gap-3">
         @if (note) {
           <div class="p-3 rounded-3 border bg-light d-flex align-items-start gap-2 small">
-            <i class="bi bi-info-circle text-primary mt-1 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fi fi-rr-info text-primary mt-1 flex-shrink-0" aria-hidden="true"></i>
             <div class="text-secondary">{{ note }}</div>
           </div>
         }
@@ -179,7 +179,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
               @if (effectiveAmountDue() === 0) {
                 <er-button
                   label="Record Zero-Due"
-                  icon="bi-check2-circle"
+                  icon="fi-rr-check-circle"
                   variant="primary"
                   size="md"
                   [disabled]="busy"
@@ -188,7 +188,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
               } @else {
                 <er-button
                   label="Pay Now"
-                  icon="bi-shield-check"
+                  icon="fi-rr-shield-check"
                   variant="primary"
                   size="md"
                   [disabled]="busy"
@@ -198,7 +198,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
             } @else if (settlement?.submissionStatus !== 'submitted' && showSubmitButton) {
               <er-button
                 [label]="submitLabel"
-                icon="bi-check2-all"
+                icon="fi-rr-check-double"
                 variant="primary"
                 size="md"
                 [disabled]="busy"
@@ -207,7 +207,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
             } @else if (settlement?.submissionStatus === 'submitted') {
               <er-button
                 label="Done"
-                icon="bi-check2"
+                icon="fi-rr-check"
                 variant="primary"
                 size="md"
                 (clicked)="closed.emit()"

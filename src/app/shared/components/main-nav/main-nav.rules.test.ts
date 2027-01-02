@@ -10,8 +10,7 @@ import {
   formatGroupedTin,
   isDrawerNavMode,
   isNavItemActive,
-  isDockItemActive,
-  isLedgerNavActive,
+  maskTin,
   resolveDockItems,
   resolveNavAccountContext,
   resolveNavCount,
@@ -69,39 +68,38 @@ test('isNavItemActive, resolveNavCount, and resolveDockItems support both accoun
   const groupItem = {
     id: 'tax-record',
     label: 'Tax Record',
-    icon: 'bi-folder2-open',
-    children: [{ id: 'tax-record-return', label: 'Return', icon: 'bi-file' }],
+    icon: 'fi-rr-folder-open',
+    children: [{ id: 'tax-record-return', label: 'Return', icon: 'fi-rr-file' }],
   };
   assert.equal(isNavItemActive(groupItem, 'tax-record'), true);
   assert.equal(isNavItemActive(groupItem, 'tax-record-return'), true);
   assert.equal(isNavItemActive(groupItem, 'home'), false);
 
-  assert.equal(resolveNavCount({ id: 'notifications', label: 'Notifications', icon: 'bi-bell' }, 3), 3);
-  assert.equal(resolveNavCount({ id: 'notifications', label: 'Notifications', icon: 'bi-bell' }, 0), null);
-  assert.equal(resolveNavCount({ id: 'home', label: 'Home', icon: 'bi-house', badgeCount: 2 }, 5), 2);
-  assert.equal(resolveNavCount({ id: 'home', label: 'Home', icon: 'bi-house', badgeCount: 0 }, 5), null);
+  assert.equal(resolveNavCount({ id: 'notifications', label: 'Notifications', icon: 'fi-rr-bell' }, 3), 3);
+  assert.equal(resolveNavCount({ id: 'notifications', label: 'Notifications', icon: 'fi-rr-bell' }, 0), null);
+  assert.equal(resolveNavCount({ id: 'home', label: 'Home', icon: 'fi-rr-home', badgeCount: 2 }, 5), 2);
+  assert.equal(resolveNavCount({ id: 'home', label: 'Home', icon: 'fi-rr-home', badgeCount: 0 }, 5), null);
 
   assert.deepEqual(
     resolveDockItems('individual').map((i) => i.target),
     ['home', 'tax-record', 'ledger'],
   );
-  const ledgerDock = resolveDockItems('individual')[2];
-  assert.equal(ledgerDock.activeId, 'ledger-status');
-  for (const id of ['ledger', 'ledger-status', 'ledger-source-tax', 'ledger-advance-tax', 'ledger-return-payment', 'ledger-environmental-surcharge', 'ledger-refund-adjustment', 'ledger-carry-forward', 'payment-transaction-history']) {
-    assert.equal(isLedgerNavActive(id), true);
-    assert.equal(isDockItemActive(ledgerDock, id), true);
-  }
-  assert.equal(isDockItemActive(ledgerDock, 'tax-record'), false);
-  assert.equal(isDockItemActive(resolveDockItems('company')[2], 'ledger-status'), false);
   assert.deepEqual(
     resolveDockItems('company').map((i) => i.target),
     ['home', 'tax-record', 'report'],
   );
 });
 
-test('nav account context formats grouped TIN, initials, and bilingual portal labels', () => {
+test('nav account context masks TIN, formats initials, and translates portal labels', () => {
   assert.equal(formatGroupedTin('482910374652'), '4829 1037 4652');
   assert.equal(formatGroupedTin('12345'), '12345');
+
+  assert.equal(maskTin('482910374652'), '•••• •••• 4652');
+  assert.equal(maskTin('4829-1037-4652'), '•••• •••• 4652');
+  assert.equal(maskTin('12345'), '•2345');
+  assert.equal(maskTin('123'), '•••');
+  assert.equal(maskTin(''), '');
+  assert.equal(maskTin(null), '');
 
   assert.equal(resolveNavInitials('Nasim Rahman', 'individual'), 'NR');
   assert.equal(resolveNavInitials('Padma Textiles Ltd.', 'company'), 'PT');
@@ -115,7 +113,7 @@ test('nav account context formats grouped TIN, initials, and bilingual portal la
   });
   assert.equal(indCtx.accountLabel, 'Individual Portal');
   assert.equal(indCtx.entityName, 'Nasim Rahman');
-  assert.equal(indCtx.tinDisplay, 'TIN 4829 1037 4652');
+  assert.equal(indCtx.tinDisplay, 'TIN •••• •••• 4652');
   assert.equal(indCtx.initials, 'NR');
 
   const compBnCtx = resolveNavAccountContext({
@@ -125,7 +123,7 @@ test('nav account context formats grouped TIN, initials, and bilingual portal la
     lang: 'bn',
   });
   assert.equal(compBnCtx.accountLabel, 'কোম্পানি পোর্টাল');
-  assert.equal(compBnCtx.tinDisplay, 'TIN 8192 0374 6512');
+  assert.equal(compBnCtx.tinDisplay, 'TIN •••• •••• 6512');
   assert.equal(compBnCtx.initials, 'PT');
 });
 

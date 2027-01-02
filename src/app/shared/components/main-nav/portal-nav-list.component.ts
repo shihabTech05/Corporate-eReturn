@@ -31,15 +31,15 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
           >
             <span class="er-v13-nav-leading">
               <span class="er-v13-nav-icon-wrap" [class.is-active]="active" aria-hidden="true">
-                <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'"></i>
+                <i [class]="'fi ' + item.icon + ' er-v13-nav-icon'"></i>
               </span>
               <span class="er-v13-nav-label">{{ labelResolver(item) }}</span>
             </span>
             @if (item.children?.length) {
               <i
-                class="bi er-v13-nav-chevron"
-                [class.bi-chevron-down]="isExpanded(item.id)"
-                [class.bi-chevron-right]="!isExpanded(item.id)"
+                class="fi er-v13-nav-chevron"
+                [class.fi-rr-angle-down]="isExpanded(item.id)"
+                [class.fi-rr-angle-right]="!isExpanded(item.id)"
                 aria-hidden="true"
               ></i>
             } @else if (countFor(item); as count) {
@@ -82,11 +82,11 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
 
     .er-nav-card {
       flex: 1 1 auto;
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      padding: 0.125rem 0;
-      box-shadow: none;
+      background: var(--er-bg-surface);
+      border: 1px solid var(--er-border);
+      border-radius: 1rem;
+      padding: 0.625rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
@@ -95,7 +95,7 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
     .er-drawer-nav {
       flex: 1 1 auto;
       overflow-y: auto;
-      padding: 0.75rem 0.75rem 0.5rem;
+      padding: 0.75rem;
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
@@ -105,35 +105,34 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       font-size: 0.75rem;
       font-weight: var(--er-fw-semibold);
       color: var(--er-ink-muted);
-      padding: 0 0.375rem 0.25rem;
+      padding: 0.375rem 0.75rem 0.25rem;
       line-height: 1.2;
     }
 
     .er-v13-nav-item {
       position: relative;
       appearance: none;
-      border: 0;
+      border: 1px solid transparent;
       background: transparent;
       color: var(--er-ink-secondary);
-      padding: 0.4375rem 0.5rem;
+      min-height: 2.75rem;
+      padding: 0.625rem 0.75rem;
       border-radius: 0.75rem;
       font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
+      gap: 0.625rem;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+      transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
 
       &:hover:not(.is-active) {
-        background-color: var(--er-bg-subtle);
+        background-color: var(--er-bg-hover);
         color: var(--er-ink);
 
         .er-v13-nav-icon-wrap {
-          background-color: var(--er-bg-surface);
-          border-color: var(--er-border);
           color: var(--er-ink);
         }
       }
@@ -145,9 +144,9 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
 
       &.is-active {
         background: var(--er-primary-soft);
+        border-color: var(--er-info-border);
         color: var(--er-primary);
         font-weight: var(--er-fw-semibold);
-        box-shadow: inset 0 0 0 1px rgba(20, 93, 160, 0.14);
       }
 
       &:active {
@@ -156,81 +155,76 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
     }
 
     .er-v13-nav-item--mobile {
-      min-height: 2.875rem;
-      padding: 0.5rem 0.625rem;
+      min-height: 3rem;
+      padding: 0.625rem 0.875rem;
       font-size: var(--er-fs-base);
     }
 
     .er-v13-nav-leading {
       display: inline-flex;
       align-items: center;
-      gap: 0.625rem;
+      gap: 0.75rem;
       min-width: 0;
     }
 
     .er-v13-nav-icon-wrap {
-      width: 2rem;
-      height: 2rem;
-      border-radius: 0.5625rem;
-      background-color: var(--er-bg-subtle);
-      border: 1px solid transparent;
-      color: var(--er-ink-secondary);
+      width: 1.25rem;
+      height: 1.25rem;
+      background: transparent;
+      border: 0;
+      color: var(--er-ink-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      transition: color 0.16s ease;
 
       &.is-active {
-        background: var(--er-bg-surface);
-        border-color: rgba(20, 93, 160, 0.18);
         color: var(--er-primary);
       }
     }
 
     .er-v13-nav-icon {
-      font-size: 1rem;
+      font-size: 1.125rem;
       line-height: 1;
       flex-shrink: 0;
     }
 
     .er-v13-nav-label {
-      line-height: 1.3;
+      line-height: 1.35;
       overflow-wrap: break-word;
     }
 
     .er-v13-nav-chevron {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       flex-shrink: 0;
-      opacity: 0.72;
+      opacity: 0.65;
     }
 
     .er-nav-count {
-      font-size: 0.75rem;
-      font-weight: var(--er-fw-semibold);
-      color: var(--er-ink-secondary);
-      background-color: var(--er-bg-subtle);
-      border: 1px solid var(--er-border);
-      border-radius: 0.4375rem;
+      font-size: 0.8125rem;
+      font-weight: var(--er-fw-regular);
+      color: var(--er-ink-muted);
+      background: transparent;
+      border: 0;
       font-variant-numeric: tabular-nums;
       line-height: 1;
-      padding: 0.25rem 0.4375rem;
+      padding: 0 0.125rem;
       flex-shrink: 0;
     }
 
     .er-v13-nav-item.is-active .er-nav-count {
-      background-color: var(--er-bg-surface);
-      border-color: rgba(20, 93, 160, 0.18);
       color: var(--er-primary);
+      font-weight: var(--er-fw-semibold);
     }
 
     .er-v13-subnav-list {
-      margin: 0.25rem 0 0.25rem 1.4375rem;
-      padding: 0.125rem 0 0.125rem 0.75rem;
+      margin: 0.1875rem 0 0.375rem 1.375rem;
+      padding: 0.125rem 0 0.125rem 0.875rem;
       border-left: 1px solid var(--er-border);
       display: flex;
       flex-direction: column;
-      gap: 0.1875rem;
+      gap: 0.125rem;
     }
 
     .er-v13-subnav-item {
@@ -238,15 +232,15 @@ import { isNavItemActive, resolveNavCount } from './main-nav.rules';
       border: 0;
       background: transparent;
       color: var(--er-ink-muted);
-      padding: 0.4375rem 0.625rem;
-      border-radius: 0.5625rem;
+      padding: 0.5rem 0.625rem;
+      border-radius: 0.625rem;
       font-size: var(--er-fs-sm);
       font-weight: var(--er-fw-regular);
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease;
 
       &:hover:not(:disabled) {
-        background-color: rgba(20, 93, 160, 0.055);
+        background-color: var(--er-bg-hover);
         color: var(--er-ink);
       }
 

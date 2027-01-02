@@ -59,7 +59,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
         <div class="mb-2 d-none d-md-block">
           <er-button
             label="Return to Dashboard"
-            icon="bi-arrow-left"
+            icon="fi-rr-arrow-left"
             variant="quiet"
             size="md"
             (clicked)="goHome()"
@@ -86,7 +86,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
             <div page-actions class="d-flex flex-wrap gap-2">
               <er-button
                 label="Open Audited Accounts"
-                icon="bi-arrow-right"
+                icon="fi-rr-arrow-right"
                 iconPosition="end"
                 variant="primary"
                 size="xl"
@@ -111,7 +111,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
               <div class="er-entity-actions d-flex flex-wrap align-items-center gap-2">
                 <er-button
                   label="Manage Business"
-                  icon="bi-gear"
+                  icon="fi-rr-settings"
                   variant="secondary"
                   size="md"
                   (clicked)="goBusinesses()"
@@ -133,7 +133,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
               <div register-actions class="d-flex flex-wrap align-items-center gap-2">
                 <er-button
                   label="Start new Audited Accounts"
-                  icon="bi-plus-lg"
+                  icon="fi-rr-plus"
                   variant="secondary"
                   size="md"
                   (clicked)="requestStartNewCorporate()"
@@ -141,7 +141,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 @if (recentWork.visibleDrafts().length > 0) {
                   <er-button
                     label="Clear recent list"
-                    icon="bi-eye-slash"
+                    icon="fi-rr-eye-crossed"
                     variant="quiet"
                     size="md"
                     (clicked)="recentWork.clearRecentListOnly()"
@@ -150,7 +150,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 @if (recentWork.hiddenDraftCount() > 0) {
                   <er-button
                     [label]="'Show hidden (' + recentWork.hiddenDraftCount() + ')'"
-                    icon="bi-arrow-counterclockwise"
+                    icon="fi-rr-rotate-left"
                     variant="quiet"
                     size="md"
                     (clicked)="recentWork.restoreRecentList()"
@@ -190,7 +190,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       <div class="er-tr-row-actions">
                         <er-button
                           label="Resume"
-                          icon="bi-arrow-right"
+                          icon="fi-rr-arrow-right"
                           iconPosition="end"
                           variant="secondary"
                           size="md"
@@ -198,14 +198,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
                         />
                         <er-button
                           label="Clear & start new"
-                          icon="bi-arrow-repeat"
+                          icon="fi-rr-refresh"
                           variant="quiet"
                           size="md"
                           (clicked)="requestDeleteDraft(draft, true)"
                         />
                         <er-button
                           label="Delete draft"
-                          icon="bi-trash"
+                          icon="fi-rr-trash"
                           variant="destructive-outline"
                           size="md"
                           (clicked)="requestDeleteDraft(draft, false)"
@@ -217,7 +217,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   <div class="er-tr-compact-empty">
                     <er-button
                       [label]="'Show saved drafts (' + recentWork.hiddenDraftCount() + ')'"
-                      icon="bi-arrow-counterclockwise"
+                      icon="fi-rr-rotate-left"
                       variant="secondary"
                       size="md"
                       (clicked)="recentWork.restoreRecentList()"
@@ -257,7 +257,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   @if (revisionEligibility()?.eligible) {
                     <er-button
                       label="Open Revised Return"
-                      icon="bi-arrow-right"
+                      icon="fi-rr-arrow-right"
                       iconPosition="end"
                       variant="primary"
                       size="md"
@@ -270,7 +270,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   @for (doc of individualSimulatedDocsFor(orig); track doc.kind) {
                     <er-button
                       [label]="doc.labelEn"
-                      icon="bi-download"
+                      icon="fi-rr-download"
                       variant="secondary"
                       size="md"
                       [attr.data-er-sim-doc-btn]="doc.kind"
@@ -299,7 +299,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     </div>
                     <er-button
                       label="Open Workspace"
-                      icon="bi-arrow-right"
+                      icon="fi-rr-arrow-right"
                       iconPosition="end"
                       variant="secondary"
                       size="md"
@@ -316,7 +316,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     </div>
                     <er-button
                       label="Open Computation"
-                      icon="bi-calculator"
+                      icon="fi-rr-calculator-simple"
                       variant="secondary"
                       size="md"
                       (clicked)="goIncomeComputation()"
@@ -332,7 +332,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     </div>
                     <er-button
                       label="Open Appendix 10"
-                      icon="bi-patch-check"
+                      icon="fi-rr-badge-check"
                       variant="secondary"
                       size="md"
                       (clicked)="goAppendix10()"
@@ -348,7 +348,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     </div>
                     <er-button
                       label="Open Full View"
-                      icon="bi-file-earmark-text"
+                      icon="fi-rr-document"
                       variant="secondary"
                       size="md"
                       (clicked)="goAuditorReportFullView()"
@@ -362,7 +362,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
               <div class="er-tr-inline-status flex-column flex-md-row align-items-start align-items-md-center gap-3">
                 <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
                   <span class="er-tr-inline-icon" aria-hidden="true">
-                    <i class="bi bi-folder2"></i>
+                    <i class="fi fi-rr-folder"></i>
                   </span>
                   <div class="min-w-0">
                     <div class="fw-semibold text-dark er-tr-inline-title">No submitted returns for AY {{ shell.selectedAssessmentYear() }}</div>
@@ -372,7 +372,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 <div class="flex-shrink-0">
                   <er-button
                     label="Continue Audited Accounts"
-                    icon="bi-journal-check"
+                    icon="fi-rr-memo-circle-check"
                     variant="secondary"
                     size="md"
                     (clicked)="goAuditedAccounts()"
@@ -444,14 +444,14 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     <div class="d-flex flex-wrap gap-2">
                       <er-button
                         label="Edit assessment"
-                        icon="bi-pencil"
+                        icon="fi-rr-pencil"
                         variant="secondary"
                         size="md"
                         (clicked)="enterReviewView()"
                       />
                       <er-button
                         label="Clear & start new"
-                        icon="bi-arrow-repeat"
+                        icon="fi-rr-refresh"
                         variant="destructive"
                         size="md"
                         (clicked)="requestClearActiveCorporate()"
@@ -459,7 +459,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                     </div>
                     <er-button
                       label="Continue to auditor’s report"
-                      icon="bi-arrow-right"
+                      icon="fi-rr-arrow-right"
                       iconPosition="end"
                       variant="primary"
                       size="xl"
@@ -522,7 +522,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                     <er-button
                       label="Clear & start new"
-                      icon="bi-arrow-repeat"
+                      icon="fi-rr-refresh"
                       variant="destructive"
                       size="md"
                       (clicked)="requestClearActiveCorporate()"
@@ -531,7 +531,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       @if (draft.reviewReady) {
                         <er-button
                           label="Open review"
-                          icon="bi-clipboard-check"
+                          icon="fi-rr-clipboard-check"
                           variant="secondary"
                           size="md"
                           (clicked)="enterReviewView()"
@@ -539,7 +539,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                       }
                       <er-button
                         label="Resume tax assessment"
-                        icon="bi-arrow-right"
+                        icon="fi-rr-arrow-right"
                         iconPosition="end"
                         variant="primary"
                         size="xl"
@@ -555,7 +555,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 <div
                   class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle er-icon-badge-52"
                 >
-                  <i class="bi bi-sliders" aria-hidden="true"></i>
+                  <i class="fi fi-rr-settings-sliders" aria-hidden="true"></i>
                 </div>
                 <h2 id="er-start-assess-title" class="h5 fw-semibold text-dark mb-2">
                   Start your tax assessment
@@ -565,7 +565,7 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 </p>
                 <er-button
                   label="Start tax assessment"
-                  icon="bi-arrow-right"
+                  icon="fi-rr-arrow-right"
                   iconPosition="end"
                   variant="primary"
                   size="xl"
@@ -585,21 +585,21 @@ type RegularPageView = 'start' | 'review' | 'summary';
                 <div class="d-flex flex-wrap gap-2">
                   <er-button
                     label="Audited Accounts"
-                    icon="bi-journal-check"
+                    icon="fi-rr-memo-circle-check"
                     variant="secondary"
                     size="md"
                     (clicked)="goAuditedAccounts()"
                   />
                   <er-button
                     label="Income Computation Sheet"
-                    icon="bi-calculator"
+                    icon="fi-rr-calculator-simple"
                     variant="secondary"
                     size="md"
                     (clicked)="goIncomeComputation()"
                   />
                   <er-button
                     label="Appendix 10 Certificate"
-                    icon="bi-patch-check"
+                    icon="fi-rr-badge-check"
                     variant="secondary"
                     size="md"
                     (clicked)="goAppendix10()"
@@ -612,9 +612,9 @@ type RegularPageView = 'start' | 'review' | 'summary';
               <er-empty-state
                 title="Select a business first"
                 description="Add or select an active business in Manage Business before configuring your Regular eReturn assessment."
-                icon="bi-building-exclamation"
+                icon="fi-rr-triangle-warning"
                 actionLabel="Manage Business"
-                actionIcon="bi-gear"
+                actionIcon="fi-rr-settings"
                 (actionClicked)="goBusinesses()"
               />
             </section>

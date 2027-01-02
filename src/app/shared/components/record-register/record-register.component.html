@@ -26,7 +26,7 @@
 
           @if (searchable) {
             <div class="er-reg-search">
-              <i class="bi bi-search er-reg-search-icon" aria-hidden="true"></i>
+              <i class="fi fi-rr-search er-reg-search-icon" aria-hidden="true"></i>
               <input
                 type="search"
                 class="er-reg-search-input"
@@ -42,7 +42,7 @@
                   aria-label="Clear search"
                   (click)="clearSearch()"
                 >
-                  <i class="bi bi-x" aria-hidden="true"></i>
+                  <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
                 </button>
               }
             </div>
@@ -58,7 +58,7 @@
               [title]="filterButtonAriaLabel"
               (click)="filterClick.emit()"
             >
-              <i class="bi bi-funnel" aria-hidden="true"></i>
+              <i class="fi fi-rr-filter" aria-hidden="true"></i>
             </button>
           }
 
@@ -70,7 +70,7 @@
               [title]="exportAriaLabel"
               (click)="onExport()"
             >
-              <i class="bi bi-download" aria-hidden="true"></i>
+              <i class="fi fi-rr-download" aria-hidden="true"></i>
             </button>
           }
 
@@ -94,7 +94,7 @@
     } @else if (rows.length === 0) {
       <div class="er-reg-empty">
         <span class="er-reg-empty-icon" aria-hidden="true">
-          <i [class]="'bi ' + emptyIcon"></i>
+          <i [class]="'fi ' + emptyIcon"></i>
         </span>
         <div class="er-reg-empty-title">{{ emptyTitle }}</div>
         @if (emptyDescription) {
@@ -166,9 +166,9 @@
                             (click)="onRowExpandToggle(row, $event)"
                           >
                             <i
-                              class="bi"
-                              [class.bi-chevron-up]="isExpanded"
-                              [class.bi-chevron-down]="!isExpanded"
+                              class="fi"
+                              [class.fi-rr-angle-up]="isExpanded"
+                              [class.fi-rr-angle-down]="!isExpanded"
                               aria-hidden="true"
                             ></i>
                           </button>
@@ -229,7 +229,7 @@
                         >
                           <span>{{ cell?.actionLabel }}</span>
                           @if (cell?.actionIcon) {
-                            <i [class]="'bi ' + cell?.actionIcon" aria-hidden="true"></i>
+                            <i [class]="'fi ' + cell?.actionIcon" aria-hidden="true"></i>
                           }
                         </button>
                       }
@@ -277,9 +277,9 @@
                           (click)="onRowExpandToggle(row, $event)"
                         >
                           <i
-                            class="bi"
-                            [class.bi-chevron-up]="isExpanded"
-                            [class.bi-chevron-down]="!isExpanded"
+                            class="fi"
+                            [class.fi-rr-angle-up]="isExpanded"
+                            [class.fi-rr-angle-down]="!isExpanded"
                             aria-hidden="true"
                           ></i>
                         </button>
@@ -366,7 +366,7 @@
                       >
                         <span>{{ actCell?.actionLabel }}</span>
                         @if (actCell?.actionIcon) {
-                          <i [class]="'bi ' + actCell?.actionIcon" aria-hidden="true"></i>
+                          <i [class]="'fi ' + actCell?.actionIcon" aria-hidden="true"></i>
                         }
                       </button>
                     </div>

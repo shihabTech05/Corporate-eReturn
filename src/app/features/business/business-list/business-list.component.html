@@ -3,7 +3,7 @@
     <div class="mb-2">
       <er-button
         label="Return to Dashboard"
-        icon="bi-arrow-left"
+        icon="fi-rr-arrow-left"
         variant="quiet"
         size="md"
         (clicked)="returnToDashboard()"
@@ -30,7 +30,7 @@
       <div page-actions class="d-flex flex-wrap align-items-center gap-2">
         <er-button
           label="Add Business"
-          icon="bi-plus-lg"
+          icon="fi-rr-plus"
           variant="primary"
           size="xl"
           (clicked)="openAddForm()"
@@ -49,12 +49,12 @@
           <span class="er-audit-flow-num">1</span>
           <span>Select business</span>
         </div>
-        <i class="bi bi-chevron-right er-audit-flow-sep" aria-hidden="true"></i>
+        <i class="fi fi-rr-angle-right er-audit-flow-sep" aria-hidden="true"></i>
         <div class="er-audit-flow-step">
           <span class="er-audit-flow-num">2</span>
           <span>Audit start</span>
         </div>
-        <i class="bi bi-chevron-right er-audit-flow-sep" aria-hidden="true"></i>
+        <i class="fi fi-rr-angle-right er-audit-flow-sep" aria-hidden="true"></i>
         <div class="er-audit-flow-step">
           <span class="er-audit-flow-num">3</span>
           <span>Audited accounts</span>
@@ -105,7 +105,7 @@
         <div register-actions class="d-grid d-md-flex align-items-center justify-content-md-end gap-2 flex-shrink-0">
           <er-button
             label="Add Business"
-            icon="bi-plus-circle"
+            icon="fi-rr-add"
             variant="secondary"
             size="md"
             (clicked)="openAddForm()"
@@ -118,15 +118,15 @@
           <er-empty-state
             title="No businesses yet."
             description="Add a business to prepare Audited Accounts, or restore default businesses."
-            icon="bi-building"
+            icon="fi-rr-building"
             actionLabel="Add Business"
-            actionIcon="bi-plus-lg"
+            actionIcon="fi-rr-plus"
             (actionClicked)="openAddForm()"
           />
           <div class="text-center mt-3">
             <er-button
               label="Restore Default Businesses"
-              icon="bi-arrow-counterclockwise"
+              icon="fi-rr-rotate-left"
               variant="quiet"
               size="md"
               (clicked)="restoreDefaults()"
@@ -136,9 +136,9 @@
           <er-empty-state
             title="No matching businesses"
             description=""
-            icon="bi-funnel"
+            icon="fi-rr-filter"
             actionLabel="Clear Filters"
-            actionIcon="bi-x-circle"
+            actionIcon="fi-rr-cross-circle"
             (actionClicked)="clearFilters()"
           />
         } @else {
@@ -182,7 +182,7 @@
                       <er-button
                         class="er-biz-primary-action"
                         [label]="assessmentReady && !auditSelectionFlow() ? 'Continue Audited Accounts' : 'Start Audited Accounts'"
-                        icon="bi-arrow-right"
+                        icon="fi-rr-arrow-right"
                         iconPosition="end"
                         variant="primary"
                         size="md"
@@ -193,7 +193,7 @@
                     } @else if (!isSelected) {
                       <er-button
                         label="View"
-                        icon="bi-eye"
+                        icon="fi-rr-eye"
                         variant="secondary"
                         size="md"
                         [ariaLabel]="'View and select ' + business.name"
@@ -202,7 +202,7 @@
                     }
                     <er-button
                       label="Edit"
-                      icon="bi-pencil"
+                      icon="fi-rr-pencil"
                       variant="secondary"
                       size="md"
                       [ariaLabel]="'Edit ' + business.name"
@@ -210,7 +210,7 @@
                     />
                     <er-button
                       label="Delete"
-                      icon="bi-trash"
+                      icon="fi-rr-trash"
                       variant="destructive-outline"
                       size="md"
                       [ariaLabel]="'Delete ' + business.name"

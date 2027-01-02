@@ -3,3 +3,17 @@
 @use './app/shared/styles/statement-primitives';
 @use './app/shared/styles/workspace-primitives';
 
+/* Unified Flaticon UIcons (Rounded Regular) alignment */
+.fi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+}
+
+.fi::before {
+  display: block;
+  line-height: 1;
+}

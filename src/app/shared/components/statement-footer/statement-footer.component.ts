@@ -11,7 +11,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       class="er-stmt-meta-bar d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2"
     >
       <div class="small text-secondary d-flex align-items-center gap-2">
-        <i class="bi bi-clock-history" aria-hidden="true"></i>
+        <i class="fi fi-rr-time-past" aria-hidden="true"></i>
         @if (lastSavedAt) {
           <span>Draft saved at {{ lastSavedAt }}</span>
         } @else {
@@ -22,7 +22,7 @@ import { AppButtonComponent } from '../app-button/app-button.component';
       <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
         <er-button
           [label]="saveLabel"
-          icon="bi-bookmark-check"
+          icon="fi-rr-bookmark"
           variant="secondary"
           size="md"
           (clicked)="saveClicked.emit()"

@@ -89,3 +89,62 @@ export function attemptChunkErrorReload(options: {
   navigateOrReload(normalizedTarget);
   return true;
 }
+
+export function resolveChunkRecoveryUrl(baseHref: string, targetPath: string): string {
+  const rawBase = baseHref.trim() || '/';
+  const normalizedBase = rawBase === '/' ? '' : rawBase.replace(/\/+$/, '');
+  const trimmedTarget = targetPath.trim() || '/';
+  if (/^https?:\/\//i.test(trimmedTarget)) {
+    return trimmedTarget;
+  }
+  const normalizedTarget = trimmedTarget.startsWith('/') ? trimmedTarget : `/${trimmedTarget}`;
+  if (
+    normalizedBase &&
+    (normalizedTarget === normalizedBase || normalizedTarget.startsWith(`${normalizedBase}/`))
+  ) {
+    return normalizedTarget;
+  }
+  return `${normalizedBase}${normalizedTarget}`;
+}
+
+export function createChunkRecoveryCoordinator(options: {
+  readonly getStorage: () => SessionStorageLike | null | undefined;
+  readonly getFallbackUrl: () => string;
+  readonly getBaseHref: () => string;
+  readonly reload: () => void;
+  readonly assign: (url: string) => void;
+  readonly nowMs?: () => number;
+}) {
+  let reloadInFlight = false;
+
+  return {
+    isReloadInFlight: (): boolean => reloadInFlight,
+    recover: (err: unknown, targetPath?: string): boolean => {
+      if (!isDynamicImportChunkError(err)) {
+        return false;
+      }
+      if (reloadInFlight) {
+        return true;
+      }
+      const fallbackUrl = options.getFallbackUrl();
+      const destination = targetPath
+        ? resolveChunkRecoveryUrl(options.getBaseHref(), targetPath)
+        : fallbackUrl;
+      const triggered = attemptChunkErrorReload({
+        targetUrl: destination,
+        storage: options.getStorage(),
+        nowMs: options.nowMs ? options.nowMs() : undefined,
+        navigateOrReload: (url) => {
+          reloadInFlight = true;
+          if (url === fallbackUrl) {
+            options.reload();
+          } else {
+            options.assign(url);
+          }
+        },
+      });
+      return triggered;
+    },
+  };
+}
+

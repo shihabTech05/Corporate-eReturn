@@ -7,7 +7,7 @@
       </div>
       <er-button
         label="Archive & reset session"
-        icon="bi-arrow-counterclockwise"
+        icon="fi-rr-rotate-left"
         variant="secondary"
         size="md"
         data-er-recover-corrupt-session
@@ -23,7 +23,7 @@
       </div>
       <er-button
         label="Archive & reset payment store"
-        icon="bi-arrow-counterclockwise"
+        icon="fi-rr-rotate-left"
         variant="secondary"
         size="md"
         data-er-recover-corrupt-payment
@@ -56,7 +56,7 @@
           >
           <er-button
             label="Continue as Individual"
-            icon="bi-person"
+            icon="fi-rr-user"
             variant="primary"
             size="md"
             data-er-choose-individual
@@ -64,7 +64,7 @@
           />
           <er-button
             label="Continue as Company"
-            icon="bi-building"
+            icon="fi-rr-building"
             variant="secondary"
             size="md"
             data-er-choose-company
@@ -79,33 +79,13 @@
   }
 
   <!-- Desktop Header Row (> 760px) -->
-  <header class="er-dash-header">
+  <header class="er-dash-header" [class.er-dash-header--clean]="accountSession.isIndividual()">
     <div class="min-w-0">
-      <h1 class="er-dash-title mb-1">
-        {{ accountSession.isIndividual() ? txt('Individual Dashboard', 'ব্যক্তিগত ড্যাশবোর্ড') : txt('Dashboard', 'ড্যাশবোর্ড') }}
+      <h1 class="er-dash-title" [class.mb-0]="accountSession.isIndividual()" [class.mb-1]="!accountSession.isIndividual()">
+        {{ i18n.t('nav.home') }}
       </h1>
 
-      @if (accountSession.isIndividual()) {
-        <div class="er-dash-meta d-flex flex-wrap align-items-center gap-2" data-er-individual-meta>
-          <span class="fw-semibold text-dark">{{ txt('Individual Account', 'ব্যক্তিগত অ্যাকাউন্ট') }}</span>
-          @if (accountSession.activeIndividualTin(); as activeTin) {
-            <span aria-hidden="true">·</span>
-            <span class="er-tabular">{{ txt('TIN', 'টিআইএন') }} {{ activeTin }}</span>
-          } @else {
-            <span aria-hidden="true">·</span>
-            <span class="text-secondary">{{ txt('TIN not confirmed', 'টিআইএন নিশ্চিত নয়') }}</span>
-          }
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            class="er-switch-link"
-            data-er-switch-account
-            (click)="switchAccount()"
-          >
-            {{ txt('Switch account', 'অ্যাকাউন্ট পরিবর্তন') }}
-          </button>
-        </div>
-      } @else if (businessState.selectedBusiness(); as active) {
+      @if (!accountSession.isIndividual() && businessState.selectedBusiness(); as active) {
         <div class="er-dash-meta d-flex flex-wrap align-items-center gap-2" data-er-company-meta>
           <span class="fw-semibold text-dark">{{ active.name }}</span>
           @if (accountSession.activeCompanyTin(); as companyTin) {
@@ -242,7 +222,7 @@
         >
           <span>{{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}</span>
           @if (accountSession.isIndividual()) {
-            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            <i class="fi fi-rr-arrow-right" aria-hidden="true"></i>
           }
         </button>
         @if (!accountSession.isIndividual()) {
@@ -253,7 +233,7 @@
             (click)="openSecondaryJourney()"
           >
             <span>Audited Accounts</span>
-            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            <i class="fi fi-rr-arrow-right" aria-hidden="true"></i>
           </button>
         }
       </div>
@@ -293,7 +273,7 @@
               (click)="openAuditedAccounts()"
             >
               <span>{{ assessmentReady() ? 'Continue' : 'Start assessment' }}</span>
-              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <i class="fi fi-rr-arrow-right" aria-hidden="true"></i>
             </button>
             <button
               type="button"
@@ -329,9 +309,9 @@
         <er-empty-state
           title="No business selected"
           description="Add a business to continue."
-          icon="bi-building-add"
+          icon="fi-rr-building"
           actionLabel="Go to Manage Business"
-          actionIcon="bi-gear"
+          actionIcon="fi-rr-settings"
           (actionClicked)="openManageBusinessPage()"
         />
       </div>
@@ -353,65 +333,211 @@
             (click)="onServiceClick(service)"
           >
             <span class="er-quick-icon">
-              <i [class]="'bi ' + service.icon" aria-hidden="true"></i>
+              <i [class]="'fi ' + service.icon" aria-hidden="true"></i>
             </span>
             <span class="er-quick-body text-start">
               <span class="er-quick-row-title d-block">{{ service.title }}</span>
               <span class="er-quick-row-desc d-block">{{ service.description }}</span>
             </span>
-            <i class="bi bi-chevron-right er-quick-chevron" aria-hidden="true"></i>
+            <i class="fi fi-rr-angle-right er-quick-chevron" aria-hidden="true"></i>
           </button>
         }
       </div>
     </section>
   }
 
-  <!-- Primary Journey Pair (Account-scoped, EXACTLY TWO primary buttons) -->
-  <section
-    class="er-card er-quick-card mt-3"
-    aria-labelledby="er-individual-section-heading"
-    data-er-primary-journeys
-  >
-    <div class="er-quick-head d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <h2 id="er-individual-section-heading" class="er-quick-title mb-0">{{ txt('Start a return', 'রিটার্ন শুরু করুন') }}</h2>
-      <span class="small text-secondary">{{ txt('AY', 'করবর্ষ') }} {{ shell.selectedAssessmentYear() }}</span>
-    </div>
-
-    <div class="p-3 p-md-4 er-primary-journeys-grid" [class.er-primary-journeys-grid--single]="accountSession.isIndividual()">
-      <button
-        type="button"
-        class="btn d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
-        [class.btn-primary]="accountSession.isIndividual()"
-        [class.btn-er-secondary]="!accountSession.isIndividual()"
-        data-er-desktop-primary-1
-        (click)="openPrimaryJourney()"
+  @if (accountSession.isIndividual()) {
+    @if (
+      recentWork.visibleDrafts().length === 0 &&
+      recentWork.hiddenDraftCount() === 0 &&
+      !recentWork.storageError()
+    ) {
+      <section
+        class="er-card er-ind-empty-card"
+        aria-label="Return workspace status"
+        data-er-recent-work
       >
-        <span class="d-flex align-items-center gap-3 min-w-0">
-          <i
-            class="bi fs-5 flex-shrink-0"
-            [class.bi-file-earmark-diff]="accountSession.isIndividual() && hasSubmittedOriginal()"
-            [class.bi-file-earmark-text]="!(accountSession.isIndividual() && hasSubmittedOriginal())"
-            aria-hidden="true"
-          ></i>
-          <span class="min-w-0">
-            <span class="d-block fw-semibold text-truncate">
-              {{ accountSession.isIndividual() ? i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn') : 'Regular eReturn' }}
-            </span>
-            @if (accountSession.isCompany()) {
-              <span class="d-block small text-secondary text-truncate">
-                Corporate Regular eReturn setup &amp; schedules
-              </span>
-            } @else if (!accountSession.isIndividual()) {
-              <span class="d-block small text-secondary text-truncate">
-                Individual income tax return
-              </span>
+        @if (recentWork.otherTaxpayerIndividualDraftCount() > 0) {
+          <div class="er-ind-empty-note small text-secondary" data-er-other-tin-note>
+            <i class="fi fi-rr-shield-keyhole me-1" aria-hidden="true"></i>
+            {{ recentWork.otherTaxpayerIndividualDraftCount() }} {{ draftTxt('individual draft(s) belonging to other TINs remain separated by account.', 'টি অন্য টিআইএনের ব্যক্তিগত খসড়া আলাদা অ্যাকাউন্টে সংরক্ষিত আছে।') }}
+          </div>
+        }
+        <div class="er-ind-empty-frame" data-er-recent-empty>
+          <er-empty-state
+            [title]="hasSubmittedOriginal() ? txt('Original return submitted for AY ' + shell.selectedAssessmentYear(), 'করবর্ষ ' + shell.selectedAssessmentYear() + '-এর মূল রিটার্ন দাখিল হয়েছে') : txt('No drafts yet for AY ' + shell.selectedAssessmentYear(), 'করবর্ষ ' + shell.selectedAssessmentYear() + '-এর কোনো খসড়া নেই')"
+            [description]="hasSubmittedOriginal() ? txt('Need to update your filing? Start a revised return whenever you are ready.', 'দাখিলকৃত রিটার্নে পরিবর্তন দরকার? প্রস্তুত হলে সংশোধিত রিটার্ন শুরু করুন।') : txt('Start your income tax return for this assessment year. Your progress saves automatically as a draft.', 'এই করবর্ষের জন্য আপনার আয়কর রিটার্ন শুরু করুন। আপনার অগ্রগতি স্বয়ংক্রিয়ভাবে খসড়া হিসেবে সংরক্ষিত হবে।')"
+            [icon]="hasSubmittedOriginal() ? 'fi-rr-file-edit' : 'fi-rr-document'"
+            [actionLabel]="i18n.t(hasSubmittedOriginal() ? 'shell.submitRevisedReturn' : 'shell.startRegularReturn')"
+            [actionIcon]="hasSubmittedOriginal() ? 'fi-rr-file-edit' : 'fi-rr-plus'"
+            actionVariant="secondary"
+            actionSize="md"
+            (actionClicked)="openPrimaryJourney()"
+          />
+        </div>
+      </section>
+    } @else {
+      <section
+        class="er-card er-quick-card er-recent-card"
+        aria-labelledby="er-recent-work-heading"
+        data-er-recent-work
+      >
+        <div class="er-quick-head er-recent-head align-items-center">
+          <div class="min-w-0">
+            <h2 id="er-recent-work-heading" class="er-quick-title mb-0">
+              {{ txt('Saved drafts', 'সংরক্ষিত খসড়া') }}
+            </h2>
+          </div>
+          <div class="er-recent-head-actions">
+            @if (recentWork.visibleDrafts().length > 0) {
+              <er-button
+                [label]="draftTxt('Clear recent list', 'সাম্প্রতিক তালিকা পরিষ্কার করুন')"
+                icon="fi-rr-eye-crossed"
+                variant="quiet"
+                size="md"
+                data-er-clear-recent-list
+                (clicked)="clearRecentListOnly()"
+              />
             }
-          </span>
-        </span>
-        <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
-      </button>
+            @if (recentWork.hiddenDraftCount() > 0) {
+              <er-button
+                [label]="draftTxt('Show hidden', 'লুকানো খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
+                icon="fi-rr-rotate-left"
+                variant="quiet"
+                size="md"
+                data-er-restore-recent-list
+                (clicked)="restoreRecentList()"
+              />
+            }
+          </div>
+        </div>
 
-      @if (!accountSession.isIndividual()) {
+        @if (recentWork.storageError(); as err) {
+          <div class="p-3 border-bottom" role="alert" data-er-recent-error>
+            <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
+              <i class="fi fi-rr-triangle-warning mt-1 flex-shrink-0" aria-hidden="true"></i>
+              <div>
+                <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (recentWork.otherTaxpayerIndividualDraftCount() > 0) {
+          <div class="px-3 py-2 border-bottom bg-light small text-secondary" data-er-other-tin-note>
+            <i class="fi fi-rr-shield-keyhole me-1" aria-hidden="true"></i>
+            {{ recentWork.otherTaxpayerIndividualDraftCount() }} {{ draftTxt('individual draft(s) belonging to other TINs remain separated by account.', 'টি অন্য টিআইএনের ব্যক্তিগত খসড়া আলাদা অ্যাকাউন্টে সংরক্ষিত আছে।') }}
+          </div>
+        }
+
+        @if (recentWork.visibleDrafts().length > 0) {
+          <div class="er-recent-list" role="list">
+            @for (row of displayedDrafts(); track row.draft.id) {
+              @let draft = row.draft;
+              <div class="er-recent-row" role="listitem" [attr.data-er-recent-item]="draft.id">
+                <div class="er-recent-info min-w-0">
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="er-recent-title text-truncate">{{ row.display.title }}</span>
+                    <span class="er-recent-status" [attr.data-variant]="draft.statusVariant">
+                      <span class="er-recent-status-dot" aria-hidden="true"></span>
+                      {{ row.display.statusLabel }}
+                    </span>
+                  </div>
+                  <div class="er-recent-meta">
+                    <span>{{ draftTxt('Individual Regular', 'ব্যক্তিগত নিয়মিত রিটার্ন') }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="er-tabular">{{ draftTxt('AY', 'করবর্ষ') }} {{ draft.assessmentYear }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ row.display.subtitle }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ row.display.updatedAtLabel }}</span>
+                  </div>
+                </div>
+
+                <div class="er-recent-row-actions">
+                  <er-button
+                    [label]="draftTxt('Resume', 'চালিয়ে যান')"
+                    icon="fi-rr-arrow-right"
+                    iconPosition="end"
+                    variant="secondary"
+                    size="md"
+                    [attr.data-er-recent-resume]="draft.id"
+                    (clicked)="resumeRecentDraft(draft)"
+                  />
+                  <er-button
+                    [label]="draftTxt('Clear & start new', 'মুছে নতুন করে শুরু করুন')"
+                    icon="fi-rr-refresh"
+                    variant="quiet"
+                    size="md"
+                    [attr.data-er-recent-clear-new]="draft.id"
+                    (clicked)="requestDeleteDraft(draft, true)"
+                  />
+                  <er-button
+                    [label]="draftTxt('Delete draft', 'খসড়া মুছুন')"
+                    icon="fi-rr-trash"
+                    variant="destructive-outline"
+                    size="md"
+                    [attr.data-er-recent-delete]="draft.id"
+                    (clicked)="requestDeleteDraft(draft, false)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+        } @else if (recentWork.hiddenDraftCount() > 0) {
+          <div class="er-ind-empty-frame" data-er-recent-hidden-empty>
+            <er-empty-state
+              [title]="txt('Saved drafts are hidden', 'সংরক্ষিত খসড়া লুকানো আছে')"
+              [description]="txt('Restore your hidden drafts to continue where you left off.', 'আগের কাজ চালিয়ে যেতে লুকানো খসড়াগুলো ফিরিয়ে আনুন।')"
+              icon="fi-rr-eye-crossed"
+              [actionLabel]="draftTxt('Show saved drafts', 'সংরক্ষিত খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
+              actionIcon="fi-rr-rotate-left"
+              actionVariant="secondary"
+              actionSize="md"
+              data-er-restore-recent-list-empty
+              (actionClicked)="restoreRecentList()"
+            />
+          </div>
+        }
+      </section>
+    }
+  } @else {
+    <!-- Primary Journey Pair (Company / legacy unknown, EXACTLY TWO primary buttons) -->
+    <section
+      class="er-card er-quick-card mt-3"
+      aria-labelledby="er-individual-section-heading"
+      data-er-primary-journeys
+    >
+      <div class="er-quick-head d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 id="er-individual-section-heading" class="er-quick-title mb-0">{{ txt('Start a return', 'রিটার্ন শুরু করুন') }}</h2>
+        <span class="small text-secondary">{{ txt('AY', 'করবর্ষ') }} {{ shell.selectedAssessmentYear() }}</span>
+      </div>
+
+      <div class="p-3 p-md-4 er-primary-journeys-grid">
+        <button
+          type="button"
+          class="btn btn-er-secondary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
+          data-er-desktop-primary-1
+          (click)="openPrimaryJourney()"
+        >
+          <span class="d-flex align-items-center gap-3 min-w-0">
+            <i class="fi fi-rr-document fs-5 flex-shrink-0" aria-hidden="true"></i>
+            <span class="min-w-0">
+              <span class="d-block fw-semibold text-truncate">Regular eReturn</span>
+              @if (accountSession.isCompany()) {
+                <span class="d-block small text-secondary text-truncate">
+                  Corporate Regular eReturn setup &amp; schedules
+                </span>
+              } @else {
+                <span class="d-block small text-secondary text-truncate">
+                  Individual income tax return
+                </span>
+              }
+            </span>
+          </span>
+          <i class="fi fi-rr-arrow-right flex-shrink-0" aria-hidden="true"></i>
+        </button>
+
         <button
           type="button"
           class="btn btn-primary d-flex align-items-center justify-content-between gap-2 px-3 py-3 rounded-3 text-start"
@@ -419,7 +545,7 @@
           (click)="openAuditedAccountsSelectionFlow()"
         >
           <span class="d-flex align-items-center gap-3 min-w-0">
-            <i class="bi bi-journal-check fs-5 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fi fi-rr-memo-circle-check fs-5 flex-shrink-0" aria-hidden="true"></i>
             <span class="min-w-0">
               <span class="d-block fw-semibold text-truncate">Audited Accounts</span>
               <span class="d-block small opacity-75 text-truncate">
@@ -427,24 +553,22 @@
               </span>
             </span>
           </span>
-          <i class="bi bi-arrow-right flex-shrink-0" aria-hidden="true"></i>
+          <i class="fi fi-rr-arrow-right flex-shrink-0" aria-hidden="true"></i>
         </button>
-      }
-    </div>
-  </section>
+      </div>
+    </section>
 
-  <!-- Account-Scoped Recent Work & Start New -->
-  <section
-    class="er-card er-quick-card er-recent-card"
-    aria-labelledby="er-recent-work-heading"
-    data-er-recent-work
-  >
-    <div class="er-quick-head er-recent-head">
-      <div class="min-w-0">
-        <h2 id="er-recent-work-heading" class="er-quick-title mb-0">
-          {{ accountSession.isIndividual() ? txt('Saved drafts', 'সংরক্ষিত খসড়া') : txt('Recent work', 'সাম্প্রতিক কাজ') }}
-        </h2>
-        @if (!accountSession.isIndividual()) {
+    <!-- Account-Scoped Recent Work & Start New -->
+    <section
+      class="er-card er-quick-card er-recent-card"
+      aria-labelledby="er-recent-work-heading"
+      data-er-recent-work
+    >
+      <div class="er-quick-head er-recent-head">
+        <div class="min-w-0">
+          <h2 id="er-recent-work-heading" class="er-quick-title mb-0">
+            {{ txt('Recent work', 'সাম্প্রতিক কাজ') }}
+          </h2>
           <p class="small text-secondary mb-0 mt-1">
             @if (accountSession.isCompany()) {
               Company Audited Accounts drafts.
@@ -452,143 +576,141 @@
               Individual Regular eReturn and Audited Accounts drafts.
             }
           </p>
-        }
-      </div>
-      <div class="er-recent-head-actions">
-        @if (accountSession.isUnknown() && !hasSubmittedOriginal()) {
-          <er-button
-            label="Start new Individual"
-            icon="bi-plus-lg"
-            variant="secondary"
-            size="md"
-            data-er-start-new-individual
-            (clicked)="startNewIndividualReturn()"
-          />
-        }
-        @if (!accountSession.isIndividual()) {
+        </div>
+        <div class="er-recent-head-actions">
+          @if (accountSession.isUnknown() && !hasSubmittedOriginal()) {
+            <er-button
+              label="Start new Individual"
+              icon="fi-rr-plus"
+              variant="secondary"
+              size="md"
+              data-er-start-new-individual
+              (clicked)="startNewIndividualReturn()"
+            />
+          }
           <er-button
             label="Start new Audited Accounts"
-            icon="bi-plus-lg"
+            icon="fi-rr-plus"
             variant="secondary"
             size="md"
             data-er-start-new-audited
             (clicked)="startNewAuditedAccounts()"
           />
-        }
-        @if (recentWork.visibleDrafts().length > 0) {
-          <er-button
-            [label]="draftTxt('Clear recent list', 'সাম্প্রতিক তালিকা পরিষ্কার করুন')"
-            icon="bi-eye-slash"
-            variant="quiet"
-            size="md"
-            data-er-clear-recent-list
-            (clicked)="clearRecentListOnly()"
-          />
-        }
-        @if (recentWork.hiddenDraftCount() > 0) {
-          <er-button
-            [label]="draftTxt('Show hidden', 'লুকানো খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
-            icon="bi-arrow-counterclockwise"
-            variant="quiet"
-            size="md"
-            data-er-restore-recent-list
-            (clicked)="restoreRecentList()"
-          />
-        }
-      </div>
-    </div>
-
-    @if (recentWork.storageError(); as err) {
-      <div class="p-3 border-bottom" role="alert" data-er-recent-error>
-        <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
-          <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
-          <div>
-            <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
-          </div>
+          @if (recentWork.visibleDrafts().length > 0) {
+            <er-button
+              [label]="draftTxt('Clear recent list', 'সাম্প্রতিক তালিকা পরিষ্কার করুন')"
+              icon="fi-rr-eye-crossed"
+              variant="quiet"
+              size="md"
+              data-er-clear-recent-list
+              (clicked)="clearRecentListOnly()"
+            />
+          }
+          @if (recentWork.hiddenDraftCount() > 0) {
+            <er-button
+              [label]="draftTxt('Show hidden', 'লুকানো খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
+              icon="fi-rr-rotate-left"
+              variant="quiet"
+              size="md"
+              data-er-restore-recent-list
+              (clicked)="restoreRecentList()"
+            />
+          }
         </div>
       </div>
-    }
 
-    @if (recentWork.otherTaxpayerIndividualDraftCount() > 0) {
-      <div class="px-3 py-2 border-bottom bg-light small text-secondary" data-er-other-tin-note>
-        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-        {{ recentWork.otherTaxpayerIndividualDraftCount() }} {{ draftTxt('individual draft(s) belonging to other TINs remain separated by account.', 'টি অন্য টিআইএনের ব্যক্তিগত খসড়া আলাদা অ্যাকাউন্টে সংরক্ষিত আছে।') }}
-      </div>
-    }
-
-    @if (recentWork.visibleDrafts().length > 0) {
-      <div class="er-recent-list" role="list">
-        @for (row of displayedDrafts(); track row.draft.id) {
-          @let draft = row.draft;
-          <div class="er-recent-row" role="listitem" [attr.data-er-recent-item]="draft.id">
-            <div class="er-recent-info min-w-0">
-              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span class="er-recent-title text-truncate">{{ row.display.title }}</span>
-                <span class="er-recent-status" [attr.data-variant]="draft.statusVariant">
-                  <span class="er-recent-status-dot" aria-hidden="true"></span>
-                  {{ row.display.statusLabel }}
-                </span>
-              </div>
-              <div class="er-recent-meta">
-                <span>{{ draft.journey === 'individual-regular' ? draftTxt('Individual Regular', 'ব্যক্তিগত নিয়মিত রিটার্ন') : 'Audited Accounts' }}</span>
-                <span aria-hidden="true">·</span>
-                <span class="er-tabular">{{ draftTxt('AY', 'করবর্ষ') }} {{ draft.assessmentYear }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ row.display.subtitle }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ row.display.updatedAtLabel }}</span>
-              </div>
-            </div>
-
-            <div class="er-recent-row-actions">
-              <er-button
-                [label]="draftTxt('Resume', 'চালিয়ে যান')"
-                icon="bi-arrow-right"
-                iconPosition="end"
-                variant="secondary"
-                size="md"
-                [attr.data-er-recent-resume]="draft.id"
-                (clicked)="resumeRecentDraft(draft)"
-              />
-              <er-button
-                [label]="draftTxt('Clear & start new', 'মুছে নতুন করে শুরু করুন')"
-                icon="bi-arrow-repeat"
-                variant="quiet"
-                size="md"
-                [attr.data-er-recent-clear-new]="draft.id"
-                (clicked)="requestDeleteDraft(draft, true)"
-              />
-              <er-button
-                [label]="draftTxt('Delete draft', 'খসড়া মুছুন')"
-                icon="bi-trash"
-                variant="destructive-outline"
-                size="md"
-                [attr.data-er-recent-delete]="draft.id"
-                (clicked)="requestDeleteDraft(draft, false)"
-              />
+      @if (recentWork.storageError(); as err) {
+        <div class="p-3 border-bottom" role="alert" data-er-recent-error>
+          <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 small">
+            <i class="fi fi-rr-triangle-warning mt-1 flex-shrink-0" aria-hidden="true"></i>
+            <div>
+              <strong>{{ draftTxt('Storage warning:', 'সংরক্ষণ সতর্কতা:') }}</strong> {{ draftStorageText(err) }}
             </div>
           </div>
-        }
-      </div>
-    } @else if (recentWork.hiddenDraftCount() > 0) {
-      <div class="er-recent-empty" data-er-recent-hidden-empty>
-        <er-button
-          [label]="draftTxt('Show saved drafts', 'সংরক্ষিত খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
-          icon="bi-arrow-counterclockwise"
-          variant="secondary"
-          size="md"
-          data-er-restore-recent-list-empty
-          (clicked)="restoreRecentList()"
-        />
-      </div>
-    } @else {
-      <div class="er-recent-empty" data-er-recent-empty>
-        <p class="small text-secondary mb-0">
-          {{ txt('No saved drafts.', 'কোনো সংরক্ষিত খসড়া নেই।') }}
-        </p>
-      </div>
-    }
-  </section>
+        </div>
+      }
+
+      @if (recentWork.otherTaxpayerIndividualDraftCount() > 0) {
+        <div class="px-3 py-2 border-bottom bg-light small text-secondary" data-er-other-tin-note>
+          <i class="fi fi-rr-shield-keyhole me-1" aria-hidden="true"></i>
+          {{ recentWork.otherTaxpayerIndividualDraftCount() }} {{ draftTxt('individual draft(s) belonging to other TINs remain separated by account.', 'টি অন্য টিআইএনের ব্যক্তিগত খসড়া আলাদা অ্যাকাউন্টে সংরক্ষিত আছে।') }}
+        </div>
+      }
+
+      @if (recentWork.visibleDrafts().length > 0) {
+        <div class="er-recent-list" role="list">
+          @for (row of displayedDrafts(); track row.draft.id) {
+            @let draft = row.draft;
+            <div class="er-recent-row" role="listitem" [attr.data-er-recent-item]="draft.id">
+              <div class="er-recent-info min-w-0">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="er-recent-title text-truncate">{{ row.display.title }}</span>
+                  <span class="er-recent-status" [attr.data-variant]="draft.statusVariant">
+                    <span class="er-recent-status-dot" aria-hidden="true"></span>
+                    {{ row.display.statusLabel }}
+                  </span>
+                </div>
+                <div class="er-recent-meta">
+                  <span>{{ draft.journey === 'individual-regular' ? draftTxt('Individual Regular', 'ব্যক্তিগত নিয়মিত রিটার্ন') : 'Audited Accounts' }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="er-tabular">{{ draftTxt('AY', 'করবর্ষ') }} {{ draft.assessmentYear }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ row.display.subtitle }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ row.display.updatedAtLabel }}</span>
+                </div>
+              </div>
+
+              <div class="er-recent-row-actions">
+                <er-button
+                  [label]="draftTxt('Resume', 'চালিয়ে যান')"
+                  icon="fi-rr-arrow-right"
+                  iconPosition="end"
+                  variant="secondary"
+                  size="md"
+                  [attr.data-er-recent-resume]="draft.id"
+                  (clicked)="resumeRecentDraft(draft)"
+                />
+                <er-button
+                  [label]="draftTxt('Clear & start new', 'মুছে নতুন করে শুরু করুন')"
+                  icon="fi-rr-refresh"
+                  variant="quiet"
+                  size="md"
+                  [attr.data-er-recent-clear-new]="draft.id"
+                  (clicked)="requestDeleteDraft(draft, true)"
+                />
+                <er-button
+                  [label]="draftTxt('Delete draft', 'খসড়া মুছুন')"
+                  icon="fi-rr-trash"
+                  variant="destructive-outline"
+                  size="md"
+                  [attr.data-er-recent-delete]="draft.id"
+                  (clicked)="requestDeleteDraft(draft, false)"
+                />
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (recentWork.hiddenDraftCount() > 0) {
+        <div class="er-recent-empty" data-er-recent-hidden-empty>
+          <er-button
+            [label]="draftTxt('Show saved drafts', 'সংরক্ষিত খসড়া দেখুন') + ' (' + recentWork.hiddenDraftCount() + ')'"
+            icon="fi-rr-rotate-left"
+            variant="secondary"
+            size="md"
+            data-er-restore-recent-list-empty
+            (clicked)="restoreRecentList()"
+          />
+        </div>
+      } @else {
+        <div class="er-recent-empty" data-er-recent-empty>
+          <p class="small text-secondary mb-0">
+            {{ txt('No saved drafts.', 'কোনো সংরক্ষিত খসড়া নেই।') }}
+          </p>
+        </div>
+      }
+    </section>
+  }
 </div>
 
 <!-- Quick Manage Business Drawer (Company / Legacy sessions only) -->
@@ -644,7 +766,7 @@
           @for (altYear of action.alternateYears; track altYear) {
             <er-button
               [label]="'Start clean AY ' + altYear"
-              icon="bi-calendar-plus"
+              icon="fi-rr-calendar-plus"
               variant="secondary"
               size="md"
               [attr.data-er-start-alt-year]="altYear"

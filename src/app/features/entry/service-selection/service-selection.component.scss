@@ -12,6 +12,10 @@
   gap: 16px;
 }
 
+.er-dash-header--clean {
+  align-items: center;
+}
+
 .er-dash-title {
   font-size: var(--er-fs-xl);
   font-weight: var(--er-fw-semibold);
@@ -782,4 +786,109 @@
 .er-context-tin-input {
   width: 220px;
   max-width: 100%;
+}
+
+// Unified Individual Home Empty State (single-elevation dashed white card)
+.er-ind-empty-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.er-ind-empty-note {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--er-radius-sm);
+  background: var(--er-bg-surface);
+  border: 1px solid var(--er-border);
+}
+
+.er-ind-empty-frame {
+  ::ng-deep er-empty-state .er-empty-state {
+    min-height: clamp(320px, 46vh, 420px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(56px, 9vh, 88px) 24px !important;
+    background-color: var(--er-bg-surface);
+    border: 1.5px dashed var(--er-border-strong);
+    border-radius: var(--er-radius-panel);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+  }
+
+  ::ng-deep er-empty-state .er-empty-icon {
+    width: 58px;
+    height: 58px;
+    margin-bottom: 20px !important;
+    background-color: var(--er-primary-soft);
+    color: var(--er-primary);
+    font-size: 1.5rem;
+  }
+
+  ::ng-deep er-empty-state h3 {
+    font-size: var(--er-fs-lg);
+    font-weight: var(--er-fw-semibold);
+    color: var(--er-ink);
+    letter-spacing: -0.015em;
+    margin-bottom: 8px !important;
+    text-wrap: balance;
+  }
+
+  ::ng-deep er-empty-state .er-empty-desc {
+    max-width: 440px;
+    font-size: var(--er-fs-sm) !important;
+    line-height: 1.6;
+    color: var(--er-ink-muted) !important;
+    margin-bottom: 26px !important;
+  }
+
+  ::ng-deep er-empty-state er-button button {
+    min-height: 44px;
+    padding-inline: 22px;
+    border-radius: 10px;
+    border-color: var(--er-info-border);
+    background-color: var(--er-bg-surface);
+    color: var(--er-primary-dark);
+    font-weight: var(--er-fw-semibold);
+
+    &:hover {
+      background-color: var(--er-primary-soft);
+      border-color: var(--er-primary);
+      color: var(--er-primary-dark);
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .er-ind-empty-frame {
+    ::ng-deep er-empty-state .er-empty-state {
+      min-height: auto;
+      padding: 36px 20px !important;
+      border-radius: 16px;
+    }
+
+    ::ng-deep er-empty-state .er-empty-icon {
+      width: 48px;
+      height: 48px;
+      font-size: 1.25rem;
+      margin-bottom: 14px !important;
+    }
+
+    ::ng-deep er-empty-state h3 {
+      font-size: 1rem;
+    }
+
+    ::ng-deep er-empty-state .er-empty-desc {
+      margin-bottom: 20px !important;
+    }
+
+    ::ng-deep er-empty-state er-button button {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+    }
+  }
 }

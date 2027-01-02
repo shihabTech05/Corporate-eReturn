@@ -41,7 +41,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
               [label]="i18n.t('notif.markAllRead')"
               variant="secondary"
               size="md"
-              icon="bi-check2-all"
+              icon="fi-rr-check-double"
               (clicked)="markAllRead()"
             />
           }
@@ -50,7 +50,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
               [label]="i18n.t('notif.clearAll')"
               variant="quiet"
               size="md"
-              icon="bi-trash3"
+              icon="fi-rr-trash"
               (clicked)="clearAll()"
             />
           } @else {
@@ -58,7 +58,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
               [label]="i18n.t('notif.restoreSamples')"
               variant="secondary"
               size="md"
-              icon="bi-arrow-counterclockwise"
+              icon="fi-rr-rotate-left"
               (clicked)="restoreSamples()"
             />
           }
@@ -84,7 +84,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
                   [class.is-unread]="!item.read"
                 >
                   <div class="er-notif-icon-tile" [attr.data-category]="item.category" aria-hidden="true">
-                    <i [class]="'bi ' + categoryIcon(item.category)"></i>
+                    <i [class]="'fi ' + categoryIcon(item.category)"></i>
                   </div>
 
                   <div class="er-notif-content min-w-0 flex-grow-1">
@@ -103,7 +103,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
                           [attr.aria-label]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
                           (click)="dismiss(item.id)"
                         >
-                          <i class="bi bi-x-lg" aria-hidden="true"></i>
+                          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
                         </button>
                       </div>
                     </div>
@@ -119,7 +119,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
                             [label]="i18n.t('notif.open')"
                             variant="secondary"
                             size="md"
-                            icon="bi-arrow-right"
+                            icon="fi-rr-arrow-right"
                             iconPosition="end"
                             (clicked)="openNotification(item)"
                           />
@@ -128,7 +128,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
                           [label]="item.read ? i18n.t('notif.markUnread') : i18n.t('notif.markRead')"
                           variant="quiet"
                           size="md"
-                          [icon]="item.read ? 'bi-envelope' : 'bi-check2'"
+                          [icon]="item.read ? 'fi-rr-envelope' : 'fi-rr-check'"
                           (clicked)="toggleRead(item.id)"
                         />
                         <er-button
@@ -137,7 +137,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
                           variant="quiet"
                           size="md"
                           [iconOnly]="true"
-                          icon="bi-x-lg"
+                          icon="fi-rr-cross-small"
                           [ariaLabel]="i18n.t('notif.dismiss') + ': ' + titleOf(item)"
                           (clicked)="dismiss(item.id)"
                         />
@@ -150,7 +150,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
           } @else {
             <div class="er-notif-empty">
               <span class="er-notif-empty-icon" aria-hidden="true">
-                <i class="bi bi-bell-slash"></i>
+                <i class="fi fi-rr-bell-slash"></i>
               </span>
               <h2 class="er-notif-empty-title mb-1">
                 {{ activeTab() === 'unread' ? i18n.t('notif.emptyUnreadTitle') : i18n.t('notif.emptyAllTitle') }}
@@ -170,7 +170,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
                   [label]="i18n.t('notif.restoreSamples')"
                   variant="secondary"
                   size="md"
-                  icon="bi-arrow-counterclockwise"
+                  icon="fi-rr-rotate-left"
                   (clicked)="restoreSamples()"
                 />
               }
@@ -460,14 +460,14 @@ export class NotificationsViewComponent {
   categoryIcon(category: NotificationCategory): string {
     switch (category) {
       case 'deadline':
-        return 'bi-calendar-event';
+        return 'fi-rr-calendar';
       case 'reconciliation':
-        return 'bi-check2-square';
+        return 'fi-rr-checkbox';
       case 'document':
-        return 'bi-file-earmark-text';
+        return 'fi-rr-document';
       case 'draft':
       default:
-        return 'bi-journal-text';
+        return 'fi-rr-journal-alt';
     }
   }
 

@@ -20,7 +20,7 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
       @if (loading) {
         <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
       } @else if (icon && iconPosition === 'start') {
-        <i [class]="'bi ' + icon" aria-hidden="true"></i>
+        <i [class]="'fi ' + icon" aria-hidden="true"></i>
       }
 
       @if (!iconOnly) {
@@ -28,7 +28,7 @@ import { ButtonSize, ButtonVariant } from '../../../core/models/ui.models';
       }
 
       @if (!loading && icon && iconPosition === 'end') {
-        <i [class]="'bi ' + icon" aria-hidden="true"></i>
+        <i [class]="'fi ' + icon" aria-hidden="true"></i>
       }
     </button>
   `,

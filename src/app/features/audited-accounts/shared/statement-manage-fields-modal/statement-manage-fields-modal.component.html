@@ -11,7 +11,7 @@
     <!-- Search Input -->
     <div class="input-group input-group-sm">
       <span class="input-group-text bg-white border-end-0 text-secondary">
-        <i class="bi bi-search" aria-hidden="true"></i>
+        <i class="fi fi-rr-search" aria-hidden="true"></i>
       </span>
       <label class="visually-hidden" for="er-stmt-mf-search">Search fields</label>
       <input
@@ -33,13 +33,13 @@
         (click)="createExpanded.set(!createExpanded())"
       >
         <span class="d-inline-flex align-items-center gap-2 fw-semibold small text-primary">
-          <i class="bi bi-plus-circle" aria-hidden="true"></i>
+          <i class="fi fi-rr-add" aria-hidden="true"></i>
           Create New Field
         </span>
         <i
-          class="bi"
-          [class.bi-chevron-up]="createExpanded()"
-          [class.bi-chevron-down]="!createExpanded()"
+          class="fi"
+          [class.fi-rr-angle-up]="createExpanded()"
+          [class.fi-rr-angle-down]="!createExpanded()"
           aria-hidden="true"
         ></i>
       </button>
@@ -126,7 +126,7 @@
             }
             @if (opt.locked) {
               <span class="small text-secondary" title="Required line item">
-                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                <i class="fi fi-rr-lock" aria-hidden="true"></i>
               </span>
             }
           </span>

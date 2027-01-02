@@ -47,7 +47,7 @@ export class RecordRegisterComponent {
   @Input() filterButtonAriaLabel = 'Toggle filters';
   @Input() emptyTitle = 'No matching records';
   @Input() emptyDescription = '';
-  @Input() emptyIcon = 'bi-inbox';
+  @Input() emptyIcon = 'fi-rr-inbox';
   @Input() loading = false;
   @Input() expandedRowId: string | null = null;
   /** When true, projects [register-body] directly instead of rendering structured rows. */

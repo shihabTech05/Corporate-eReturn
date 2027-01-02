@@ -30,7 +30,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
               [attr.title]="saveDraftLabel"
               (click)="saveDraftClicked.emit()"
             >
-              <i class="bi bi-bookmark-check" aria-hidden="true"></i>
+              <i class="fi fi-rr-bookmark" aria-hidden="true"></i>
               <span class="d-none d-sm-inline">{{ saveDraftLabel }}</span>
             </button>
           }
@@ -50,7 +50,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
               [attr.aria-label]="previousAriaLabel || previousLabel"
               (click)="previousClicked.emit()"
             >
-              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+              <i class="fi fi-rr-arrow-left" aria-hidden="true"></i>
               <span>{{ previousLabel }}</span>
             </button>
           }
@@ -65,7 +65,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
               <span class="d-none d-md-inline">{{ nextLabel }}</span>
               <span class="d-md-none">{{ nextMobileLabel || nextLabel }}</span>
               @if (nextIcon) {
-                <i class="bi" [ngClass]="nextIcon" aria-hidden="true"></i>
+                <i class="fi" [ngClass]="nextIcon" aria-hidden="true"></i>
               }
             </button>
           }
@@ -88,7 +88,7 @@ export class WorkspaceFooterComponent {
   @Input() nextLabel = 'Next';
   @Input() nextMobileLabel = 'Next';
   @Input() nextAriaLabel = '';
-  @Input() nextIcon = 'bi-arrow-right';
+  @Input() nextIcon = 'fi-rr-arrow-right';
   @Input() nextDisabled = false;
   @Input() nextType: 'button' | 'submit' = 'button';
   @Input() printHide = true;

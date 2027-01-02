@@ -19,7 +19,7 @@ import { ToastService } from '../../../core/state/toast.service';
           role="status"
         >
           <div class="d-flex align-items-start gap-2 min-w-0">
-            <i [class]="'bi ' + iconFor(toast.variant) + ' flex-shrink-0 mt-1'" aria-hidden="true"></i>
+            <i [class]="'fi ' + iconFor(toast.variant) + ' flex-shrink-0 mt-1'" aria-hidden="true"></i>
             <div class="min-w-0">
               <div class="fw-semibold small">{{ toast.title }}</div>
               @if (toast.detail) {
@@ -33,7 +33,7 @@ import { ToastService } from '../../../core/state/toast.service';
             aria-label="Dismiss notification"
             (click)="toastService.dismiss(toast.id)"
           >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
           </button>
         </div>
       }
@@ -126,13 +126,13 @@ export class ToastContainerComponent {
   iconFor(variant: string): string {
     switch (variant) {
       case 'success':
-        return 'bi-check-circle-fill';
+        return 'fi-rr-check-circle';
       case 'danger':
-        return 'bi-x-octagon-fill';
+        return 'fi-rr-octagon-xmark';
       case 'warning':
-        return 'bi-exclamation-triangle-fill';
+        return 'fi-rr-triangle-warning';
       default:
-        return 'bi-info-circle-fill';
+        return 'fi-rr-info';
     }
   }
 }

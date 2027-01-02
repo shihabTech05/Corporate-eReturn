@@ -34,9 +34,9 @@
       <er-empty-state
         [title]="emptyTitle"
         [description]="emptyDescription"
-        icon="bi-table"
+        icon="fi-rr-table"
         actionLabel="Restore Default Accounts"
-        actionIcon="bi-arrow-counterclockwise"
+        actionIcon="fi-rr-rotate-left"
         (actionClicked)="emptyActionClicked.emit()"
       />
     </div>
@@ -53,9 +53,9 @@
               (click)="toggleGroup(group.id)"
             >
               <i
-                class="bi"
-                [class.bi-chevron-up]="isGroupExpanded(group.id)"
-                [class.bi-chevron-down]="!isGroupExpanded(group.id)"
+                class="fi"
+                [class.fi-rr-angle-up]="isGroupExpanded(group.id)"
+                [class.fi-rr-angle-down]="!isGroupExpanded(group.id)"
                 aria-hidden="true"
               ></i>
               <span class="fw-semibold text-dark">{{ group.title }}</span>
@@ -71,7 +71,7 @@
               @if (group.canManageFields) {
                 <er-button
                   label="Manage Fields"
-                  icon="bi-pencil-square"
+                  icon="fi-rr-edit"
                   variant="secondary"
                   size="md"
                   (clicked)="manageFieldsClicked.emit(group)"
@@ -101,7 +101,7 @@
                         <div class="d-flex flex-wrap align-items-center gap-2">
                           <span class="fw-medium">{{ row.label }}</span>
                           @if (row.isComputedParent) {
-                            <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                            <er-status-badge label="Computed" variant="info" icon="fi-rr-calculator-simple" />
                           }
                           @if (row.status && row.statusLabel) {
                             <er-status-badge [label]="row.statusLabel" [variant]="row.status" />
@@ -137,7 +137,7 @@
                       <td class="text-end er-col-action">
                         <er-button
                           label="Inspect"
-                          icon="bi-layout-sidebar-inset-reverse"
+                          icon="fi-rr-sidebar-flip"
                           variant="quiet"
                           size="md"
                           (clicked)="rowInspect.emit(row)"
@@ -161,7 +161,7 @@
                           <span class="er-note-pill">Note {{ row.noteNumber }}</span>
                         }
                         @if (row.isComputedParent) {
-                          <er-status-badge label="Computed" variant="info" icon="bi-calculator" />
+                          <er-status-badge label="Computed" variant="info" icon="fi-rr-calculator-simple" />
                         }
                         @if (row.status && row.statusLabel) {
                           <er-status-badge [label]="row.statusLabel" [variant]="row.status" />
@@ -170,7 +170,7 @@
                     </div>
                     <er-button
                       label="Inspect"
-                      icon="bi-sliders2"
+                      icon="fi-rr-sliders-v"
                       variant="secondary"
                       size="md"
                       (clicked)="rowInspect.emit(row)"
