@@ -2,7 +2,7 @@
 
 <div class="er-v13-shell min-vh-100" [class.er-v13-shell--workspace]="shell.isWorkspaceRoute()">
   @if (!shell.isWorkspaceRoute()) {
-    <!-- Mobile / Small Tablet Sticky Header (<= 760px) -->
+    <!-- Responsive Header for Tablet & Mobile (<= 1023.98px) -->
     <header class="er-mobile-header">
       <button
         type="button"
@@ -39,12 +39,10 @@
     </header>
   }
 
-  <!-- Desktop V13 Centered 2-Column Layout (or single full-width workspace column) -->
+  <!-- Scalable Desktop 2-Column Layout (>= 1024px) or Single Full-Width Workspace Column -->
   <div [class]="shell.isWorkspaceRoute() ? 'er-workspace-fullscreen-inner' : 'er-v13-container'">
     @if (!shell.isWorkspaceRoute()) {
-      <!-- Desktop Sidebar (252px, exact 3-element V13 order) -->
       <aside class="er-v13-sidebar" aria-label="Primary portal navigation">
-        <!-- 1. White 100px Logo Card -->
         <button
           type="button"
           class="er-logo-card"
@@ -54,179 +52,41 @@
           <img class="er-brand-logo er-brand-logo--desktop" src="assets/images/ereturn-logo.svg" alt="eReturn">
         </button>
 
-        <!-- 2. Full-Width 52px Blue Primary Return Button -->
-        @if (accountType === 'individual') {
-          <button #desktopMenuTrigger type="button" class="er-my-return-btn w-100"
-            data-er-individual-primary-return
-            (click)="selectReturnChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return', 'desktop')">
-            <span class="d-inline-flex align-items-center gap-2">
-              <i class="bi" [class.bi-plus-circle]="!hasSubmittedOriginal" [class.bi-file-earmark-diff]="hasSubmittedOriginal" aria-hidden="true"></i>
-              <span>{{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}</span>
-            </span>
-          </button>
-        } @else {
-        <div class="er-return-trigger-wrap er-return-trigger-wrap--desktop position-relative">
-          <button
-            #desktopMenuTrigger
-            type="button"
-            class="er-my-return-btn w-100"
-            aria-haspopup="menu"
-            [attr.aria-expanded]="desktopMenuOpen()"
-            (click)="toggleDesktopReturnMenu()"
-          >
-            <span class="d-inline-flex align-items-center gap-2">
-              <i class="bi bi-plus-circle" aria-hidden="true"></i>
-              <span>{{ i18n.t('shell.myTaxReturn') }}</span>
-            </span>
-            <i
-              class="bi"
-              [class.bi-chevron-up]="desktopMenuOpen()"
-              [class.bi-chevron-down]="!desktopMenuOpen()"
-              aria-hidden="true"
-            ></i>
-          </button>
+        <er-portal-return-action
+          #desktopReturnAction
+          variant="sidebar"
+          [accountType]="accountType"
+          [hasSubmittedOriginal]="hasSubmittedOriginal"
+          (choiceSelected)="selectReturnChoice($event)"
+        />
 
-          @if (desktopMenuOpen()) {
-            <div
-              class="er-return-menu er-return-menu--desktop"
-              role="menu"
-              [attr.aria-label]="i18n.t('shell.myTaxReturn')"
-              (keydown)="onReturnMenuKeydown($event, 'desktop')"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                class="er-return-menu-item"
-                (click)="selectReturnChoice('regular-return', 'desktop')"
-              >
-                <span class="er-return-menu-icon">
-                  <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                </span>
-                <span class="text-start">
-                  <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
-                  <span class="d-block er-return-menu-sub">
-                    {{ i18n.t('shell.regularReturnSub') }}
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="er-return-menu-item"
-                (click)="selectReturnChoice('audited-accounts', 'desktop')"
-              >
-                <span class="er-return-menu-icon">
-                  <i class="bi bi-journal-check" aria-hidden="true"></i>
-                </span>
-                <span class="text-start">
-                  <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
-                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSub') }}</span>
-                </span>
-              </button>
-            </div>
-          }
-        </div>
-        }
+        <er-portal-nav-list
+          variant="sidebar"
+          [items]="navItems"
+          [activeId]="shell.activeSidebarId()"
+          [expandedIds]="expandedGroupIds"
+          [unreadNotificationsCount]="notifications.unreadCount()"
+          [labelResolver]="navLabel"
+          (itemSelected)="onNavClick($event)"
+        />
 
-        <!-- 3. White Nav Card (with plain right-aligned unread count on Notifications) -->
-        <nav class="er-nav-card" aria-label="Portal sections">
-          @for (item of navItems; track item.id) {
-            <div class="er-nav-group">
-                <button
-                type="button"
-                class="er-v13-nav-item w-100"
-                [class.is-active]="isNavItemActive(item)"
-                [attr.data-er-nav-item]="item.id"
-                [attr.aria-current]="shell.activeSidebarId() === item.id ? 'page' : null"
-                [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
-                (click)="onNavClick(item)"
-              >
-                <span class="d-inline-flex align-items-center gap-3 min-w-0">
-                  <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
-                  <span class="er-v13-nav-label">{{ navLabel(item) }}</span>
-                </span>
-                @if (item.children?.length) {
-                  <i
-                    class="bi small"
-                    [class.bi-chevron-down]="isGroupExpanded(item.id)"
-                    [class.bi-chevron-right]="!isGroupExpanded(item.id)"
-                    aria-hidden="true"
-                  ></i>
-                } @else if (navCount(item); as count) {
-                  <span class="er-nav-count">{{ count }}</span>
-                }
-              </button>
-
-              @if (item.children?.length && isGroupExpanded(item.id)) {
-                <div class="er-v13-subnav-list">
-                  @for (child of item.children; track child.id) {
-                    <button
-                      type="button"
-                      class="er-v13-subnav-item w-100 text-start"
-                      [class.is-active]="shell.activeSidebarId() === child.id"
-                      [class.is-disabled]="child.disabled"
-                      [disabled]="child.disabled"
-                      [attr.aria-disabled]="child.disabled ? 'true' : null"
-                      [attr.title]="child.disabledReason || null"
-                      [attr.data-er-nav-child]="child.id"
-                      [attr.aria-current]="shell.activeSidebarId() === child.id ? 'page' : null"
-                      (click)="onNavClick(child)"
-                    >
-                      {{ navLabel(child) }}
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-          }
-        </nav>
-
-        <!-- 4. Bottom Floating Utility Card (Profile, Language, Logout) -->
-        <div class="er-utility-card" aria-label="Account and preferences">
-          <button
-            type="button"
-            class="er-utility-row"
-            [class.is-active]="shell.activeSidebarId() === 'profile'"
-            [attr.aria-current]="shell.activeSidebarId() === 'profile' ? 'page' : null"
-            (click)="openProfile()"
-          >
-            <i class="bi bi-person er-utility-icon" aria-hidden="true"></i>
-            <span class="er-utility-label">{{ i18n.t('utility.profile') }}</span>
-          </button>
-
-          <div class="er-utility-row er-utility-row--language">
-            <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
-            <button
-              type="button"
-              class="er-lang-chip"
-              [attr.aria-label]="i18n.t('utility.languageSwitchAria')"
-              (click)="toggleLanguage()"
-            >
-              {{ i18n.toggleChipLabel() }}
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="er-utility-row"
-            (click)="requestLogout()"
-          >
-            <i class="bi bi-box-arrow-right er-utility-icon" aria-hidden="true"></i>
-            <span class="er-utility-label">{{ i18n.t('utility.logout') }}</span>
-          </button>
-        </div>
+        <er-portal-utility-card
+          variant="sidebar"
+          [profileActive]="shell.activeSidebarId() === 'profile'"
+          (profileRequested)="openProfile()"
+          (languageToggled)="toggleLanguage()"
+          (logoutRequested)="requestLogout()"
+        />
       </aside>
     }
 
-    <!-- Single Permanent Main Content Slot -->
     <main id="main-content" class="er-v13-main min-w-0 flex-grow-1" tabindex="-1">
       <ng-content></ng-content>
     </main>
   </div>
 
   @if (!shell.isWorkspaceRoute()) {
-
-    <!-- Mobile Navigation Drawer (<= 760px) -->
+    <!-- Responsive Slide-Out Navigation Drawer (<= 1023.98px) -->
     @if (shell.mobileSidebarOpen()) {
       <div
         class="er-mobile-nav-backdrop"
@@ -237,256 +97,56 @@
         class="er-mobile-nav d-flex flex-column"
         role="dialog"
         aria-modal="true"
-        aria-label="Mobile navigation menu"
+        aria-label="Navigation menu"
       >
         <div class="er-mobile-nav-header d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
-          <span class="er-brand-wordmark">
-            e<span class="er-brand-r">R<span class="er-brand-dot" aria-hidden="true"></span></span>eturn
-          </span>
+          <img class="er-brand-logo" src="assets/images/ereturn-logo.svg" alt="eReturn">
           <button
             type="button"
             class="er-mobile-close-btn"
-            aria-label="Close navigation menu"
+            [attr.aria-label]="i18n.t('shell.closeMenu')"
             (click)="shell.closeMobileSidebar()"
           >
             <i class="bi bi-x-lg" aria-hidden="true"></i>
           </button>
         </div>
 
-        @if (accountType === 'individual') {
-          <div class="p-3 border-bottom">
-            <button type="button" class="btn btn-primary er-mobile-drawer-cta w-100 rounded-3 px-3 py-2"
-              (click)="selectReturnChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return', 'drawer')">
-              {{ hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn') }}
-            </button>
-          </div>
-        } @else {
-        <div class="p-3 border-bottom">
-          <div class="small fw-semibold text-secondary mb-2">{{ i18n.t('shell.myTaxReturn') }}</div>
-          <div class="d-grid gap-2">
-            <button
-              type="button"
-              class="btn btn-er-secondary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
-              (click)="selectReturnChoice('regular-return', 'drawer')"
-            >
-              <span><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>{{ i18n.t('shell.regularReturn') }}</span>
-              <i class="bi bi-chevron-right small" aria-hidden="true"></i>
-            </button>
-            <button
-              type="button"
-              class="btn btn-primary er-mobile-drawer-cta rounded-3 d-flex align-items-center justify-content-between px-3 py-2"
-              (click)="selectReturnChoice('audited-accounts', 'drawer')"
-            >
-              <span><i class="bi bi-journal-check me-2" aria-hidden="true"></i>{{ i18n.t('shell.auditedAccounts') }}</span>
-              <i class="bi bi-chevron-right small" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
-        }
+        <er-portal-return-action
+          variant="drawer"
+          [accountType]="accountType"
+          [hasSubmittedOriginal]="hasSubmittedOriginal"
+          (choiceSelected)="selectReturnChoice($event)"
+        />
 
-        <nav class="p-2 flex-grow-1 overflow-auto">
-          @for (item of navItems; track item.id) {
-            <button
-              type="button"
-              class="er-v13-nav-item er-v13-nav-item--mobile w-100 mb-1"
-              [class.is-active]="isNavItemActive(item)"
-              [attr.data-er-nav-item]="item.id"
-              [attr.aria-expanded]="item.children?.length ? isGroupExpanded(item.id) : null"
-              (click)="onNavClick(item)"
-            >
-              <span class="d-inline-flex align-items-center gap-3">
-                <i [class]="'bi ' + item.icon + ' er-v13-nav-icon'" aria-hidden="true"></i>
-                <span>{{ navLabel(item) }}</span>
-              </span>
-              @if (item.children?.length) {
-                <i
-                  class="bi small"
-                  [class.bi-chevron-down]="isGroupExpanded(item.id)"
-                  [class.bi-chevron-right]="!isGroupExpanded(item.id)"
-                  aria-hidden="true"
-                ></i>
-              } @else if (navCount(item); as count) {
-                <span class="er-nav-count">{{ count }}</span>
-              }
-            </button>
+        <er-portal-nav-list
+          variant="drawer"
+          [items]="navItems"
+          [activeId]="shell.activeSidebarId()"
+          [expandedIds]="expandedGroupIds"
+          [unreadNotificationsCount]="notifications.unreadCount()"
+          [labelResolver]="navLabel"
+          (itemSelected)="onNavClick($event)"
+        />
 
-            @if (item.children?.length && isGroupExpanded(item.id)) {
-              <div class="er-v13-subnav-list mb-2">
-                @for (child of item.children; track child.id) {
-                  <button
-                    type="button"
-                    class="er-v13-subnav-item er-v13-subnav-item--mobile w-100 text-start"
-                    [class.is-active]="shell.activeSidebarId() === child.id"
-                    [class.is-disabled]="child.disabled"
-                    [disabled]="child.disabled"
-                    [attr.aria-disabled]="child.disabled ? 'true' : null"
-                    [attr.title]="child.disabledReason || null"
-                    [attr.data-er-nav-child]="child.id"
-                    (click)="onNavClick(child)"
-                  >
-                    {{ navLabel(child) }}
-                  </button>
-                }
-              </div>
-            }
-          }
-        </nav>
-
-        <div class="er-mobile-utility-footer">
-          <button
-            type="button"
-            class="er-utility-row er-utility-row--mobile"
-            [class.is-active]="shell.activeSidebarId() === 'profile'"
-            (click)="openProfile()"
-          >
-            <i class="bi bi-person er-utility-icon" aria-hidden="true"></i>
-            <span class="er-utility-label">{{ i18n.t('utility.profile') }}</span>
-          </button>
-
-          <div class="er-utility-row er-utility-row--language er-utility-row--mobile">
-            <span class="er-utility-label">{{ i18n.t('utility.language') }}</span>
-            <button
-              type="button"
-              class="er-lang-chip er-lang-chip--mobile"
-              [attr.aria-label]="i18n.t('utility.languageSwitchAria')"
-              (click)="toggleLanguage()"
-            >
-              {{ i18n.toggleChipLabel() }}
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="er-utility-row er-utility-row--mobile"
-            (click)="requestLogout()"
-          >
-            <i class="bi bi-box-arrow-right er-utility-icon" aria-hidden="true"></i>
-            <span class="er-utility-label">{{ i18n.t('utility.logout') }}</span>
-          </button>
-        </div>
+        <er-portal-utility-card
+          variant="drawer"
+          [profileActive]="shell.activeSidebarId() === 'profile'"
+          (profileRequested)="openProfile()"
+          (languageToggled)="toggleLanguage()"
+          (logoutRequested)="requestLogout()"
+        />
       </aside>
     }
 
-    <!-- Mobile Floating Bottom Capsule Dock (<= 760px) -->
-    <nav class="er-mobile-dock" aria-label="Quick navigation dock">
-      <div class="er-dock-capsule">
-        <button
-          type="button"
-          class="er-dock-item"
-          [class.is-active]="shell.activeSidebarId() === 'home'"
-          [attr.aria-current]="shell.activeSidebarId() === 'home' ? 'page' : null"
-          (click)="onDockNav('home')"
-        >
-          <i class="bi bi-house-door" aria-hidden="true"></i>
-          <span>{{ i18n.t('nav.home') }}</span>
-        </button>
-        <button
-          type="button"
-          class="er-dock-item"
-          [class.is-active]="shell.activeSidebarId() === 'tax-record'"
-          [attr.aria-current]="shell.activeSidebarId() === 'tax-record' ? 'page' : null"
-          (click)="onDockNav('tax-record')"
-        >
-          <i class="bi bi-folder2-open" aria-hidden="true"></i>
-          <span>{{ i18n.t('shell.recordsShort') }}</span>
-        </button>
-        @if (accountType === 'individual') {
-          <button
-            type="button"
-            class="er-dock-item"
-            [class.is-active]="shell.activeSidebarId() === 'payment-transaction-history'"
-            [attr.aria-current]="shell.activeSidebarId() === 'payment-transaction-history' ? 'page' : null"
-            [attr.aria-label]="i18n.t('nav.payment-transaction-history')"
-            [attr.title]="i18n.t('nav.payment-transaction-history')"
-            (click)="onDockNav('transactions')"
-          >
-            <i class="bi bi-receipt" aria-hidden="true"></i>
-            <span>{{ i18n.t('shell.transactionsShort') }}</span>
-          </button>
-        } @else {
-          <button
-            type="button"
-            class="er-dock-item"
-            [class.is-active]="shell.activeSidebarId() === 'audited-accounts'"
-            [attr.aria-current]="shell.activeSidebarId() === 'audited-accounts' ? 'page' : null"
-            (click)="onDockNav('report')"
-          >
-            <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-            <span>{{ i18n.t('shell.reportShort') }}</span>
-          </button>
-        }
-      </div>
-
-      <div class="er-return-trigger-wrap er-return-trigger-wrap--dock position-relative">
-        @if (accountType === 'individual') {
-          <button
-            #mobileDockTrigger
-            type="button"
-            class="er-dock-return-btn"
-            [attr.aria-label]="hasSubmittedOriginal ? i18n.t('shell.submitRevisedReturn') : i18n.t('shell.startRegularReturn')"
-            (click)="selectReturnChoice(hasSubmittedOriginal ? 'revised-return' : 'regular-return', 'dock')"
-          >
-            <i
-              class="bi"
-              [class.bi-plus-lg]="!hasSubmittedOriginal"
-              [class.bi-file-earmark-diff]="hasSubmittedOriginal"
-              aria-hidden="true"
-            ></i>
-            <span>{{ i18n.t('shell.returnShort') }}</span>
-          </button>
-        } @else {
-          @if (mobileMenuOpen()) {
-            <div
-              class="er-return-menu er-return-menu--dock"
-              role="menu"
-              [attr.aria-label]="i18n.t('shell.myTaxReturn')"
-              (keydown)="onReturnMenuKeydown($event, 'dock')"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                class="er-return-menu-item"
-                (click)="selectReturnChoice('regular-return', 'dock')"
-              >
-                <span class="er-return-menu-icon">
-                  <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                </span>
-                <span class="text-start">
-                  <span class="d-block fw-semibold">{{ i18n.t('shell.regularReturn') }}</span>
-                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.regularReturnSubShort') }}</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="er-return-menu-item"
-                (click)="selectReturnChoice('audited-accounts', 'dock')"
-              >
-                <span class="er-return-menu-icon">
-                  <i class="bi bi-journal-check" aria-hidden="true"></i>
-                </span>
-                <span class="text-start">
-                  <span class="d-block fw-semibold">{{ i18n.t('shell.auditedAccounts') }}</span>
-                  <span class="d-block er-return-menu-sub">{{ i18n.t('shell.auditedAccountsSubShort') }}</span>
-                </span>
-              </button>
-            </div>
-          }
-
-          <button
-            #mobileDockTrigger
-            type="button"
-            class="er-dock-return-btn"
-            aria-haspopup="menu"
-            [attr.aria-expanded]="mobileMenuOpen()"
-            (click)="toggleMobileReturnMenu()"
-          >
-            <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            <span>{{ i18n.t('shell.returnShort') }}</span>
-          </button>
-        }
-      </div>
-    </nav>
+    <!-- Responsive Floating Bottom Capsule Dock (<= 1023.98px) -->
+    <er-portal-mobile-dock
+      #mobileDock
+      [activeId]="shell.activeSidebarId()"
+      [accountType]="accountType"
+      [hasSubmittedOriginal]="hasSubmittedOriginal"
+      (dockSelected)="onDockNav($event)"
+      (returnChoiceSelected)="selectReturnChoice($event)"
+    />
   }
 </div>
 

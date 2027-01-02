@@ -1354,9 +1354,15 @@ try {
   const createToggleStyle = await createToggle.evaluate((el) => {
     const span = el.querySelector('span') || el;
     const s = getComputedStyle(span);
-    return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, fontFamily: s.fontFamily };
+    return {
+      fontSize: s.fontSize,
+      rootFontSize: getComputedStyle(document.documentElement).fontSize,
+      fontWeight: s.fontWeight,
+      color: s.color,
+      fontFamily: s.fontFamily,
+    };
   });
-  assert.equal(createToggleStyle.fontSize, '16px', 'Manage Fields Create New uses 16px token');
+  assert.equal(createToggleStyle.fontSize, createToggleStyle.rootFontSize, 'Manage Fields Create New uses fluid 1rem (--er-fs-base) token');
   assert.equal(createToggleStyle.fontWeight, '600', 'Manage Fields Create New uses 600 weight');
   assert.equal(createToggleStyle.color, 'rgb(20, 93, 160)', 'Manage Fields Create New uses #145DA0');
   assert.match(createToggleStyle.fontFamily, /Poppins/i);

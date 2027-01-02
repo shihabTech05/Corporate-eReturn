@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
-  ElementRef,
   EventEmitter,
   HostListener,
   Input,
@@ -19,14 +18,30 @@ import { NotificationsService } from '../../../core/state/notifications.service'
 import { ShellStateService } from '../../../core/state/shell-state.service';
 import { ToastService } from '../../../core/state/toast.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import {
+  DockNavTarget,
+  PortalMobileDockComponent,
+  PortalNavListComponent,
+  PortalReturnActionComponent,
+  PortalUtilityCardComponent,
+  ReturnMenuChoice,
+} from '../main-nav';
 import { ToastContainerComponent } from '../toast-container/toast-container.component';
 
-export type ReturnMenuChoice = 'regular-return' | 'audited-accounts' | 'revised-return';
+export type { ReturnMenuChoice } from '../main-nav';
 
 @Component({
   selector: 'er-app-shell',
   standalone: true,
-  imports: [CommonModule, ToastContainerComponent, ConfirmDialogComponent],
+  imports: [
+    CommonModule,
+    ToastContainerComponent,
+    ConfirmDialogComponent,
+    PortalNavListComponent,
+    PortalReturnActionComponent,
+    PortalUtilityCardComponent,
+    PortalMobileDockComponent,
+  ],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })
@@ -37,10 +52,9 @@ export class AppShellComponent {
   protected readonly notifications = inject(NotificationsService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
-  private readonly hostRef = inject(ElementRef<HTMLElement>);
 
-  @ViewChild('desktopMenuTrigger') desktopMenuTrigger?: ElementRef<HTMLButtonElement>;
-  @ViewChild('mobileDockTrigger') mobileDockTrigger?: ElementRef<HTMLButtonElement>;
+  @ViewChild('desktopReturnAction') desktopReturnAction?: PortalReturnActionComponent;
+  @ViewChild('mobileDock') mobileDock?: PortalMobileDockComponent;
 
   @Input({ required: true }) navItems: readonly SidebarNavItem[] = [];
   @Input() assessmentYears: readonly string[] = ['2026-2027', '2025-2026', '2024-2025'];
@@ -52,29 +66,20 @@ export class AppShellComponent {
   @Output() assessmentYearChanged = new EventEmitter<string>();
 
   protected expandedGroupIds = new Set<string>();
-  protected readonly desktopMenuOpen = signal<boolean>(false);
-  protected readonly mobileMenuOpen = signal<boolean>(false);
   protected readonly logoutDialogOpen = signal<boolean>(false);
 
-  navLabel(item: SidebarNavItem): string {
+  protected readonly navLabel = (item: SidebarNavItem): string => {
     return this.i18n.navLabel(item.id, item.label);
-  }
+  };
 
-  navCount(item: SidebarNavItem): number | null {
-    if (typeof item.badgeCount === 'number') {
-      return item.badgeCount > 0 ? item.badgeCount : null;
-    }
-    if (item.id === 'notifications') {
-      const count = this.notifications.unreadCount();
-      return count > 0 ? count : null;
-    }
-    return null;
+  private closeAllOverlays(): void {
+    this.desktopReturnAction?.closeMenu();
+    this.mobileDock?.closeMenu();
+    this.shell.closeMobileSidebar();
   }
 
   openProfile(): void {
-    this.desktopMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
-    this.shell.closeMobileSidebar();
+    this.closeAllOverlays();
     this.shell.setActiveSidebar('profile');
     void this.router.navigate(['/profile']);
   }
@@ -89,9 +94,7 @@ export class AppShellComponent {
   }
 
   requestLogout(): void {
-    this.desktopMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
-    this.shell.closeMobileSidebar();
+    this.closeAllOverlays();
     this.logoutDialogOpen.set(true);
   }
 
@@ -108,107 +111,28 @@ export class AppShellComponent {
   }
 
   goHome(): void {
-    this.desktopMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
-    this.shell.closeMobileSidebar();
+    this.closeAllOverlays();
     this.shell.setActiveSidebar('home');
     void this.router.navigate(['/home']);
   }
 
-  toggleDesktopReturnMenu(): void {
-    const next = !this.desktopMenuOpen();
-    this.desktopMenuOpen.set(next);
-    if (next) {
-      queueMicrotask(() => {
-        const first = this.hostRef.nativeElement.querySelector(
-          '.er-return-menu--desktop [role="menuitem"]'
-        ) as HTMLButtonElement | null;
-        first?.focus();
-      });
-    }
-  }
-
-  toggleMobileReturnMenu(): void {
-    const next = !this.mobileMenuOpen();
-    this.mobileMenuOpen.set(next);
-    if (next) {
-      queueMicrotask(() => {
-        const first = this.hostRef.nativeElement.querySelector(
-          '.er-return-menu--dock [role="menuitem"]'
-        ) as HTMLButtonElement | null;
-        first?.focus();
-      });
-    }
-  }
-
-  selectReturnChoice(choice: ReturnMenuChoice, source: 'desktop' | 'dock' | 'drawer'): void {
-    this.desktopMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
-    this.shell.closeMobileSidebar();
+  selectReturnChoice(choice: ReturnMenuChoice): void {
+    this.closeAllOverlays();
     this.returnChoiceSelected.emit(choice);
-    if (source === 'desktop') {
-      this.desktopMenuTrigger?.nativeElement?.focus();
-    } else if (source === 'dock') {
-      this.mobileDockTrigger?.nativeElement?.focus();
-    }
-  }
-
-  onReturnMenuKeydown(event: KeyboardEvent, source: 'desktop' | 'dock'): void {
-    const selector =
-      source === 'desktop'
-        ? '.er-return-menu--desktop [role="menuitem"]'
-        : '.er-return-menu--dock [role="menuitem"]';
-    const items = Array.from(
-      this.hostRef.nativeElement.querySelectorAll(selector)
-    ) as HTMLButtonElement[];
-    if (!items.length) {
-      return;
-    }
-
-    const activeIdx = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      items[(activeIdx + 1) % items.length].focus();
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      items[(activeIdx - 1 + items.length) % items.length].focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      items[0].focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      items[items.length - 1].focus();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      if (source === 'desktop') {
-        this.desktopMenuOpen.set(false);
-        this.desktopMenuTrigger?.nativeElement?.focus();
-      } else {
-        this.mobileMenuOpen.set(false);
-        this.mobileDockTrigger?.nativeElement?.focus();
-      }
-    }
-  }
-
-  isNavItemActive(item: SidebarNavItem): boolean {
-    const active = this.shell.activeSidebarId();
-    return item.id === active || !!item.children?.some((child) => child.id === active);
-  }
-
-  isGroupExpanded(id: string): boolean {
-    return this.expandedGroupIds.has(id);
   }
 
   onNavClick(item: SidebarNavItem): void {
     if (item.children && item.children.length > 0) {
-      if (this.expandedGroupIds.has(item.id)) {
-        this.expandedGroupIds.delete(item.id);
+      const next = new Set(this.expandedGroupIds);
+      if (next.has(item.id)) {
+        next.delete(item.id);
       } else {
-        this.expandedGroupIds.add(item.id);
+        next.add(item.id);
       }
+      this.expandedGroupIds = next;
       if (item.route) {
-        this.desktopMenuOpen.set(false);
-        this.mobileMenuOpen.set(false);
+        this.desktopReturnAction?.closeMenu();
+        this.mobileDock?.closeMenu();
         this.navItemSelected.emit(item);
       }
       return;
@@ -218,14 +142,14 @@ export class AppShellComponent {
       return;
     }
 
-    this.desktopMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
+    this.desktopReturnAction?.closeMenu();
+    this.mobileDock?.closeMenu();
     this.shell.setActiveSidebar(item.id);
     this.navItemSelected.emit(item);
   }
 
-  onDockNav(target: 'home' | 'tax-record' | 'report' | 'transactions'): void {
-    this.mobileMenuOpen.set(false);
+  onDockNav(target: DockNavTarget): void {
+    this.mobileDock?.closeMenu();
     if (target === 'report') {
       this.shell.setActiveSidebar('audited-accounts');
       void this.router.navigate(['/audited-accounts'], {
@@ -256,34 +180,10 @@ export class AppShellComponent {
     }
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    const target = event.target as Node | null;
-    if (!target) {
-      return;
-    }
-    const desktopWrap = this.hostRef.nativeElement.querySelector('.er-return-trigger-wrap--desktop');
-    if (this.desktopMenuOpen() && desktopWrap && !desktopWrap.contains(target)) {
-      this.desktopMenuOpen.set(false);
-    }
-    const dockWrap = this.hostRef.nativeElement.querySelector('.er-return-trigger-wrap--dock');
-    if (this.mobileMenuOpen() && dockWrap && !dockWrap.contains(target)) {
-      this.mobileMenuOpen.set(false);
-    }
-  }
-
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.desktopMenuOpen()) {
-      this.desktopMenuOpen.set(false);
-      this.desktopMenuTrigger?.nativeElement?.focus();
-      return;
-    }
-    if (this.mobileMenuOpen()) {
-      this.mobileMenuOpen.set(false);
-      this.mobileDockTrigger?.nativeElement?.focus();
-      return;
-    }
+    this.desktopReturnAction?.closeMenu();
+    this.mobileDock?.closeMenu();
     if (this.shell.mobileSidebarOpen()) {
       this.shell.closeMobileSidebar();
     }

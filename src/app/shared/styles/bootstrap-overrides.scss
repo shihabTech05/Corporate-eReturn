@@ -45,9 +45,9 @@ $input-font-size-sm: 1rem;
 $form-select-font-size: 1rem;
 $form-select-font-size-sm: 1rem;
 $form-label-font-size: 0.875rem;
-$form-label-font-weight: 500;
+$form-label-font-weight: 400;
 
-$btn-font-weight: 500;
+$btn-font-weight: 400;
 $btn-focus-box-shadow: 0 0 0 0.2rem rgba($er-primary, 0.22);
 
 $table-border-color: $er-border;
@@ -61,8 +61,17 @@ $card-bg: $er-bg-surface;
 
 @import 'bootstrap/scss/bootstrap';
 
-// Global base rules
-html,
+// Global base rules with responsive fluid desktop scaling (exact 16px/20px/24px at 1920x1080)
+html {
+  font-size: 16px;
+  min-height: 100%;
+  overflow-x: clip;
+
+  @media (min-width: 1024px) {
+    font-size: var(--er-root-fs-desktop);
+  }
+}
+
 body {
   min-height: 100%;
   background-color: var(--er-bg-page);
@@ -75,7 +84,29 @@ body {
   overflow-x: clip;
 }
 
-// Enforce 3-weight & 5-size hierarchy on shared UI without overriding auditor document formatting
+// Unified Poppins 400 regular / 600 heading & emphasis hierarchy (excludes statutory report prose)
+h1:not(.er-report-prose *):not(.er-report-prose),
+.h1:not(.er-report-prose *):not(.er-report-prose) {
+  font-size: var(--er-fs-xl);
+  font-weight: var(--er-fw-semibold);
+  line-height: var(--er-lh-heading);
+}
+
+h2:not(.er-report-prose *):not(.er-report-prose),
+.h2:not(.er-report-prose *):not(.er-report-prose) {
+  font-size: var(--er-fs-lg);
+  font-weight: var(--er-fw-semibold);
+  line-height: var(--er-lh-heading);
+}
+
+h3:not(.er-report-prose *):not(.er-report-prose),
+h4:not(.er-report-prose *):not(.er-report-prose),
+.h3:not(.er-report-prose *):not(.er-report-prose),
+.h4:not(.er-report-prose *):not(.er-report-prose) {
+  font-weight: var(--er-fw-semibold);
+  line-height: var(--er-lh-heading);
+}
+
 .small:not(.er-report-prose *):not(.er-report-prose),
 small:not(.er-report-prose *):not(.er-report-prose) {
   font-size: var(--er-fs-sm);
@@ -143,7 +174,7 @@ b:not(.er-report-prose *):not(.er-report-prose) {
   min-height: var(--er-btn-secondary-h);
   padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: var(--er-fw-medium);
+  font-weight: var(--er-fw-regular);
   border-radius: var(--er-radius-pill);
   line-height: 1.35;
 }
@@ -155,7 +186,7 @@ b:not(.er-report-prose *):not(.er-report-prose) {
   min-height: var(--er-btn-secondary-h);
   padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: var(--er-fw-medium);
+  font-weight: var(--er-fw-regular);
   border-radius: var(--er-radius-pill);
   line-height: 1.35;
 
@@ -178,7 +209,7 @@ b:not(.er-report-prose *):not(.er-report-prose) {
   min-height: var(--er-btn-secondary-h);
   padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: var(--er-fw-medium);
+  font-weight: var(--er-fw-regular);
   border-radius: var(--er-radius-pill);
   line-height: 1.35;
 
@@ -203,7 +234,7 @@ b:not(.er-report-prose *):not(.er-report-prose) {
   min-height: var(--er-btn-secondary-h);
   padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: var(--er-fw-medium);
+  font-weight: var(--er-fw-semibold);
   border-radius: var(--er-radius-pill);
   line-height: 1.35;
 
@@ -227,7 +258,7 @@ b:not(.er-report-prose *):not(.er-report-prose) {
   min-height: var(--er-btn-secondary-h);
   padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: var(--er-fw-medium);
+  font-weight: var(--er-fw-regular);
   border-radius: var(--er-radius-pill);
   line-height: 1.35;
 
@@ -255,7 +286,7 @@ b:not(.er-report-prose *):not(.er-report-prose) {
   min-height: var(--er-btn-secondary-h);
   padding: 0.4rem var(--er-btn-secondary-px);
   font-size: var(--er-btn-secondary-fs);
-  font-weight: var(--er-fw-medium);
+  font-weight: var(--er-fw-regular);
 }
 
 @media (max-width: 760px) {
