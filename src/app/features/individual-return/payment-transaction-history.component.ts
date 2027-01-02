@@ -14,8 +14,11 @@ import { SimulatedPaymentService } from '../../core/state/simulated-payment.serv
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
+import { RegisterToolbarComponent } from '../../shared/components/record-register/register-toolbar.component';
 import {
   RegisterColumnDef,
+  RegisterFilterField,
+  RegisterFilterValues,
   RegisterRowItem,
   RegisterTabOption,
   filterRegisterRows,
@@ -48,7 +51,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
 @Component({
   selector: 'er-payment-transaction-history',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent, RouterLink],
+  imports: [CommonModule, FormsModule, AppButtonComponent, PageFrameComponent, RecordRegisterComponent, RegisterToolbarComponent, RouterLink],
   template: `
     <div class="er-pth" data-er-payment-history-page>
       <er-page-frame
@@ -99,7 +102,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           </div>
           <er-button
             label="Go to Tax Record"
-            icon="bi-folder2-open"
+            icon="fi-rr-folder-open"
             variant="secondary"
             size="md"
             (clicked)="router.navigate(['/tax-record/return'])"
@@ -111,35 +114,29 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
         }
 
         @if (!isHistory()) {
-          <section class="er-pth-filters mb-3" data-er-ledger-scope>
-            <div class="d-flex flex-wrap align-items-end gap-3">
-              <div>
-                <label for="er-ledger-ay" class="small text-secondary d-block mb-1">{{ text('Assessment year', 'করবর্ষ') }}</label>
-                <select id="er-ledger-ay" class="form-select form-select-sm er-pth-select" [ngModel]="scopeYear()" (ngModelChange)="setYearFilter($event)">
-                  @for (ay of availableYears(); track ay) { <option [value]="ay">{{ ay }}</option> }
-                </select>
-              </div>
-              @if (yearDraftOptions().length > 1) {
-                <div>
-                  <label for="er-ledger-draft" class="small text-secondary d-block mb-1">{{ text('Return draft', 'রিটার্ন খসড়া') }}</label>
-                  <select id="er-ledger-draft" class="form-select form-select-sm er-pth-select" [ngModel]="selectedDraftKey()" (ngModelChange)="setDraftFilter($event)">
-                    <option value="all">{{ text('Default draft', 'ডিফল্ট খসড়া') }}</option>
-                    @for (opt of yearDraftOptions(); track opt.key) { <option [value]="opt.key">{{ opt.label }}</option> }
-                  </select>
-                </div>
-              }
-              @if (categoryOptions().length) {
-                <div class="min-w-0">
-                  <label for="er-ledger-category" class="small text-secondary d-block mb-1">{{ text('Tax category', 'করের ধরন') }}</label>
-                  <select id="er-ledger-category" class="form-select form-select-sm" [ngModel]="categoryFilter()" (ngModelChange)="setCategoryFilter($event)">
-                    <option value="all">{{ text('All categories', 'সব ধরন') }}</option>
-                    @for (cat of categoryOptions(); track cat.id) { <option [value]="cat.id">{{ i18n.isBangla() ? cat.bn : cat.label }}</option> }
-                  </select>
-                </div>
-              }
-              @if (selectedContextLabel(); as label) { <span class="small text-secondary pb-1">{{ label }}</span> }
+          @if (section() === 'status') {
+            <div class="mb-3" data-er-ledger-scope>
+              <er-register-toolbar
+                [title]="text('Tax payment status', 'কর পরিশোধের অবস্থা')"
+                [countLabel]="statusLines().length + (i18n.isBangla() ? ' টি লাইন' : ' lines')"
+                [searchable]="true"
+                [searchPlaceholder]="text('Search tax head or adjustment', 'কর খাত বা সমন্বয় খুঁজুন')"
+                [searchAriaLabel]="text('Search status lines', 'স্ট্যাটাস লাইন খুঁজুন')"
+                [searchQuery]="searchQuery()"
+                [filters]="activeFilterFields()"
+                [filterValues]="activeFilterValues()"
+                [filterButtonAriaLabel]="text('Filter by year, draft, or category', 'করবর্ষ, খসড়া বা ধরন অনুযায়ী ফিল্টার করুন')"
+                [applyFilterLabel]="text('Apply filters', 'ফিল্টার প্রয়োগ করুন')"
+                [resetFilterLabel]="text('Reset', 'রিসেট')"
+                [clearSearchAriaLabel]="text('Clear search', 'অনুসন্ধান মুছুন')"
+                [isBangla]="i18n.isBangla()"
+                filterPanelTestId="ledger-status-filters"
+                (searchChange)="searchQuery.set($event)"
+                (filtersApply)="onFiltersApply($event)"
+                (filtersReset)="resetFilters()"
+              />
             </div>
-          </section>
+          }
           @if (section() !== 'status') {
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <div class="er-pth-stat">
@@ -175,7 +172,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
                     <th><span class="visually-hidden">{{ text('Details', 'বিবরণ') }}</span></th>
                   </tr></thead>
                   <tbody>
-                    @for (line of statusLines(); track line.id) {
+                    @for (line of filteredStatusLines(); track line.id) {
                       <tr>
                         <td [class.fw-semibold]="!line.category" [class.ps-4]="!!line.category">{{ line.label }}</td>
                         <td class="text-end tabular-nums">{{ line.liability ? formatBdt(line.liability) : formatBdt(line.credit) }}
@@ -204,81 +201,26 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           [searchPlaceholder]="text('Event, issuer, or reference', 'লেনদেন, প্রদানকারী বা রেফারেন্স')"
           [searchAriaLabel]="text('Search transactions', 'লেনদেন খুঁজুন')"
           [searchQuery]="searchQuery()"
-          [showFilterButton]="isHistory()"
-          [filterButtonActive]="showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all'"
-          filterButtonAriaLabel="Filter by year, draft, or status"
+          [filters]="activeFilterFields()"
+          [filterValues]="activeFilterValues()"
+          [filterButtonAriaLabel]="isHistory() ? text('Filter by year, draft, or status', 'করবর্ষ, খসড়া বা অবস্থা অনুযায়ী ফিল্টার করুন') : text('Filter by year, draft, or category', 'করবর্ষ, খসড়া বা ধরন অনুযায়ী ফিল্টার করুন')"
+          [applyFilterLabel]="text('Apply filters', 'ফিল্টার প্রয়োগ করুন')"
+          [resetFilterLabel]="text('Reset', 'রিসেট')"
+          [clearSearchAriaLabel]="text('Clear search', 'অনুসন্ধান মুছুন')"
+          [isBangla]="i18n.isBangla()"
+          filterPanelTestId="pth-filters"
           [exportable]="filteredRegisterRows().length > 0"
           [exportAriaLabel]="text('Export transaction history CSV', 'লেনদেন তালিকা CSV রপ্তানি করুন')"
           [expandedRowId]="expandedId()"
           [emptyTitle]="text('No transactions recorded', 'কোনো লেনদেন নেই')"
           [emptyDescription]="isHistory() ? text('Add source tax proofs inside your Individual eReturn forms to see them reconciled here.', 'রিটার্নের ফর্মে উৎসে করের প্রমাণ যোগ করুন।') : text('Records entered in your return appear here.', 'রিটার্নে দেওয়া রেকর্ড এখানে দেখানো হয়।')"
-          emptyIcon="bi-receipt"
+          emptyIcon="fi-rr-receipt"
           (searchChange)="searchQuery.set($event)"
-          (filterClick)="showFilterPanel.set(!showFilterPanel())"
+          (filtersApply)="onFiltersApply($event)"
+          (filtersReset)="resetFilters()"
           (exportClick)="exportCsv()"
           (rowClick)="toggleExpand($event.id)"
         >
-          @if (isHistory() && (showFilterPanel() || yearFilter() !== 'all' || statusFilter() !== 'all')) {
-            <div register-notice class="er-pth-filters" data-er-pth-filters>
-              <div class="d-flex flex-wrap align-items-end gap-3">
-                <div>
-                  <label for="er-pth-ay" class="small text-secondary d-block mb-1">Assessment year</label>
-                  <select
-                    id="er-pth-ay"
-                    class="form-select form-select-sm er-pth-select"
-                    [value]="yearFilter()"
-                    (change)="onYearFilterChange($event)"
-                    data-er-pth-ay-filter
-                  >
-                    <option value="all">All years</option>
-                    @for (ay of availableYears(); track ay) {
-                      <option [value]="ay">AY {{ ay }}</option>
-                    }
-                  </select>
-                </div>
-
-                @if (draftOptions().length > 1) {
-                  <div>
-                    <label for="er-pth-draft" class="small text-secondary d-block mb-1">Draft scope</label>
-                    <select
-                      id="er-pth-draft"
-                      class="form-select form-select-sm er-pth-select"
-                      [value]="selectedDraftKey()"
-                      (change)="onDraftFilterChange($event)"
-                      data-er-pth-draft-filter
-                    >
-                      @for (opt of draftOptions(); track opt.key) {
-                        <option [value]="opt.key">{{ opt.label }}</option>
-                      }
-                    </select>
-                  </div>
-                }
-
-                <div>
-                  <label for="er-pth-status" class="small text-secondary d-block mb-1">Origin / status</label>
-                  <select
-                    id="er-pth-status"
-                    class="form-select form-select-sm er-pth-select"
-                    [value]="statusFilter()"
-                    (change)="onStatusFilterChange($event)"
-                    data-er-pth-status-filter
-                  >
-                    <option value="all">All records</option>
-                    <option value="draft">Current draft</option>
-                    <option value="submitted">Submitted</option>
-                    <option value="historical">Previous years</option>
-                    <option value="excluded">Excluded duplicates</option>
-                  </select>
-                </div>
-
-                @if (yearFilter() !== 'all' || statusFilter() !== 'all' || searchQuery() || bucketTab() !== 'all') {
-                  <button type="button" class="er-pth-reset-btn" (click)="resetFilters()">
-                    Reset filters
-                  </button>
-                }
-              </div>
-            </div>
-          }
 
           <ng-template #rowDetailTemplate let-row>
             @if (rowById(row.id); as item) {
@@ -321,7 +263,7 @@ const HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
                 @if (sourceEditHref(item); as href) {
                   <div class="mt-3 pt-2 border-top d-flex align-items-center justify-content-end">
                     <a class="er-pth-edit-link" [href]="href" [attr.data-er-pth-edit-source]="item.id">
-                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                      <i class="fi fi-rr-pencil" aria-hidden="true"></i>
                       {{ text('Edit at source', 'উৎসে সম্পাদনা করুন') }}
                     </a>
                   </div>
@@ -650,7 +592,109 @@ export class PaymentTransactionHistoryComponent {
         ...categories.map(c => line(s.id, this.i18n.isBangla() ? c.bn : c.label, c.id))];
     });
   });
+  protected readonly filteredStatusLines = computed(() => {
+    const needle = this.searchQuery().trim().toLowerCase();
+    const lines = this.statusLines();
+    if (!needle) return lines;
+    return lines.filter((line) => line.label.toLowerCase().includes(needle));
+  });
   protected readonly hasSampleRows = computed(() => this.contextFilteredRows().some((r) => r.isSample));
+
+  protected readonly activeFilterFields = computed<readonly RegisterFilterField[]>(() => {
+    if (this.isHistory()) {
+      const fields: RegisterFilterField[] = [
+        {
+          id: 'year',
+          label: this.text('Assessment year', 'করবর্ষ'),
+          testId: 'pth-ay-filter',
+          defaultValue: 'all',
+          options: [
+            { value: 'all', label: this.text('All years', 'সব করবর্ষ') },
+            ...this.availableYears().map((ay) => ({ value: ay, label: `AY ${ay}` })),
+          ],
+        },
+      ];
+      if (this.draftOptions().length > 1) {
+        fields.push({
+          id: 'draft',
+          label: this.text('Draft scope', 'রিটার্ন খসড়া'),
+          testId: 'pth-draft-filter',
+          defaultValue: 'all',
+          options: this.draftOptions().map((opt) => ({ value: opt.key, label: opt.label })),
+        });
+      }
+      fields.push({
+        id: 'status',
+        label: this.text('Origin / status', 'উৎস / অবস্থা'),
+        testId: 'pth-status-filter',
+        defaultValue: 'all',
+        options: [
+          { value: 'all', label: this.text('All records', 'সব রেকর্ড') },
+          { value: 'draft', label: this.text('Current draft', 'চলমান খসড়া') },
+          { value: 'submitted', label: this.text('Submitted', 'দাখিলকৃত') },
+          { value: 'historical', label: this.text('Previous years', 'আগের বছর') },
+          { value: 'excluded', label: this.text('Excluded duplicates', 'বাদ পড়া ডুপ্লিকেট') },
+        ],
+      });
+      return fields;
+    }
+
+    const defaultAy = this.shell.selectedAssessmentYear();
+    const fields: RegisterFilterField[] = [
+      {
+        id: 'year',
+        label: this.text('Assessment year', 'করবর্ষ'),
+        testId: 'ledger-ay-filter',
+        defaultValue: defaultAy,
+        options: this.availableYears().map((ay) => ({ value: ay, label: `AY ${ay}` })),
+      },
+    ];
+    if (this.yearDraftOptions().length > 1) {
+      fields.push({
+        id: 'draft',
+        label: this.text('Return draft', 'রিটার্ন খসড়া'),
+        testId: 'ledger-draft-filter',
+        defaultValue: 'all',
+        options: [
+          { value: 'all', label: this.text('Default draft', 'ডিফল্ট খসড়া') },
+          ...this.yearDraftOptions().map((opt) => ({ value: opt.key, label: opt.label })),
+        ],
+      });
+    }
+    if (this.categoryOptions().length > 0) {
+      fields.push({
+        id: 'category',
+        label: this.text('Tax category', 'করের ধরন'),
+        testId: 'ledger-category-filter',
+        defaultValue: 'all',
+        options: [
+          { value: 'all', label: this.text('All categories', 'সব ধরন') },
+          ...this.categoryOptions().map((cat) => ({
+            value: cat.id,
+            label: this.i18n.isBangla() ? cat.bn : cat.label,
+          })),
+        ],
+      });
+    }
+    return fields;
+  });
+
+  protected readonly activeFilterValues = computed<RegisterFilterValues>(() => {
+    if (this.isHistory()) {
+      const historyValues: RegisterFilterValues = {
+        year: this.yearFilter(),
+        draft: this.selectedDraftKey(),
+        status: this.statusFilter(),
+      };
+      return historyValues;
+    }
+    const ledgerValues: RegisterFilterValues = {
+      year: this.scopeYear(),
+      draft: this.selectedDraftKey(),
+      category: this.categoryFilter(),
+    };
+    return ledgerValues;
+  });
 
   protected readonly bucketTabs = computed<readonly RegisterTabOption[]>(() => {
     const rows = this.contextFilteredRows();
@@ -734,34 +778,30 @@ export class PaymentTransactionHistoryComponent {
     this.expandedId.set(this.expandedId() === id ? null : id);
   }
 
-  protected onYearFilterChange(event: Event): void {
-    this.setYearFilter((event.target as HTMLSelectElement).value);
-  }
-
-  protected setYearFilter(value: string): void {
-    this.yearFilter.set(value);
-    this.selectedDraftKey.set('all');
+  protected onFiltersApply(values: Record<string, string>): void {
+    const nextYear = values['year'];
+    if (this.isHistory()) {
+      this.yearFilter.set(nextYear || 'all');
+      this.selectedDraftKey.set(values['draft'] || 'all');
+      this.statusFilter.set(values['status'] || 'all');
+    } else {
+      const prevYear = this.scopeYear();
+      const targetYear = nextYear && nextYear !== 'all' ? nextYear : this.shell.selectedAssessmentYear();
+      this.yearFilter.set(targetYear);
+      this.selectedDraftKey.set(targetYear !== prevYear ? 'all' : (values['draft'] || 'all'));
+      this.categoryFilter.set(values['category'] || 'all');
+    }
     this.expandedId.set(null);
-  }
-
-  protected onDraftFilterChange(event: Event): void {
-    this.setDraftFilter((event.target as HTMLSelectElement).value);
-  }
-
-  protected setDraftFilter(value: string): void {
-    this.selectedDraftKey.set(value);
-    this.expandedId.set(null);
-  }
-
-  protected onStatusFilterChange(event: Event): void {
-    this.statusFilter.set((event.target as HTMLSelectElement).value);
   }
 
   protected resetFilters(): void {
-    this.yearFilter.set('all');
+    this.yearFilter.set(this.isHistory() ? 'all' : this.shell.selectedAssessmentYear());
+    this.selectedDraftKey.set('all');
     this.statusFilter.set('all');
+    this.categoryFilter.set('all');
     this.bucketTab.set('all');
     this.searchQuery.set('');
+    this.expandedId.set(null);
   }
 
   protected detailEntries(details: Readonly<Record<string, string>>): readonly [string, string][] {

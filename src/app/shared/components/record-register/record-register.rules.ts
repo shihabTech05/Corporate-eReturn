@@ -47,6 +47,121 @@ export interface RegisterRowItem {
   readonly cells: Readonly<Record<string, RegisterCellValue>>;
 }
 
+export interface RegisterFilterOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+export type RegisterFilterFieldType = 'select' | 'text';
+
+export interface RegisterFilterField {
+  readonly id: string;
+  readonly label: string;
+  readonly type?: RegisterFilterFieldType;
+  readonly options?: readonly RegisterFilterOption[];
+  readonly placeholder?: string;
+  readonly defaultValue?: string;
+  readonly testId?: string;
+}
+
+export type RegisterFilterValues = Readonly<Record<string, string>>;
+
+export function getFilterDefaultValue(field: RegisterFilterField): string {
+  if (field.defaultValue !== undefined) {
+    return field.defaultValue;
+  }
+  return field.type === 'text' ? '' : 'all';
+}
+
+export function createDefaultFilterValues(
+  fields: readonly RegisterFilterField[],
+): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const field of fields) {
+    values[field.id] = getFilterDefaultValue(field);
+  }
+  return values;
+}
+
+export function normalizeFilterValues(
+  fields: readonly RegisterFilterField[],
+  values: RegisterFilterValues | null | undefined,
+): Record<string, string> {
+  const normalized = createDefaultFilterValues(fields);
+  if (!values) {
+    return normalized;
+  }
+  for (const field of fields) {
+    const raw = values[field.id];
+    if (typeof raw !== 'string') {
+      continue;
+    }
+    if (field.type === 'text') {
+      normalized[field.id] = raw;
+      continue;
+    }
+    const allowed = field.options?.some((opt) => opt.value === raw) ?? true;
+    normalized[field.id] = allowed ? raw : getFilterDefaultValue(field);
+  }
+  return normalized;
+}
+
+export function countActiveFilters(
+  fields: readonly RegisterFilterField[],
+  values: RegisterFilterValues | null | undefined,
+): number {
+  if (!values || fields.length === 0) {
+    return 0;
+  }
+  let count = 0;
+  for (const field of fields) {
+    const fallback = getFilterDefaultValue(field);
+    const current = values[field.id] ?? fallback;
+    const trimmedCurrent = field.type === 'text' ? current.trim() : current;
+    const trimmedDefault = field.type === 'text' ? fallback.trim() : fallback;
+    if (trimmedCurrent !== trimmedDefault && trimmedCurrent !== '') {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export function hasFilterChanges(
+  fields: readonly RegisterFilterField[],
+  draft: RegisterFilterValues | null | undefined,
+  applied: RegisterFilterValues | null | undefined,
+): boolean {
+  for (const field of fields) {
+    const fallback = getFilterDefaultValue(field);
+    const draftVal = draft?.[field.id] ?? fallback;
+    const appliedVal = applied?.[field.id] ?? fallback;
+    const left = field.type === 'text' ? draftVal.trim() : draftVal;
+    const right = field.type === 'text' ? appliedVal.trim() : appliedVal;
+    if (left !== right) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function areFilterValuesDefault(
+  fields: readonly RegisterFilterField[],
+  values: RegisterFilterValues | null | undefined,
+): boolean {
+  return countActiveFilters(fields, values) === 0;
+}
+
+export function formatActiveFilterLabel(count: number, isBangla = false): string {
+  const safe = Math.max(0, Math.floor(count));
+  if (safe === 0) {
+    return '';
+  }
+  if (isBangla) {
+    return `${safe} টি ফিল্টার সক্রিয়`;
+  }
+  return `${safe} ${safe === 1 ? 'filter' : 'filters'} active`;
+}
+
 export function formatMoreLabel(count: number): string {
   const safe = Math.floor(count);
   return safe > 0 ? `+${safe} more` : '';

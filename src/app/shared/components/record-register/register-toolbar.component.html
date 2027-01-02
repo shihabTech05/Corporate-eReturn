@@ -1,0 +1,153 @@
+<header class="er-reg-toolbar-shell" [class.is-filter-open]="isPanelOpen">
+  <div class="er-reg-toolbar-top">
+    <div class="er-reg-toolbar-lead min-w-0">
+      @if (title) {
+        <h2 class="er-reg-title mb-0">{{ title }}</h2>
+      }
+      @if (countLabel) {
+        <span class="er-reg-count">{{ countLabel }}</span>
+      }
+    </div>
+
+    <div class="er-reg-toolbar-controls">
+      <ng-content select="[toolbar-prefix]"></ng-content>
+
+      @if (searchable) {
+        <div class="er-reg-search">
+          <i class="fi fi-rr-search er-reg-search-icon" aria-hidden="true"></i>
+          <input
+            type="search"
+            class="er-reg-search-input"
+            [placeholder]="searchPlaceholder"
+            [value]="searchQuery"
+            [attr.aria-label]="searchAriaLabel"
+            (input)="onSearchInput($event)"
+          />
+          @if (searchQuery) {
+            <button
+              type="button"
+              class="er-reg-search-clear"
+              [attr.aria-label]="clearSearchAriaLabel"
+              (click)="clearSearch()"
+            >
+              <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+      }
+
+      @if (hasFilterTrigger) {
+        <button
+          type="button"
+          class="er-reg-icon-btn"
+          [class.is-active]="isFilterButtonActive"
+          [class.has-count]="activeFilterCount > 0"
+          [attr.aria-label]="filterButtonAriaLabel"
+          [attr.aria-expanded]="isPanelOpen"
+          [attr.aria-controls]="panelId"
+          [title]="filterButtonAriaLabel"
+          data-er-register-filter-toggle
+          (click)="toggleFilterPanel()"
+        >
+          <i class="fi fi-rr-filter" aria-hidden="true"></i>
+          @if (activeFilterCount > 0) {
+            <span class="er-reg-filter-count" aria-hidden="true">{{ activeFilterCount }}</span>
+          }
+        </button>
+      }
+
+      @if (exportable) {
+        <button
+          type="button"
+          class="er-reg-icon-btn"
+          [attr.aria-label]="exportAriaLabel"
+          [title]="exportAriaLabel"
+          (click)="exportClick.emit()"
+        >
+          <i class="fi fi-rr-download" aria-hidden="true"></i>
+        </button>
+      }
+
+      <ng-content select="[toolbar-actions]"></ng-content>
+    </div>
+  </div>
+
+  @if (hasFilterTrigger && isPanelOpen) {
+    <form
+      class="er-reg-filter-panel"
+      [id]="panelId"
+      role="region"
+      [attr.aria-label]="filterButtonAriaLabel"
+      [attr.data-er-register-filter-panel]="filterPanelTestId || ''"
+      (submit)="onApplyFilters($event)"
+      (keydown)="onPanelKeydown($event)"
+    >
+      @if (hasDeclarativeFilters) {
+        <div class="er-reg-filter-grid">
+          @for (field of filters; track field.id) {
+            <div class="er-reg-filter-field">
+              <label [for]="fieldInputId(field.id)" class="er-reg-filter-label">
+                {{ field.label }}
+              </label>
+              @if (field.type === 'text') {
+                <input
+                  type="text"
+                  [id]="fieldInputId(field.id)"
+                  class="er-reg-filter-control"
+                  [placeholder]="field.placeholder || ''"
+                  [value]="draftValueFor(field)"
+                  [attr.data-er-filter-field]="field.testId || field.id"
+                  (input)="onDraftFieldChange(field.id, $event)"
+                />
+              } @else {
+                <div class="er-reg-select-wrap">
+                  <select
+                    [id]="fieldInputId(field.id)"
+                    class="er-reg-filter-control er-reg-filter-select"
+                    [value]="draftValueFor(field)"
+                    [attr.data-er-filter-field]="field.testId || field.id"
+                    (change)="onDraftFieldChange(field.id, $event)"
+                  >
+                    @for (opt of field.options || []; track opt.value) {
+                      <option [value]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+                  <i class="fi fi-rr-angle-small-down er-reg-select-chevron" aria-hidden="true"></i>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <ng-content select="[filter-body]"></ng-content>
+
+      @if (hasDeclarativeFilters) {
+        <div class="er-reg-filter-footer">
+          <span class="er-reg-filter-hint" [class.is-pending]="hasPendingChanges">
+            {{ panelSummaryText }}
+          </span>
+          <div class="er-reg-filter-actions">
+            <button
+              type="button"
+              class="er-reg-filter-btn er-reg-filter-btn--reset"
+              [disabled]="!canReset"
+              data-er-register-filter-reset
+              (click)="onResetFilters()"
+            >
+              {{ resetFilterLabel }}
+            </button>
+            <button
+              type="submit"
+              class="er-reg-filter-btn er-reg-filter-btn--apply"
+              data-er-register-filter-apply
+            >
+              <i class="fi fi-rr-check" aria-hidden="true"></i>
+              <span>{{ applyFilterLabel }}</span>
+            </button>
+          </div>
+        </div>
+      }
+    </form>
+  }
+</header>

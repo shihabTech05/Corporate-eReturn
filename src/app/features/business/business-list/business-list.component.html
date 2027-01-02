@@ -95,10 +95,16 @@
         searchPlaceholder="Search business or sector"
         searchAriaLabel="Search businesses"
         [searchQuery]="searchQuery()"
+        [filters]="businessFilterFields()"
+        [filterValues]="businessFilterValues()"
+        filterButtonAriaLabel="Filter businesses by category, basis, or status"
+        filterPanelTestId="business-filters"
         [exportable]="!embedded && filteredBusinesses().length > 0"
         exportAriaLabel="Export businesses CSV"
         [customBody]="true"
         (searchChange)="searchQuery.set($event)"
+        (filtersApply)="onFiltersApply($event)"
+        (filtersReset)="clearFilters()"
         (exportClick)="exportBusinessesCsv()"
       >
       @if (embedded) {

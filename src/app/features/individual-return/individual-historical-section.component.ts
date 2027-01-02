@@ -6,6 +6,8 @@ import { AppButtonComponent } from '../../shared/components/app-button/app-butto
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
 import {
   RegisterColumnDef,
+  RegisterFilterField,
+  RegisterFilterValues,
   RegisterRowItem,
   formatRegisterCsv,
   triggerCsvDownload,
@@ -55,31 +57,27 @@ const RETURN_HISTORY_COLUMNS: readonly RegisterColumnDef[] = [
           [countLabel]="filteredSnapshots().length + (filteredSnapshots().length === 1 ? ' return' : ' returns')"
           [columns]="returnColumns"
           [rows]="returnHistoryRows()"
+          [searchable]="true"
+          searchPlaceholder="Search year, filing type, or ID"
+          searchAriaLabel="Search return history"
+          [searchQuery]="searchQuery()"
+          [filters]="historyFilterFields()"
+          [filterValues]="historyFilterValues()"
+          filterButtonAriaLabel="Filter return history by year or settlement"
+          filterPanelTestId="historical-filters"
           [expandedRowId]="selectedYear()"
           [exportable]="true"
           exportAriaLabel="Export return history CSV"
-          emptyTitle="No historical returns for this year"
+          emptyTitle="No historical returns match"
+          emptyDescription="Try clearing your search or selecting All years."
           emptyIcon="fi-rr-folder"
+          (searchChange)="searchQuery.set($event)"
+          (filtersApply)="onFiltersApply($event)"
+          (filtersReset)="resetFilters()"
           (exportClick)="exportReturnsCsv()"
           (rowAction)="toggleYear($event.id)"
           (rowClick)="toggleYear($event.id)"
         >
-          <div register-actions class="d-flex align-items-center gap-2">
-            <label for="er-hist-ay-filter" class="small text-secondary mb-0 d-none d-sm-inline">AY</label>
-            <select
-              id="er-hist-ay-filter"
-              class="form-select form-select-sm er-hist-select"
-              [value]="yearFilter()"
-              (change)="onYearFilterChange($event)"
-              aria-label="Filter return history by assessment year"
-              data-er-hist-ay-filter
-            >
-              <option value="all">All years</option>
-              @for (snap of snapshots(); track snap.assessmentYear) {
-                <option [value]="snap.assessmentYear">AY {{ snap.assessmentYear }}</option>
-              }
-            </select>
-          </div>
 
           <ng-template #rowDetailTemplate let-row>
             @if (snapshotByYear(row.id); as snap) {
@@ -609,7 +607,9 @@ export class IndividualHistoricalSectionComponent {
 
   private readonly envelopeState = signal<HistoricalFixtureEnvelope | null>(null);
   protected readonly storageError = signal<string | null>(null);
+  protected readonly searchQuery = signal<string>('');
   protected readonly yearFilter = signal<string>('all');
+  protected readonly settlementFilter = signal<'all' | 'refund' | 'paid'>('all');
   protected readonly selectedYear = signal<string | null>(null);
   protected readonly detailTab = signal<'sources' | 'ledger' | 'wealth' | 'docs'>('sources');
 
@@ -623,11 +623,49 @@ export class IndividualHistoricalSectionComponent {
     getHistoricalSnapshotsOrdered(this.envelopeState()),
   );
 
+  protected readonly historyFilterFields = computed<readonly RegisterFilterField[]>(() => [
+    {
+      id: 'year',
+      label: 'Assessment year',
+      testId: 'hist-ay-filter',
+      options: [
+        { value: 'all', label: 'All years' },
+        ...this.snapshots().map((snap) => ({
+          value: snap.assessmentYear,
+          label: `AY ${snap.assessmentYear}`,
+        })),
+      ],
+    },
+    {
+      id: 'settlement',
+      label: 'Settlement',
+      testId: 'hist-settlement-filter',
+      options: [
+        { value: 'all', label: 'All outcomes' },
+        { value: 'refund', label: 'Refund' },
+        { value: 'paid', label: 'Tax paid' },
+      ],
+    },
+  ]);
+
+  protected readonly historyFilterValues = computed<RegisterFilterValues>(() => ({
+    year: this.yearFilter(),
+    settlement: this.settlementFilter(),
+  }));
+
   protected readonly filteredSnapshots = computed(() => {
     const filter = this.yearFilter();
-    const list = this.snapshots();
-    if (filter === 'all') return list;
-    return list.filter((s) => s.assessmentYear === filter);
+    const settlement = this.settlementFilter();
+    const needle = this.searchQuery().trim().toLowerCase();
+    return this.snapshots().filter((s) => {
+      if (filter !== 'all' && s.assessmentYear !== filter) return false;
+      const isRefund = s.taxSummary.refundAtSubmission > 0;
+      if (settlement === 'refund' && !isRefund) return false;
+      if (settlement === 'paid' && isRefund) return false;
+      if (!needle) return true;
+      const text = `${s.assessmentYear} ${s.returnId} ${s.filingType} ${s.assessment.residency}`.toLowerCase();
+      return text.includes(needle);
+    });
   });
 
 
@@ -706,12 +744,23 @@ export class IndividualHistoricalSectionComponent {
     return `${Number(match[3])} ${month} ${match[1]}`;
   }
 
-  protected onYearFilterChange(event: Event): void {
-    const val = (event.target as HTMLSelectElement)?.value || 'all';
-    this.yearFilter.set(val);
-    if (val !== 'all') {
-      this.selectedYear.set(val);
+  protected onFiltersApply(values: Record<string, string>): void {
+    const nextYear = values['year'] || 'all';
+    const nextSettlement = (values['settlement'] || 'all') as 'all' | 'refund' | 'paid';
+    this.yearFilter.set(nextYear);
+    this.settlementFilter.set(nextSettlement);
+    if (nextYear !== 'all') {
+      this.selectedYear.set(nextYear);
+    } else {
+      this.selectedYear.set(null);
     }
+  }
+
+  protected resetFilters(): void {
+    this.yearFilter.set('all');
+    this.settlementFilter.set('all');
+    this.searchQuery.set('');
+    this.selectedYear.set(null);
   }
 
   protected snapshotByYear(year: string): HistoricalReturnSnapshot | undefined {

@@ -11,72 +11,44 @@
 
   <section class="er-reg-section" [attr.aria-label]="title || 'Records'">
     @if (hasToolbar) {
-      <header class="er-reg-toolbar-card">
-        <div class="er-reg-toolbar-lead min-w-0">
-          @if (title) {
-            <h2 class="er-reg-title mb-0">{{ title }}</h2>
-          }
-          @if (countLabel) {
-            <span class="er-reg-count">{{ countLabel }}</span>
-          }
-        </div>
-
-        <div class="er-reg-toolbar-controls">
+      <er-register-toolbar
+        [title]="title"
+        [countLabel]="countLabel"
+        [searchable]="searchable"
+        [searchPlaceholder]="searchPlaceholder"
+        [searchQuery]="searchQuery"
+        [searchAriaLabel]="searchAriaLabel"
+        [exportable]="exportable"
+        [exportAriaLabel]="exportAriaLabel"
+        [filters]="filters"
+        [filterValues]="filterValues"
+        [showFilterButton]="showFilterButton"
+        [filterButtonActive]="filterButtonActive"
+        [activeFilterCountOverride]="activeFilterCountOverride"
+        [filterButtonAriaLabel]="filterButtonAriaLabel"
+        [filterPanelOpen]="filterPanelOpen"
+        [applyFilterLabel]="applyFilterLabel"
+        [resetFilterLabel]="resetFilterLabel"
+        [clearSearchAriaLabel]="clearSearchAriaLabel"
+        [isBangla]="isBangla"
+        [filterPanelTestId]="filterPanelTestId"
+        (searchChange)="searchChange.emit($event)"
+        (filterClick)="filterClick.emit()"
+        (filterPanelOpenChange)="filterPanelOpenChange.emit($event)"
+        (filtersApply)="filtersApply.emit($event)"
+        (filtersReset)="filtersReset.emit()"
+        (exportClick)="onExport()"
+      >
+        <div toolbar-prefix class="d-contents">
           <ng-content select="[register-controls-prefix]"></ng-content>
-
-          @if (searchable) {
-            <div class="er-reg-search">
-              <i class="fi fi-rr-search er-reg-search-icon" aria-hidden="true"></i>
-              <input
-                type="search"
-                class="er-reg-search-input"
-                [placeholder]="searchPlaceholder"
-                [value]="searchQuery"
-                [attr.aria-label]="searchAriaLabel"
-                (input)="onSearchInput($event)"
-              />
-              @if (searchQuery) {
-                <button
-                  type="button"
-                  class="er-reg-search-clear"
-                  aria-label="Clear search"
-                  (click)="clearSearch()"
-                >
-                  <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
-                </button>
-              }
-            </div>
-          }
-
-          @if (showFilterButton) {
-            <button
-              type="button"
-              class="er-reg-icon-btn"
-              [class.is-active]="filterButtonActive"
-              [attr.aria-label]="filterButtonAriaLabel"
-              [attr.aria-pressed]="filterButtonActive"
-              [title]="filterButtonAriaLabel"
-              (click)="filterClick.emit()"
-            >
-              <i class="fi fi-rr-filter" aria-hidden="true"></i>
-            </button>
-          }
-
-          @if (exportable) {
-            <button
-              type="button"
-              class="er-reg-icon-btn"
-              [attr.aria-label]="exportAriaLabel"
-              [title]="exportAriaLabel"
-              (click)="onExport()"
-            >
-              <i class="fi fi-rr-download" aria-hidden="true"></i>
-            </button>
-          }
-
+        </div>
+        <div toolbar-actions class="d-contents">
           <ng-content select="[register-actions]"></ng-content>
         </div>
-      </header>
+        <div filter-body class="d-contents">
+          <ng-content select="[register-filter-body]"></ng-content>
+        </div>
+      </er-register-toolbar>
     }
 
     <ng-content select="[register-notice]"></ng-content>

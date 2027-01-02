@@ -2,13 +2,20 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   RegisterColumnDef,
+  RegisterFilterField,
   RegisterRowItem,
+  areFilterValuesDefault,
   buildRegisterGridTemplate,
+  countActiveFilters,
   countRegisterRowsByTab,
+  createDefaultFilterValues,
   escapeCsvCell,
   filterRegisterRows,
+  formatActiveFilterLabel,
   formatMoreLabel,
   formatRegisterCsv,
+  hasFilterChanges,
+  normalizeFilterValues,
   truncateReferenceId,
 } from './record-register.rules';
 
@@ -129,5 +136,52 @@ describe('record-register.rules', () => {
       truncateReferenceId('61d8cb2d-fc73-4f99-b5b7-8eced1234567', 26),
       '61d8cb2d-fc73-4f99-b5b7...',
     );
+  });
+
+  it('creates, normalizes, counts, and compares reusable filter values', () => {
+    const fields: readonly RegisterFilterField[] = [
+      {
+        id: 'year',
+        label: 'Assessment year',
+        options: [
+          { value: 'all', label: 'All years' },
+          { value: '2026-2027', label: 'AY 2026-2027' },
+          { value: '2025-2026', label: 'AY 2025-2026' },
+        ],
+      },
+      {
+        id: 'status',
+        label: 'Status',
+        options: [
+          { value: 'all', label: 'All' },
+          { value: 'draft', label: 'Draft' },
+        ],
+      },
+      {
+        id: 'issuer',
+        label: 'Issuer',
+        type: 'text',
+      },
+    ];
+
+    const defaults = createDefaultFilterValues(fields);
+    assert.deepEqual(defaults, { year: 'all', status: 'all', issuer: '' });
+    assert.equal(countActiveFilters(fields, defaults), 0);
+    assert.equal(areFilterValuesDefault(fields, defaults), true);
+
+    const normalized = normalizeFilterValues(fields, {
+      year: 'invalid-year',
+      status: 'draft',
+      issuer: '  Sonali Bank  ',
+    });
+    assert.deepEqual(normalized, { year: 'all', status: 'draft', issuer: '  Sonali Bank  ' });
+    assert.equal(countActiveFilters(fields, normalized), 2);
+    assert.equal(areFilterValuesDefault(fields, normalized), false);
+    assert.equal(hasFilterChanges(fields, normalized, defaults), true);
+    assert.equal(hasFilterChanges(fields, { ...defaults, issuer: '   ' }, defaults), false);
+    assert.equal(formatActiveFilterLabel(1), '1 filter active');
+    assert.equal(formatActiveFilterLabel(3), '3 filters active');
+    assert.equal(formatActiveFilterLabel(0), '');
+    assert.equal(formatActiveFilterLabel(2, true), '2 টি ফিল্টার সক্রিয়');
   });
 });

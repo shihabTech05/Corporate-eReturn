@@ -12,6 +12,8 @@ import { PageFrameComponent } from '../../../shared/components/page-frame/page-f
 import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
 import {
   RegisterColumnDef,
+  RegisterFilterField,
+  RegisterFilterValues,
   RegisterTabOption,
   formatRegisterCsv,
   triggerCsvDownload,
@@ -60,6 +62,8 @@ export class BusinessListComponent {
   protected readonly categories = BUSINESS_CATEGORIES;
   protected readonly searchQuery = signal<string>('');
   protected readonly categoryFilter = signal<BusinessCategory | 'all'>('all');
+  protected readonly basisFilter = signal<'all' | 'consolidated' | 'separate'>('all');
+  protected readonly statusFilter = signal<'all' | 'ready' | 'pending'>('all');
   protected readonly auditSelectionFlow = signal<boolean>(false);
 
   protected readonly formOpen = signal<boolean>(false);
@@ -84,16 +88,65 @@ export class BusinessListComponent {
     return tabs;
   });
 
-  protected readonly filteredBusinesses = computed(() =>
-    filterBusinesses(
+  protected readonly businessFilterFields = computed<readonly RegisterFilterField[]>(() => [
+    {
+      id: 'category',
+      label: 'Category',
+      testId: 'business-category-filter',
+      options: [
+        { value: 'all', label: 'All categories' },
+        ...this.categories.map((cat) => ({ value: cat, label: cat })),
+      ],
+    },
+    {
+      id: 'basis',
+      label: 'Statement basis',
+      testId: 'business-basis-filter',
+      options: [
+        { value: 'all', label: 'All bases' },
+        { value: 'consolidated', label: 'Consolidated' },
+        { value: 'separate', label: 'Separate' },
+      ],
+    },
+    {
+      id: 'status',
+      label: 'Assessment status',
+      testId: 'business-status-filter',
+      options: [
+        { value: 'all', label: 'All statuses' },
+        { value: 'ready', label: 'Assessment ready' },
+        { value: 'pending', label: 'Assessment pending' },
+      ],
+    },
+  ]);
+
+  protected readonly businessFilterValues = computed<RegisterFilterValues>(() => ({
+    category: this.categoryFilter(),
+    basis: this.basisFilter(),
+    status: this.statusFilter(),
+  }));
+
+  protected readonly filteredBusinesses = computed(() => {
+    const basis = this.basisFilter();
+    const status = this.statusFilter();
+    return filterBusinesses(
       this.businessState.businesses(),
       this.searchQuery(),
-      this.categoryFilter()
-    )
-  );
+      this.categoryFilter(),
+    ).filter((b) => {
+      if (basis !== 'all' && b.statementBasis !== basis) return false;
+      if (status === 'ready' && !this.isBusinessAssessmentReady(b.id)) return false;
+      if (status === 'pending' && this.isBusinessAssessmentReady(b.id)) return false;
+      return true;
+    });
+  });
 
   protected readonly hasActiveFilters = computed(
-    () => this.searchQuery().trim().length > 0 || this.categoryFilter() !== 'all'
+    () =>
+      this.searchQuery().trim().length > 0 ||
+      this.categoryFilter() !== 'all' ||
+      this.basisFilter() !== 'all' ||
+      this.statusFilter() !== 'all',
   );
 
   protected isBusinessAssessmentReady(businessId: string): boolean {
@@ -150,9 +203,17 @@ export class BusinessListComponent {
     this.toast.show('Exported businesses CSV', 'success');
   }
 
+  onFiltersApply(values: Record<string, string>): void {
+    this.categoryFilter.set((values['category'] || 'all') as BusinessCategory | 'all');
+    this.basisFilter.set((values['basis'] || 'all') as 'all' | 'consolidated' | 'separate');
+    this.statusFilter.set((values['status'] || 'all') as 'all' | 'ready' | 'pending');
+  }
+
   clearFilters(): void {
     this.searchQuery.set('');
     this.categoryFilter.set('all');
+    this.basisFilter.set('all');
+    this.statusFilter.set('all');
   }
 
   openAddForm(): void {

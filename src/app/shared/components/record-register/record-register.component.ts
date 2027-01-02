@@ -9,9 +9,12 @@ import {
 } from '@angular/core';
 import { TabNavComponent } from '../tab-nav/tab-nav.component';
 import { toWorkspaceTabItems } from '../page-frame/page-frame.rules';
+import { RegisterToolbarComponent } from './register-toolbar.component';
 import {
   RegisterCellValue,
   RegisterColumnDef,
+  RegisterFilterField,
+  RegisterFilterValues,
   RegisterRowItem,
   RegisterTabOption,
   buildRegisterGridTemplate,
@@ -23,7 +26,7 @@ import {
 @Component({
   selector: 'er-record-register',
   standalone: true,
-  imports: [CommonModule, TabNavComponent],
+  imports: [CommonModule, TabNavComponent, RegisterToolbarComponent],
   templateUrl: './record-register.component.html',
   styleUrl: './record-register.component.scss',
 })
@@ -42,9 +45,20 @@ export class RecordRegisterComponent {
   @Input() exportable = false;
   @Input() exportFilename = 'register-export.csv';
   @Input() exportAriaLabel = 'Export CSV';
+  /** Declarative filter fields rendered seamlessly inside the toolbar card. */
+  @Input() filters: readonly RegisterFilterField[] = [];
+  /** Applied filter values keyed by field.id. */
+  @Input() filterValues: RegisterFilterValues = {};
   @Input() showFilterButton = false;
   @Input() filterButtonActive = false;
+  @Input() activeFilterCountOverride: number | null = null;
   @Input() filterButtonAriaLabel = 'Toggle filters';
+  @Input() filterPanelOpen: boolean | null = null;
+  @Input() applyFilterLabel = 'Apply filters';
+  @Input() resetFilterLabel = 'Reset';
+  @Input() clearSearchAriaLabel = 'Clear search';
+  @Input() isBangla = false;
+  @Input() filterPanelTestId = '';
   @Input() emptyTitle = 'No matching records';
   @Input() emptyDescription = '';
   @Input() emptyIcon = 'fi-rr-inbox';
@@ -56,6 +70,9 @@ export class RecordRegisterComponent {
   @Output() tabChange = new EventEmitter<string>();
   @Output() searchChange = new EventEmitter<string>();
   @Output() filterClick = new EventEmitter<void>();
+  @Output() filterPanelOpenChange = new EventEmitter<boolean>();
+  @Output() filtersApply = new EventEmitter<Record<string, string>>();
+  @Output() filtersReset = new EventEmitter<void>();
   @Output() exportClick = new EventEmitter<void>();
   @Output() rowAction = new EventEmitter<RegisterRowItem>();
   @Output() rowClick = new EventEmitter<RegisterRowItem>();
@@ -95,7 +112,14 @@ export class RecordRegisterComponent {
   }
 
   get hasToolbar(): boolean {
-    return Boolean(this.title || this.countLabel || this.searchable || this.exportable || this.showFilterButton);
+    return Boolean(
+      this.title ||
+        this.countLabel ||
+        this.searchable ||
+        this.exportable ||
+        this.showFilterButton ||
+        this.filters.length > 0,
+    );
   }
 
   cellFor(row: RegisterRowItem, key: string): RegisterCellValue | undefined {
@@ -113,15 +137,6 @@ export class RecordRegisterComponent {
     if (tabId !== this.activeTabId) {
       this.tabChange.emit(tabId);
     }
-  }
-
-  onSearchInput(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    this.searchChange.emit(target?.value ?? '');
-  }
-
-  clearSearch(): void {
-    this.searchChange.emit('');
   }
 
   onExport(): void {

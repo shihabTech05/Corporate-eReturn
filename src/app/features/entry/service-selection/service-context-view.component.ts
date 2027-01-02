@@ -12,6 +12,10 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PageFrameComponent } from '../../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../../shared/components/record-register/record-register.component';
+import {
+  RegisterFilterField,
+  RegisterFilterValues,
+} from '../../../shared/components/record-register/record-register.rules';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { BusinessStateService } from '../../business/business-state.service';
 import { IncomeStatementStateService } from '../../income-statement/income-statement-state.service';
@@ -126,9 +130,20 @@ type RegularPageView = 'start' | 'review' | 'summary';
           <div class="mb-3" data-er-tax-record-drafts>
             <er-record-register
               title="Saved Working Drafts"
-              [countLabel]="recentWork.visibleDrafts().length + (recentWork.visibleDrafts().length === 1 ? ' draft' : ' drafts')"
+              [countLabel]="filteredDrafts().length + (filteredDrafts().length === 1 ? ' draft' : ' drafts')"
+              [searchable]="true"
+              searchPlaceholder="Search draft, year, or status"
+              searchAriaLabel="Search saved working drafts"
+              [searchQuery]="draftSearchQuery()"
+              [filters]="draftFilterFields()"
+              [filterValues]="draftFilterValues()"
+              filterButtonAriaLabel="Filter saved drafts by year or status"
+              filterPanelTestId="drafts-filters"
               [customBody]="true"
               aria-labelledby="er-saved-drafts-heading"
+              (searchChange)="draftSearchQuery.set($event)"
+              (filtersApply)="onDraftFiltersApply($event)"
+              (filtersReset)="resetDraftFilters()"
             >
               <div register-actions class="d-flex flex-wrap align-items-center gap-2">
                 <er-button
@@ -165,8 +180,8 @@ type RegularPageView = 'start' | 'review' | 'summary';
               }
 
               <div register-body class="er-tr-row-list">
-                @if (recentWork.visibleDrafts().length > 0) {
-                  @for (draft of recentWork.visibleDrafts(); track draft.id) {
+                @if (filteredDrafts().length > 0) {
+                  @for (draft of filteredDrafts(); track draft.id) {
                     <article class="er-tr-row-card list-group-item">
                       <div class="er-tr-row-main min-w-0">
                         <div class="er-tr-row-title-line">
@@ -225,7 +240,15 @@ type RegularPageView = 'start' | 'review' | 'summary';
                   </div>
                 } @else {
                   <div class="er-tr-compact-empty">
-                    <span>No saved drafts for this assessment year.</span>
+                    <span>{{ recentWork.visibleDrafts().length > 0 ? 'No saved drafts match your search or filters.' : 'No saved drafts for this assessment year.' }}</span>
+                    @if (recentWork.visibleDrafts().length > 0) {
+                      <er-button
+                        label="Reset filters"
+                        variant="quiet"
+                        size="md"
+                        (clicked)="resetDraftFilters()"
+                      />
+                    }
                   </div>
                 }
               </div>
@@ -286,74 +309,47 @@ type RegularPageView = 'start' | 'review' | 'summary';
             <div class="mb-3">
               <er-record-register
                 title="Corporate Modules"
-                countLabel="4 modules"
+                [countLabel]="filteredCorporateModules().length + (filteredCorporateModules().length === 1 ? ' module' : ' modules')"
+                [searchable]="true"
+                searchPlaceholder="Search modules"
+                searchAriaLabel="Search corporate modules"
+                [searchQuery]="moduleSearchQuery()"
+                [filters]="moduleFilterFields"
+                [filterValues]="moduleFilterValues()"
+                filterButtonAriaLabel="Filter corporate modules by group"
+                filterPanelTestId="module-filters"
                 [customBody]="true"
+                (searchChange)="moduleSearchQuery.set($event)"
+                (filtersApply)="onModuleFiltersApply($event)"
+                (filtersReset)="resetModuleFilters()"
               >
                 <div register-body class="er-tr-row-list">
-                  <article class="er-tr-row-card">
-                    <div class="er-tr-row-main min-w-0">
-                      <div class="er-tr-row-title">Audited Accounts Workspace</div>
-                      <div class="er-tr-row-meta">
-                        Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, and Notes
+                  @for (mod of filteredCorporateModules(); track mod.id) {
+                    <article class="er-tr-row-card">
+                      <div class="er-tr-row-main min-w-0">
+                        <div class="er-tr-row-title">{{ mod.title }}</div>
+                        <div class="er-tr-row-meta">{{ mod.description }}</div>
                       </div>
+                      <er-button
+                        [label]="mod.actionLabel"
+                        [icon]="mod.icon"
+                        [iconPosition]="mod.iconPosition"
+                        variant="secondary"
+                        size="md"
+                        (clicked)="openCorporateModule(mod.id)"
+                      />
+                    </article>
+                  } @empty {
+                    <div class="er-tr-compact-empty">
+                      <span>No modules match your search or filter.</span>
+                      <er-button
+                        label="Reset filters"
+                        variant="quiet"
+                        size="md"
+                        (clicked)="resetModuleFilters()"
+                      />
                     </div>
-                    <er-button
-                      label="Open Workspace"
-                      icon="fi-rr-arrow-right"
-                      iconPosition="end"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="goAuditedAccounts()"
-                    />
-                  </article>
-
-                  <article class="er-tr-row-card">
-                    <div class="er-tr-row-main min-w-0">
-                      <div class="er-tr-row-title">Income Computation Sheet</div>
-                      <div class="er-tr-row-meta">
-                        Business income, allowable/inadmissible adjustments, and tax liability schedule
-                      </div>
-                    </div>
-                    <er-button
-                      label="Open Computation"
-                      icon="fi-rr-calculator-simple"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="goIncomeComputation()"
-                    />
-                  </article>
-
-                  <article class="er-tr-row-card">
-                    <div class="er-tr-row-main min-w-0">
-                      <div class="er-tr-row-title">Appendix 10 Certificate</div>
-                      <div class="er-tr-row-meta">
-                        Certificate of Income Computation under Section 73 of the Income Tax Act, 2023
-                      </div>
-                    </div>
-                    <er-button
-                      label="Open Appendix 10"
-                      icon="fi-rr-badge-check"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="goAppendix10()"
-                    />
-                  </article>
-
-                  <article class="er-tr-row-card">
-                    <div class="er-tr-row-main min-w-0">
-                      <div class="er-tr-row-title">Auditor's Report Full View</div>
-                      <div class="er-tr-row-meta">
-                        Unified printable Audited Accounts document stream with Index navigation
-                      </div>
-                    </div>
-                    <er-button
-                      label="Open Full View"
-                      icon="fi-rr-document"
-                      variant="secondary"
-                      size="md"
-                      (clicked)="goAuditorReportFullView()"
-                    />
-                  </article>
+                  }
                 </div>
               </er-record-register>
             </div>
@@ -1152,6 +1148,153 @@ export class ServiceContextViewComponent {
     }
     return 'start';
   });
+
+  protected readonly draftSearchQuery = signal<string>('');
+  protected readonly draftYearFilter = signal<string>('all');
+  protected readonly draftStatusFilter = signal<string>('all');
+  protected readonly moduleSearchQuery = signal<string>('');
+  protected readonly moduleGroupFilter = signal<string>('all');
+
+  protected readonly draftFilterFields = computed<readonly RegisterFilterField[]>(() => {
+    const years = Array.from(
+      new Set(this.recentWork.visibleDrafts().map((d) => d.assessmentYear)),
+    ).sort((a, b) => b.localeCompare(a));
+    const statuses = Array.from(
+      new Set(this.recentWork.visibleDrafts().map((d) => d.statusLabel)),
+    ).sort();
+    return [
+      {
+        id: 'year',
+        label: 'Assessment year',
+        testId: 'draft-year-filter',
+        options: [
+          { value: 'all', label: 'All years' },
+          ...years.map((y) => ({ value: y, label: `AY ${y}` })),
+        ],
+      },
+      {
+        id: 'status',
+        label: 'Status',
+        testId: 'draft-status-filter',
+        options: [
+          { value: 'all', label: 'All statuses' },
+          ...statuses.map((s) => ({ value: s, label: s })),
+        ],
+      },
+    ];
+  });
+
+  protected readonly draftFilterValues = computed<RegisterFilterValues>(() => ({
+    year: this.draftYearFilter(),
+    status: this.draftStatusFilter(),
+  }));
+
+  protected readonly filteredDrafts = computed(() => {
+    const year = this.draftYearFilter();
+    const status = this.draftStatusFilter();
+    const needle = this.draftSearchQuery().trim().toLowerCase();
+    return this.recentWork.visibleDrafts().filter((draft) => {
+      if (year !== 'all' && draft.assessmentYear !== year) return false;
+      if (status !== 'all' && draft.statusLabel !== status) return false;
+      if (!needle) return true;
+      const text = `${draft.title} ${draft.subtitle} ${draft.assessmentYear} ${draft.statusLabel}`.toLowerCase();
+      return text.includes(needle);
+    });
+  });
+
+  protected readonly moduleFilterFields: readonly RegisterFilterField[] = [
+    {
+      id: 'group',
+      label: 'Module group',
+      testId: 'module-group-filter',
+      options: [
+        { value: 'all', label: 'All modules' },
+        { value: 'accounts', label: 'Audited accounts' },
+        { value: 'computation', label: 'Tax computation' },
+        { value: 'reports', label: 'Certificates & print' },
+      ],
+    },
+  ];
+
+  private readonly corporateModules = [
+    {
+      id: 'workspace' as const,
+      group: 'accounts',
+      title: 'Audited Accounts Workspace',
+      description: "Auditor's report, Balance sheet, Income statement, Cashflow, Changes in equity, and Notes",
+      actionLabel: 'Open Workspace',
+      icon: 'fi-rr-arrow-right',
+      iconPosition: 'end' as const,
+    },
+    {
+      id: 'computation' as const,
+      group: 'computation',
+      title: 'Income Computation Sheet',
+      description: 'Business income, allowable/inadmissible adjustments, and tax liability schedule',
+      actionLabel: 'Open Computation',
+      icon: 'fi-rr-calculator-simple',
+      iconPosition: 'start' as const,
+    },
+    {
+      id: 'appendix10' as const,
+      group: 'reports',
+      title: 'Appendix 10 Certificate',
+      description: 'Certificate of Income Computation under Section 73 of the Income Tax Act, 2023',
+      actionLabel: 'Open Appendix 10',
+      icon: 'fi-rr-badge-check',
+      iconPosition: 'start' as const,
+    },
+    {
+      id: 'fullView' as const,
+      group: 'reports',
+      title: "Auditor's Report Full View",
+      description: 'Unified printable Audited Accounts document stream with Index navigation',
+      actionLabel: 'Open Full View',
+      icon: 'fi-rr-document',
+      iconPosition: 'start' as const,
+    },
+  ];
+
+  protected readonly moduleFilterValues = computed<RegisterFilterValues>(() => ({
+    group: this.moduleGroupFilter(),
+  }));
+
+  protected readonly filteredCorporateModules = computed(() => {
+    const group = this.moduleGroupFilter();
+    const needle = this.moduleSearchQuery().trim().toLowerCase();
+    return this.corporateModules.filter((mod) => {
+      if (group !== 'all' && mod.group !== group) return false;
+      if (!needle) return true;
+      return `${mod.title} ${mod.description}`.toLowerCase().includes(needle);
+    });
+  });
+
+  protected onDraftFiltersApply(values: Record<string, string>): void {
+    this.draftYearFilter.set(values['year'] || 'all');
+    this.draftStatusFilter.set(values['status'] || 'all');
+  }
+
+  protected resetDraftFilters(): void {
+    this.draftSearchQuery.set('');
+    this.draftYearFilter.set('all');
+    this.draftStatusFilter.set('all');
+  }
+
+  protected onModuleFiltersApply(values: Record<string, string>): void {
+    this.moduleGroupFilter.set(values['group'] || 'all');
+  }
+
+  protected resetModuleFilters(): void {
+    this.moduleSearchQuery.set('');
+    this.moduleGroupFilter.set('all');
+  }
+
+  protected openCorporateModule(id: 'workspace' | 'computation' | 'appendix10' | 'fullView'): void {
+    if (id === 'workspace') this.goAuditedAccounts();
+    else if (id === 'computation') this.goIncomeComputation();
+    else if (id === 'appendix10') this.goAppendix10();
+    else this.goAuditorReportFullView();
+  }
 
   private lastCtxKey = '';
 

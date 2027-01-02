@@ -12,7 +12,11 @@ import { ToastService } from '../../core/state/toast.service';
 import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { PageFrameComponent } from '../../shared/components/page-frame/page-frame.component';
 import { RecordRegisterComponent } from '../../shared/components/record-register/record-register.component';
-import { RegisterTabOption } from '../../shared/components/record-register/record-register.rules';
+import {
+  RegisterFilterField,
+  RegisterFilterValues,
+  RegisterTabOption,
+} from '../../shared/components/record-register/record-register.rules';
 
 type NotificationTabId = 'all' | 'unread' | NotificationCategory;
 
@@ -71,8 +75,18 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
           [searchPlaceholder]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
           [searchAriaLabel]="i18n.isBangla() ? 'বিজ্ঞপ্তি খুঁজুন' : 'Search notifications'"
           [searchQuery]="searchQuery()"
+          [filters]="notificationFilterFields()"
+          [filterValues]="notificationFilterValues()"
+          [filterButtonAriaLabel]="i18n.isBangla() ? 'বিজ্ঞপ্তি ফিল্টার করুন' : 'Filter notifications by status or category'"
+          [applyFilterLabel]="i18n.isBangla() ? 'ফিল্টার প্রয়োগ করুন' : 'Apply filters'"
+          [resetFilterLabel]="i18n.isBangla() ? 'রিসেট' : 'Reset'"
+          [clearSearchAriaLabel]="i18n.isBangla() ? 'অনুসন্ধান মুছুন' : 'Clear search'"
+          [isBangla]="i18n.isBangla()"
+          filterPanelTestId="notification-filters"
           [customBody]="true"
           (searchChange)="searchQuery.set($event)"
+          (filtersApply)="onFiltersApply($event)"
+          (filtersReset)="resetFilters()"
         >
         <div register-body>
           @if (filteredItems().length > 0) {
@@ -158,7 +172,7 @@ type NotificationTabId = 'all' | 'unread' | NotificationCategory;
               <p class="er-notif-empty-body mb-3">
                 {{ activeTab() === 'unread' ? i18n.t('notif.emptyUnreadBody') : i18n.t('notif.emptyAllBody') }}
               </p>
-              @if (activeTab() !== 'all' || searchQuery()) {
+              @if (activeTab() !== 'all' || statusFilter() !== 'all' || categoryFilter() !== 'all' || searchQuery()) {
                 <er-button
                   [label]="i18n.t('notif.filterAll')"
                   variant="secondary"
@@ -405,6 +419,38 @@ export class NotificationsViewComponent {
 
   protected readonly activeTab = signal<NotificationTabId>('all');
   protected readonly searchQuery = signal<string>('');
+  protected readonly statusFilter = signal<'all' | 'unread' | 'read'>('all');
+  protected readonly categoryFilter = signal<'all' | NotificationCategory>('all');
+
+  protected readonly notificationFilterFields = computed<readonly RegisterFilterField[]>(() => [
+    {
+      id: 'status',
+      label: this.i18n.isBangla() ? 'অবস্থা' : 'Status',
+      testId: 'notification-status-filter',
+      options: [
+        { value: 'all', label: this.i18n.isBangla() ? 'সব' : 'All notifications' },
+        { value: 'unread', label: this.i18n.isBangla() ? 'অপঠিত' : 'Unread' },
+        { value: 'read', label: this.i18n.isBangla() ? 'পঠিত' : 'Read' },
+      ],
+    },
+    {
+      id: 'category',
+      label: this.i18n.isBangla() ? 'ধরন' : 'Category',
+      testId: 'notification-category-filter',
+      options: [
+        { value: 'all', label: this.i18n.isBangla() ? 'সব ধরন' : 'All categories' },
+        { value: 'deadline', label: this.categoryLabel('deadline') },
+        { value: 'reconciliation', label: this.categoryLabel('reconciliation') },
+        { value: 'document', label: this.categoryLabel('document') },
+        { value: 'draft', label: this.categoryLabel('draft') },
+      ],
+    },
+  ]);
+
+  protected readonly notificationFilterValues = computed<RegisterFilterValues>(() => ({
+    status: this.statusFilter(),
+    category: this.categoryFilter(),
+  }));
 
   protected readonly tabs = computed<readonly RegisterTabOption[]>(() => {
     const items = this.notifications.items();
@@ -426,10 +472,15 @@ export class NotificationsViewComponent {
 
   protected readonly filteredItems = computed(() => {
     const tab = this.activeTab();
+    const status = this.statusFilter();
+    const cat = this.categoryFilter();
     const needle = this.searchQuery().trim().toLowerCase();
     return this.notifications.items().filter((item) => {
       if (tab === 'unread' && item.read) return false;
       if (tab !== 'all' && tab !== 'unread' && item.category !== tab) return false;
+      if (status === 'unread' && item.read) return false;
+      if (status === 'read' && !item.read) return false;
+      if (cat !== 'all' && item.category !== cat) return false;
       if (!needle) return true;
       const text = `${item.titleEn} ${item.titleBn} ${item.messageEn} ${item.messageBn}`.toLowerCase();
       return text.includes(needle);
@@ -438,10 +489,36 @@ export class NotificationsViewComponent {
 
   onTabChange(tabId: string): void {
     this.activeTab.set(tabId as NotificationTabId);
+    if (tabId === 'all') {
+      this.statusFilter.set('all');
+      this.categoryFilter.set('all');
+    } else if (tabId === 'unread') {
+      this.statusFilter.set('unread');
+      this.categoryFilter.set('all');
+    } else {
+      this.statusFilter.set('all');
+      this.categoryFilter.set(tabId as NotificationCategory);
+    }
+  }
+
+  onFiltersApply(values: Record<string, string>): void {
+    const nextStatus = (values['status'] || 'all') as 'all' | 'unread' | 'read';
+    const nextCat = (values['category'] || 'all') as 'all' | NotificationCategory;
+    this.statusFilter.set(nextStatus);
+    this.categoryFilter.set(nextCat);
+    if (nextCat !== 'all') {
+      this.activeTab.set(nextCat);
+    } else if (nextStatus === 'unread') {
+      this.activeTab.set('unread');
+    } else {
+      this.activeTab.set('all');
+    }
   }
 
   resetFilters(): void {
     this.activeTab.set('all');
+    this.statusFilter.set('all');
+    this.categoryFilter.set('all');
     this.searchQuery.set('');
   }
 
