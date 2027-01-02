@@ -84,8 +84,8 @@ try {
   assert.match(url,/draft=d-ledger-menu/);
   assert.match(url,/source-head=employment/);
   assert.match(url,/source-index=1/);
-  const sections=[['ledger-advance-tax','Claim AIT',3],['ledger-return-payment','Tax Paid With Return',1],['ledger-environmental-surcharge','Environmental Surcharge',2],['ledger-refund-adjustment','Adjustment of Tax Refund',1],['ledger-carry-forward','Carry-forward Tax u/s 163',1]];
-  for(const [id,title,count] of sections) {
+  const sections=[['ledger-advance-tax','Claim AIT',4,36],['ledger-return-payment','Tax Paid With Return',1,14],['ledger-environmental-surcharge','Environmental Surcharge',2,0],['ledger-refund-adjustment','Adjustment of Tax Refund',2,15],['ledger-carry-forward','Carry-forward Tax u/s 163',1,16]];
+  for(const [id,title,count,recognized] of sections) {
     await nav.locator('[data-er-nav-child="'+id+'"]').click();
     await page.waitForURL(new RegExp('/ledger/'+id.slice(7)+'$'));
     await page.getByRole('heading',{name:title,exact:true}).waitFor();
@@ -94,6 +94,7 @@ try {
     assert.match(await page.locator('[data-er-ledger-payment-editor]').getAttribute('href'),/step=payment/);
     await page.waitForFunction(n=>document.querySelectorAll('[data-er-register-row]').length===n,count);
     assert.equal(await page.locator('[data-er-register-row]').count(),count,id);
+    assert.match(await page.locator('.er-pth-stat-val').first().innerText(), new RegExp('\\b'+recognized+'\\b'), id+' recognized total');
   }
   await nav.locator('[data-er-nav-child="payment-transaction-history"]').click();
   await page.waitForURL(/payment-transaction-history$/);
